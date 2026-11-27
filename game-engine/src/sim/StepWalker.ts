@@ -6,12 +6,23 @@ import type { TileCoord } from './TileCoord';
 import { canStep, WalkClass, type WalkClassOf, WalkMode } from './walkRules';
 import type { Walker } from './Walker';
 
+/** How many ticks a walker takes for one step onto a neighbouring tile, straight or diagonal. */
+export interface StepPace {
+  readonly straightStepTicks: number;
+  readonly diagonalStepTicks: number;
+}
+
 export class StepWalker {
   /** One path-finder for every search, so its arrays are allocated once per world. */
   private readonly pathFinder: PathFinder;
 
-  /** Walks walkers on a `width` x `height` map whose tiles `walkClassOf` describes. */
-  public constructor(width: number, height: number, private readonly walkClassOf: WalkClassOf) {
+  /** Walks walkers on a `width` x `height` map whose tiles `walkClassOf` describes, each step taking `pace` ticks. */
+  public constructor(
+    width: number,
+    height: number,
+    private readonly walkClassOf: WalkClassOf,
+    private readonly pace: StepPace = POPULATION_CONFIG,
+  ) {
     this.pathFinder = new PathFinder(width, height);
   }
 
@@ -74,7 +85,7 @@ export class StepWalker {
     if (p.pathIndex >= p.path.length || this.isNextStepBlocked(p, of)) return false;
     const { tx, ty } = p.path[p.pathIndex];
     const diagonal = tx !== p.tx && ty !== p.ty;
-    p.stepToNextTile(diagonal ? POPULATION_CONFIG.diagonalStepTicks : POPULATION_CONFIG.straightStepTicks);
+    p.stepToNextTile(diagonal ? this.pace.diagonalStepTicks : this.pace.straightStepTicks);
     return true;
   }
 }
