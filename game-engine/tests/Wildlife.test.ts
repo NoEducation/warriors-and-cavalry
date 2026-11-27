@@ -206,6 +206,22 @@ describe('Wildlife', () => {
     expect(visited.size).toBeGreaterThanOrEqual(4);
   });
 
+  it('rests between walks where every tile is near a building, instead of walking off at every alarm check', () => {
+    const world = richWorld();
+    // Single wall pieces every 9 tiles: every tile is within shyness of one, yet the field is open to walk.
+    for (const ty of [4, 13, 22, 31]) for (const tx of [4, 13, 22, 31]) world.spawn(ObjectKind.Wall, tx, ty);
+    const deer = world.spawnAnimal(AnimalKind.Deer, 16, 16);
+    let resting = 0;
+    let steps = 0;
+    runChecked(world, 2000, () => {
+      if (deer.stepTicks === 0 && deer.pathIndex >= deer.path.length && deer.restTicks > 0) resting++;
+      if (deer.stepProgress === 1) steps++;
+    });
+    expect(deer.failures).toBe(0);
+    expect(steps).toBeGreaterThan(0);
+    expect(resting).toBeGreaterThanOrEqual(2000 / 3);
+  });
+
   it('a follower cut off from its leader roams on its own', () => {
     const world = richWorld();
     wallRing(world, 5, 5, 7, 7);

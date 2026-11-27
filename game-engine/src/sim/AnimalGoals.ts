@@ -15,8 +15,17 @@ const DRAWS_PER_TRY = 2;
 /** Draw index for the length of a rest, kept apart from the goal draws so the two are not correlated. */
 export const REST_DRAW = 15;
 
-/** Bits of a tick's draw index; 2 * goalTries draws and `REST_DRAW` must fit below `1 << DRAW_BITS`. */
+/**
+ * Bits of a tick's draw index; 2 * goalTries draws and `REST_DRAW` must fit below `1 << DRAW_BITS`. `tick << 4`
+ * reaches the sign bit after 2^27 ticks (about 155 days of play) and wraps after that, but hash2 still gets a
+ * well-defined int32, so draws stay deterministic.
+ */
 const DRAW_BITS = 4;
+
+/** A goal tile, and 1 in `calm` when it is near a building (no clear tile was found), else 0. */
+export interface GoalPick extends TileCoord {
+  readonly calm: number;
+}
 
 export class AnimalGoals {
   private readonly seed: number;
@@ -52,24 +61,25 @@ export class AnimalGoals {
   /**
    * A tile for `animal` to walk to at `tick`, or null when none of its tries is fit. A leader, or a follower that gave
    * up on its leader, roams around its own tile; a follower picks near `leader` (its goal while it walks). Its own tile
-   * is never a goal, so an animal with nowhere to go fails and backs off. Tries that are near a building are passed
-   * over unless every try is.
+   * is never a goal, so an animal with nowhere to go fails and backs off. The first try clear of buildings wins
+   * (`calm` 0); when every fit try is near one, the first fit try is taken anyway (`calm` 1).
    */
-  public pick(animal: Animal, leader: Animal, tick: number): TileCoord | null {
+  public pick(animal: Animal, leader: Animal, tick: number): GoalPick | null {
     const roams = animal.isLeader || animal.failures >= WILDLIFE_CONFIG.followerGiveUp;
     const leaderWalks = !leader.walkDone;
     const cx = roams ? animal.tx : leaderWalks ? leader.goalTx : leader.tx;
     const cy = roams ? animal.ty : leaderWalks ? leader.goalTy : leader.ty;
     const radius = roams ? ANIMAL_KINDS[animal.kind].roamRadius : WILDLIFE_CONFIG.followRadius;
     const shyness = ANIMAL_KINDS[animal.kind].shyness;
-    const tries: TileCoord[] = [];
+    let fallback: GoalPick | null = null;
     for (let i = 0; i < WILDLIFE_CONFIG.goalTries; i++) {
       const tx = cx + this.offset(animal.id, tick, i * DRAWS_PER_TRY, radius);
       const ty = cy + this.offset(animal.id, tick, i * DRAWS_PER_TRY + 1, radius);
-      const ownTile = tx === animal.tx && ty === animal.ty;
-      if (!ownTile && this.isOpenGround(tx, ty)) tries.push({ tx, ty });
+      if ((tx === animal.tx && ty === animal.ty) || !this.isOpenGround(tx, ty)) continue;
+      if (!this.nearBuilding(tx, ty, shyness)) return { tx, ty, calm: 0 };
+      fallback ??= { tx, ty, calm: 1 };
     }
-    return tries.find((t) => !this.nearBuilding(t.tx, t.ty, shyness)) ?? tries[0] ?? null;
+    return fallback;
   }
 
   /** Draw `n` of animal `id` at `tick`: a float in [0, 1). Each animal has a few draws per tick. */

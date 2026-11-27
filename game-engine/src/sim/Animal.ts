@@ -20,6 +20,7 @@ export class Animal implements AnimalView, Walker {
   public walkMode: WalkMode = WalkMode.Ground;
   public restTicks = 0;
   public failures = 0;
+  public calm = 0;
   public goalTx: number;
   public goalTy: number;
 

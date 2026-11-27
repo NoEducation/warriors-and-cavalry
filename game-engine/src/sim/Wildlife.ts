@@ -69,9 +69,12 @@ export class Wildlife {
     if (a.walkDone) a.restTicks = this.restLength(a);
   }
 
-  /** One tick of rest: flee a building nearby (checked now and then), count the rest down, or pick a new goal. */
+  /**
+   * One tick of rest: flee a building nearby (checked now and then, unless it settled near one for want of a clear
+   * spot), count the rest down, or pick a new goal.
+   */
   private rest(a: Animal): void {
-    const alarmCheck = a.failures === 0 && (this.world.tickCount + a.id) % WILDLIFE_CONFIG.alarmCheckTicks === 0;
+    const alarmCheck = a.failures === 0 && a.calm === 0 && (this.world.tickCount + a.id) % WILDLIFE_CONFIG.alarmCheckTicks === 0;
     if (alarmCheck && this.goals.nearBuilding(a.tx, a.ty, ANIMAL_KINDS[a.kind].shyness)) this.decide(a);
     else if (a.restTicks > 0) a.restTicks--;
     else this.decide(a);
@@ -86,6 +89,7 @@ export class Wildlife {
       a.failures = 0;
       a.goalTx = goal.tx;
       a.goalTy = goal.ty;
+      a.calm = goal.calm;
       return;
     }
     a.failures++;
