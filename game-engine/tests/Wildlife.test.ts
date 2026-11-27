@@ -1,0 +1,200 @@
+import { describe, expect, it } from 'vitest';
+import { AnimalGoals } from '../src/sim/AnimalGoals';
+import { AnimalKind, ANIMAL_KINDS } from '../src/sim/AnimalKind';
+import type { AnimalView } from '../src/sim/AnimalView';
+import { ObjectKind } from '../src/sim/ObjectKind';
+import { resources } from '../src/sim/ResourceKind';
+import { canStep, WalkClass, type WalkClassOf } from '../src/sim/walkRules';
+import { WILDLIFE_CONFIG } from '../src/sim/wildlifeConfig';
+import type { World } from '../src/sim/World';
+import { combatWorld, place, run, runUntil } from './combatWorld';
+
+const DEER = ANIMAL_KINDS[AnimalKind.Deer];
+const PLENTY = resources(1000, 1000, 1000);
+
+/** A 32x32 flat world with plenty of every resource for wall rings. */
+function richWorld(seed = 1): World {
+  return combatWorld(32, () => false, seed, PLENTY);
+}
+
+/** Chebyshev distance between two tiles. */
+function dist(ax: number, ay: number, bx: number, by: number): number {
+  return Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+}
+
+/** Builds the closed square wall ring with corners (x0, y0) and (x1, y1). */
+function wallRing(world: World, x0: number, y0: number, x1: number, y1: number): void {
+  const sides: [number, number, number, number][] = [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]];
+  for (const [fromTx, fromTy, toTx, toTy] of sides) {
+    const result = world.apply({ type: 'placeWallLine', fromTx, fromTy, toTx, toTy });
+    if (!result.ok) throw new Error(`wall line failed: ${result.reason}`);
+  }
+}
+
+/** Whether `a` is between steps and the next step of its walk is not allowed over the classes `of` gives. */
+function nextStepBlocked(a: AnimalView, of: WalkClassOf): boolean {
+  if (a.stepTicks > 0 || a.pathIndex >= a.path.length) return false;
+  const next = a.path[a.pathIndex];
+  const diagonal = next.tx !== a.tx && next.ty !== a.ty;
+  return !canStep(of(a.tx, a.ty), of(next.tx, next.ty), diagonal, of(next.tx, a.ty), of(a.tx, next.ty), a.walkMode);
+}
+
+/** Runs `n` ticks, calling `check` after each. */
+function runChecked(world: World, n: number, check: () => void): void {
+  for (let i = 0; i < n; i++) {
+    world.tick();
+    check();
+  }
+}
+
+describe('Wildlife', () => {
+  it('spawns animals with contiguous ids, listed in id order', () => {
+    const world = combatWorld();
+    const leader = world.spawnAnimal(AnimalKind.Deer, 5, 5);
+    const follower = world.spawnAnimal(AnimalKind.Deer, 6, 5, leader.id);
+    const wolf = world.spawnAnimal(AnimalKind.Wolf, 20, 20);
+    expect([leader.id, follower.id, wolf.id]).toEqual([1, 2, 3]);
+    expect([leader.groupId, follower.groupId, wolf.groupId]).toEqual([1, 1, 3]);
+    expect([...world.animals()].map((a) => a.id)).toEqual([1, 2, 3]);
+    expect(world.nextAnimalId).toBe(4);
+  });
+
+  it('a resting deer walks somewhere within its roam radius', () => {
+    const world = combatWorld();
+    const deer = world.spawnAnimal(AnimalKind.Deer, 16, 16);
+    const goals = new AnimalGoals(world);
+    runChecked(world, 400, () => undefined);
+    let lastTx = deer.tx;
+    let lastTy = deer.ty;
+    let goalTx = deer.goalTx;
+    let goalTy = deer.goalTy;
+    runChecked(world, 400, () => {
+      if (deer.goalTx !== goalTx || deer.goalTy !== goalTy) {
+        expect(dist(deer.goalTx, deer.goalTy, lastTx, lastTy)).toBeLessThanOrEqual(DEER.roamRadius);
+        goalTx = deer.goalTx;
+        goalTy = deer.goalTy;
+      }
+      lastTx = deer.tx;
+      lastTy = deer.ty;
+    });
+    expect(deer.tx !== 16 || deer.ty !== 16).toBe(true);
+    expect(goals.walkClass(deer.tx, deer.ty)).toBe(WalkClass.Ground);
+  });
+
+  it('followers stay near their leader', () => {
+    const world = combatWorld();
+    const leader = world.spawnAnimal(AnimalKind.Deer, 16, 16);
+    const followers = [[17, 16], [16, 17], [15, 16]].map(([tx, ty]) => world.spawnAnimal(AnimalKind.Deer, tx, ty, leader.id));
+    const limit = DEER.roamRadius + WILDLIFE_CONFIG.followRadius + 2;
+    for (let i = 0; i < 40; i++) {
+      run(world, 50);
+      for (const f of followers) expect(dist(f.tx, f.ty, leader.tx, leader.ty)).toBeLessThanOrEqual(limit);
+    }
+  });
+
+  it('walks away from a new building', () => {
+    const world = combatWorld();
+    const deer = world.spawnAnimal(AnimalKind.Deer, 16, 16);
+    place(world, ObjectKind.Hovel, 17, 17);
+    const clear = (): boolean =>
+      [17, 18].every((x) => [17, 18].every((y) => dist(deer.tx, deer.ty, x, y) > DEER.shyness));
+    runUntil(world, clear, 200);
+  });
+
+  it('walks off a tile built over', () => {
+    const world = combatWorld();
+    const deer = world.spawnAnimal(AnimalKind.Deer, 16, 16);
+    const goals = new AnimalGoals(world);
+    run(world, 1);
+    runUntil(world, () => deer.stepTicks === 0 && deer.pathIndex >= deer.path.length, 400);
+    place(world, ObjectKind.Wall, deer.tx, deer.ty);
+    runUntil(world, () => goals.walkClass(deer.tx, deer.ty) === WalkClass.Ground && deer.stepTicks === 0, 100);
+  });
+
+  it('searches again when its path is built across', () => {
+    const world = richWorld();
+    const deer = world.spawnAnimal(AnimalKind.Deer, 16, 16);
+    const goals = new AnimalGoals(world);
+    runUntil(world, () => deer.path.length - deer.pathIndex >= 3, 2000);
+    const next = deer.path[deer.pathIndex];
+    const goal = deer.path[deer.path.length - 1];
+    const across = Math.abs(goal.tx - deer.tx) >= Math.abs(goal.ty - deer.ty);
+    const line = across
+      ? { fromTx: next.tx, fromTy: next.ty - 3, toTx: next.tx, toTy: next.ty + 3 }
+      : { fromTx: next.tx - 3, fromTy: next.ty, toTx: next.tx + 3, toTy: next.ty };
+    expect(world.apply({ type: 'placeWallLine', ...line }).ok).toBe(true);
+    const before = { tx: deer.goalTx, ty: deer.goalTy };
+    let blockedFor = 0;
+    let searched = false;
+    runChecked(world, 300, () => {
+      if (deer.failures > 0 || deer.goalTx !== before.tx || deer.goalTy !== before.ty) searched = true;
+      blockedFor = nextStepBlocked(deer, goals.walkClass) ? blockedFor + 1 : 0;
+      expect(blockedFor).toBeLessThanOrEqual(WILDLIFE_CONFIG.retryMaxTicks);
+    });
+    expect(searched).toBe(true);
+  });
+
+  it('never steps onto stairs, wall tops or gates', () => {
+    const world = richWorld();
+    wallRing(world, 9, 9, 18, 18);
+    world.apply({ type: 'demolish', objectId: world.objectAt(13, 9)!.id });
+    place(world, ObjectKind.Gate, 13, 9);
+    place(world, ObjectKind.Stairs, 15, 8);
+    const deer = world.spawnAnimal(AnimalKind.Deer, 13, 6);
+    const forbidden = new Set<number>([ObjectKind.Wall, ObjectKind.Tower, ObjectKind.Gate, ObjectKind.Stairs]);
+    const onCastle = (tx: number, ty: number): boolean => forbidden.has(world.objectAt(tx, ty)?.kind ?? 0);
+    runChecked(world, 3000, () => {
+      expect(onCastle(deer.tx, deer.ty)).toBe(false);
+      expect(onCastle(deer.nextTx, deer.nextTy)).toBe(false);
+    });
+  });
+
+  it('backs off retries when walled in', () => {
+    const world = richWorld();
+    wallRing(world, 15, 15, 17, 17);
+    const deer = world.spawnAnimal(AnimalKind.Deer, 16, 16);
+    runChecked(world, 2000, () => expect(deer.restTicks).toBeLessThanOrEqual(WILDLIFE_CONFIG.retryMaxTicks));
+    expect(deer.failures).toBeGreaterThanOrEqual(3);
+    expect([deer.tx, deer.ty]).toEqual([16, 16]);
+  });
+
+  it('still grazes inside a walled meadow', () => {
+    const world = richWorld();
+    wallRing(world, 12, 12, 19, 19);
+    const deer = world.spawnAnimal(AnimalKind.Deer, 15, 15);
+    const visited = new Set<number>();
+    runChecked(world, 1500, () => {
+      expect(deer.tx > 12 && deer.tx < 19 && deer.ty > 12 && deer.ty < 19).toBe(true);
+      visited.add(deer.ty * 32 + deer.tx);
+    });
+    expect(visited.size).toBeGreaterThanOrEqual(4);
+  });
+
+  it('a follower cut off from its leader roams on its own', () => {
+    const world = richWorld();
+    wallRing(world, 5, 5, 7, 7);
+    const leader = world.spawnAnimal(AnimalKind.Deer, 6, 6);
+    const follower = world.spawnAnimal(AnimalKind.Deer, 20, 20, leader.id);
+    let farthest = 0;
+    runChecked(world, 1000, () => {
+      farthest = Math.max(farthest, dist(follower.tx, follower.ty, 20, 20));
+    });
+    expect(farthest).toBeGreaterThan(2);
+  });
+
+  it('equal worlds stay equal', () => {
+    const tilesAfter = (): number[][] => {
+      const world = richWorld(7);
+      const leader = world.spawnAnimal(AnimalKind.Deer, 10, 10);
+      for (const [tx, ty] of [[11, 10], [10, 11], [9, 10]]) world.spawnAnimal(AnimalKind.Deer, tx, ty, leader.id);
+      const wolf = world.spawnAnimal(AnimalKind.Wolf, 22, 22);
+      world.spawnAnimal(AnimalKind.Wolf, 23, 22, wolf.id);
+      run(world, 300);
+      place(world, ObjectKind.Hovel, 14, 14);
+      world.apply({ type: 'placeWallLine', fromTx: 4, fromTy: 20, toTx: 16, toTy: 20 });
+      run(world, 1200);
+      return [...world.animals()].map((a: AnimalView) => [a.tx, a.ty, a.nextTx, a.nextTy]);
+    };
+    expect(tilesAfter()).toEqual(tilesAfter());
+  });
+});
