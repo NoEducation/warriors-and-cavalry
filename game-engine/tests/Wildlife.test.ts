@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AnimalGoals } from '../src/sim/AnimalGoals';
 import { AnimalKind, ANIMAL_KINDS } from '../src/sim/AnimalKind';
 import type { AnimalView } from '../src/sim/AnimalView';
 import { ObjectKind } from '../src/sim/ObjectKind';
+import { PathFinder } from '../src/sim/PathFinder';
 import { resources } from '../src/sim/ResourceKind';
 import { canStep, WalkClass, type WalkClassOf } from '../src/sim/walkRules';
 import { WILDLIFE_CONFIG } from '../src/sim/wildlifeConfig';
@@ -37,6 +38,20 @@ function nextStepBlocked(a: AnimalView, of: WalkClassOf): boolean {
   const next = a.path[a.pathIndex];
   const diagonal = next.tx !== a.tx && next.ty !== a.ty;
   return !canStep(of(a.tx, a.ty), of(next.tx, next.ty), diagonal, of(next.tx, a.ty), of(a.tx, next.ty), a.walkMode);
+}
+
+/** 49 deer, each walled into its own 3x3 ring with only its own tile free (spawned: the store cannot pay for them). */
+function walledInDeer(world: World): AnimalView[] {
+  const deer: AnimalView[] = [];
+  for (let y = 0; y < 7; y++) {
+    for (let x = 0; x < 7; x++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) if (dx !== 0 || dy !== 0) world.spawn(ObjectKind.Wall, 4 * x + 2 + dx, 4 * y + 2 + dy);
+      }
+      deer.push(world.spawnAnimal(AnimalKind.Deer, 4 * x + 2, 4 * y + 2));
+    }
+  }
+  return deer;
 }
 
 /** Runs `n` ticks, calling `check` after each. */
@@ -151,11 +166,32 @@ describe('Wildlife', () => {
 
   it('backs off retries when walled in', () => {
     const world = richWorld();
-    wallRing(world, 15, 15, 17, 17);
-    const deer = world.spawnAnimal(AnimalKind.Deer, 16, 16);
-    runChecked(world, 2000, () => expect(deer.restTicks).toBeLessThanOrEqual(WILDLIFE_CONFIG.retryMaxTicks));
-    expect(deer.failures).toBeGreaterThanOrEqual(3);
-    expect([deer.tx, deer.ty]).toEqual([16, 16]);
+    const deer = walledInDeer(world);
+    const failures = deer.map(() => 0);
+    runChecked(world, 2000, () => {
+      deer.forEach((d, i) => {
+        expect(d.restTicks).toBeLessThanOrEqual(WILDLIFE_CONFIG.retryMaxTicks);
+        expect(d.failures).toBeGreaterThanOrEqual(failures[i]); // every pick fails, its own tile too: no reset
+        failures[i] = d.failures;
+      });
+    });
+    for (const d of deer) {
+      expect(d.failures).toBeGreaterThanOrEqual(3);
+      expect([d.tx, d.ty]).toEqual([d.goalTx, d.goalTy]);
+    }
+  });
+
+  it('does not search on every alarm check when it has nowhere to go next to a building', () => {
+    const world = richWorld();
+    const deer = walledInDeer(world);
+    run(world, 300);
+    for (const d of deer) expect(d.failures).toBeGreaterThan(0);
+    const searches = vi.spyOn(PathFinder.prototype, 'findWith');
+    run(world, 1000);
+    const count = searches.mock.calls.length;
+    searches.mockRestore();
+    // Searching on every alarm check would be 100 searches per deer; backing off is a handful.
+    expect(count).toBeLessThan(deer.length * 5);
   });
 
   it('still grazes inside a walled meadow', () => {

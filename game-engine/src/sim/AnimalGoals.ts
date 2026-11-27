@@ -51,8 +51,9 @@ export class AnimalGoals {
 
   /**
    * A tile for `animal` to walk to at `tick`, or null when none of its tries is fit. A leader, or a follower that gave
-   * up on its leader, roams around its own tile; a follower picks near `leader` (its goal while it walks). Tries that
-   * are near a building are passed over unless every try is.
+   * up on its leader, roams around its own tile; a follower picks near `leader` (its goal while it walks). Its own tile
+   * is never a goal, so an animal with nowhere to go fails and backs off. Tries that are near a building are passed
+   * over unless every try is.
    */
   public pick(animal: Animal, leader: Animal, tick: number): TileCoord | null {
     const roams = animal.isLeader || animal.failures >= WILDLIFE_CONFIG.followerGiveUp;
@@ -65,7 +66,8 @@ export class AnimalGoals {
     for (let i = 0; i < WILDLIFE_CONFIG.goalTries; i++) {
       const tx = cx + this.offset(animal.id, tick, i * DRAWS_PER_TRY, radius);
       const ty = cy + this.offset(animal.id, tick, i * DRAWS_PER_TRY + 1, radius);
-      if (this.isOpenGround(tx, ty)) tries.push({ tx, ty });
+      const ownTile = tx === animal.tx && ty === animal.ty;
+      if (!ownTile && this.isOpenGround(tx, ty)) tries.push({ tx, ty });
     }
     return tries.find((t) => !this.nearBuilding(t.tx, t.ty, shyness)) ?? tries[0] ?? null;
   }
