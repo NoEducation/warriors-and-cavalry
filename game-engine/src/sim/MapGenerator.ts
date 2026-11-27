@@ -6,6 +6,7 @@ import { QuarrySites } from './QuarrySites';
 import { fbm2 } from './noise';
 import { TileType } from './tiles';
 import { TreePlacer } from './TreePlacer';
+import { WildlifePlacer } from './WildlifePlacer';
 import { World } from './World';
 
 /** Generation tuning. Frozen so maps stay reproducible; tune by editing these values here. */
@@ -58,6 +59,7 @@ interface IslandShape extends MapParams {
 export class MapGenerator {
   private readonly treePlacer = new TreePlacer();
   private readonly quarrySites = new QuarrySites();
+  private readonly wildlifePlacer = new WildlifePlacer();
 
   /** Builds a new world (terrain, then trees) for `params`; the same params always give the same world. The seed is taken as unsigned 32-bit. */
   public generate(params: MapParams): World {
@@ -74,6 +76,7 @@ export class MapGenerator {
   public buildWorld(layout: MapLayout): World {
     const world = new World(layout.map);
     this.treePlacer.spawnPlan(world, layout.treeTiles);
+    this.wildlifePlacer.place(world);
     return world;
   }
 
