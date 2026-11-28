@@ -1,0 +1,118 @@
+// Every deer and wolf of a world, drawn each frame one tick behind the simulation as posed body parts.
+import * as THREE from 'three';
+import { AnimalKind } from '../sim/AnimalKind';
+import type { AnimalView } from '../sim/AnimalView';
+import { TICKS_PER_SECOND } from '../sim/gameTime';
+import { hash2 } from '../sim/rng';
+import type { World } from '../sim/World';
+import { type AnimalJoints, AnimalPart, DEER_JOINTS, WOLF_JOINTS } from './animalParts';
+import { AnimalMeshes } from './AnimalMeshes';
+import { animalPose } from './animalPose';
+import { PeasantTracks } from './PeasantTracks';
+import type { WorldLayer } from './WorldLayer';
+
+/** Tunable values for drawing animals; frozen, tune by editing the source. */
+export const ANIMAL_RENDER_CONFIG = Object.freeze({
+  /** Animals the meshes have room for at first; the room doubles whenever more are needed. */
+  initialCapacity: 64,
+  /** Share of deer that carry antlers (leaders always do). */
+  antlerShare: 0.4,
+  /** How a wolf sits: body tilt back about the hind hips, how far the body sinks, and how far the hind legs fold forward. */
+  sitPitch: 0.55,
+  sitDrop: 0.1,
+  sitFold: 0.8,
+});
+
+const ANTLER_SEED = 0xa27;
+const UP = new THREE.Vector3(0, 1, 0);
+const ONE = new THREE.Vector3(1, 1, 1);
+
+export class AnimalLayer implements WorldLayer {
+  /** Add this to the scene; holds one instanced mesh per body part. */
+  public readonly object = new THREE.Group();
+  private readonly meshes = new AnimalMeshes(this.object, ANIMAL_RENDER_CONFIG.initialCapacity);
+  private readonly tracks = new PeasantTracks((world) => world.animals());
+  private readonly position = new THREE.Vector3();
+  private readonly turn = new THREE.Quaternion();
+  private readonly base = new THREE.Matrix4();
+  private readonly frame = new THREE.Matrix4();
+  private readonly part = new THREE.Matrix4();
+  private readonly step = new THREE.Matrix4();
+  private readonly spin = new THREE.Matrix4();
+
+  /**
+   * Places every animal of `world` (reading it only) one tick behind the simulation, `tickFraction` of the way from
+   * where it stood at the previous tick to where it stands at the last one: walking, grazing or sitting. Call once
+   * per frame, after ticking. Allocates only when the animals outgrow the meshes or new ones arrive.
+   */
+  public update(world: World, tickFraction: number): void {
+    this.tracks.refresh(world);
+    let count = 0;
+    for (const _ of world.animals()) count++;
+    this.meshes.ensure(count);
+    this.meshes.begin();
+    const time = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
+    for (const animal of world.animals()) this.draw(world, animal, tickFraction, time);
+    this.meshes.end();
+  }
+
+  /** Removes the meshes and frees their buffers, the geometries and the material. Call once. */
+  public dispose(): void {
+    this.meshes.dispose();
+    this.object.clear();
+    this.tracks.clear();
+  }
+
+  private draw(world: World, animal: AnimalView, tickFraction: number, time: number): void {
+    const heading = this.tracks.place(world, animal, tickFraction, this.position);
+    const pose = animalPose(
+      animal.kind,
+      this.tracks.isMoving(animal.id),
+      this.tracks.distance(animal.id, tickFraction),
+      time,
+      animal.id,
+    );
+    this.base.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);
+    const c = ANIMAL_RENDER_CONFIG;
+    const deer = animal.kind === AnimalKind.Deer;
+    const joints = deer ? DEER_JOINTS : WOLF_JOINTS;
+    // A sitting wolf tilts back about its hind hips and sinks; its front legs stay upright, its hind legs fold forward.
+    const pitch = -c.sitPitch * pose.sit;
+    this.frame.copy(this.base);
+    if (pose.sit > 0) {
+      const pivotY = joints.hipY;
+      const pivotZ = joints.hindZ;
+      this.frame.multiply(this.step.makeTranslation(0, pivotY - c.sitDrop * pose.sit, pivotZ));
+      this.frame.multiply(this.spin.makeRotationX(pitch));
+      this.frame.multiply(this.step.makeTranslation(0, -pivotY, -pivotZ));
+    }
+    const m = this.meshes;
+    m.push(deer ? AnimalPart.DeerBody : AnimalPart.WolfBody, this.frame);
+    const legPart = deer ? AnimalPart.DeerLeg : AnimalPart.WolfLeg;
+    const swing = pose.legSwing;
+    this.legAt(legPart, joints, joints.hipSide, joints.frontZ, swing - pitch);
+    this.legAt(legPart, joints, -joints.hipSide, joints.frontZ, -swing - pitch);
+    this.legAt(legPart, joints, joints.hipSide, joints.hindZ, -swing - c.sitFold * pose.sit);
+    this.legAt(legPart, joints, -joints.hipSide, joints.hindZ, swing - c.sitFold * pose.sit);
+    this.joint(joints.tail, 0);
+    m.push(deer ? AnimalPart.DeerTail : AnimalPart.WolfTail, this.part);
+    this.joint(joints.neck, pose.headDip);
+    m.push(deer ? AnimalPart.DeerHead : AnimalPart.WolfHead, this.part);
+    if (deer && this.hasAntlers(animal)) m.push(AnimalPart.Antlers, this.part);
+  }
+
+  /** Sets `part` to the body frame moved to `at` and turned `angle` about x (positive tips the front down). */
+  private joint(at: readonly [number, number, number], angle: number): void {
+    this.part.copy(this.frame).multiply(this.step.makeTranslation(at[0], at[1], at[2]));
+    this.part.multiply(this.spin.makeRotationX(angle));
+  }
+
+  private legAt(part: AnimalPart, joints: AnimalJoints, x: number, z: number, angle: number): void {
+    this.joint([x, joints.hipY, z], angle);
+    this.meshes.push(part, this.part);
+  }
+
+  private hasAntlers(animal: AnimalView): boolean {
+    return animal.groupId === animal.id || hash2(ANTLER_SEED, animal.id, 0) < ANIMAL_RENDER_CONFIG.antlerShare;
+  }
+}

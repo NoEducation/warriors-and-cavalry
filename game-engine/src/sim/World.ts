@@ -1,4 +1,6 @@
 // The simulation state: a map, the objects standing on it and the camp's economy, changed only through commands.
+import type { AnimalKind } from './AnimalKind';
+import type { AnimalView } from './AnimalView';
 import { Army, type SoldierSummary } from './Army';
 import { Economy, type EconomyView } from './Economy';
 import type { GameMap } from './GameMap';
@@ -20,6 +22,7 @@ import type { Side, UnitKind } from './UnitKind';
 import type { UnitView } from './UnitView';
 import type { WalkClass } from './walkRules';
 import { WallBuilder, type WallLinePreview } from './WallBuilder';
+import { Wildlife } from './Wildlife';
 import { WorldArmyHost } from './WorldArmyHost';
 import {
   type CommandResult,
@@ -41,6 +44,7 @@ export class World {
   private readonly structures = new Structures();
   private readonly felling: TreeFelling;
   private readonly army: Army;
+  private readonly wildlife: Wildlife;
   private ticks = 0;
 
   /** Creates a world with no objects on `map`, holding `economyState` (by default the usual start amounts). */
@@ -56,6 +60,7 @@ export class World {
     this.lifecycle = new ObjectLifecycle(map, followers);
     this.walls = new WallBuilder(this.lifecycle, economyState);
     this.felling = new TreeFelling(index, this.lifecycle, stumps, listeners);
+    this.wildlife = new Wildlife(this);
   }
 
   /** Read-only view of `economyState`: resource amounts and capacities, changed only through `apply` and `tick`. */
@@ -71,7 +76,7 @@ export class World {
   /**
    * Advances the world by one simulation tick: peasants, then production, whose batches the workers pick up (the
    * trees woodcutters finished a round on give it up, the last round fells them into stumps), then stumps whose time
-   * is up are cleared away, then the army: training, raids and every unit's fighting.
+   * is up are cleared away, then the army: training, raids and every unit's fighting, then the wild animals.
    */
   public tick(): void {
     this.ticks++;
@@ -79,6 +84,7 @@ export class World {
     this.felling.chop(this.populace.collect(this.production.tick((id) => this.populace.isWorking(id))));
     this.felling.tick();
     this.army.tick();
+    this.wildlife.tick();
   }
 
   /** All soldiers and raiders in ascending id order. */
@@ -122,6 +128,21 @@ export class World {
    */
   public spawnUnit(side: Side, kind: UnitKind, tx: number, ty: number): UnitView {
     return this.army.spawn(side, kind, tx, ty);
+  }
+
+  /** All wild animals in ascending id order. */
+  public animals(): Iterable<AnimalView> {
+    return this.wildlife.animals();
+  }
+
+  /** The id the next animal will get; for the checksum. */
+  public get nextAnimalId(): number {
+    return this.wildlife.nextId;
+  }
+
+  /** Adds an animal of `kind` on (tx, ty) in group `groupId` (else leading its own). For the generator and tests only. */
+  public spawnAnimal(kind: AnimalKind, tx: number, ty: number, groupId?: number): AnimalView {
+    return this.wildlife.spawn(kind, tx, ty, groupId);
   }
 
   /** Ticks before the stump `objectId` is cleared away; 0 when it is not a stump. */

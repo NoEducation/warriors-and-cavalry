@@ -9,6 +9,8 @@ import { disposeObject } from './disposeObject';
 import { FarmCrops } from './FarmCrops';
 import { HealthBars } from './HealthBars';
 import { MountainMist } from './MountainMist';
+import { AnimalLayer } from './AnimalLayer';
+import { BirdFlocks } from './BirdFlocks';
 import { PeasantLayer } from './PeasantLayer';
 import { SCENE_LOOK_CONFIG } from './sceneLook';
 import { StockpileStacks } from './StockpileStacks';
@@ -61,7 +63,9 @@ export class WorldView {
       new StockpileStacks(world),
       new FarmCrops(world),
       new PeasantLayer(),
+      new AnimalLayer(),
       new MountainMist(map),
+      new BirdFlocks(world),
     );
     this.unitLayer = new UnitLayer();
     this.layers.push(this.unitLayer, new ArrowFlights(), new HealthBars(this.unitLayer));

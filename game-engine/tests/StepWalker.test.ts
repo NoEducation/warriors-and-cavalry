@@ -34,6 +34,23 @@ function walk(walker: StepWalker, p: Peasant, goal: TileCoord): { ticksTaken: nu
 }
 
 describe('StepWalker', () => {
+  it('takes the pace it was given', () => {
+    const walkClass = (): WalkClass => WalkClass.Ground;
+    const walker = new StepWalker(SIZE, SIZE, walkClass, { straightStepTicks: 7, diagonalStepTicks: 10 });
+    const straight = new Peasant(1, 0, 4, 0);
+    expect(walker.walkTo(straight, [{ tx: 1, ty: 4 }])).toBe(true);
+    ticks(walker, straight, 6);
+    expect(straight).toMatchObject({ tx: 0, ty: 4 });
+    walker.tick(straight);
+    expect(straight).toMatchObject({ tx: 1, ty: 4 });
+    const diagonal = new Peasant(2, 0, 4, 0);
+    expect(walker.walkTo(diagonal, [{ tx: 1, ty: 5 }])).toBe(true);
+    ticks(walker, diagonal, 9);
+    expect(diagonal).toMatchObject({ tx: 0, ty: 4 });
+    walker.tick(diagonal);
+    expect(diagonal).toMatchObject({ tx: 1, ty: 5 });
+  });
+
   it('takes 4 ticks per straight step, counting stepProgress up within a step', () => {
     const { walker, peasant } = setup();
     expect(walker.walkTo(peasant, [{ tx: 3, ty: 4 }])).toBe(true);
