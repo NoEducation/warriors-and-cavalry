@@ -28,10 +28,10 @@ export class BirdFlocks implements WorldLayer {
   public constructor(world: World) {
     this.plans = planFlocks(world);
     const total = this.plans.reduce((n, p) => n + p.birds, 0);
-    this.bodies = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.1, 0.3), this.material, total);
+    this.bodies = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.06, 0.18), this.material, total);
     // Wings hinge on the body's side: their geometry reaches outwards from the origin.
-    this.leftWings = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.02, 0.16).translate(-0.15, 0, 0), this.material, total);
-    this.rightWings = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.02, 0.16).translate(0.15, 0, 0), this.material, total);
+    this.leftWings = new THREE.InstancedMesh(new THREE.BoxGeometry(0.18, 0.015, 0.1).translate(-0.09, 0, 0), this.material, total);
+    this.rightWings = new THREE.InstancedMesh(new THREE.BoxGeometry(0.18, 0.015, 0.1).translate(0.09, 0, 0), this.material, total);
     for (const mesh of [this.bodies, this.leftWings, this.rightWings]) {
       mesh.frustumCulled = false; // instances move far from the origin the bounds were built around
       this.object.add(mesh);
