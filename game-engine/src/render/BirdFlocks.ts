@@ -2,7 +2,7 @@
 // never knows about them.
 import * as THREE from 'three';
 import type { World } from '../sim/World';
-import { BIRD_CONFIG, birdPosition, planFlocks } from './birdFlight';
+import { BIRD_CONFIG, birdPosition, planFlocks, type FlockPlan } from './birdFlight';
 import type { WorldLayer } from './WorldLayer';
 
 /** Longest frame step the flight advances by, so a stalled tab does not make the birds jump. */
@@ -13,7 +13,7 @@ const LOOK_AHEAD = 0.05;
 export class BirdFlocks implements WorldLayer {
   /** Add this to the scene; holds the bird meshes. */
   public readonly object = new THREE.Group();
-  private readonly plans;
+  private readonly plans: FlockPlan[];
   private readonly bodies: THREE.InstancedMesh;
   private readonly leftWings: THREE.InstancedMesh;
   private readonly rightWings: THREE.InstancedMesh;
@@ -58,7 +58,10 @@ export class BirdFlocks implements WorldLayer {
   /** Removes the birds and frees their geometry and material. Call once. */
   public dispose(): void {
     this.object.clear();
-    for (const mesh of [this.bodies, this.leftWings, this.rightWings]) mesh.geometry.dispose();
+    for (const mesh of [this.bodies, this.leftWings, this.rightWings]) {
+      mesh.geometry.dispose();
+      mesh.dispose();
+    }
     this.material.dispose();
   }
 

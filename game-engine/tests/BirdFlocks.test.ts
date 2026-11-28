@@ -46,9 +46,10 @@ describe('BirdFlocks', () => {
     const meshes = meshesOf(flocks);
     let freed = 0;
     for (const m of meshes) m.geometry.addEventListener('dispose', () => freed++);
+    for (const m of meshes) m.addEventListener('dispose', () => freed++);
     (meshes[0].material as THREE.Material).addEventListener('dispose', () => freed++);
     flocks.dispose();
-    expect(freed).toBe(4);
+    expect(freed).toBe(7);
     expect(flocks.object.children).toHaveLength(0);
   });
 });

@@ -57,7 +57,7 @@ describe('birdPosition', () => {
   it('settles in the treetops with folded wings during the perch window', () => {
     const flap = birdPosition(plan, 2, BIRD_CONFIG.perchSeconds / 2, out);
     expect(out.y).toBeCloseTo(plan.ground + BIRD_CONFIG.perchHeight);
-    expect(flap).toBe(0);
+    expect(Object.is(flap, 0)).toBe(true);
   });
 
   it('moves continuously across a frame step', () => {
@@ -65,7 +65,7 @@ describe('birdPosition', () => {
     for (let t = 0; t < BIRD_CONFIG.cycleSeconds * 2; t += 1 / 60) {
       birdPosition(plan, 1, t, a);
       birdPosition(plan, 1, t + 1 / 60, out);
-      expect(a.distanceTo(out)).toBeLessThan(0.5);
+      expect(a.distanceTo(out)).toBeLessThan(0.1);
     }
   });
 });

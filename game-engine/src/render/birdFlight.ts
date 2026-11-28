@@ -20,7 +20,7 @@ export const BIRD_CONFIG = Object.freeze({
   cycleSeconds: 40,
   perchSeconds: 8,
   /** Seconds a bird takes to glide down to the treetops, and to lift off again. */
-  glideSeconds: 2,
+  glideSeconds: 3,
   flapHz: 3,
   color: 0x2a2a2e,
 });
@@ -78,5 +78,6 @@ export function birdPosition(plan: FlockPlan, bird: number, time: number, out: T
     flyY * (1 - w) + (plan.ground + c.perchHeight) * w,
     (cz + radius * Math.sin(angle)) * (1 - w) + perchZ * w,
   );
+  if (w >= 1) return 0;
   return (1 - w) * 0.6 * Math.sin(time * c.flapHz * Math.PI * 2 + bird);
 }
