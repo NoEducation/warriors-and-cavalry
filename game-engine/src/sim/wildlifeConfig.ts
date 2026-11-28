@@ -21,7 +21,7 @@ export const WILDLIFE_CONFIG = Object.freeze({
   grassPerDeerHerd: 600,
   /** One wolf pack is placed per this many grass tiles on the map. */
   grassPerWolfPack: 2500,
-  /** Fewest grass tiles around a spot for a group to settle there. */
+  /** Fewest Grass tiles on the whole map; below this total no groups are placed. */
   minGrassForGroup: 150,
   /** Least distance, in tiles, between two group homes. */
   groupSpacing: 10,

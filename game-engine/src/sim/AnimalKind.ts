@@ -18,9 +18,9 @@ export interface AnimalKindInfo {
   /** Shortest and longest rest between two walks, in ticks. */
   readonly minRest: number;
   readonly maxRest: number;
-  /** Farthest a leader strays from its home when it picks a new goal, in tiles. */
+  /** Farthest a leader strays from where it stands when it picks a new goal, in tiles (it has no home). */
   readonly roamRadius: number;
-  /** How near a person or soldier must come to spook it, in tiles. */
+  /** How many tiles it keeps from buildings: it flees one nearer than this. Only buildings scare animals, people do not. */
   readonly shyness: number;
 }
 

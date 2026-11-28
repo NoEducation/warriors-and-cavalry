@@ -80,7 +80,7 @@ export class Wildlife {
     else this.decide(a);
   }
 
-  /** Picks a goal and walks there; when none is found, counts a failure and waits longer after each one in a row. */
+  /** Picks a goal and walks there; when none is found, stops walking, counts a failure and waits longer after each one in a row. */
   private decide(a: Animal): void {
     const leader = this.animalList[a.groupId - 1];
     const goal = this.goals.pick(a, leader, this.world.tickCount);
@@ -92,6 +92,7 @@ export class Wildlife {
       a.calm = goal.calm;
       return;
     }
+    a.startWalk([]); // drop a blocked path, so the animal rests through its back-off instead of deciding every tick
     a.failures++;
     const shift = Math.min(a.failures - 1, MAX_RETRY_SHIFT);
     a.restTicks = Math.min(WILDLIFE_CONFIG.retryBaseTicks << shift, WILDLIFE_CONFIG.retryMaxTicks);

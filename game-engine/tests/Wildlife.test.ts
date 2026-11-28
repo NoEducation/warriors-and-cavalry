@@ -194,6 +194,20 @@ describe('Wildlife', () => {
     expect(count).toBeLessThan(deer.length * 5);
   });
 
+  it('backs off when its way is blocked and no new goal can be picked', () => {
+    const world = richWorld();
+    const deer = world.spawnAnimal(AnimalKind.Deer, 16, 16);
+    runUntil(world, () => deer.stepTicks === 0 && deer.path.length - deer.pathIndex >= 3, 2000);
+    const next = deer.path[deer.pathIndex];
+    world.spawn(ObjectKind.Wall, next.tx, next.ty);
+    const pick = vi.spyOn(AnimalGoals.prototype, 'pick').mockReturnValue(null);
+    run(world, 300);
+    const calls = pick.mock.calls.length;
+    pick.mockRestore();
+    expect(calls).toBeLessThan(20); // deciding every tick would be 300
+    expect(deer.failures).toBeGreaterThan(0);
+  });
+
   it('still grazes inside a walled meadow', () => {
     const world = richWorld();
     wallRing(world, 12, 12, 19, 19);
