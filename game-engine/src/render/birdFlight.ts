@@ -66,8 +66,10 @@ export function birdPosition(plan: FlockPlan, bird: number, time: number, out: T
     u < c.perchSeconds ? Math.min(1, u / c.glideSeconds, (c.perchSeconds - u) / c.glideSeconds) : 0;
   const w = settle * settle * (3 - 2 * settle);
   const wander = plan.phase * 100;
-  const cx = plan.x + c.wanderRadius * Math.sin(time * 0.07 + wander);
-  const cz = plan.z + c.wanderRadius * Math.cos(time * 0.05 + wander * 1.3);
+  // The flock's centre drifts away from its tree only between perches, so a bird never has far to glide down.
+  const reach = Math.sin((Math.PI * u) / c.cycleSeconds) ** 4;
+  const cx = plan.x + c.wanderRadius * reach * Math.sin(time * 0.07 + wander);
+  const cz = plan.z + c.wanderRadius * reach * Math.cos(time * 0.05 + wander * 1.3);
   const angle = time * 0.7 + bird * 2.1;
   const radius = c.circleRadius * (0.7 + 0.3 * Math.sin(bird * 1.7));
   const flyY = plan.ground + c.cruiseHeight + 0.4 * Math.sin(time * 0.9 + bird);
