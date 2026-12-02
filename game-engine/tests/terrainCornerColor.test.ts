@@ -30,6 +30,12 @@ describe('terrainCornerColor', () => {
     expect(mixed.g).toBeCloseTo((grass.g + quarry.g) / 2, 5);
   });
 
+  it('draws iron ore much darker than quarry ground', () => {
+    const quarry = terrainVertexColor(map, TileType.Quarry, 4, 3, new THREE.Color());
+    const ore = terrainVertexColor(map, TileType.IronOre, 4, 3, new THREE.Color());
+    expect(ore.getHSL({ h: 0, s: 0, l: 0 }).l).toBeLessThan(quarry.getHSL({ h: 0, s: 0, l: 0 }).l / 2);
+  });
+
   it('leaves corners away from quarry ground unchanged', () => {
     const plain = terrainVertexColor(map, TileType.Grass, 1, 3, new THREE.Color());
     expect(color(map, TileType.Grass, 1, 3).equals(plain)).toBe(true);

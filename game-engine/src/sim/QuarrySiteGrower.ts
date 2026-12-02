@@ -2,8 +2,21 @@
 import { fbm2 } from './noise';
 import { TileType } from './tiles';
 
-/** Growth tuning. Frozen so maps stay reproducible; tune by editing these values here. */
-export const QUARRY_GROWTH_CONFIG = Object.freeze({
+/** How a site grows from its core; see `QUARRY_GROWTH_CONFIG` for what each value means. */
+export interface SiteGrowthConfig {
+  readonly growRadius: number;
+  readonly growScale: number;
+  readonly distanceWeight: number;
+  readonly rockBonus: number;
+  readonly threshold: number;
+  readonly maxDrop: number;
+  readonly maxRise: number;
+  readonly easeShare: number;
+  readonly seedSalt: number;
+}
+
+/** Quarry growth tuning. Frozen so maps stay reproducible; tune by editing these values here. */
+export const QUARRY_GROWTH_CONFIG: SiteGrowthConfig = Object.freeze({
   /** Furthest a site grows from its core, in tiles (Chebyshev distance). */
   growRadius: 3,
   /** Shape noise frequency per tile; a tile joins when noise + bonuses - distance * distanceWeight > threshold. */
@@ -35,6 +48,9 @@ export interface QuarryCore {
 }
 
 export class QuarrySiteGrower {
+  /** A grower that grows sites as `config` says (quarry growth when left out). */
+  public constructor(private readonly config: SiteGrowthConfig = QUARRY_GROWTH_CONFIG) {}
+
   /**
    * Every tile of the site grown from `core`, as tile indices (ty * width + tx) in the order they joined, core first.
    * Eases the corners of the grown tiles in `grid` towards the core's plane. Pure apart from those heights.
@@ -78,7 +94,7 @@ export class QuarrySiteGrower {
     seed: number,
     classify: (tx: number, ty: number) => TileType,
   ): boolean {
-    const c = QUARRY_GROWTH_CONFIG;
+    const c = this.config;
     if (x < 1 || y < 1 || x >= grid.width - 1 || y >= grid.height - 1) return false;
     const distance = Math.max(core.tx - x, x - (core.tx + core.size - 1), core.ty - y, y - (core.ty + core.size - 1));
     if (distance > c.growRadius) return false;
@@ -105,7 +121,7 @@ export class QuarrySiteGrower {
         const i = cy * stride + cx;
         if (inCore || done.has(i)) continue;
         done.add(i);
-        grid.heights[i] += (core.plane(cx, cy) - grid.heights[i]) * QUARRY_GROWTH_CONFIG.easeShare;
+        grid.heights[i] += (core.plane(cx, cy) - grid.heights[i]) * this.config.easeShare;
       }
     }
   }

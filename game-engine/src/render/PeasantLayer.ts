@@ -24,6 +24,7 @@ const BUNDLES: Record<ResourceKind, PeasantPart> = {
   [ResourceKind.Wood]: PeasantPart.LogBundle,
   [ResourceKind.Stone]: PeasantPart.StoneBundle,
   [ResourceKind.Food]: PeasantPart.SackBundle,
+  [ResourceKind.Iron]: PeasantPart.OreBundle,
 };
 /** States in which a worker holds its tool (it is put away while carrying). */
 const TOOL_STATES: ReadonlySet<PeasantView['state']> = new Set(['toWork', 'toWorkBack', 'toTree', 'chopping', 'working']);

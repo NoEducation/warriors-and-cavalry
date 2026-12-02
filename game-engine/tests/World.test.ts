@@ -51,31 +51,34 @@ describe('OBJECT_KINDS', () => {
       ['Stump', 1, 1, false],
       ['Stairs', 1, 1, true],
       ['Barracks', 3, 3, true],
+      ['Iron mine', 2, 2, true],
     ]);
   });
 
   it('holds costs, storage, placement rules and production', () => {
     const rows = Object.values(ObjectKind).map((kind) => {
-      const { cost, storage, grassOnly, quarryOnly, rockAllowed, housing, production } = OBJECT_KINDS[kind];
+      const { cost, storage, grassOnly, ground, rockAllowed, housing, production } = OBJECT_KINDS[kind];
       const amounts = (r: typeof cost): number[] => RESOURCE_KINDS.map((k) => r[k]);
-      return [amounts(cost), amounts(storage), grassOnly, quarryOnly, rockAllowed, housing, production];
+      return [amounts(cost), amounts(storage), grassOnly, ground, rockAllowed, housing, production];
     });
-    const { Wood: wood, Stone: stone, Food: food } = ResourceKind;
+    const { Wood: wood, Stone: stone, Food: food, Iron: iron } = ResourceKind;
+    const { Quarry: quarry, IronOre: ore } = TileType;
     expect(rows).toEqual([
-      [[0, 0, 0], [0, 0, 0], false, false, false, 0, null],
-      [[50, 40, 0], [0, 0, 0], false, false, false, 4, null],
-      [[15, 0, 0], [0, 0, 0], false, false, false, 4, null],
-      [[20, 0, 0], [0, 0, 0], false, false, false, 0, { resource: wood, cycleTicks: 100, yield: 2, treeRadius: 8 }],
-      [[10, 0, 0], [150, 150, 0], false, false, false, 0, null],
-      [[25, 0, 0], [0, 0, 200], false, false, false, 0, null],
-      [[30, 0, 0], [0, 0, 0], false, true, false, 0, { resource: stone, cycleTicks: 150, yield: 8, treeRadius: null }],
-      [[20, 0, 0], [0, 0, 0], true, false, false, 0, { resource: food, cycleTicks: 200, yield: 3, treeRadius: null }],
-      [[0, 2, 0], [0, 0, 0], false, false, true, 0, null],
-      [[0, 6, 0], [0, 0, 0], false, false, true, 0, null],
-      [[0, 20, 0], [0, 0, 0], false, false, true, 0, null],
-      [[0, 0, 0], [0, 0, 0], false, false, false, 0, null],
-      [[0, 3, 0], [0, 0, 0], false, false, true, 0, null],
-      [[40, 10, 0], [0, 0, 0], false, false, false, 0, null],
+      [[0, 0, 0, 0], [0, 0, 0, 0], false, null, false, 0, null],
+      [[50, 40, 0, 0], [0, 0, 0, 0], false, null, false, 4, null],
+      [[15, 0, 0, 0], [0, 0, 0, 0], false, null, false, 4, null],
+      [[20, 0, 0, 0], [0, 0, 0, 0], false, null, false, 0, { resource: wood, cycleTicks: 100, yield: 2, treeRadius: 8 }],
+      [[10, 0, 0, 0], [150, 150, 0, 100], false, null, false, 0, null],
+      [[25, 0, 0, 0], [0, 0, 200, 0], false, null, false, 0, null],
+      [[30, 0, 0, 0], [0, 0, 0, 0], false, quarry, false, 0, { resource: stone, cycleTicks: 150, yield: 8, treeRadius: null }],
+      [[20, 0, 0, 0], [0, 0, 0, 0], true, null, false, 0, { resource: food, cycleTicks: 200, yield: 3, treeRadius: null }],
+      [[0, 2, 0, 0], [0, 0, 0, 0], false, null, true, 0, null],
+      [[0, 6, 0, 0], [0, 0, 0, 0], false, null, true, 0, null],
+      [[0, 20, 0, 0], [0, 0, 0, 0], false, null, true, 0, null],
+      [[0, 0, 0, 0], [0, 0, 0, 0], false, null, false, 0, null],
+      [[0, 3, 0, 0], [0, 0, 0, 0], false, null, true, 0, null],
+      [[40, 10, 0, 0], [0, 0, 0, 0], false, null, false, 0, null],
+      [[30, 0, 0, 0], [0, 0, 0, 0], false, ore, false, 0, { resource: iron, cycleTicks: 200, yield: 4, treeRadius: null }],
     ]);
   });
 });
@@ -168,6 +171,25 @@ describe('World.canPlace', () => {
     for (const kind of [ObjectKind.Hovel, ObjectKind.Stockpile, ObjectKind.Wall, ObjectKind.Tower]) {
       expect(new World(site).canPlace(kind, 4, 4), OBJECT_KINDS[kind].name).toEqual({ ok: false, reason: 'BadTerrain' });
     }
+  });
+
+  it('places an Iron mine only with every footprint tile on iron ore', () => {
+    expect(new World(flatMap()).canPlace(ObjectKind.IronMine, 5, 5)).toEqual({ ok: false, reason: 'NeedsIronOre' });
+    const site = flatMap();
+    for (let ty = 5; ty < 7; ty++) for (let tx = 5; tx < 7; tx++) setTile(site, tx, ty, TileType.IronOre);
+    expect(new World(site).canPlace(ObjectKind.IronMine, 5, 5)).toEqual({ ok: true });
+    expect(new World(site).canPlace(ObjectKind.IronMine, 6, 5)).toEqual({ ok: false, reason: 'NeedsIronOre' });
+    expect(new World(site).canPlace(ObjectKind.Quarry, 5, 5)).toEqual({ ok: false, reason: 'NeedsQuarryGround' });
+  });
+
+  it('keeps every other building off iron ore, and the Iron mine off quarry ground', () => {
+    const site = flatMap();
+    setTile(site, 4, 4, TileType.IronOre);
+    for (const kind of [ObjectKind.Hovel, ObjectKind.Stockpile, ObjectKind.Wall, ObjectKind.Tower]) {
+      expect(new World(site).canPlace(kind, 4, 4), OBJECT_KINDS[kind].name).toEqual({ ok: false, reason: 'BadTerrain' });
+    }
+    const quarry = flatMap(TileType.Quarry);
+    expect(new World(quarry).canPlace(ObjectKind.IronMine, 4, 4)).toEqual({ ok: false, reason: 'NeedsIronOre' });
   });
 
   it('places a Wheat farm only on grass', () => {
@@ -292,10 +314,10 @@ describe('World costs and storage', () => {
   it('spends the cost of a placed building', () => {
     const hovel = new World(flatMap());
     expect(place(hovel, ObjectKind.Hovel, 1, 1).ok).toBe(true);
-    expect(amounts(hovel)).toEqual([85, 40, 50]);
+    expect(amounts(hovel)).toEqual([85, 40, 50, 0]);
     const keep = new World(flatMap());
     expect(place(keep, ObjectKind.Keep, 1, 1).ok).toBe(true);
-    expect(amounts(keep)).toEqual([50, 0, 50]);
+    expect(amounts(keep)).toEqual([50, 0, 50, 0]);
   });
 
   it('rejects a building it cannot pay for and changes nothing', () => {
@@ -303,12 +325,12 @@ describe('World costs and storage', () => {
     place(world, ObjectKind.Keep, 0, 0);
     place(world, ObjectKind.WoodcutterHut, 5, 0);
     place(world, ObjectKind.WoodcutterHut, 8, 0);
-    expect(amounts(world)).toEqual([10, 0, 50]);
+    expect(amounts(world)).toEqual([10, 0, 50, 0]);
     const changes = recordChanges(world);
     expect(place(world, ObjectKind.Hovel, 1, 8)).toEqual({ ok: false, reason: 'NotEnoughResources' });
     expect(world.objectCount).toBe(3);
     expect(world.objectAt(1, 8)).toBeUndefined();
-    expect(amounts(world)).toEqual([10, 0, 50]);
+    expect(amounts(world)).toEqual([10, 0, 50, 0]);
     expect(changes).toEqual([]);
   });
 
@@ -322,23 +344,23 @@ describe('World costs and storage', () => {
     const placed = place(world, ObjectKind.Hovel, 1, 1);
     if (!placed.ok) throw new Error('placement failed');
     world.apply({ type: 'demolish', objectId: placed.object.id });
-    expect(amounts(world)).toEqual([92, 40, 50]);
+    expect(amounts(world)).toEqual([92, 40, 50, 0]);
   });
 
   it('raises capacity with a Stockpile and lowers it again on demolish', () => {
     const world = new World(flatMap());
     const placed = place(world, ObjectKind.Stockpile, 1, 1);
     if (!placed.ok) throw new Error('placement failed');
-    expect(capacities(world)).toEqual([250, 250, 100]);
+    expect(capacities(world)).toEqual([250, 250, 100, 150]);
     world.apply({ type: 'demolish', objectId: placed.object.id });
-    expect(capacities(world)).toEqual([100, 100, 100]);
-    expect(amounts(world)).toEqual([95, 40, 50]);
+    expect(capacities(world)).toEqual([100, 100, 100, 50]);
+    expect(amounts(world)).toEqual([95, 40, 50, 0]);
   });
 
   it('raises food capacity with a Granary', () => {
     const world = new World(flatMap());
     expect(place(world, ObjectKind.Granary, 1, 1).ok).toBe(true);
-    expect(capacities(world)).toEqual([100, 100, 300]);
+    expect(capacities(world)).toEqual([100, 100, 300, 50]);
   });
 
   it('loses the excess, refund included, when a full Stockpile is demolished', () => {

@@ -384,7 +384,8 @@ describe('Supply chain determinism and speed', () => {
     const b = run(commands).world;
     expect(a.population.count).toBe(3); // one worker per producer
     expect(worldChecksum(a)).toBe(worldChecksum(b));
-  });
+    // Two seed-1 worlds of 3000 ticks each: about a second alone, but slower while the whole suite runs in parallel.
+  }, 15_000);
 
   it('stays in step over 5000 ticks of woodcutting: equal checksums every 500 ticks, trees felled into stumps', () => {
     const commands = campCommands(2);

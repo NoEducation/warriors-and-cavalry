@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Economy } from '../src/sim/Economy';
 import { GameMap } from '../src/sim/GameMap';
 import type { MapObject } from '../src/sim/MapObject';
-import { ObjectKind } from '../src/sim/ObjectKind';
+import { OBJECT_KINDS, ObjectKind } from '../src/sim/ObjectKind';
 import { Production, type ProductionOutput } from '../src/sim/Production';
 import { NO_RESOURCES, ResourceKind, resources } from '../src/sim/ResourceKind';
 import { TileType } from '../src/sim/tiles';
@@ -105,6 +105,20 @@ describe('Production', () => {
     expect(p.tick(ALWAYS)).toEqual([{ buildingId: farm.id, resource: ResourceKind.Food, amount: 3 }]);
     expect(p.state(quarry.id)).toEqual({ status: 'working', progress: 50, cycleTicks: 150 });
     expect(p.state(farm.id)).toEqual({ status: 'working', progress: 0, cycleTicks: 200 });
+  });
+
+  it('runs an Iron mine slower than a Quarry: 4 iron every 200 ticks', () => {
+    const p = production(new Set());
+    const mine: MapObject = { id: 1, kind: ObjectKind.IronMine, tx: 20, ty: 20 };
+    p.added(mine);
+    expect(run(p, 199)).toEqual([]);
+    expect(p.tick(ALWAYS)).toEqual([{ buildingId: mine.id, resource: ResourceKind.Iron, amount: 4 }]);
+    const rate = (kind: ObjectKind): number => {
+      const info = OBJECT_KINDS[kind].production!;
+      return info.yield / info.cycleTicks;
+    };
+    expect(rate(ObjectKind.IronMine)).toBeLessThan(rate(ObjectKind.Quarry));
+    expect(OBJECT_KINDS[ObjectKind.IronMine].width).toBeLessThan(OBJECT_KINDS[ObjectKind.Quarry].width);
   });
 
   it('pauses while storage is full and resumes from the same progress', () => {

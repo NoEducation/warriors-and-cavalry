@@ -24,9 +24,10 @@ describe('peasantLook', () => {
 });
 
 describe('toolFor', () => {
-  it('gives woodcutters an axe, quarry workers a pick, farmers a hoe and nobody else a tool', () => {
+  it('gives woodcutters an axe, quarry and iron mine workers a pick, farmers a hoe and nobody else a tool', () => {
     expect(toolFor(ObjectKind.WoodcutterHut)).toBe(PeasantPart.Axe);
     expect(toolFor(ObjectKind.Quarry)).toBe(PeasantPart.Pick);
+    expect(toolFor(ObjectKind.IronMine)).toBe(PeasantPart.Pick);
     expect(toolFor(ObjectKind.WheatFarm)).toBe(PeasantPart.Hoe);
     expect(toolFor(ObjectKind.Keep)).toBeNull();
     expect(toolFor(undefined)).toBeNull();

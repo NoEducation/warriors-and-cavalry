@@ -1,4 +1,4 @@
-// Terrain vertex colours: per-corner shades of grass, rock, snow and quarry ground from height, slope, curvature and seed
+// Terrain vertex colours: per-corner shades of grass, rock, snow, quarry ground and iron ore from height, slope, curvature and seed
 // noise; beach and seabed colours come from shoreColor, and Sand and Grass corners mix by its beach-to-grass blend.
 // Render-only and pure: the same map always gets the same colours.
 import * as THREE from 'three';
@@ -23,6 +23,9 @@ export const TERRAIN_LOOK_CONFIG = Object.freeze({
   /** Quarry ground: pale cut limestone, warming to ochre in patches. */
   quarryPale: 0xaea283,
   quarryOchre: 0x9c7f52,
+  /** Iron ore: near-black slate with rusty brown streaks. */
+  oreDark: 0x262427,
+  oreRust: 0x4e3224,
   /** Noise frequency per tile of the large grass patches, of the dry spots, and of the fine mottling. */
   patchScale: 1 / 28,
   dryScale: 1 / 17,
@@ -89,6 +92,9 @@ export function terrainVertexColor(map: GameMap, type: TileType, cx: number, cy:
     }
     case TileType.Quarry:
       out.set(c.quarryPale).lerp(tmp.set(c.quarryOchre), 0.7 * smooth(0.4, 0.7, n(SALT.dry, c.lichenScale, 2)));
+      break;
+    case TileType.IronOre:
+      out.set(c.oreDark).lerp(tmp.set(c.oreRust), 0.8 * smooth(0.45, 0.7, n(SALT.dry, c.lichenScale, 2)));
       break;
     default:
       seabedColor(map, cx, cy, out);

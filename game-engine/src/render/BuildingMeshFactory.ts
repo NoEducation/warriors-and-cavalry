@@ -6,6 +6,7 @@ import type { BuildingShape } from './buildings/BuildingShape';
 import { type GatePassage, GateShape } from './buildings/GateShape';
 import { GranaryShape } from './buildings/GranaryShape';
 import { HovelShape } from './buildings/HovelShape';
+import { IronMineShape } from './buildings/IronMineShape';
 import { KeepShape } from './buildings/KeepShape';
 import { QuarryShape } from './buildings/QuarryShape';
 import { type StairsFacing, StairsShape } from './buildings/StairsShape';
@@ -33,6 +34,7 @@ export class BuildingMeshFactory {
     [ObjectKind.Wall, new WallShape()],
     [ObjectKind.Tower, new TowerShape()],
     [ObjectKind.Barracks, new BarracksShape()],
+    [ObjectKind.IronMine, new IronMineShape()],
   ]);
 
   /**

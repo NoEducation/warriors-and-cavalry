@@ -123,6 +123,13 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     tool: { type: 'build', kind: ObjectKind.Barracks },
     category: BuildCategory.Castle,
   },
+  {
+    label: 'Iron mine',
+    icon: 'ironMine',
+    key: 'KeyI',
+    tool: { type: 'build', kind: ObjectKind.IronMine },
+    category: BuildCategory.Industry,
+  },
   { label: 'Demolish', icon: 'demolish', key: 'KeyX', tool: { type: 'demolish' } },
 ]);
 

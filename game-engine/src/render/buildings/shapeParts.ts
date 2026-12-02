@@ -31,6 +31,9 @@ export const SHAPE_COLORS = {
   banner: 0x7e1f1b,
   rope: 0x8e7a55,
   plaster: 0xaea58c,
+  /** Iron ore: near-black rock with rusty streaks. */
+  ore: 0x2c2a2d,
+  rustOre: 0x5c3826,
 } as const;
 
 /** An axis-aligned box in a building's local coordinates. */
