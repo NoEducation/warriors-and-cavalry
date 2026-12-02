@@ -1,5 +1,6 @@
 // Places deer herds and wolf packs on a new map from its seed: how many by the amount of grass, where by seeded draws.
 import { ANIMAL_KINDS, AnimalKind } from './AnimalKind';
+import { type HomeArea, tileInAnyCore } from './homeArea';
 import { hash2 } from './rng';
 import { TileType } from './tiles';
 import { WILDLIFE_CONFIG } from './wildlifeConfig';
@@ -20,13 +21,18 @@ interface PlaceRun {
   readonly centres: Centre[];
   /** Tile indices (ty * width + tx) already holding an animal. */
   readonly taken: Set<number>;
+  /** Areas whose clear cores get no animal. */
+  readonly homeAreas: readonly HomeArea[];
   /** The next attempt number `k`; runs on across groups so no draw repeats. */
   nextAttempt: number;
 }
 
 export class WildlifePlacer {
-  /** Spawns herds, then packs, on `world`. Does nothing on a map with too little grass. Call once while generating a world. */
-  public place(world: World): void {
+  /**
+   * Spawns herds, then packs, on `world`, outside the clear cores of `homeAreas`. Does nothing on a map with too
+   * little grass. Call once while generating a world.
+   */
+  public place(world: World, homeAreas: readonly HomeArea[] = []): void {
     const c = WILDLIFE_CONFIG;
     const { map } = world;
     let grass = 0;
@@ -36,7 +42,7 @@ export class WildlifePlacer {
       }
     }
     if (grass < c.minGrassForGroup) return;
-    const run: PlaceRun = { world, seed: (map.seed ^ c.seedSalt) | 0, centres: [], taken: new Set(), nextAttempt: 0 };
+    const run: PlaceRun = { world, seed: (map.seed ^ c.seedSalt) | 0, centres: [], taken: new Set(), homeAreas, nextAttempt: 0 };
     const herds = Math.max(1, Math.floor(grass / c.grassPerDeerHerd));
     const packs = Math.max(1, Math.floor(grass / c.grassPerWolfPack));
     for (let i = 0; i < herds; i++) this.placeGroup(run, AnimalKind.Deer);
@@ -53,6 +59,7 @@ export class WildlifePlacer {
       const tx = Math.floor(hash2(seed, k, 1) * map.width);
       const ty = Math.floor(hash2(seed, k, 2) * map.height);
       if (map.tileAt(tx, ty) !== TileType.Grass || world.objectAt(tx, ty)) continue;
+      if (tileInAnyCore(run.homeAreas, tx, ty)) continue;
       if (centres.some((o) => Math.max(Math.abs(o.tx - tx), Math.abs(o.ty - ty)) < c.groupSpacing)) continue;
       const info = ANIMAL_KINDS[kind];
       const size = info.minGroup + Math.floor(hash2(seed, k, 3) * (info.maxGroup - info.minGroup + 1));
@@ -78,6 +85,7 @@ export class WildlifePlacer {
         if (type !== TileType.Grass && type !== TileType.Sand) continue;
         const index = tile.ty * map.width + tile.tx;
         if (taken.has(index) || world.objectAt(tile.tx, tile.ty)) continue;
+        if (tileInAnyCore(run.homeAreas, tile.tx, tile.ty)) continue;
         taken.add(index);
         world.spawnAnimal(kind, tile.tx, tile.ty, groupId);
         left--;

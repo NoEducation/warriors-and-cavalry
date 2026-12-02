@@ -1,6 +1,7 @@
 // The heavy part of making a world, as one job that runs in the world-generation worker (or on the main thread when
 // there is none): terrain, forest plan and terrain chunk vertex data, returned as transferable typed arrays.
 import { type TerrainChunkData, TerrainMeshBuilder } from '../render/TerrainMeshBuilder';
+import type { HomeArea } from '../sim/homeArea';
 import { MapGenerator, type MapParams } from '../sim/MapGenerator';
 
 /** The steps of loading a world, in order, with the text the loader shows for each. */
@@ -17,6 +18,8 @@ export interface WorldGenResult extends MapParams {
   readonly heights: Float32Array;
   readonly tiles: Uint8Array;
   readonly treeTiles: Uint32Array;
+  /** Plain objects, copied (not transferred) when posted. */
+  readonly homeAreas: readonly HomeArea[];
   readonly terrain: readonly TerrainChunkData[];
 }
 
@@ -39,11 +42,11 @@ export class WorldGenJob {
   /** Computes the map, forest plan and terrain chunk data for `params`, calling `onStage` as each step starts. */
   public run(params: MapParams, onStage: (stage: WorldGenStage) => void): WorldGenResult {
     onStage('terrain');
-    const { map, treeTiles } = this.generator.generateLayout(params);
+    const { map, treeTiles, homeAreas } = this.generator.generateLayout(params);
     onStage('mesh');
     const terrain = this.terrainBuilder.buildData(map);
     const { width, height, seed, heights, tiles } = map;
-    return { width, height, seed, heights, tiles, treeTiles, terrain };
+    return { width, height, seed, heights, tiles, treeTiles, homeAreas, terrain };
   }
 
   /** The buffers of `result` to transfer (not copy) when posting it to another thread. */

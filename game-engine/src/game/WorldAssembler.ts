@@ -17,7 +17,7 @@ export class WorldAssembler {
   /** Wraps `result`'s arrays in a map and makes its world, spawning the planned trees. Takes ownership of the arrays. */
   public assemble(result: WorldGenResult): LoadedWorld {
     const map = new GameMap(result.width, result.height, result.seed, result.heights, result.tiles);
-    const world = this.generator.buildWorld({ map, treeTiles: result.treeTiles });
+    const world = this.generator.buildWorld({ map, treeTiles: result.treeTiles, homeAreas: result.homeAreas });
     return { world, terrain: result.terrain };
   }
 }

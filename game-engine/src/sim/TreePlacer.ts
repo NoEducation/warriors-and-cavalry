@@ -3,6 +3,7 @@ import type { GameMap } from './GameMap';
 import { fbm2 } from './noise';
 import { ObjectKind } from './ObjectKind';
 import { hash2 } from './rng';
+import { type HomeArea, tileInAnyCore } from './homeArea';
 import { TileType } from './tiles';
 import type { World } from './World';
 
@@ -22,16 +23,17 @@ export const TREE_CONFIG = Object.freeze({
 export class TreePlacer {
   /**
    * Lists the tiles (index ty * width + tx, ascending) of `map` that get a tree: grass tiles where the forest score
-   * passes the threshold. Pure; safe to run away from the world, e.g. in a worker while generating.
+   * passes the threshold, outside the clear cores of `homeAreas`. Pure; safe to run away from the world, e.g. in a
+   * worker while generating.
    */
-  public plan(map: GameMap, seed: number): Uint32Array {
+  public plan(map: GameMap, seed: number, homeAreas: readonly HomeArea[] = []): Uint32Array {
     const c = TREE_CONFIG;
     const { width, height, tiles } = map;
     const treeSeed = (seed + c.seedOffset) | 0;
     const planned: number[] = [];
     for (let ty = 0; ty < height; ty++) {
       for (let tx = 0; tx < width; tx++) {
-        if (tiles[ty * width + tx] !== TileType.Grass) continue;
+        if (tiles[ty * width + tx] !== TileType.Grass || tileInAnyCore(homeAreas, tx, ty)) continue;
         const density = fbm2(treeSeed, tx * c.noiseScale, ty * c.noiseScale, c.octaves);
         const score = (1 - c.hashWeight) * density + c.hashWeight * hash2(treeSeed, tx, ty);
         if (score > c.densityThreshold) planned.push(ty * width + tx);
