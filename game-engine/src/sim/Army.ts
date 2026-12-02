@@ -37,6 +37,8 @@ export class Army {
   private readonly spawner: RaidSpawner;
   /** True while a raider's strike is wrecking a building, so the loss of the last Keep counts as a defeat. */
   private wrecking = false;
+  /** True while the opening holds the raids back: a Keep being built does not start the raid timer. */
+  private raidsHeld = false;
   private nextId = 1;
 
   /** The army of `world`. Create once per world. */
@@ -85,8 +87,19 @@ export class Army {
   /** Call for every object added to the world. */
   public buildingAdded(object: MapObject): void {
     if (OBJECT_KINDS[object.kind].hitPoints > 0) this.buildings.set(object.id, object);
-    if (object.kind === ObjectKind.Keep) this.raids.keepBuilt();
+    if (object.kind === ObjectKind.Keep && !this.raidsHeld) this.raids.keepBuilt();
     this.training.buildingAdded(object);
+  }
+
+  /** Holds the raids back: from now until `releaseRaids`, building a Keep does not start the raid timer. */
+  public holdRaids(): void {
+    this.raidsHeld = true;
+  }
+
+  /** Lets the raids come again; starts the raid timer at once when a Keep stands. Call when the opening ends. */
+  public releaseRaids(): void {
+    this.raidsHeld = false;
+    if (this.keep()) this.raids.keepBuilt();
   }
 
   /** Call for every object removed from the world. */

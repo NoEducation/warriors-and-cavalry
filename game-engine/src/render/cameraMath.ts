@@ -9,6 +9,8 @@ export const CAMERA_CONFIG = {
   minDistance: 20,
   maxDistance: 160,
   startDistance: 60,
+  /** Zoom when a match starts over the player's home area, so the whole area is in view. */
+  homeAreaDistance: 150,
   panSpeedPerDistance: 0.8,
   rotateSpeedDeg: 90,
   zoomStep: 1.1,

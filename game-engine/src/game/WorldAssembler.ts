@@ -2,7 +2,9 @@
 import type { TerrainChunkData } from '../render/TerrainMeshBuilder';
 import { GameMap } from '../sim/GameMap';
 import { MapGenerator } from '../sim/MapGenerator';
+import type { MatchSetup } from '../sim/MatchSetup';
 import type { World } from '../sim/World';
+import { GAME_CONFIG } from './GameConfig';
 import type { WorldGenResult } from './WorldGenJob';
 
 /** A world ready to show: the simulation state and its terrain chunk data for `WorldView.showWorld`. */
@@ -14,10 +16,16 @@ export interface LoadedWorld {
 export class WorldAssembler {
   private readonly generator = new MapGenerator();
 
-  /** Wraps `result`'s arrays in a map and makes its world, spawning the planned trees. Takes ownership of the arrays. */
-  public assemble(result: WorldGenResult): LoadedWorld {
+  /**
+   * Wraps `result`'s arrays in a map and makes its world, spawning the planned trees, as a match for slot 0 whose
+   * opening lasts `openingTicks`; a map without home areas gives a world without a match. Takes ownership of the
+   * arrays.
+   */
+  public assemble(result: WorldGenResult, openingTicks: number = GAME_CONFIG.openingTicks): LoadedWorld {
     const map = new GameMap(result.width, result.height, result.seed, result.heights, result.tiles);
-    const world = this.generator.buildWorld({ map, treeTiles: result.treeTiles });
+    const { treeTiles, homeAreas } = result;
+    const setup: MatchSetup | null = homeAreas.length > 0 ? { homeAreas, homeSlot: 0, openingTicks } : null;
+    const world = this.generator.buildWorld({ map, treeTiles, homeAreas }, setup);
     return { world, terrain: result.terrain };
   }
 }

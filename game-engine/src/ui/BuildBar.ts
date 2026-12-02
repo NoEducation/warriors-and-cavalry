@@ -5,12 +5,16 @@ import type { EconomyView } from '../sim/Economy';
 import { OBJECT_KINDS } from '../sim/ObjectKind';
 import { BuildButton } from './BuildButton';
 import { iconSvg } from './icons';
+import { OPENING_KINDS, type OpeningView } from '../sim/Opening';
+import { toolAllowed } from './toolAllowed';
 
 export class BuildBar {
   private readonly buttons: BuildButton[] = [];
   private readonly tabs = new Map<BuildCategory, HTMLButtonElement>();
   private active: BuildTool = null;
   private open: BuildCategory | null = null;
+  /** The tab of the first building the opening still asks for; null outside the opening. */
+  private suggestedCategory: BuildCategory | null = null;
 
   /** Builds the tabs and buttons inside `root`; `onSelect` receives the clicked tool, or null when the active one is clicked. */
   public constructor(root: HTMLElement, onSelect: (tool: BuildTool) => void) {
@@ -63,6 +67,29 @@ export class BuildBar {
     for (const button of this.buttons) {
       const { tool } = button.entry;
       button.setAffordable(tool.type !== 'build' || economy.canAfford(OBJECT_KINDS[tool.kind].cost));
+    }
+  }
+
+  /**
+   * Disables the buttons whose tool may not be used in the opening's current phase (see `toolAllowed`) and, during
+   * the opening, highlights the buildings still to place and opens the tab of the next one whenever that changes.
+   * Cheap to call every frame.
+   */
+  public setAllowed(opening: OpeningView | null): void {
+    // The next building is the first the opening still asks for, in the panel's order.
+    const nextKind = opening?.phase === 'opening' ? OPENING_KINDS.find((_, i) => !opening.placed[i]) : undefined;
+    let next: BuildCategory | null = null;
+    for (const button of this.buttons) {
+      const { tool } = button.entry;
+      const allowed = toolAllowed(tool, opening);
+      button.setAllowed(allowed);
+      button.setSuggested(allowed && opening?.phase === 'opening' && tool.type === 'build');
+      if (tool.type === 'build' && tool.kind === nextKind) next = button.entry.category ?? null;
+    }
+    // Opens the next building's tab only when it changes, so the player may still browse the other tabs.
+    if (next !== this.suggestedCategory) {
+      this.suggestedCategory = next;
+      if (next !== null) this.openCategory(next);
     }
   }
 

@@ -1,11 +1,15 @@
 // Deterministic world generator: fbm hills on an island whose coastline wobbles with low-frequency noise, ridged
 // mountains on the high ground, quarry ground at their feet, then forests.
 import { GameMap } from './GameMap';
+import type { HomeArea } from './homeArea';
+import { HomeAreaPicker } from './HomeAreaPicker';
+import type { MatchSetup } from './MatchSetup';
 import { mountainLift } from './mountainLift';
 import { QuarrySites } from './QuarrySites';
 import { fbm2 } from './noise';
 import { TileType } from './tiles';
 import { TreePlacer } from './TreePlacer';
+import { WildlifePlacer } from './WildlifePlacer';
 import { World } from './World';
 
 /** Generation tuning. Frozen so maps stay reproducible; tune by editing these values here. */
@@ -48,6 +52,8 @@ export interface MapLayout {
   readonly map: GameMap;
   /** Tree tiles, index ty * width + tx, ascending (see `TreePlacer.plan`). */
   readonly treeTiles: Uint32Array;
+  /** The player slots' home areas, in slot order (see `HomeAreaPicker.pick`). */
+  readonly homeAreas: readonly HomeArea[];
 }
 
 /** Per-map values shared by every corner height computation. */
@@ -58,22 +64,26 @@ interface IslandShape extends MapParams {
 export class MapGenerator {
   private readonly treePlacer = new TreePlacer();
   private readonly quarrySites = new QuarrySites();
+  private readonly wildlifePlacer = new WildlifePlacer();
+  private readonly homeAreaPicker = new HomeAreaPicker();
 
   /** Builds a new world (terrain, then trees) for `params`; the same params always give the same world. The seed is taken as unsigned 32-bit. */
   public generate(params: MapParams): World {
     return this.buildWorld(this.generateLayout(params));
   }
 
-  /** Computes the terrain and forest plan for `params` without making a world. Pure; the slow part, safe in a worker. */
+  /** Computes the terrain, home areas and forest plan for `params` without making a world. Pure; the slow part, safe in a worker. */
   public generateLayout(params: MapParams): MapLayout {
     const map = this.generateTerrain(params);
-    return { map, treeTiles: this.treePlacer.plan(map, map.seed) };
+    const homeAreas = this.homeAreaPicker.pick(map);
+    return { map, treeTiles: this.treePlacer.plan(map, map.seed, homeAreas), homeAreas };
   }
 
   /** Makes the world for `layout`: its map with the planned trees spawned. `buildWorld(generateLayout(p))` equals `generate(p)`. */
-  public buildWorld(layout: MapLayout): World {
-    const world = new World(layout.map);
+  public buildWorld(layout: MapLayout, setup: MatchSetup | null = null): World {
+    const world = new World(layout.map, undefined, setup);
     this.treePlacer.spawnPlan(world, layout.treeTiles);
+    this.wildlifePlacer.place(world, layout.homeAreas);
     return world;
   }
 

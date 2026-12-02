@@ -3,6 +3,7 @@
 import type { ArmyHost } from './ArmyHost';
 import type { Breach } from './Breach';
 import { COMBAT_CONFIG } from './combatConfig';
+import { tileInArea } from './homeArea';
 import type { MapObject } from './MapObject';
 import { OBJECT_KINDS } from './ObjectKind';
 import { hash2 } from './rng';
@@ -23,31 +24,39 @@ export class RaidSpawner {
   ) {}
 
   /**
-   * Where wave `wave` against `keep` appears: aimed `spawnDistance` tiles from the Keep's centre in the direction
-   * `floor(hash2(seed, wave, 0) * 8)` (clamped into the map), the nearest raider ground tile to that point ring by
+   * Where wave `wave` against `keep` appears: aimed in the direction `floor(hash2(seed, wave, 0) * 8)` from the
+   * player's home area centre `homeAreaSpawnMargin` tiles past its edge (in a match), else `spawnDistance` tiles from
+   * the Keep's centre (clamped into the map); the nearest raider ground tile outside the home area to that point ring by
    * ring, if raiders can get from it to the Keep; else the same for the next direction. Null when no direction has one.
    */
   public tileFor(keep: MapObject, wave: number): TileCoord | null {
     const { width, height } = OBJECT_KINDS[keep.kind];
-    const cx = keep.tx + Math.floor(width / 2);
-    const cy = keep.ty + Math.floor(height / 2);
+    const area = this.world.homeArea;
+    const cx = area ? area.cx : keep.tx + Math.floor(width / 2);
+    const cy = area ? area.cy : keep.ty + Math.floor(height / 2);
+    const distance = area ? area.radius + COMBAT_CONFIG.homeAreaSpawnMargin : COMBAT_CONFIG.spawnDistance;
     const first = Math.floor(hash2(this.world.map.seed, wave, 0) * DIRECTIONS.length);
     for (let i = 0; i < DIRECTIONS.length; i++) {
       const [dx, dy] = DIRECTIONS[(first + i) % DIRECTIONS.length];
-      const x = this.clamp(cx + dx * COMBAT_CONFIG.spawnDistance, this.world.map.width);
-      const y = this.clamp(cy + dy * COMBAT_CONFIG.spawnDistance, this.world.map.height);
+      const x = this.clamp(cx + dx * distance, this.world.map.width);
+      const y = this.clamp(cy + dy * distance, this.world.map.height);
       const tile = this.groundNear(x, y);
       if (tile && this.breach.reaches(tile, keep)) return tile;
     }
     return null;
   }
 
-  /** The first raider ground tile on the rings round (x, y), each ring row by row; null within `SEARCH_RINGS`. */
+  /**
+   * The first raider ground tile outside the player's home area on the rings round (x, y), each ring row by row; null
+   * within `SEARCH_RINGS`.
+   */
   private groundNear(x: number, y: number): TileCoord | null {
     for (let r = 0; r <= SEARCH_RINGS; r++) {
       for (let ty = y - r; ty <= y + r; ty++) {
         for (let tx = x - r; tx <= x + r; tx++) {
           if (Math.max(Math.abs(tx - x), Math.abs(ty - y)) !== r) continue;
+          const area = this.world.homeArea;
+          if (area && tileInArea(area, tx, ty)) continue;
           if (this.raiderClass(tx, ty) === WalkClass.Ground) return { tx, ty };
         }
       }

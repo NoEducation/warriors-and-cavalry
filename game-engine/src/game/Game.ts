@@ -1,6 +1,8 @@
 // Owns every game object and the current world, and runs the frame loop.
 import { BuildingMeshFactory } from '../render/BuildingMeshFactory';
+import { OpeningPanel } from '../ui/OpeningPanel';
 import { CameraRig } from '../render/CameraRig';
+import { CAMERA_CONFIG } from '../render/cameraMath';
 import { groundHeightAt } from '../render/groundHeightAt';
 import { PixelRenderer } from '../render/PixelRenderer';
 import { PlacementGhost } from '../render/PlacementGhost';
@@ -62,7 +64,7 @@ export class Game {
     this.world = first.world;
     this.hud = new Hud(hudRoot, () => this.onNewMap());
     this.input = this.createInput(canvas, buildBarRoot);
-    this.widgets = this.createWidgets(resourceRoot);
+    this.widgets = this.createWidgets(resourceRoot, hudRoot.parentElement ?? hudRoot);
     // The hover outline and the ghosts stay in the scene across maps.
     this.worldView.scene.add(this.highlight.object, this.ghost.object, this.wallGhost.object, this.rings.object);
     this.showWorld(first);
@@ -108,16 +110,28 @@ export class Game {
   }
 
   /** Creates the FPS reading and the clock, resource bar and affordability display. Call after `createInput`. */
-  private createWidgets(resourceRoot: HTMLElement): GameWidgets {
+  private createWidgets(resourceRoot: HTMLElement, overlayRoot: HTMLElement): GameWidgets {
     return {
       fpsDisplay: new FpsDisplay(this.hud, GAME_CONFIG.fpsSamples, GAME_CONFIG.fpsUpdateMs),
-      status: new StatusDisplay(this.hud, new ResourceBar(resourceRoot), this.input.buildInput, this.runner),
+      status: new StatusDisplay(
+        this.hud,
+        new ResourceBar(resourceRoot),
+        this.input.buildInput,
+        this.runner,
+        new OpeningPanel(overlayRoot),
+      ),
     };
   }
 
-  /** Shows `this.world`, with the terrain data `loaded` came with, in the scene and its seed on the HUD. */
+  /**
+   * Shows `this.world`, with the terrain data `loaded` came with, in the scene and its seed on the HUD, and points the
+   * camera at the player's home area (the map centre without one).
+   */
   private showWorld(loaded: LoadedWorld): void {
     this.worldView.showWorld(this.world, loaded.terrain);
+    const own = this.world.homeAreas.find((area) => area.slot === this.world.homeSlot);
+    if (own) this.rig.focusOn(own.cx + 0.5, own.cy + 0.5, CAMERA_CONFIG.homeAreaDistance);
+    else this.rig.focusOn(this.world.map.width / 2, this.world.map.height / 2);
     this.highlight.hide();
     this.hud.setSeed(this.world.map.seed);
   }

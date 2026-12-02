@@ -4,7 +4,19 @@ import type { ObjectKind } from './ObjectKind';
 import type { UnitKind } from './UnitKind';
 
 /** Why an object cannot be placed at a position. */
-export type PlacementFailure = 'NotBuildable' | 'OutOfBounds' | 'BadTerrain' | 'Occupied' | 'TooSteep' | 'NeedsQuarryGround' | 'NeedsWall';
+export type PlacementFailure =
+  | 'NotBuildable'
+  | 'OutOfBounds'
+  | 'BadTerrain'
+  | 'Occupied'
+  | 'TooSteep'
+  | 'NeedsQuarryGround'
+  | 'NeedsWall'
+  | 'OutsideHomeArea'
+  | 'InOtherHomeArea'
+  | 'NotDuringOpening'
+  | 'AlreadyPlaced'
+  | 'GameOver';
 
 export type PlacementCheck = { readonly ok: true } | { readonly ok: false; readonly reason: PlacementFailure };
 

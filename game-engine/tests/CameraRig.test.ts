@@ -103,4 +103,23 @@ describe('CameraRig', () => {
     for (let i = 0; i < 50; i++) rig.followGround(() => -5, 0.1);
     expect(rig.camera.position.y).toBeCloseTo(startY, 6);
   });
+
+  it('moves its focus to a point on the map, keeping its angle, and clamps it to the map', () => {
+    const rig = new CameraRig(MAP, MAP);
+    const before = offset(rig);
+    rig.focusOn(30.5, 40.5);
+    const moved = rig.camera.position.clone().sub(new THREE.Vector3(30.5, 0, 40.5));
+    expect(moved.distanceTo(before)).toBeCloseTo(0, 6);
+    rig.focusOn(-10, 500);
+    const clamped = rig.camera.position.clone().sub(new THREE.Vector3(0, 0, MAP));
+    expect(clamped.distanceTo(before)).toBeCloseTo(0, 6);
+  });
+
+  it('can zoom to a given distance while moving its focus, within the zoom limits', () => {
+    const rig = new CameraRig(MAP, MAP);
+    rig.focusOn(30, 40, 120);
+    expect(rig.camera.position.distanceTo(new THREE.Vector3(30, 0, 40))).toBeCloseTo(120, 6);
+    rig.focusOn(30, 40, 1000);
+    expect(rig.camera.position.distanceTo(new THREE.Vector3(30, 0, 40))).toBeCloseTo(160, 6);
+  });
 });

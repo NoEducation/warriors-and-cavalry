@@ -9,10 +9,15 @@ export class PeasantGeometryFactory {
    * its joint at the origin, facing +z. Call once per part per layer; the caller owns and disposes the result.
    */
   public create(part: PeasantPart): THREE.BufferGeometry {
-    const boxes = PEASANT_PART_PIECES[part].map((piece) => this.box(piece));
+    return this.merge(PEASANT_PART_PIECES[part], `peasant part ${part}`);
+  }
+
+  /** Merges `pieces` into one geometry as `create` does; `what` names it in the error when merging fails. */
+  public merge(pieces: readonly PartPiece[], what: string): THREE.BufferGeometry {
+    const boxes = pieces.map((piece) => this.box(piece));
     const geometry = mergeGeometries(boxes);
     for (const box of boxes) box.dispose();
-    if (!geometry) throw new Error(`peasant part ${part} could not be merged`);
+    if (!geometry) throw new Error(`${what} could not be merged`);
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     return geometry;
