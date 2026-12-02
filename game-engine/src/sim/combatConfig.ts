@@ -16,6 +16,6 @@ export const COMBAT_CONFIG = Object.freeze({
   firstWaveTicks: 3000,
   /** Ticks between one wave and the next. */
   waveIntervalTicks: 1800,
-  /** Tiles from the Keep's centre where a wave appears. */
-  spawnDistance: 48,
+  /** Tiles from the Keep's centre where a wave appears: past the edge of its home area (radius 48). */
+  spawnDistance: 72,
 });

@@ -18,7 +18,7 @@ describe('HomeAreaPicker', () => {
       expect(areas.length).toBeLessThanOrEqual(4);
       areas.forEach((area, i) => {
         expect(area.slot).toBe(i);
-        expect(area.radius).toBe(24);
+        expect(area.radius).toBe(48);
       });
       for (let i = 0; i < areas.length; i++) {
         for (let j = i + 1; j < areas.length; j++) {
@@ -36,7 +36,7 @@ describe('HomeAreaPicker', () => {
 /** Every core tile is Grass and the core's corner heights span at most 0.9. */
 function coreIsClearFlatGrass(map: GameMap, cx: number, cy: number): boolean {
   const r = HOME_AREA_CONFIG.coreRadius;
-  const area = { slot: 0, cx, cy, radius: 24 };
+  const area = { slot: 0, cx, cy, radius: 48 };
   let min = Infinity;
   let max = -Infinity;
   for (let ty = cy - r; ty <= cy + r; ty++) {

@@ -20,9 +20,9 @@ describe('raid schedule', () => {
     expect(raiders(world)).toHaveLength(0);
   });
 
-  it('sends wave 1 about 48 tiles from the Keep 3000 ticks after it is placed, then a bigger one every 1800', () => {
-    const world = combatWorld(128);
-    place(world, ObjectKind.Keep, 60, 60);
+  it('sends wave 1 about 72 tiles from the Keep (outside its home area) 3000 ticks after it is placed, then a bigger one every 1800', () => {
+    const world = combatWorld(200);
+    place(world, ObjectKind.Keep, 96, 96);
     expect(world.raids.ticksToNextWave).toBe(3000);
     run(world, 2999);
     expect(raiders(world)).toHaveLength(0);
@@ -30,10 +30,10 @@ describe('raid schedule', () => {
     const first = raiders(world);
     expect(first.map((u) => u.kind)).toEqual([UnitKind.Spearman, UnitKind.Spearman]);
     expect(world.raids).toMatchObject({ wave: 1, ticksToNextWave: 1800, raidersAlive: 2 });
-    const d = Math.max(Math.abs(first[0].tx - 62), Math.abs(first[0].ty - 62));
-    expect(d).toBeGreaterThanOrEqual(40);
-    expect(d).toBeLessThanOrEqual(56);
-    for (let i = 0; i < 4; i++) world.spawnUnit(Side.Player, UnitKind.Spearman, 59 + i, 65); // defenders, so the Keep stands
+    const d = Math.max(Math.abs(first[0].tx - 98), Math.abs(first[0].ty - 98));
+    expect(d).toBeGreaterThanOrEqual(64);
+    expect(d).toBeLessThanOrEqual(80);
+    for (let i = 0; i < 4; i++) world.spawnUnit(Side.Player, UnitKind.Spearman, 95 + i, 101); // defenders, so the Keep stands
     run(world, 1800);
     expect(raiders(world).filter((u) => u.id > first[1].id + 4).map((u) => u.kind)).toEqual([
       UnitKind.Spearman,

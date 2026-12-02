@@ -3,7 +3,7 @@
 /** Frozen so maps stay reproducible; tune by editing these values here. */
 export const HOME_AREA_CONFIG = Object.freeze({
   /** Radius of a home area in tiles. */
-  radius: 24,
+  radius: 48,
   /** Radius of the core kept clear of trees and animals, where the opening buildings go. */
   coreRadius: 8,
   /** Candidate start spots lie on multiples of this many tiles. */
