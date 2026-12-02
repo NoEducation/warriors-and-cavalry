@@ -3,7 +3,7 @@ import { Footprint } from './Footprint';
 import type { GameMap } from './GameMap';
 import { OBJECT_KINDS, ObjectKind, type ObjectKindInfo } from './ObjectKind';
 import { TileType } from './tiles';
-import type { PlacementCheck } from './WorldCommand';
+import type { PlacementCheck, PlacementFailure } from './WorldCommand';
 
 /** How uneven the ground under a building may be. Frozen; tune by editing the values here. */
 export const PLACEMENT_CONFIG = Object.freeze({
@@ -15,11 +15,15 @@ export const PLACEMENT_CONFIG = Object.freeze({
 /** Heights are stored as float32, so a range of exactly the limit can read slightly above it. */
 const SLOPE_TOLERANCE = 1e-5;
 
+/** Why a building of a kind may not cover a footprint because of the match (home areas); null when it may. */
+export type AreaCheck = (info: ObjectKindInfo, footprint: Footprint) => PlacementFailure | null;
+
 /**
  * Whether a building of `kind` may stand with its footprint starting at (tx, ty) on `map`, where `isFree` says
  * whether an in-bounds footprint is unoccupied and `kindAt` what kind of object covers a tile. Checks, first failure
- * wins: NotBuildable (also for an unknown kind), OutOfBounds, NeedsQuarryGround (quarry-only kinds), BadTerrain,
- * Occupied, NeedsWall (kinds that lean on a wall), TooSteep. Does not look at resources.
+ * wins: NotBuildable (also for an unknown kind), OutOfBounds, `areaCheck` (home areas, when given),
+ * NeedsQuarryGround (quarry-only kinds), BadTerrain, Occupied, NeedsWall (kinds that lean on a wall), TooSteep. Does
+ * not look at resources.
  */
 export function checkPlacement(
   map: GameMap,
@@ -28,11 +32,14 @@ export function checkPlacement(
   ty: number,
   isFree: (footprint: Footprint) => boolean,
   kindAt: (tx: number, ty: number) => ObjectKind | undefined,
+  areaCheck: AreaCheck | null = null,
 ): PlacementCheck {
   const info: ObjectKindInfo | undefined = OBJECT_KINDS[kind];
   if (!info?.buildable) return { ok: false, reason: 'NotBuildable' };
   const footprint = Footprint.of(kind, tx, ty);
   if (!footprint.inBounds(map)) return { ok: false, reason: 'OutOfBounds' };
+  const areaFailure = areaCheck ? areaCheck(info, footprint) : null;
+  if (areaFailure) return { ok: false, reason: areaFailure };
   if (info.quarryOnly && !allQuarryGround(map, footprint)) return { ok: false, reason: 'NeedsQuarryGround' };
   if (!info.quarryOnly && !terrainAllows(map, info, footprint)) return { ok: false, reason: 'BadTerrain' };
   if (!isFree(footprint)) return { ok: false, reason: 'Occupied' };

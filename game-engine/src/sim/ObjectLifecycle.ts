@@ -7,6 +7,7 @@ import type { GameMap } from './GameMap';
 import type { Listeners } from './Listeners';
 import type { MapObject } from './MapObject';
 import { OBJECT_KINDS, type ObjectKind } from './ObjectKind';
+import type { MatchRules } from './MatchRules';
 import type { ObjectIndex } from './ObjectIndex';
 import { checkPlacement } from './placementRules';
 import type { Population } from './Population';
@@ -26,6 +27,7 @@ export interface ObjectFollowers {
   readonly army: Army;
   readonly stumps: Stumps;
   readonly listeners: Listeners<WorldChange>;
+  readonly match: MatchRules;
 }
 
 export class ObjectLifecycle implements WallSite {
@@ -39,8 +41,10 @@ export class ObjectLifecycle implements WallSite {
 
   /** Whether a building of `kind` may stand at (tx, ty); see `World.canPlace`. Does not look at resources. */
   public canPlace(kind: ObjectKind, tx: number, ty: number): PlacementCheck {
-    const { index } = this.parts;
-    return checkPlacement(this.map, kind, tx, ty, (footprint) => index.isFree(footprint), (x, y) => index.objectAt(x, y)?.kind);
+    const { index, match } = this.parts;
+    const isFree = (footprint: Footprint): boolean => index.isFree(footprint);
+    const kindAt = (x: number, y: number): ObjectKind | undefined => index.objectAt(x, y)?.kind;
+    return checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint));
   }
 
   /** Checks the building rules, pays the cost and adds the building. Call for a `placeBuilding` command. */

@@ -6,7 +6,10 @@ import { Economy, type EconomyView } from './Economy';
 import type { GameMap } from './GameMap';
 import type { MapObject } from './MapObject';
 import { ObjectKind } from './ObjectKind';
+import type { HomeArea } from './homeArea';
 import { Listeners } from './Listeners';
+import { MatchRules } from './MatchRules';
+import type { MatchSetup } from './MatchSetup';
 import { ObjectIndex } from './ObjectIndex';
 import { ObjectLifecycle } from './ObjectLifecycle';
 import type { PeasantView } from './PeasantView';
@@ -45,10 +48,19 @@ export class World {
   private readonly felling: TreeFelling;
   private readonly army: Army;
   private readonly wildlife: Wildlife;
+  private readonly match: MatchRules;
   private ticks = 0;
 
-  /** Creates a world with no objects on `map`, holding `economyState` (by default the usual start amounts). */
-  public constructor(public readonly map: GameMap, private readonly economyState: Economy = new Economy()) {
+  /**
+   * Creates a world with no objects on `map`, holding `economyState` (by default the usual start amounts), under the
+   * match `setup` (home areas and the opening); without one (null), building is not restricted to areas.
+   */
+  public constructor(
+    public readonly map: GameMap,
+    private readonly economyState: Economy = new Economy(),
+    setup: MatchSetup | null = null,
+  ) {
+    this.match = new MatchRules(setup);
     this.index = new ObjectIndex(map);
     this.production = new Production(map, economyState, (tx, ty) => this.objectAt(tx, ty)?.kind === ObjectKind.Tree);
     this.populace = new Population(this, economyState);
@@ -56,7 +68,8 @@ export class World {
     const economy = economyState;
     const destroy = (object: MapObject): void => this.lifecycle.remove(object);
     this.army = new Army(new WorldArmyHost(this, { economy, structures, population, destroy }));
-    const followers = { index, economy, structures, production, population, army: this.army, stumps, listeners };
+    const { match } = this;
+    const followers = { index, economy, structures, production, population, army: this.army, stumps, listeners, match };
     this.lifecycle = new ObjectLifecycle(map, followers);
     this.walls = new WallBuilder(this.lifecycle, economyState);
     this.felling = new TreeFelling(index, this.lifecycle, stumps, listeners);
@@ -66,6 +79,16 @@ export class World {
   /** Read-only view of `economyState`: resource amounts and capacities, changed only through `apply` and `tick`. */
   public get economy(): EconomyView {
     return this.economyState;
+  }
+
+  /** Every player slot's home area in slot order; [] for a world without a match. */
+  public get homeAreas(): readonly HomeArea[] {
+    return this.match.homeAreas;
+  }
+
+  /** The player slot whose commands this world applies. */
+  public get homeSlot(): number {
+    return this.match.homeSlot;
   }
 
   /** Number of simulation ticks run since the world was generated. */

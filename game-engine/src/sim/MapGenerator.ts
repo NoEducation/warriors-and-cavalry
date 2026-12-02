@@ -3,6 +3,7 @@
 import { GameMap } from './GameMap';
 import type { HomeArea } from './homeArea';
 import { HomeAreaPicker } from './HomeAreaPicker';
+import type { MatchSetup } from './MatchSetup';
 import { mountainLift } from './mountainLift';
 import { QuarrySites } from './QuarrySites';
 import { fbm2 } from './noise';
@@ -79,8 +80,8 @@ export class MapGenerator {
   }
 
   /** Makes the world for `layout`: its map with the planned trees spawned. `buildWorld(generateLayout(p))` equals `generate(p)`. */
-  public buildWorld(layout: MapLayout): World {
-    const world = new World(layout.map);
+  public buildWorld(layout: MapLayout, setup: MatchSetup | null = null): World {
+    const world = new World(layout.map, undefined, setup);
     this.treePlacer.spawnPlan(world, layout.treeTiles);
     this.wildlifePlacer.place(world, layout.homeAreas);
     return world;

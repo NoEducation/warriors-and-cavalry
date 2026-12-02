@@ -48,6 +48,8 @@ export interface ObjectKindInfo {
   readonly rockAllowed: boolean;
   /** True when one of its tiles' edge neighbours must be a Wall or Tower (stairs lean on one). */
   readonly needsWall: boolean;
+  /** True for gathering buildings, which may stand outside the home area (but not in another player's). */
+  readonly gathering: boolean;
   /** Peasants this building houses while it stands. */
   readonly housing: number;
   /** Soldiers the player may have (trained or queued) while it stands; see `World.soldiers`. */
@@ -64,6 +66,7 @@ const PLAIN = {
   quarryOnly: false,
   rockAllowed: false,
   needsWall: false,
+  gathering: false,
   housing: 0,
   soldierRoom: 0,
   production: null,
@@ -111,6 +114,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     height: 2,
     buildable: true,
     cost: resources(20, 0, 0),
+    gathering: true,
     production: { resource: ResourceKind.Wood, cycleTicks: 100, yield: 2, treeRadius: 8 },
   },
   [ObjectKind.Stockpile]: {
@@ -142,6 +146,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     buildable: true,
     cost: resources(30, 0, 0),
     quarryOnly: true,
+    gathering: true,
     production: { resource: ResourceKind.Stone, cycleTicks: 150, yield: 8, treeRadius: null },
   },
   [ObjectKind.WheatFarm]: {
@@ -153,6 +158,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     buildable: true,
     cost: resources(20, 0, 0),
     grassOnly: true,
+    gathering: true,
     production: { resource: ResourceKind.Food, cycleTicks: 200, yield: 3, treeRadius: null },
   },
   [ObjectKind.Wall]: { ...CASTLE, hitPoints: 150, name: 'Wall', width: 1, height: 1, cost: resources(0, 2, 0) },

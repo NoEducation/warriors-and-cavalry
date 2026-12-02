@@ -19,6 +19,11 @@ const REASON_TEXT: Record<FailureReason, string> = {
   TooSteep: 'too steep',
   NeedsQuarryGround: 'needs quarry ground',
   NeedsWall: 'must stand beside a wall or tower',
+  OutsideHomeArea: 'build inside your home area',
+  InOtherHomeArea: "too close to another lord's castle",
+  NotDuringOpening: 'raise your castle first',
+  AlreadyPlaced: 'already placed',
+  GameOver: 'the game is over',
   // Used only if the economy cannot name the missing resource; `click` normally says `not enough wood` etc.
   NotEnoughResources: 'not enough resources',
   UnknownObject: 'nothing here',
