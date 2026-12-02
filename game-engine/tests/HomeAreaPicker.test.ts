@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import type { GameMap } from '../src/sim/GameMap';
+import { tileInCore } from '../src/sim/homeArea';
+import { HOME_AREA_CONFIG } from '../src/sim/homeAreaConfig';
+import { HomeAreaPicker } from '../src/sim/HomeAreaPicker';
+import { MapGenerator } from '../src/sim/MapGenerator';
+import { TileType } from '../src/sim/tiles';
+
+const generator = new MapGenerator();
+const picker = new HomeAreaPicker();
+
+describe('HomeAreaPicker', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    it(`seed ${seed} at 512 x 512: slot 0 and the others on clear flat grass, far apart`, () => {
+      const { map } = generator.generateLayout({ seed, width: 512, height: 512 });
+      const areas = picker.pick(map);
+      expect(areas.length).toBeGreaterThanOrEqual(1);
+      expect(areas.length).toBeLessThanOrEqual(4);
+      areas.forEach((area, i) => {
+        expect(area.slot).toBe(i);
+        expect(area.radius).toBe(24);
+      });
+      for (let i = 0; i < areas.length; i++) {
+        for (let j = i + 1; j < areas.length; j++) {
+          const dx = areas[i].cx - areas[j].cx;
+          const dy = areas[i].cy - areas[j].cy;
+          expect(dx * dx + dy * dy).toBeGreaterThanOrEqual(160 * 160);
+        }
+      }
+      for (const area of areas) expect(coreIsClearFlatGrass(map, area.cx, area.cy)).toBe(true);
+      expect(picker.pick(map)).toEqual(areas);
+    });
+  }
+});
+
+/** Every core tile is Grass and the core's corner heights span at most 0.9. */
+function coreIsClearFlatGrass(map: GameMap, cx: number, cy: number): boolean {
+  const r = HOME_AREA_CONFIG.coreRadius;
+  const area = { slot: 0, cx, cy, radius: 24 };
+  let min = Infinity;
+  let max = -Infinity;
+  for (let ty = cy - r; ty <= cy + r; ty++) {
+    for (let tx = cx - r; tx <= cx + r; tx++) {
+      if (!tileInCore(area, tx, ty)) continue;
+      if (map.tileAt(tx, ty) !== TileType.Grass) return false;
+      for (const [x, y] of [[tx, ty], [tx + 1, ty], [tx, ty + 1], [tx + 1, ty + 1]]) {
+        const h = map.heightAt(x, y);
+        min = Math.min(min, h);
+        max = Math.max(max, h);
+      }
+    }
+  }
+  return max - min <= 0.9 + 1e-5;
+}
