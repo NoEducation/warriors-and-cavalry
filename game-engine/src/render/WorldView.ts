@@ -8,6 +8,7 @@ import { BuildingMeshFactory } from './BuildingMeshFactory';
 import { disposeObject } from './disposeObject';
 import { FarmCrops } from './FarmCrops';
 import { HealthBars } from './HealthBars';
+import { HomeAreaLayer } from './HomeAreaLayer';
 import { MountainMist } from './MountainMist';
 import { AnimalLayer } from './AnimalLayer';
 import { BirdFlocks } from './BirdFlocks';
@@ -59,6 +60,7 @@ export class WorldView {
       new TreeShadowLayer(world),
       new TreeLayer(world),
       new StumpLayer(world),
+      new HomeAreaLayer(world),
       new BuildingLayer(world, this.buildingFactory),
       new StockpileStacks(world),
       new FarmCrops(world),

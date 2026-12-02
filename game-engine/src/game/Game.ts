@@ -122,9 +122,15 @@ export class Game {
     };
   }
 
-  /** Shows `this.world`, with the terrain data `loaded` came with, in the scene and its seed on the HUD. */
+  /**
+   * Shows `this.world`, with the terrain data `loaded` came with, in the scene and its seed on the HUD, and points the
+   * camera at the player's home area (the map centre without one).
+   */
   private showWorld(loaded: LoadedWorld): void {
     this.worldView.showWorld(this.world, loaded.terrain);
+    const own = this.world.homeAreas.find((area) => area.slot === this.world.homeSlot);
+    if (own) this.rig.focusOn(own.cx + 0.5, own.cy + 0.5);
+    else this.rig.focusOn(this.world.map.width / 2, this.world.map.height / 2);
     this.highlight.hide();
     this.hud.setSeed(this.world.map.seed);
   }

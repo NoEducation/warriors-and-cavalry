@@ -27,6 +27,13 @@ export class CameraRig {
     this.place();
   }
 
+  /** Moves the focus to (x, z), clamped to the map, keeping the angle and zoom. Call when a new map is shown. */
+  public focusOn(x: number, z: number): void {
+    this.focus.x = clamp(x, 0, this.mapWidth);
+    this.focus.z = clamp(z, 0, this.mapHeight);
+    this.place();
+  }
+
   /** Pans (WASD/arrows) and rotates (Q/E) from the held keys. Call once per frame. */
   public update(dtSeconds: number, keys: HeldKeys): void {
     const dt = clampDt(dtSeconds);

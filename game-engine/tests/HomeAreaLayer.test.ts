@@ -1,0 +1,71 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { groundHeightAt } from '../src/render/groundHeightAt';
+import { HOME_RING_CONFIG, HomeAreaLayer } from '../src/render/HomeAreaLayer';
+import { GameMap } from '../src/sim/GameMap';
+import { TileType } from '../src/sim/tiles';
+import { World } from '../src/sim/World';
+import { matchSetup, MATCH_SIZE } from './matchWorld';
+
+/** A 128 x 128 grass map rising gently towards +x and +y, so the rings must follow the ground. */
+function slopedWorld(withMatch: boolean): World {
+  const stride = MATCH_SIZE + 1;
+  const heights = Float32Array.from({ length: stride * stride }, (_, i) => (i % stride) * 0.02 + Math.floor(i / stride) * 0.01);
+  const map = new GameMap(MATCH_SIZE, MATCH_SIZE, 1, heights, new Uint8Array(MATCH_SIZE * MATCH_SIZE).fill(TileType.Grass));
+  return new World(map, undefined, withMatch ? matchSetup() : null);
+}
+
+function rings(layer: HomeAreaLayer): THREE.Mesh[] {
+  return layer.object.children.filter((c): c is THREE.Mesh => c instanceof THREE.Mesh);
+}
+
+describe('HomeAreaLayer', () => {
+  it('draws one ring per home area, just outside its edge tiles, lying on the ground', () => {
+    const world = slopedWorld(true);
+    const layer = new HomeAreaLayer(world);
+    const meshes = rings(layer);
+    expect(meshes).toHaveLength(2);
+    world.homeAreas.forEach((area, i) => {
+      const position = meshes[i].geometry.getAttribute('position');
+      const cx = area.cx + 0.5;
+      const cz = area.cy + 0.5;
+      for (let v = 0; v < position.count; v++) {
+        const x = position.getX(v);
+        const z = position.getZ(v);
+        const d = Math.hypot(x - cx, z - cz);
+        expect(d).toBeGreaterThanOrEqual(area.radius + 0.1);
+        expect(d).toBeLessThanOrEqual(area.radius + 0.9);
+        expect(position.getY(v)).toBeCloseTo(groundHeightAt(world.map, x, z) + HOME_RING_CONFIG.lift, 4);
+      }
+    });
+  });
+
+  it('draws nothing for a world without a match', () => {
+    expect(rings(new HomeAreaLayer(slopedWorld(false)))).toHaveLength(0);
+  });
+
+  it('shows the own ring brighter during the opening than after it', () => {
+    const world = slopedWorld(true);
+    const layer = new HomeAreaLayer(world);
+    layer.update(world);
+    const own = rings(layer)[0].material as THREE.MeshBasicMaterial;
+    const during = own.opacity;
+    world.apply({ type: 'placeBuilding', kind: 2, tx: 22, ty: 22 });
+    world.apply({ type: 'placeBuilding', kind: 6, tx: 27, ty: 22 });
+    world.apply({ type: 'placeBuilding', kind: 5, tx: 22, ty: 27 });
+    expect(world.opening?.phase).toBe('playing');
+    layer.update(world);
+    expect(own.opacity).toBeLessThan(during);
+    expect(own.opacity).toBeCloseTo(HOME_RING_CONFIG.settledOpacity, 5);
+  });
+
+  it('frees its geometries and materials on dispose', () => {
+    const layer = new HomeAreaLayer(slopedWorld(true));
+    const [mesh] = rings(layer);
+    let freed = 0;
+    mesh.geometry.addEventListener('dispose', () => freed++);
+    (mesh.material as THREE.Material).addEventListener('dispose', () => freed++);
+    layer.dispose();
+    expect(freed).toBe(2);
+  });
+});
