@@ -2,6 +2,7 @@
 import { BuildingMeshFactory } from '../render/BuildingMeshFactory';
 import { OpeningPanel } from '../ui/OpeningPanel';
 import { CameraRig } from '../render/CameraRig';
+import { CAMERA_CONFIG } from '../render/cameraMath';
 import { groundHeightAt } from '../render/groundHeightAt';
 import { PixelRenderer } from '../render/PixelRenderer';
 import { PlacementGhost } from '../render/PlacementGhost';
@@ -129,7 +130,7 @@ export class Game {
   private showWorld(loaded: LoadedWorld): void {
     this.worldView.showWorld(this.world, loaded.terrain);
     const own = this.world.homeAreas.find((area) => area.slot === this.world.homeSlot);
-    if (own) this.rig.focusOn(own.cx + 0.5, own.cy + 0.5);
+    if (own) this.rig.focusOn(own.cx + 0.5, own.cy + 0.5, CAMERA_CONFIG.homeAreaDistance);
     else this.rig.focusOn(this.world.map.width / 2, this.world.map.height / 2);
     this.highlight.hide();
     this.hud.setSeed(this.world.map.seed);

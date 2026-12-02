@@ -12,7 +12,7 @@ export const HOME_RING_CONFIG = Object.freeze({
   /** Points around a ring; short steps keep the band on the ground over hills. */
   segments: 256,
   /** Band width, centred half a tile outside the area's radius (just past its edge tiles). */
-  width: 0.35,
+  width: 0.9,
   /** Height above the ground, so the band does not sink into the terrain. */
   lift: 0.15,
   ownColor: 0xf2c14e,

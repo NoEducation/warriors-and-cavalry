@@ -114,4 +114,12 @@ describe('CameraRig', () => {
     const clamped = rig.camera.position.clone().sub(new THREE.Vector3(0, 0, MAP));
     expect(clamped.distanceTo(before)).toBeCloseTo(0, 6);
   });
+
+  it('can zoom to a given distance while moving its focus, within the zoom limits', () => {
+    const rig = new CameraRig(MAP, MAP);
+    rig.focusOn(30, 40, 120);
+    expect(rig.camera.position.distanceTo(new THREE.Vector3(30, 0, 40))).toBeCloseTo(120, 6);
+    rig.focusOn(30, 40, 1000);
+    expect(rig.camera.position.distanceTo(new THREE.Vector3(30, 0, 40))).toBeCloseTo(160, 6);
+  });
 });

@@ -33,8 +33,9 @@ describe('HomeAreaLayer', () => {
         const x = position.getX(v);
         const z = position.getZ(v);
         const d = Math.hypot(x - cx, z - cz);
-        expect(d).toBeGreaterThanOrEqual(area.radius + 0.1);
-        expect(d).toBeLessThanOrEqual(area.radius + 0.9);
+        // Centred half a tile outside the radius (the outer edge of the edge tiles), wide enough to see from afar.
+        expect(Math.abs(d - (area.radius + 0.5))).toBeLessThanOrEqual(HOME_RING_CONFIG.width / 2 + 1e-4);
+        expect(HOME_RING_CONFIG.width).toBeGreaterThanOrEqual(0.8);
         expect(position.getY(v)).toBeCloseTo(groundHeightAt(world.map, x, z) + HOME_RING_CONFIG.lift, 4);
       }
     });
