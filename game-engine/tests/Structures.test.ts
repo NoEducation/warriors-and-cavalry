@@ -18,7 +18,7 @@ describe('building hit points', () => {
   it('gives every kind its hit points; trees and stumps cannot be attacked', () => {
     const expected: Record<number, number> = {
       [ObjectKind.Keep]: 600, [ObjectKind.Hovel]: 80, [ObjectKind.WoodcutterHut]: 80, [ObjectKind.Stockpile]: 80,
-      [ObjectKind.Granary]: 120, [ObjectKind.Quarry]: 120, [ObjectKind.WheatFarm]: 80, [ObjectKind.Barracks]: 200,
+      [ObjectKind.Granary]: 120, [ObjectKind.Quarry]: 120, [ObjectKind.WheatFarm]: 80, [ObjectKind.Barracks]: 200, [ObjectKind.IronMine]: 100,
       [ObjectKind.Wall]: 150, [ObjectKind.Gate]: 200, [ObjectKind.Tower]: 400, [ObjectKind.Stairs]: 60,
       [ObjectKind.Tree]: 0, [ObjectKind.Stump]: 0,
     };

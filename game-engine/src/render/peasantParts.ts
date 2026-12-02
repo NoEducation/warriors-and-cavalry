@@ -17,6 +17,7 @@ export const PeasantPart = {
   Spear: 12,
   Bow: 13,
   Helmet: 14,
+  OreBundle: 15,
 } as const;
 export type PeasantPart = (typeof PeasantPart)[keyof typeof PeasantPart];
 
@@ -66,6 +67,7 @@ const COLORS = Object.freeze({
   blade: 0xa7acb0,
   bowWood: 0x5a3a1e,
   string: 0xd8d0b8,
+  ore: 0x34302f,
 });
 
 function piece(cx: number, cz: number, w: number, d: number, y0: number, y1: number, color: number, taper = 1): PartPiece {
@@ -97,6 +99,7 @@ export const PEASANT_PART_PIECES: Readonly<Record<PeasantPart, readonly PartPiec
     piece(0, -0.13, 0.34, 0.07, 0.39, 0.46, COLORS.log),
   ],
   [PeasantPart.StoneBundle]: [piece(0, -0.18, 0.2, 0.16, 0.12, 0.3, COLORS.stone), piece(0, -0.1, 0.22, 0.02, 0.14, 0.3, COLORS.strap)],
+  [PeasantPart.OreBundle]: [piece(0, -0.17, 0.18, 0.14, 0.12, 0.26, COLORS.ore, 0.8), piece(0, -0.1, 0.2, 0.02, 0.14, 0.26, COLORS.strap)],
   [PeasantPart.SackBundle]: [piece(0, -0.17, 0.22, 0.15, 0.1, 0.36, COLORS.sack, 0.7), piece(0, -0.17, 0.08, 0.06, 0.36, 0.4, COLORS.strap)],
   [PeasantPart.Axe]: [
     piece(0, 0.15, 0.03, 0.42, HAND - 0.015, HAND + 0.015, COLORS.handle),

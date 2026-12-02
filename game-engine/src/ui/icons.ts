@@ -7,6 +7,7 @@ export type IconName =
   | 'wood'
   | 'stone'
   | 'food'
+  | 'iron'
   | 'peasant'
   | 'castle'
   | 'industry'
@@ -18,6 +19,7 @@ export type IconName =
   | 'stockpile'
   | 'granary'
   | 'quarry'
+  | 'ironMine'
   | 'farm'
   | 'wall'
   | 'gate'
@@ -36,6 +38,11 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
     rect(8, 8, 6, 5, C.stoneDark) +
     rect(2, 12, 12, 1, C.dark),
   food: SHEAF,
+  iron:
+    path('M2 13 L4 9 L14 9 L12 13 Z', C.ore) +
+    path('M4 9 L5.5 6 L13.5 6 L14 9 Z', C.oreLight) +
+    path('M5 8 L6 6.5 L9 6.5 L8 8 Z', C.rust) +
+    rect(2, 13, 10, 1, C.dark),
   peasant:
     `<circle cx="8" cy="4" r="2.5" fill="${C.skin}"/>` +
     path('M4 15 L5 8 L11 8 L12 15 Z', C.cloth) +
@@ -86,6 +93,13 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
     path('M8 7 L13 9 L15 15 L9 15 Z', C.stoneDark) +
     line(4, 13, 11, 2, 1.5, C.wood) +
     path('M7 2 Q11 0 15 4 Q11 2 9 4 Z', C.iron),
+  ironMine:
+    path('M1 15 L3 7 Q8 2 13 7 L15 15 Z', C.ore) +
+    path('M5 15 L5 10 L11 10 L11 15 Z', C.dark) +
+    rect(4.5, 9, 7, 1.5, C.wood) +
+    rect(4.5, 9, 1.5, 6, C.wood) +
+    rect(10, 9, 1.5, 6, C.wood) +
+    [3, 12].map((x) => rect(x, 6, 1.5, 1.5, C.rust)).join(''),
   farm:
     rect(1, 7, 14, 8, C.green) +
     [8, 11, 14].map((y) => rect(2, y, 12, 1.5, C.wheat)).join('') +
@@ -135,6 +149,7 @@ export const RESOURCE_ICONS: Readonly<Record<ResourceKind, IconName>> = Object.f
   [ResourceKind.Wood]: 'wood',
   [ResourceKind.Stone]: 'stone',
   [ResourceKind.Food]: 'food',
+  [ResourceKind.Iron]: 'iron',
 });
 
 /** The full `<svg>` markup of icon `name`, class `icon`, hidden from screen readers. Set as an element's innerHTML. */

@@ -18,6 +18,9 @@ export const C = Object.freeze({
   red: '#d0392a',
   blue: '#3d62b3',
   dark: '#2a1a0c',
+  ore: '#3a3539',
+  oreLight: '#5e5860',
+  rust: '#8a4f2c',
 });
 
 /** `<rect>` at `x, y` of size `w` by `h` filled with `fill`. */
