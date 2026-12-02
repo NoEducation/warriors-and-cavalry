@@ -1,4 +1,5 @@
 // What the army needs to know about, and may do to, the world it fights in.
+import type { HomeArea } from './homeArea';
 import type { Economy } from './Economy';
 import type { MapObject } from './MapObject';
 import type { PeasantView } from './PeasantView';
@@ -21,6 +22,8 @@ export interface ArmyHost extends PopulationHost {
   isAttackable(id: number): boolean;
   /** Removes the peasants killed this tick. Call at the end of the army's tick. */
   removeDeadPeasants(): void;
+  /** The player's home area, outside which raider waves appear; null in a world without a match. */
+  readonly homeArea: HomeArea | null;
   /** Standing buildings in ascending id order. */
   objects(): Iterable<MapObject>;
 }

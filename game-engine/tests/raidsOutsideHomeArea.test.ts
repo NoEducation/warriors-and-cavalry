@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { Economy } from '../src/sim/Economy';
+import { GameMap } from '../src/sim/GameMap';
+import { tileInArea } from '../src/sim/homeArea';
+import { ObjectKind } from '../src/sim/ObjectKind';
+import { resources } from '../src/sim/ResourceKind';
+import { TileType } from '../src/sim/tiles';
+import { Side } from '../src/sim/UnitKind';
+import { World } from '../src/sim/World';
+
+const SIZE = 220;
+const AREA = { slot: 0, cx: 110, cy: 110, radius: 48 };
+
+/** A flat grass match world of seed `seed` whose opening ended with the Keep at the east edge of the home area. */
+function edgeKeepWorld(seed: number): World {
+  const tiles = new Uint8Array(SIZE * SIZE).fill(TileType.Grass);
+  const map = new GameMap(SIZE, SIZE, seed, new Float32Array((SIZE + 1) * (SIZE + 1)), tiles);
+  const world = new World(map, new Economy(resources(100, 100, 100)), { homeAreas: [AREA], homeSlot: 0, openingTicks: 1800 });
+  world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 150, ty: 108 });
+  world.apply({ type: 'placeBuilding', kind: ObjectKind.Granary, tx: 144, ty: 108 });
+  world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 144, ty: 113 });
+  if (world.opening?.phase !== 'playing') throw new Error('opening not ended');
+  return world;
+}
+
+describe('raider waves in a match', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    it(`map seed ${seed}: the first wave appears outside the home area, even with the Keep at its edge`, () => {
+      const world = edgeKeepWorld(seed);
+      for (let i = 0; i < 3000; i++) world.tick();
+      const raiders = Array.from(world.units()).filter((u) => u.side === Side.Raider);
+      expect(raiders.length).toBeGreaterThan(0);
+      for (const raider of raiders) expect(tileInArea(AREA, raider.tx, raider.ty)).toBe(false);
+    });
+  }
+});

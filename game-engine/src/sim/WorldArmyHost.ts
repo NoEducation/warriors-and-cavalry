@@ -1,6 +1,7 @@
 // The world as its army sees it: the world's read-only questions plus the damage the army may deal.
 import type { ArmyHost } from './ArmyHost';
 import type { Economy } from './Economy';
+import type { HomeArea } from './homeArea';
 import type { MapObject } from './MapObject';
 import type { PeasantView } from './PeasantView';
 import type { Population } from './Population';
@@ -28,6 +29,9 @@ export class WorldArmyHost implements ArmyHost {
 
   public get map(): World['map'] { return this.world.map; }
   public get tickCount(): number { return this.world.tickCount; }
+  public get homeArea(): HomeArea | null {
+    return this.world.homeAreas.find((area) => area.slot === this.world.homeSlot) ?? null;
+  }
 
   /** See `World.isWalkable`. */
   public isWalkable(tx: number, ty: number): boolean { return this.world.isWalkable(tx, ty); }
