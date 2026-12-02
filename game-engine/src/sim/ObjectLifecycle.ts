@@ -42,6 +42,9 @@ export class ObjectLifecycle implements WallSite {
   /** Whether a building of `kind` may stand at (tx, ty); see `World.canPlace`. Does not look at resources. */
   public canPlace(kind: ObjectKind, tx: number, ty: number): PlacementCheck {
     const { index, match } = this.parts;
+    if (!OBJECT_KINDS[kind]?.buildable) return { ok: false, reason: 'NotBuildable' };
+    const matchFailure = match.placeFailure(kind);
+    if (matchFailure) return { ok: false, reason: matchFailure };
     const isFree = (footprint: Footprint): boolean => index.isFree(footprint);
     const kindAt = (x: number, y: number): ObjectKind | undefined => index.objectAt(x, y)?.kind;
     return checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint));
@@ -51,7 +54,7 @@ export class ObjectLifecycle implements WallSite {
   public placeBuilding(kind: ObjectKind, tx: number, ty: number): ObjectCommandResult {
     const check = this.canPlace(kind, tx, ty);
     if (!check.ok) return check;
-    if (!this.parts.economy.spend(OBJECT_KINDS[kind].cost)) return { ok: false, reason: 'NotEnoughResources' };
+    if (!this.parts.economy.spend(this.parts.match.costOf(kind))) return { ok: false, reason: 'NotEnoughResources' };
     return { ok: true, object: this.add(kind, tx, ty) };
   }
 
@@ -60,7 +63,7 @@ export class ObjectLifecycle implements WallSite {
     const object = this.parts.index.objectById(objectId);
     if (!object) return { ok: false, reason: 'UnknownObject' };
     if (!OBJECT_KINDS[object.kind].buildable) return { ok: false, reason: 'NotDemolishable' };
-    this.detach(object, true);
+    this.detach(object, this.parts.match.refunds(object));
     return { ok: true, object };
   }
 
@@ -82,16 +85,17 @@ export class ObjectLifecycle implements WallSite {
    * and pays nothing: the callers have done both, or (the map generator) skip them on purpose.
    */
   public add(kind: ObjectKind, tx: number, ty: number): MapObject {
-    const { index, economy, structures, production, population, army, stumps, listeners } = this.parts;
+    const { index, economy, structures, production, population, army, stumps, listeners, match } = this.parts;
     const object: MapObject = Object.freeze({ id: this.nextId++, kind, tx, ty });
-    // Fixed order: occupancy -> capacity -> hit points -> production -> population -> army -> stumps -> listeners
-    // (who see the end state).
+    // Fixed order: occupancy -> capacity -> hit points -> production -> population -> army -> match (which may end
+    // the opening and let the raids start) -> stumps -> listeners (who see the end state).
     index.insert(object);
     economy.addCapacity(OBJECT_KINDS[kind].storage);
     structures.added(object);
     production.added(object);
     population.buildingAdded(object);
     army.buildingAdded(object);
+    if (match.added(object)) army.releaseRaids();
     stumps.added(object);
     listeners.notify({ type: 'added', object });
     return object;
@@ -99,10 +103,10 @@ export class ObjectLifecycle implements WallSite {
 
   /**
    * Fixed order: occupancy -> capacity (and, with `refund`, half the cost back) -> hit points -> production ->
-   * population -> army -> stumps -> listeners (who see the end state).
+   * population -> army -> match -> stumps -> listeners (who see the end state).
    */
   private detach(object: MapObject, refund: boolean): void {
-    const { index, economy, structures, production, population, army, stumps, listeners } = this.parts;
+    const { index, economy, structures, production, population, army, stumps, listeners, match } = this.parts;
     const info = OBJECT_KINDS[object.kind];
     index.remove(object);
     economy.removeCapacity(info.storage);
@@ -111,6 +115,7 @@ export class ObjectLifecycle implements WallSite {
     production.removed(object);
     population.buildingRemoved(object);
     army.buildingRemoved(object);
+    match.removed(object);
     stumps.removed(object);
     listeners.notify({ type: 'removed', object });
   }

@@ -113,9 +113,10 @@ describe('worldChecksum', () => {
     // ridged mountains (was 3863915074 before that), and again when it gained quarry ground (was 3247290596 before
     // that), and again when the arrival timer left it (was 1557280754 before that), and again when it started
     // covering peasant hit points and the army (was 1121369298 before that), and again when it started covering the animals (was 97324671 before that), and again when home areas cleared their cores of trees
-    // and animals (was 1718736017 before that).
+    // and animals (was 1718736017 before that), and again when it started covering the match (was 406315136
+    // before that).
     // Tree looks are render-only, so changing them must not change this value.
-    expect(worldChecksum(generator.generate({ seed: 1, width: 512, height: 512 }))).toBe(406315136);
+    expect(worldChecksum(generator.generate({ seed: 1, width: 512, height: 512 }))).toBe(238872348);
   });
 
   it('differs for different seeds', () => {

@@ -10,6 +10,7 @@ import type { HomeArea } from './homeArea';
 import { Listeners } from './Listeners';
 import { MatchRules } from './MatchRules';
 import type { MatchSetup } from './MatchSetup';
+import type { OpeningView } from './Opening';
 import { ObjectIndex } from './ObjectIndex';
 import { ObjectLifecycle } from './ObjectLifecycle';
 import type { PeasantView } from './PeasantView';
@@ -74,6 +75,7 @@ export class World {
     this.walls = new WallBuilder(this.lifecycle, economyState);
     this.felling = new TreeFelling(index, this.lifecycle, stumps, listeners);
     this.wildlife = new Wildlife(this);
+    if (setup) this.army.holdRaids();
   }
 
   /** Read-only view of `economyState`: resource amounts and capacities, changed only through `apply` and `tick`. */
@@ -84,6 +86,16 @@ export class World {
   /** Every player slot's home area in slot order; [] for a world without a match. */
   public get homeAreas(): readonly HomeArea[] {
     return this.match.homeAreas;
+  }
+
+  /** The opening stage's phase, time left and placed buildings; null for a world without a match. */
+  public get opening(): OpeningView | null {
+    return this.match.opening;
+  }
+
+  /** The ids of the buildings placed free in the opening, ascending; for the checksum. */
+  public openingFreeIds(): readonly number[] {
+    return this.match.freeIds();
   }
 
   /** The player slot whose commands this world applies. */
@@ -97,12 +109,13 @@ export class World {
   }
 
   /**
-   * Advances the world by one simulation tick: peasants, then production, whose batches the workers pick up (the
+   * Advances the world by one simulation tick: the opening's countdown, then peasants, then production, whose batches the workers pick up (the
    * trees woodcutters finished a round on give it up, the last round fells them into stumps), then stumps whose time
    * is up are cleared away, then the army: training, raids and every unit's fighting, then the wild animals.
    */
   public tick(): void {
     this.ticks++;
+    this.match.tick();
     this.populace.tick();
     this.felling.chop(this.populace.collect(this.production.tick((id) => this.populace.isWorking(id))));
     this.felling.tick();
@@ -268,6 +281,8 @@ export class World {
   public apply(command: ObjectCommand): ObjectCommandResult;
   public apply(command: WorldCommand): CommandResult;
   public apply(command: WorldCommand): CommandResult {
+    const refused = this.match.commandFailure(command.type);
+    if (refused) return refused;
     switch (command.type) {
       case 'placeBuilding': return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty);
       case 'demolish': return this.lifecycle.demolish(command.objectId);

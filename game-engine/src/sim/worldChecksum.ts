@@ -2,6 +2,7 @@
 import { feedAnimals } from './animalChecksum';
 import { feedArmy } from './armyChecksum';
 import { feedInt32, feedTiles } from './checksumFeed';
+import { feedMatch } from './matchChecksum';
 import { PEASANT_STATES, type PeasantView } from './PeasantView';
 import { RESOURCE_KINDS } from './ResourceKind';
 import type { World } from './World';
@@ -14,7 +15,7 @@ import { FNV_OFFSET_BASIS, feedBytes } from './checksumFeed';
  * each producing building's cycle progress in id order, the id and remaining skip ticks of each building skipped by
  * worker spawning in id order, the id and ticks left of each stump in id order, the id and rounds taken of each
  * chopped tree in id order, each peasant in id order (see `feedPeasant`), then the army (see `feedArmy`), then the animals (see
- * `feedAnimals`).
+ * `feedAnimals`), then the match (see `feedMatch`).
  * Use to compare worlds cheaply, e.g. between peers.
  */
 export function worldChecksum(world: World): number {
@@ -49,7 +50,7 @@ export function worldChecksum(world: World): number {
     if (chops > 0) hash = feedInt32(feedInt32(hash, object.id), chops);
   }
   for (const p of world.peasants()) hash = feedPeasant(hash, p);
-  return feedAnimals(feedArmy(hash, world), world) >>> 0;
+  return feedMatch(feedAnimals(feedArmy(hash, world), world), world) >>> 0;
 }
 
 /**
