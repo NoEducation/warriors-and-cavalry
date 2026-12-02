@@ -4,9 +4,9 @@ import { RESOURCE_KINDS, type ResourceAmounts, type ResourceKind, resources } fr
 /** Economy tuning. Frozen so worlds stay reproducible; tune by editing these values here. */
 export const ECONOMY_CONFIG = Object.freeze({
   /** Capacity the camp has without any storage building. */
-  baseCapacity: resources(100, 100, 100),
+  baseCapacity: resources(100, 100, 100, 50),
   /** What a new world starts with. */
-  startAmounts: resources(100, 40, 50),
+  startAmounts: resources(100, 40, 50, 0),
   /** Demolishing refunds `floor(cost / refundDivisor)` of each resource. */
   refundDivisor: 2,
 });

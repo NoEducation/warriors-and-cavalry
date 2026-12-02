@@ -5,6 +5,7 @@ import type { HomeArea } from './homeArea';
 import { HomeAreaPicker } from './HomeAreaPicker';
 import type { MatchSetup } from './MatchSetup';
 import { mountainLift } from './mountainLift';
+import { IRON_GROWTH_CONFIG, IRON_SITE_CONFIG } from './ironSites';
 import { QuarrySites } from './QuarrySites';
 import { fbm2 } from './noise';
 import { TileType } from './tiles';
@@ -64,6 +65,7 @@ interface IslandShape extends MapParams {
 export class MapGenerator {
   private readonly treePlacer = new TreePlacer();
   private readonly quarrySites = new QuarrySites();
+  private readonly ironSites = new QuarrySites(IRON_SITE_CONFIG, IRON_GROWTH_CONFIG);
   private readonly wildlifePlacer = new WildlifePlacer();
   private readonly homeAreaPicker = new HomeAreaPicker();
 
@@ -103,11 +105,13 @@ export class MapGenerator {
       return this.classifyTile([heights[i], heights[i + 1], heights[i + stride], heights[i + stride + 1]]);
     };
     const sites = this.quarrySites.carve({ heights, width, height }, seed, classify);
+    const ironSites = this.ironSites.carve({ heights, width, height }, seed, classify, sites);
     const tiles = new Uint8Array(width * height);
     for (let ty = 0; ty < height; ty++) {
       for (let tx = 0; tx < width; tx++) tiles[ty * width + tx] = classify(tx, ty);
     }
     this.quarrySites.mark(tiles, sites);
+    this.ironSites.mark(tiles, ironSites);
     return new GameMap(width, height, seed, heights, tiles);
   }
 

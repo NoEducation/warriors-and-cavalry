@@ -11,6 +11,7 @@ export type PlacementFailure =
   | 'Occupied'
   | 'TooSteep'
   | 'NeedsQuarryGround'
+  | 'NeedsIronOre'
   | 'NeedsWall'
   | 'OutsideHomeArea'
   | 'InOtherHomeArea'

@@ -1,4 +1,4 @@
-// The rules for where a building may stand: buildable kind, map bounds, quarry ground, terrain, free tiles, slope.
+// The rules for where a building may stand: buildable kind, map bounds, mine ground, terrain, free tiles, slope.
 import { Footprint } from './Footprint';
 import type { GameMap } from './GameMap';
 import { OBJECT_KINDS, ObjectKind, type ObjectKindInfo } from './ObjectKind';
@@ -22,7 +22,7 @@ export type AreaCheck = (info: ObjectKindInfo, footprint: Footprint) => Placemen
  * Whether a building of `kind` may stand with its footprint starting at (tx, ty) on `map`, where `isFree` says
  * whether an in-bounds footprint is unoccupied and `kindAt` what kind of object covers a tile. Checks, first failure
  * wins: NotBuildable (also for an unknown kind), OutOfBounds, `areaCheck` (home areas, when given),
- * NeedsQuarryGround (quarry-only kinds), BadTerrain, Occupied, NeedsWall (kinds that lean on a wall), TooSteep. Does
+ * NeedsQuarryGround or NeedsIronOre (kinds that need mine ground), BadTerrain, Occupied, NeedsWall (kinds that lean on a wall), TooSteep. Does
  * not look at resources.
  */
 export function checkPlacement(
@@ -40,8 +40,8 @@ export function checkPlacement(
   if (!footprint.inBounds(map)) return { ok: false, reason: 'OutOfBounds' };
   const areaFailure = areaCheck ? areaCheck(info, footprint) : null;
   if (areaFailure) return { ok: false, reason: areaFailure };
-  if (info.quarryOnly && !allQuarryGround(map, footprint)) return { ok: false, reason: 'NeedsQuarryGround' };
-  if (!info.quarryOnly && !terrainAllows(map, info, footprint)) return { ok: false, reason: 'BadTerrain' };
+  if (info.ground !== null && !allGround(map, footprint, info.ground)) return { ok: false, reason: groundFailure(info.ground) };
+  if (info.ground === null && !terrainAllows(map, info, footprint)) return { ok: false, reason: 'BadTerrain' };
   if (!isFree(footprint)) return { ok: false, reason: 'Occupied' };
   if (info.needsWall && !besideWall(footprint, kindAt)) return { ok: false, reason: 'NeedsWall' };
   const range = footprint.cornerHeightRange(map);
@@ -52,7 +52,7 @@ export function checkPlacement(
 
 /**
  * Every tile is Grass for grass-only kinds; otherwise Grass or Sand, or also Rock for rock-allowed kinds. Never
- * quarry ground, which is kept for quarries. Assumes the footprint is in bounds.
+ * mine ground (quarry ground, iron ore), which is kept for its mines. Assumes the footprint is in bounds.
  */
 function terrainAllows(map: GameMap, info: ObjectKindInfo, footprint: Footprint): boolean {
   for (const tile of footprint.tiles()) {
@@ -64,10 +64,15 @@ function terrainAllows(map: GameMap, info: ObjectKindInfo, footprint: Footprint)
   return true;
 }
 
-/** True when every tile of the footprint is quarry ground. Assumes the footprint is in bounds. */
-function allQuarryGround(map: GameMap, footprint: Footprint): boolean {
+/** Why a kind that needs `ground` may not stand where it is not. */
+function groundFailure(ground: TileType): PlacementFailure {
+  return ground === TileType.IronOre ? 'NeedsIronOre' : 'NeedsQuarryGround';
+}
+
+/** True when every tile of the footprint is `ground`. Assumes the footprint is in bounds. */
+function allGround(map: GameMap, footprint: Footprint, ground: TileType): boolean {
   for (const tile of footprint.tiles()) {
-    if (map.tileAt(tile.tx, tile.ty) !== TileType.Quarry) return false;
+    if (map.tileAt(tile.tx, tile.ty) !== ground) return false;
   }
   return true;
 }

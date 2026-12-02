@@ -1,12 +1,33 @@
-// Quarry ground: irregular, nearly flat shelves at the foot of mountains, the only places quarries may stand.
-import { QuarrySiteGrower, type HeightGrid, type QuarryCore } from './QuarrySiteGrower';
+// Mine ground: irregular, nearly flat shelves at the foot of mountains. Quarry ground is the only place quarries may
+// stand; iron ore (the same search with a smaller, rarer config, see `ironSites.ts`) the only place iron mines may.
+import { QUARRY_GROWTH_CONFIG, QuarrySiteGrower, type HeightGrid, type QuarryCore, type SiteGrowthConfig } from './QuarrySiteGrower';
 import { hash2 } from './rng';
 import { TileType } from './tiles';
 
 export type { HeightGrid } from './QuarrySiteGrower';
 
+/** Where sites go and how many; see `QUARRY_CONFIG` for what each value means. */
+export interface SiteConfig {
+  /** The tile type the site's tiles are marked with. */
+  readonly ground: TileType;
+  readonly coreSize: number;
+  readonly stride: number;
+  readonly maxRange: number;
+  readonly ringWidth: number;
+  readonly minRockTiles: number;
+  readonly mountainRise: number;
+  readonly minSpacing: number;
+  readonly maxSites: number;
+  /** Least distance in tiles between this site's core and a core passed in `avoid` (along the larger axis). */
+  readonly avoidSpacing: number;
+  readonly keepTilt: number;
+  readonly maxTiltRange: number;
+  readonly seedSalt: number;
+}
+
 /** Quarry site tuning. Frozen so maps stay reproducible; tune by editing these values here. */
-export const QUARRY_CONFIG = Object.freeze({
+export const QUARRY_CONFIG: SiteConfig = Object.freeze({
+  ground: TileType.Quarry,
   /** Side in tiles of a site's flat core; a 3 x 3 quarry fits anywhere on it. The site grows out from there. */
   coreSize: 4,
   /** Candidate cores are tested every this many tiles along each axis. */
@@ -21,6 +42,7 @@ export const QUARRY_CONFIG = Object.freeze({
   /** Least distance in tiles between the top-left corners of two cores (along the larger axis), and the most sites. */
   minSpacing: 34,
   maxSites: 14,
+  avoidSpacing: 0,
   /** Share of the core's original tilt kept after flattening, and the largest height range it may keep. */
   keepTilt: 0.3,
   maxTiltRange: 0.5,
@@ -36,15 +58,31 @@ export interface QuarrySite {
 }
 
 export class QuarrySites {
-  private readonly grower = new QuarrySiteGrower();
+  private readonly grower: QuarrySiteGrower;
+
+  /** Sites placed as `config` says and grown as `growth` says (quarry ground when left out). */
+  public constructor(
+    private readonly config: SiteConfig = QUARRY_CONFIG,
+    growth: SiteGrowthConfig = QUARRY_GROWTH_CONFIG,
+  ) {
+    this.grower = new QuarrySiteGrower(growth);
+  }
 
   /**
-   * Picks quarry sites at the foot of mountains, flattens their cores and grows their outlines, changing the corner
-   * heights in `grid`. `classify` gives the type a tile would have from the current heights. Call once while
-   * generating, before classifying tiles, then pass the result to `mark`.
+   * Picks sites at the foot of mountains, flattens their cores and grows their outlines, changing the corner
+   * heights in `grid`. `classify` gives the type a tile would have from the current heights; no core comes within
+   * `avoidSpacing` of a site in `avoid`. Call once while generating, before classifying tiles, then pass the result
+   * to `mark`.
    */
-  public carve(grid: HeightGrid, seed: number, classify: (tx: number, ty: number) => TileType): QuarrySite[] {
-    const c = QUARRY_CONFIG;
+  public carve(
+    grid: HeightGrid,
+    seed: number,
+    classify: (tx: number, ty: number) => TileType,
+    avoid: readonly QuarrySite[] = [],
+  ): QuarrySite[] {
+    const c = this.config;
+    const apart = (s: QuarrySite, tx: number, ty: number, d: number): boolean =>
+      Math.max(Math.abs(s.tx - tx), Math.abs(s.ty - ty)) >= d;
     const candidates: { tx: number; ty: number; order: number }[] = [];
     for (let ty = c.ringWidth; ty + c.coreSize + c.ringWidth <= grid.height; ty += c.stride) {
       for (let tx = c.ringWidth; tx + c.coreSize + c.ringWidth <= grid.width; tx += c.stride) {
@@ -56,21 +94,22 @@ export class QuarrySites {
     const sites: QuarrySite[] = [];
     for (const { tx, ty } of candidates) {
       if (sites.length >= c.maxSites) break;
-      if (!sites.every((s) => Math.max(Math.abs(s.tx - tx), Math.abs(s.ty - ty)) >= c.minSpacing)) continue;
+      if (!sites.every((s) => apart(s, tx, ty, c.minSpacing))) continue;
+      if (!avoid.every((s) => apart(s, tx, ty, c.avoidSpacing))) continue;
       const core: QuarryCore = { tx, ty, size: c.coreSize, plane: this.flatten(grid, tx, ty) };
       sites.push({ tx, ty, tiles: this.grower.grow(grid, core, seed, classify) });
     }
     return sites;
   }
 
-  /** Sets every tile of each site in `tiles` to quarry ground. Call after classifying tiles. */
+  /** Sets every tile of each site in `tiles` to this config's ground. Call after classifying tiles. */
   public mark(tiles: Uint8Array, sites: readonly QuarrySite[]): void {
-    for (const site of sites) for (const i of site.tiles) tiles[i] = TileType.Quarry;
+    for (const site of sites) for (const i of site.tiles) tiles[i] = this.config.ground;
   }
 
   /** All-grass block, gentle enough to flatten, with enough mountain rock in the ring around it. */
   private isFoothill(grid: HeightGrid, tx: number, ty: number, classify: (tx: number, ty: number) => TileType): boolean {
-    const c = QUARRY_CONFIG;
+    const c = this.config;
     for (let y = ty; y < ty + c.coreSize; y++) {
       for (let x = tx; x < tx + c.coreSize; x++) if (classify(x, y) !== TileType.Grass) return false;
     }
@@ -91,7 +130,7 @@ export class QuarrySites {
 
   /** Levels the core's corners to their mean height, keeping a little of their tilt; returns that plane. */
   private flatten(grid: HeightGrid, tx: number, ty: number): (cx: number, cy: number) => number {
-    const c = QUARRY_CONFIG;
+    const c = this.config;
     const n = c.coreSize;
     const stride = grid.width + 1;
     const at = (x: number, y: number): number => grid.heights[(ty + y) * stride + tx + x];
@@ -114,7 +153,7 @@ export class QuarrySites {
   }
 
   private blockStats(grid: HeightGrid, tx: number, ty: number): { min: number; max: number; mean: number } {
-    const n = QUARRY_CONFIG.coreSize;
+    const n = this.config.coreSize;
     const stride = grid.width + 1;
     let min = Infinity;
     let max = -Infinity;

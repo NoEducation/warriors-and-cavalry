@@ -18,6 +18,7 @@ const REASON_TEXT: Record<FailureReason, string> = {
   Occupied: 'occupied',
   TooSteep: 'too steep',
   NeedsQuarryGround: 'needs quarry ground',
+  NeedsIronOre: 'needs iron ore',
   NeedsWall: 'must stand beside a wall or tower',
   OutsideHomeArea: 'build inside your home area',
   InOtherHomeArea: "too close to another lord's castle",

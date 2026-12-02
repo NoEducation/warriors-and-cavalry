@@ -12,19 +12,25 @@ function expectSane(economy: Economy): void {
 }
 
 describe('ResourceKind', () => {
-  it('lists wood, stone and food in that order', () => {
-    expect(RESOURCE_KINDS).toEqual([ResourceKind.Wood, ResourceKind.Stone, ResourceKind.Food]);
-    expect(RESOURCE_KINDS.map((k) => RESOURCE_NAMES[k])).toEqual(['wood', 'stone', 'food']);
-    expect(resources(1, 2, 3)).toEqual({ [ResourceKind.Wood]: 1, [ResourceKind.Stone]: 2, [ResourceKind.Food]: 3 });
-    expect(NO_RESOURCES).toEqual(resources(0, 0, 0));
+  it('lists wood, stone, food and iron in that order', () => {
+    expect(RESOURCE_KINDS).toEqual([ResourceKind.Wood, ResourceKind.Stone, ResourceKind.Food, ResourceKind.Iron]);
+    expect(RESOURCE_KINDS.map((k) => RESOURCE_NAMES[k])).toEqual(['wood', 'stone', 'food', 'iron']);
+    expect(resources(1, 2, 3, 4)).toEqual({
+      [ResourceKind.Wood]: 1,
+      [ResourceKind.Stone]: 2,
+      [ResourceKind.Food]: 3,
+      [ResourceKind.Iron]: 4,
+    });
+    expect(resources(1, 2, 3)[ResourceKind.Iron]).toBe(0);
+    expect(NO_RESOURCES).toEqual(resources(0, 0, 0, 0));
   });
 });
 
 describe('Economy', () => {
-  it('starts at 100 wood, 40 stone, 50 food with capacity 100 each', () => {
+  it('starts at 100 wood, 40 stone, 50 food, no iron, with capacity 100 each and 50 iron', () => {
     const economy = new Economy();
-    expect(RESOURCE_KINDS.map((k) => economy.amount(k))).toEqual([100, 40, 50]);
-    expect(RESOURCE_KINDS.map((k) => economy.capacity(k))).toEqual([100, 100, 100]);
+    expect(RESOURCE_KINDS.map((k) => economy.amount(k))).toEqual([100, 40, 50, 0]);
+    expect(RESOURCE_KINDS.map((k) => economy.capacity(k))).toEqual([100, 100, 100, 50]);
     expect(ECONOMY_CONFIG.refundDivisor).toBe(2);
     expect(Object.isFrozen(ECONOMY_CONFIG)).toBe(true);
   });
@@ -43,9 +49,9 @@ describe('Economy', () => {
   it('spends when it can and changes nothing when it cannot', () => {
     const economy = new Economy();
     expect(economy.spend(resources(40, 40, 0))).toBe(true);
-    expect(RESOURCE_KINDS.map((k) => economy.amount(k))).toEqual([60, 0, 50]);
+    expect(RESOURCE_KINDS.map((k) => economy.amount(k))).toEqual([60, 0, 50, 0]);
     expect(economy.spend(resources(0, 1, 0))).toBe(false);
-    expect(RESOURCE_KINDS.map((k) => economy.amount(k))).toEqual([60, 0, 50]);
+    expect(RESOURCE_KINDS.map((k) => economy.amount(k))).toEqual([60, 0, 50, 0]);
     expectSane(economy);
   });
 
@@ -73,7 +79,7 @@ describe('Economy', () => {
 
   it('can start from other amounts, clamped to the base capacity', () => {
     const economy = new Economy(resources(5, 500, 0));
-    expect(RESOURCE_KINDS.map((k) => economy.amount(k))).toEqual([5, 100, 0]);
+    expect(RESOURCE_KINDS.map((k) => economy.amount(k))).toEqual([5, 100, 0, 0]);
     expectSane(economy);
   });
 });

@@ -1,6 +1,7 @@
 // Kinds of objects that stand on map tiles: footprints, costs, storage, housing, hit points, placement rules and
 // production.
 import { NO_RESOURCES, type ResourceAmounts, ResourceKind, resources } from './ResourceKind';
+import { TileType } from './tiles';
 
 export const ObjectKind = {
   Tree: 1,
@@ -17,6 +18,7 @@ export const ObjectKind = {
   Stump: 12,
   Stairs: 13,
   Barracks: 14,
+  IronMine: 15,
 } as const;
 export type ObjectKind = (typeof ObjectKind)[keyof typeof ObjectKind];
 
@@ -42,8 +44,8 @@ export interface ObjectKindInfo {
   readonly storage: ResourceAmounts;
   /** True when every footprint tile must be Grass (otherwise Grass or Sand). */
   readonly grassOnly: boolean;
-  /** True when every footprint tile must be quarry ground (which no other kind may use). */
-  readonly quarryOnly: boolean;
+  /** The mine ground every footprint tile must be (quarry ground, iron ore; no other kind may use it), or null. */
+  readonly ground: TileType | null;
   /** True when footprint tiles may also be Rock (walls, gates and towers, so castles can stand on hills). */
   readonly rockAllowed: boolean;
   /** True when one of its tiles' edge neighbours must be a Wall or Tower (stairs lean on one). */
@@ -63,7 +65,7 @@ export interface ObjectKindInfo {
 const PLAIN = {
   storage: NO_RESOURCES,
   grassOnly: false,
-  quarryOnly: false,
+  ground: null,
   rockAllowed: false,
   needsWall: false,
   gathering: false,
@@ -125,7 +127,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     height: 3,
     buildable: true,
     cost: resources(10, 0, 0),
-    storage: resources(150, 150, 0),
+    storage: resources(150, 150, 0, 100),
   },
   [ObjectKind.Granary]: {
     ...PLAIN,
@@ -145,7 +147,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     height: 3,
     buildable: true,
     cost: resources(30, 0, 0),
-    quarryOnly: true,
+    ground: TileType.Quarry,
     gathering: true,
     production: { resource: ResourceKind.Stone, cycleTicks: 150, yield: 8, treeRadius: null },
   },
@@ -174,6 +176,18 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     buildable: true,
     cost: resources(40, 10, 0),
     soldierRoom: 8,
+  },
+  [ObjectKind.IronMine]: {
+    ...PLAIN,
+    hitPoints: 100,
+    name: 'Iron mine',
+    width: 2,
+    height: 2,
+    buildable: true,
+    cost: resources(30, 0, 0),
+    ground: TileType.IronOre,
+    gathering: true,
+    production: { resource: ResourceKind.Iron, cycleTicks: 200, yield: 4, treeRadius: null },
   },
   [ObjectKind.Stairs]: { ...CASTLE, hitPoints: 60, name: 'Stairs', width: 1, height: 1, cost: resources(0, 3, 0), needsWall: true },
 });
