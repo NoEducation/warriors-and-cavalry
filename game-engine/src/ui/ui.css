@@ -470,11 +470,22 @@ body.in-menu .defeat-banner {
 #buildbar .tool.suggested {
   box-shadow: 0 0 0 2px var(--gold), 0 0 10px color-mix(in srgb, var(--gold) 70%, transparent);
 }
+/* They are free during the opening: show "free" instead of their usual cost, never dimmed as unaffordable. */
+#buildbar .tool.suggested .cost > * {
+  display: none;
+}
+#buildbar .tool.suggested .cost::after {
+  content: 'free';
+  color: var(--gold);
+}
+#buildbar .tool.suggested.unaffordable > :not(.cost) {
+  opacity: 1;
+}
 
-/* The opening stage's panel: top centre, what to raise and the time left. */
+/* The opening stage's panel: top centre below the resource bar, what to raise and the time left. */
 .opening-panel {
   position: absolute;
-  top: 12px;
+  top: 52px;
   left: 50%;
   transform: translateX(-50%);
   min-width: 240px;
