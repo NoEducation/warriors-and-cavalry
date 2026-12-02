@@ -6,6 +6,8 @@ import type { TileCoord } from '../sim/TileCoord';
 import type { World } from '../sim/World';
 import { BuildBar } from '../ui/BuildBar';
 import { BUILD_TOOLS, type BuildTool } from '../ui/BuildTool';
+import type { OpeningView } from '../sim/Opening';
+import { toolAllowed } from '../ui/toolAllowed';
 import type { BuildController } from './BuildController';
 
 const LEFT_BUTTON = 0;
@@ -47,6 +49,16 @@ export class BuildInput {
   /** Dims the build bar buttons whose cost `economy` cannot pay. Cheap; call every frame. */
   public showAffordable(economy: EconomyView): void {
     this.bar.setAffordable(economy);
+  }
+
+  /**
+   * Locks the build bar tools the opening's phase does not allow and drops a selected tool that became locked
+   * (null: no match, nothing locked). Cheap; call every frame.
+   */
+  public showOpening(opening: OpeningView | null): void {
+    this.bar.setAllowed(opening);
+    const { tool } = this.builder;
+    if (tool && !toolAllowed(tool, opening)) this.select(null);
   }
 
   /** Selects `tool` (null deselects) in the controller and shows it as active on the bar. */

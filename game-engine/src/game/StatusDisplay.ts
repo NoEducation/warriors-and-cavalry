@@ -3,6 +3,8 @@ import { gameTimeAt } from '../sim/gameTime';
 import type { World } from '../sim/World';
 import type { Hud } from '../ui/Hud';
 import { DEFEAT_TEXT, raidLineText } from '../ui/raidText';
+import type { OpeningPanel } from '../ui/OpeningPanel';
+import { OPENING_DEFEAT_TEXT } from '../ui/openingText';
 import type { ResourceBar } from '../ui/ResourceBar';
 import type { BuildInput } from './BuildInput';
 import type { SimulationRunner } from './SimulationRunner';
@@ -19,10 +21,11 @@ export class StatusDisplay {
     private readonly resourceBar: ResourceBar,
     private readonly buildInput: BuildInput,
     private readonly runner: SimulationRunner,
+    private readonly openingPanel: OpeningPanel,
   ) {}
 
   /**
-   * Shows the clock, resources, population, soldiers, affordable buildings and the raids of `world`. Call once per
+   * Shows the clock, resources, population, soldiers, affordable buildings, the opening and the raids of `world`. Call once per
    * frame, after ticking.
    */
   public update(world: World): void {
@@ -30,8 +33,11 @@ export class StatusDisplay {
     // Not skipped with the clock: placing or demolishing changes the economy and housing without a tick, even paused.
     this.resourceBar.update(world.economy, world.population, world.soldiers);
     this.buildInput.showAffordable(world.economy);
-    const { raids } = world;
-    this.hud.setRaid(raidLineText(raids), raids.keepFallen ? DEFEAT_TEXT : null);
+    const { raids, opening } = world;
+    this.openingPanel.update(opening);
+    this.buildInput.showOpening(opening);
+    const banner = opening?.phase === 'lost' ? OPENING_DEFEAT_TEXT : raids.keepFallen ? DEFEAT_TEXT : null;
+    this.hud.setRaid(raidLineText(raids), banner);
   }
 
   /** Returns early when the tick count, pause and speed are what the clock already shows. */

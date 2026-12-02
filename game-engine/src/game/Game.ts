@@ -1,5 +1,6 @@
 // Owns every game object and the current world, and runs the frame loop.
 import { BuildingMeshFactory } from '../render/BuildingMeshFactory';
+import { OpeningPanel } from '../ui/OpeningPanel';
 import { CameraRig } from '../render/CameraRig';
 import { groundHeightAt } from '../render/groundHeightAt';
 import { PixelRenderer } from '../render/PixelRenderer';
@@ -62,7 +63,7 @@ export class Game {
     this.world = first.world;
     this.hud = new Hud(hudRoot, () => this.onNewMap());
     this.input = this.createInput(canvas, buildBarRoot);
-    this.widgets = this.createWidgets(resourceRoot);
+    this.widgets = this.createWidgets(resourceRoot, hudRoot.parentElement ?? hudRoot);
     // The hover outline and the ghosts stay in the scene across maps.
     this.worldView.scene.add(this.highlight.object, this.ghost.object, this.wallGhost.object, this.rings.object);
     this.showWorld(first);
@@ -108,10 +109,16 @@ export class Game {
   }
 
   /** Creates the FPS reading and the clock, resource bar and affordability display. Call after `createInput`. */
-  private createWidgets(resourceRoot: HTMLElement): GameWidgets {
+  private createWidgets(resourceRoot: HTMLElement, overlayRoot: HTMLElement): GameWidgets {
     return {
       fpsDisplay: new FpsDisplay(this.hud, GAME_CONFIG.fpsSamples, GAME_CONFIG.fpsUpdateMs),
-      status: new StatusDisplay(this.hud, new ResourceBar(resourceRoot), this.input.buildInput, this.runner),
+      status: new StatusDisplay(
+        this.hud,
+        new ResourceBar(resourceRoot),
+        this.input.buildInput,
+        this.runner,
+        new OpeningPanel(overlayRoot),
+      ),
     };
   }
 

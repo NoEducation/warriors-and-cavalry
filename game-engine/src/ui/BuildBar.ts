@@ -5,6 +5,8 @@ import type { EconomyView } from '../sim/Economy';
 import { OBJECT_KINDS } from '../sim/ObjectKind';
 import { BuildButton } from './BuildButton';
 import { iconSvg } from './icons';
+import type { OpeningView } from '../sim/Opening';
+import { toolAllowed } from './toolAllowed';
 
 export class BuildBar {
   private readonly buttons: BuildButton[] = [];
@@ -63,6 +65,19 @@ export class BuildBar {
     for (const button of this.buttons) {
       const { tool } = button.entry;
       button.setAffordable(tool.type !== 'build' || economy.canAfford(OBJECT_KINDS[tool.kind].cost));
+    }
+  }
+
+  /**
+   * Disables the buttons whose tool may not be used in the opening's current phase (see `toolAllowed`) and, during
+   * the opening, highlights the buildings still to place. Cheap to call every frame.
+   */
+  public setAllowed(opening: OpeningView | null): void {
+    for (const button of this.buttons) {
+      const { tool } = button.entry;
+      const allowed = toolAllowed(tool, opening);
+      button.setAllowed(allowed);
+      button.setSuggested(allowed && opening?.phase === 'opening' && tool.type === 'build');
     }
   }
 

@@ -8,6 +8,8 @@ export class BuildButton {
   public readonly element: HTMLButtonElement;
   private active = false;
   private affordable = true;
+  private allowed = true;
+  private suggested = false;
 
   /** Builds the button for `entry` inside `parent`; `onClick` runs on each click, after the button drops focus. */
   public constructor(
@@ -53,6 +55,21 @@ export class BuildButton {
     if (affordable === this.affordable) return;
     this.affordable = affordable;
     this.element.classList.toggle('unaffordable', !affordable);
+  }
+
+  /** Disables the button (class `locked`) while its tool may not be used now. Touches the DOM only on a change. */
+  public setAllowed(allowed: boolean): void {
+    if (allowed === this.allowed) return;
+    this.allowed = allowed;
+    this.element.disabled = !allowed;
+    this.element.classList.toggle('locked', !allowed);
+  }
+
+  /** Highlights the button (class `suggested`) as what the player should place next. Touches the DOM only on a change. */
+  public setSuggested(suggested: boolean): void {
+    if (suggested === this.suggested) return;
+    this.suggested = suggested;
+    this.element.classList.toggle('suggested', suggested);
   }
 
   private addSpan(parent: HTMLElement, className: string, text: string): HTMLSpanElement {

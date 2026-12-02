@@ -460,3 +460,65 @@ body.in-menu .defeat-banner {
     animation-duration: 3s;
   }
 }
+
+/* Build bar tools the opening does not allow yet: dimmed and not clickable. */
+#buildbar .tool.locked {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+/* During the opening, the buildings still to place glow gold. */
+#buildbar .tool.suggested {
+  box-shadow: 0 0 0 2px var(--gold), 0 0 10px color-mix(in srgb, var(--gold) 70%, transparent);
+}
+
+/* The opening stage's panel: top centre, what to raise and the time left. */
+.opening-panel {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 240px;
+  padding: 8px 18px 10px;
+  border-radius: 6px;
+  text-align: center;
+  pointer-events: none;
+}
+.opening-panel[hidden] {
+  display: none;
+}
+.opening-panel h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: var(--gold);
+}
+.opening-panel ul {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.opening-panel li::before {
+  content: '\2610 ';
+  color: var(--parchment-dim);
+}
+.opening-panel li.done {
+  color: var(--parchment-dim);
+}
+.opening-panel li.done::before {
+  content: '\2611 ';
+  color: var(--gold);
+}
+.opening-clock {
+  margin-top: 6px;
+  font-size: 22px;
+  font-weight: bold;
+}
+.opening-clock.urgent {
+  color: var(--danger);
+}
+body.in-menu .opening-panel {
+  display: none;
+}
