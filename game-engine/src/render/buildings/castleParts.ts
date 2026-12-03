@@ -46,34 +46,6 @@ export function cornerMerlons(
   return merlons;
 }
 
-/**
- * Merlons of side `size` all round the edge of `x0..x1`, `z0..z1`, standing from `y0` to `y1`, one in every corner and
- * spaced a merlon's width apart between them.
- */
-export function edgeMerlons(
-  x0: number,
-  z0: number,
-  x1: number,
-  z1: number,
-  size: number,
-  y0: number,
-  y1: number,
-): BoxSpec[] {
-  const merlons: BoxSpec[] = [];
-  const along = (from: number, to: number): number[] => {
-    const count = Math.max(1, Math.floor((to - from - size) / (2 * size)));
-    const step = (to - from - size) / count;
-    return Array.from({ length: count + 1 }, (_, i) => from + i * step);
-  };
-  for (const x of along(x0, x1)) {
-    for (const z of [z0, z1 - size]) merlons.push({ x0: x, x1: x + size, z0: z, z1: z + size, y0, y1 });
-  }
-  for (const z of along(z0, z1).slice(1, -1)) {
-    for (const x of [x0, x1 - size]) merlons.push({ x0: x, x1: x + size, z0: z, z1: z + size, y0, y1 });
-  }
-  return merlons;
-}
-
 /** Adds a flagpole standing on y = `y0` at (x, z), `height` tall, with a red banner flying towards +x from its top. */
 export function addBanner(shape: ShapeBuilder, x: number, z: number, y0: number, height: number): void {
   const pole = 0.03;

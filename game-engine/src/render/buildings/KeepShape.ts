@@ -1,9 +1,10 @@
-// The Keep: a battlemented stone hall in shaded courses on a battered plinth, with buttresses, a string course, arrow
+// The Keep: a stone hall, battlemented like the walls, in shaded courses on a battered plinth, with buttresses, a string course, arrow
 // slits, a forebuilding with a door and steps at the front, and a taller corner tower flying a banner.
 import type * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/ObjectKind';
 import type { BuildingShape } from './BuildingShape';
-import { addBanner, edgeMerlons } from './castleParts';
+import { addParapet, ALL_SIDES } from './battlements';
+import { addBanner } from './castleParts';
 import { addArrowSlit, addDoor, addPlinth, type FaceSpot } from './detailParts';
 import { ShapeBuilder } from './ShapeBuilder';
 import { type BoxSpec, FOUNDATION_LIFT, SHAPE_COLORS } from './shapeParts';
@@ -12,7 +13,6 @@ const HALL: BoxSpec = { x0: 0.55, z0: 0.5, x1: 3.45, z1: 3.2, y0: 0, y1: 2.2 };
 const TOWER: BoxSpec = { x0: 0.2, z0: 0.2, x1: 1.55, z1: 1.55, y0: 0, y1: 3.6 };
 const FORE: BoxSpec = { x0: 1.45, z0: 3.2, x1: 2.55, z1: 3.62, y0: 0, y1: 1.3 };
 const STRING_COURSE = { y0: 1.5, y1: 1.6 } as const;
-const MERLON = { size: 0.22, height: 0.3 } as const;
 const SALT = { hall: 0x4e1, tower: 0x4e2, fore: 0x4e3 } as const;
 /** Height of the parapet band a crown puts on top of a part. */
 const CROWN = 0.14;
@@ -71,14 +71,12 @@ export class KeepShape implements BuildingShape {
     shape.addBox(band, SHAPE_COLORS.darkStone);
   }
 
-  /** A parapet band round the top of `spec` with merlons all round its edge. */
+  /** A parapet band round the top of `spec`, with the walls' battlements all round its edge. */
   private addCrown(shape: ShapeBuilder, spec: BoxSpec, proud: number): void {
     const top = spec.y1 + CROWN;
     this.addBand(shape, { ...spec, y0: spec.y1, y1: top }, proud);
     const { x0, z0, x1, z1 } = spec;
-    for (const merlon of edgeMerlons(x0 - proud, z0 - proud, x1 + proud, z1 + proud, MERLON.size, top, top + MERLON.height)) {
-      shape.addBox(merlon, SHAPE_COLORS.stone);
-    }
+    addParapet(shape, { x0: x0 - proud, z0: z0 - proud, x1: x1 + proud, z1: z1 + proud }, ALL_SIDES, top);
   }
 
   /** Stepped buttresses at the front corners and the middle of the east wall. */
