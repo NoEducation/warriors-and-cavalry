@@ -1,4 +1,5 @@
 // Sizes and parts shared by the stone castle pieces: walls, gates, towers and the keep.
+import type { Facing } from '../../sim/Facing';
 import type { ShapeBuilder } from './ShapeBuilder';
 import { type BoxSpec, FOUNDATION_DEPTH, FOUNDATION_LIFT, SHAPE_COLORS } from './shapeParts';
 
@@ -79,4 +80,30 @@ export function addBanner(shape: ShapeBuilder, x: number, z: number, y0: number,
   const top = y0 + height;
   shape.addBox({ x0: x - pole, x1: x + pole, z0: z - pole, z1: z + pole, y0, y1: top }, SHAPE_COLORS.darkTimber);
   shape.addBox({ x0: x + pole, x1: x + 0.42, z0: z - 0.025, z1: z + 0.025, y0: top - 0.32, y1: top - 0.04 }, SHAPE_COLORS.banner);
+}
+
+/**
+ * How far a Wall or Gate reaches past each side of its tile to meet a castle piece that stands back from its own
+ * footprint edge (a Tower); a side left out reaches nowhere.
+ */
+export type WallJoins = Readonly<Partial<Record<Facing, number>>>;
+
+/** Top of the dark plinth course of a join, matching the Wall's. */
+const JOIN_PLINTH_TOP = 0.3;
+
+/**
+ * Adds a block of wall from each side of the tile `joins` names out by its reach, as tall as the wall walk, standing on
+ * a dark plinth from the foundation's bottom: it closes the strip of ground between a wall and a Tower.
+ */
+export function addJoins(shape: ShapeBuilder, joins: WallJoins): void {
+  const reach = (side: Facing): number => joins[side] ?? 0;
+  const boxes: Array<Omit<BoxSpec, 'y0' | 'y1'>> = [];
+  if (reach('north') > 0) boxes.push({ x0: 0, x1: 1, z0: -reach('north'), z1: 0 });
+  if (reach('south') > 0) boxes.push({ x0: 0, x1: 1, z0: 1, z1: 1 + reach('south') });
+  if (reach('west') > 0) boxes.push({ x0: -reach('west'), x1: 0, z0: 0, z1: 1 });
+  if (reach('east') > 0) boxes.push({ x0: 1, x1: 1 + reach('east'), z0: 0, z1: 1 });
+  for (const box of boxes) {
+    shape.addBox({ ...box, y0: -FOUNDATION_DEPTH, y1: JOIN_PLINTH_TOP }, SHAPE_COLORS.darkStone);
+    shape.addBox({ ...box, y0: JOIN_PLINTH_TOP, y1: WALL_SIZES.walkHeight }, SHAPE_COLORS.stone);
+  }
 }

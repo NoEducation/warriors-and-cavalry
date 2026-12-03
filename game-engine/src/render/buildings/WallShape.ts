@@ -3,7 +3,7 @@
 // so neighbouring pieces join into one wall, and it stays lean because walls are built by the hundred.
 import type * as THREE from 'three';
 import type { BuildingShape } from './BuildingShape';
-import { castleFoundation, cornerMerlons, WALL_SIZES } from './castleParts';
+import { addJoins, castleFoundation, cornerMerlons, WALL_SIZES, type WallJoins } from './castleParts';
 import { ShapeBuilder } from './ShapeBuilder';
 import { FOUNDATION_LIFT, SHAPE_COLORS } from './shapeParts';
 
@@ -13,8 +13,11 @@ const COPING = 0.08;
 const COURSE_SALT = 0x6a1;
 
 export class WallShape implements BuildingShape {
-  /** Creates a new Wall model (see `BuildingShape.build`); it fills the tile with no margin. */
-  public build(): THREE.Mesh {
+  /**
+   * Creates a new Wall model (see `BuildingShape.build`); it fills the tile with no margin and reaches past it where
+   * `joins` says, to meet a Tower.
+   */
+  public build(joins: WallJoins = {}): THREE.Mesh {
     const { walkHeight, merlonSize, merlonHeight } = WALL_SIZES;
     const tile = { x0: 0, z0: 0, x1: 1, z1: 1 };
     const shape = new ShapeBuilder().addBox(castleFoundation(0, 0, 1, 1), SHAPE_COLORS.foundation);
@@ -24,6 +27,7 @@ export class WallShape implements BuildingShape {
     for (const merlon of cornerMerlons(0, 0, 1, 1, merlonSize, walkHeight, walkHeight + merlonHeight)) {
       shape.addBox(merlon, SHAPE_COLORS.stone);
     }
+    addJoins(shape, joins);
     return shape.build();
   }
 }

@@ -25,6 +25,9 @@ const TOWER_SIZES = {
 } as const;
 const COURSE_SALT = 0x7b1;
 
+/** How far the tower's shaft stands back from its footprint edge: the strip a wall beside it reaches across. */
+export const TOWER_WALL_GAP = TOWER_SIZES.margin + TOWER_SIZES.shaftInset;
+
 /** Height above the floor of the parapet top a walker on the tower stands on. */
 export const TOWER_TOP = TOWER_SIZES.bandTop;
 

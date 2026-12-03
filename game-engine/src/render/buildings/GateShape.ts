@@ -3,7 +3,7 @@
 // back against the piers, leaving the passage open.
 import type * as THREE from 'three';
 import type { BuildingShape } from './BuildingShape';
-import { castleFoundation, cornerMerlons, WALL_SIZES } from './castleParts';
+import { addJoins, castleFoundation, cornerMerlons, WALL_SIZES, type WallJoins } from './castleParts';
 import { ShapeBuilder } from './ShapeBuilder';
 import { type BoxSpec, FOUNDATION_LIFT, SHAPE_COLORS } from './shapeParts';
 
@@ -23,9 +23,9 @@ function turned(spec: BoxSpec): BoxSpec {
 export class GateShape implements BuildingShape {
   /**
    * Creates a new Gate model (see `BuildingShape.build`) whose opening runs along `passage`; it fills the tile with no
-   * margin, like a Wall.
+   * margin, like a Wall, and reaches past it where `joins` says (on its pier sides only), to meet a Tower.
    */
-  public build(passage: GatePassage = 'eastWest'): THREE.Mesh {
+  public build(passage: GatePassage = 'eastWest', joins: WallJoins = {}): THREE.Mesh {
     const place = passage === 'eastWest' ? (spec: BoxSpec): BoxSpec => spec : turned;
     const shape = new ShapeBuilder().addBox(castleFoundation(0, 0, 1, 1), SHAPE_COLORS.foundation);
     const paint = (specs: readonly BoxSpec[], color: number): void => {
@@ -38,6 +38,7 @@ export class GateShape implements BuildingShape {
     paint(parts.timber, SHAPE_COLORS.door);
     paint(parts.iron, SHAPE_COLORS.windowDark);
     paint(parts.floor, SHAPE_COLORS.bareEarth);
+    addJoins(shape, joins);
     return shape.build();
   }
 

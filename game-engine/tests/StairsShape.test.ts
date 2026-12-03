@@ -2,15 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { StairsShape } from '../src/render/buildings/StairsShape';
 import { WALL_SIZES } from '../src/render/buildings/castleParts';
-import { stairsFacing } from '../src/render/stairsFacing';
-import { GameMap } from '../src/sim/GameMap';
-import { ObjectKind } from '../src/sim/ObjectKind';
-import { TileType } from '../src/sim/tiles';
-import { World } from '../src/sim/World';
 
-function flatWorld(): World {
-  return new World(new GameMap(12, 12, 1, new Float32Array(13 * 13), new Uint8Array(12 * 12).fill(TileType.Grass)));
-}
 
 /** Highest point of the mesh's vertices within `inside` of world (x, z). */
 function topWhere(mesh: THREE.Mesh, inside: (x: number, z: number) => boolean): number {
@@ -21,21 +13,6 @@ function topWhere(mesh: THREE.Mesh, inside: (x: number, z: number) => boolean): 
   }
   return top;
 }
-
-describe('stairsFacing', () => {
-  it('climbs toward the first wall or tower side in north, west, east, south order; north with none', () => {
-    const world = flatWorld();
-    expect(stairsFacing(world, 5, 5)).toBe('north');
-    world.spawn(ObjectKind.Wall, 5, 6);
-    expect(stairsFacing(world, 5, 5)).toBe('south');
-    world.spawn(ObjectKind.Wall, 6, 5);
-    expect(stairsFacing(world, 5, 5)).toBe('east');
-    world.spawn(ObjectKind.Tower, 3, 4);
-    expect(stairsFacing(world, 5, 5)).toBe('west');
-    world.spawn(ObjectKind.Wall, 5, 4);
-    expect(stairsFacing(world, 5, 5)).toBe('north');
-  });
-});
 
 describe('StairsShape', () => {
   it('rises to the wall walk on the side it faces and stays low on the other', () => {

@@ -115,13 +115,13 @@ describe('BuildingMeshFactory', () => {
   });
 
   it('opens an east-west Gate along x and closes it along z at mid-height', () => {
-    const gate = factory.create(ObjectKind.Gate, 'eastWest');
+    const gate = factory.create(ObjectKind.Gate, 'east');
     expect(hits(gate, new THREE.Vector3(-1, 0.5, 0.5), new THREE.Vector3(1, 0, 0))).toBe(false);
     expect(hits(gate, new THREE.Vector3(0.5, 0.5, -1), new THREE.Vector3(0, 0, 1))).toBe(true);
   });
 
   it('opens a north-south Gate along z and closes it along x at mid-height', () => {
-    const gate = factory.create(ObjectKind.Gate, 'northSouth');
+    const gate = factory.create(ObjectKind.Gate, 'north');
     expect(hits(gate, new THREE.Vector3(0.5, 0.5, -1), new THREE.Vector3(0, 0, 1))).toBe(false);
     expect(hits(gate, new THREE.Vector3(-1, 0.5, 0.5), new THREE.Vector3(1, 0, 0))).toBe(true);
   });
@@ -170,8 +170,8 @@ describe('building detail', () => {
 
   it('keeps a Gate passage open high up, under the arch, both ways', () => {
     const factory = new BuildingMeshFactory();
-    const eastWest = factory.create(ObjectKind.Gate, 'eastWest');
-    const northSouth = factory.create(ObjectKind.Gate, 'northSouth');
+    const eastWest = factory.create(ObjectKind.Gate, 'east');
+    const northSouth = factory.create(ObjectKind.Gate, 'north');
     expect(hits(eastWest, new THREE.Vector3(-1, 0.8, 0.5), new THREE.Vector3(1, 0, 0))).toBe(false);
     expect(hits(northSouth, new THREE.Vector3(0.5, 0.8, -1), new THREE.Vector3(0, 0, 1))).toBe(false);
   });
