@@ -16,6 +16,7 @@ import { ObjectLifecycle } from './ObjectLifecycle';
 import type { PeasantView } from './PeasantView';
 import { Population, type PopulationSummary } from './Population';
 import { Production, type ProductionState } from './Production';
+import { isFacing } from './Facing';
 import type { RaidView } from './RaidSchedule';
 import { type HitPoints, Structures } from './Structures';
 import { Stumps } from './Stumps';
@@ -284,7 +285,9 @@ export class World {
     const refused = this.match.commandFailure(command.type);
     if (refused) return refused;
     switch (command.type) {
-      case 'placeBuilding': return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty);
+      case 'placeBuilding':
+        if (command.facing !== undefined && !isFacing(command.facing)) return { ok: false, reason: 'UnknownCommand' };
+        return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing);
       case 'demolish': return this.lifecycle.demolish(command.objectId);
       case 'placeWallLine': return this.walls.build(command);
       case 'trainUnit': return this.army.train(command);

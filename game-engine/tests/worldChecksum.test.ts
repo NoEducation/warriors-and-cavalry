@@ -115,9 +115,10 @@ describe('worldChecksum', () => {
     // covering peasant hit points and the army (was 1121369298 before that), and again when it started covering the animals (was 97324671 before that), and again when home areas cleared their cores of trees
     // and animals (was 1718736017 before that), and again when it started covering the match (was 406315136
     // before that), and again when home areas grew to radius 48 (was 238872348 before that), and again when iron
-    // joined the resources and iron ore the map (was 1775720726 before that).
+    // joined the resources and iron ore the map (was 1775720726 before that), and again when it started covering
+    // building facings (was 3472612332 before that).
     // Tree looks are render-only, so changing them must not change this value.
-    expect(worldChecksum(generator.generate({ seed: 1, width: 512, height: 512 }))).toBe(3472612332);
+    expect(worldChecksum(generator.generate({ seed: 1, width: 512, height: 512 }))).toBe(3135353968);
   });
 
   it('differs for different seeds', () => {

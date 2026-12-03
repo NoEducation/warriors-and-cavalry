@@ -1,6 +1,7 @@
 // Cheap fingerprint of a whole world, for comparing worlds (e.g. between peers).
 import { feedAnimals } from './animalChecksum';
 import { feedArmy } from './armyChecksum';
+import { FACINGS } from './Facing';
 import { feedInt32, feedTiles } from './checksumFeed';
 import { feedMatch } from './matchChecksum';
 import { PEASANT_STATES, type PeasantView } from './PeasantView';
@@ -11,7 +12,7 @@ import { FNV_OFFSET_BASIS, feedBytes } from './checksumFeed';
 
 /**
  * 32-bit FNV-1a over the bytes of the map's `heights` and `tiles`, then (as little-endian int32) the tick count,
- * each resource's amount and capacity in `RESOURCE_KINDS` order, each object's id, kind, tx and ty in id order,
+ * each resource's amount and capacity in `RESOURCE_KINDS` order, each object's id, kind, tx, ty and facing (its index in `FACINGS`, -1 without one) in id order,
  * each producing building's cycle progress in id order, the id and remaining skip ticks of each building skipped by
  * worker spawning in id order, the id and ticks left of each stump in id order, the id and rounds taken of each
  * chopped tree in id order, each peasant in id order (see `feedPeasant`), then the army (see `feedArmy`), then the animals (see
@@ -32,6 +33,7 @@ export function worldChecksum(world: World): number {
     hash = feedInt32(hash, object.kind);
     hash = feedInt32(hash, object.tx);
     hash = feedInt32(hash, object.ty);
+    hash = feedInt32(hash, object.facing === undefined ? -1 : FACINGS.indexOf(object.facing));
   }
   for (const object of world.objects()) {
     const production = world.productionState(object.id);

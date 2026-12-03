@@ -360,6 +360,9 @@ body.in-menu #resources,
 body.in-menu #buildbar,
 body.in-menu #hud,
 body.in-menu .building-panel,
+body.in-menu .facing-panel,
+body.in-menu .raid-warning,
+body.in-menu .minimap,
 body.in-menu .defeat-banner {
   display: none;
 }
@@ -565,4 +568,123 @@ body.in-menu .defeat-banner {
 }
 body.in-menu .opening-panel {
   display: none;
+}
+
+/* Which way the chosen Gate, Stairs or Tower will face: centred just above the build bar. */
+.facing-panel {
+  position: absolute;
+  bottom: 140px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.facing-panel[hidden] {
+  display: none;
+}
+.facing-panel .facing {
+  min-width: 130px;
+  text-align: center;
+  color: var(--gold);
+}
+.facing-panel button {
+  padding: 2px 8px;
+  background: linear-gradient(180deg, var(--plaque-top) 0%, var(--plaque-bottom) 100%);
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+}
+.facing-panel button:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--plaque-active-top) 0%, var(--plaque-active-bottom) 100%);
+}
+.facing-panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.facing-panel .hint {
+  padding: 0 4px;
+  font-size: 11px;
+  color: var(--parchment-dim);
+  border: 1px solid var(--bronze-faint);
+  border-radius: 3px;
+}
+
+/* The minimap: top-right corner, the map on a canvas with zoom buttons under it. */
+.minimap {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 6px;
+}
+.minimap canvas {
+  display: block;
+  width: 192px;
+  height: 192px;
+  cursor: pointer;
+  image-rendering: pixelated;
+  border: 1px solid var(--oak-darkest);
+}
+.minimap .zoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.minimap .zoom span {
+  min-width: 24px;
+  text-align: center;
+}
+.minimap .zoom button {
+  width: 26px;
+  padding: 0;
+  background: linear-gradient(180deg, var(--plaque-top) 0%, var(--plaque-bottom) 100%);
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+}
+.minimap .zoom button:hover {
+  background: linear-gradient(180deg, var(--plaque-active-top) 0%, var(--plaque-active-bottom) 100%);
+}
+
+/* "3 raiders approach from the north-east!": above the build bar, with an arrow toward them; clicks pass through. */
+.raid-warning {
+  position: absolute;
+  bottom: 190px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px;
+  border-radius: 6px;
+  border-color: var(--danger);
+  font-size: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: raid-warning-pulse 1s ease-in-out infinite alternate;
+}
+.raid-warning[hidden] {
+  display: none;
+}
+.raid-warning .arrow {
+  display: inline-block;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--danger);
+  transition: transform 0.1s linear;
+}
+@keyframes raid-warning-pulse {
+  from {
+    box-shadow: 0 0 4px var(--shadow-60);
+  }
+  to {
+    box-shadow: 0 0 18px var(--danger);
+  }
 }

@@ -1,13 +1,14 @@
 // The Stairs: a flight of stone steps filling its tile, rising from the ground to the wall walk on the side it faces,
 // with a dark nosing on each step so the flight reads at a distance.
 import type * as THREE from 'three';
+import type { Facing } from '../../sim/Facing';
 import type { BuildingShape } from './BuildingShape';
 import { castleFoundation, WALL_SIZES } from './castleParts';
 import { ShapeBuilder } from './ShapeBuilder';
 import { SHAPE_COLORS } from './shapeParts';
 
 /** The side of its tile a flight of stairs climbs toward: the side its wall stands on. */
-export type StairsFacing = 'north' | 'west' | 'east' | 'south';
+export type StairsFacing = Facing;
 
 /** Stairs sizes, in world units. */
 const STAIRS_SIZES = {

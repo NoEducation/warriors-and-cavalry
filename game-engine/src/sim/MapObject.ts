@@ -1,4 +1,5 @@
 // An object standing on the map. Plain data, so it can be serialised and sent between peers.
+import type { Facing } from './Facing';
 import type { ObjectKind } from './ObjectKind';
 
 /** Object of `kind` whose footprint starts at tile (tx, ty) and extends by the kind's width and height. */
@@ -8,4 +9,6 @@ export interface MapObject {
   readonly kind: ObjectKind;
   readonly tx: number;
   readonly ty: number;
+  /** Which way it faces; set on turnable kinds only (Gate, Stairs, Tower). */
+  readonly facing?: Facing;
 }

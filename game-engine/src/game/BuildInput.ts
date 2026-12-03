@@ -5,6 +5,7 @@ import type { EconomyView } from '../sim/Economy';
 import type { TileCoord } from '../sim/TileCoord';
 import type { World } from '../sim/World';
 import { BuildBar } from '../ui/BuildBar';
+import { FacingPanel } from '../ui/FacingPanel';
 import { BUILD_TOOLS, type BuildTool } from '../ui/BuildTool';
 import type { OpeningView } from '../sim/Opening';
 import { toolAllowed } from '../ui/toolAllowed';
@@ -21,6 +22,7 @@ export interface MapClickTarget {
 
 export class BuildInput {
   private readonly bar: BuildBar;
+  private readonly facingPanel: FacingPanel;
 
   /**
    * Builds the bar in `barRoot` and listens for keys on `keyTarget` (usually `window`) and presses, releases, clicks
@@ -34,6 +36,11 @@ export class BuildInput {
     private readonly clickTarget: () => MapClickTarget,
   ) {
     this.bar = new BuildBar(barRoot, (tool) => this.select(tool));
+    this.facingPanel = new FacingPanel(
+      barRoot.parentElement ?? barRoot,
+      (steps) => this.turn(steps),
+      () => this.builder.useAutoFacing(),
+    );
     keyTarget.addEventListener('keydown', this.onKeyDown);
     pointer.onPress(this.onPress);
     pointer.onRelease(this.onRelease);
@@ -61,16 +68,41 @@ export class BuildInput {
     if (tool && !toolAllowed(tool, opening)) this.select(null);
   }
 
+  /**
+   * Shows which way the chosen Gate, Stairs or Tower will face on the tile under the cursor; hides the facing panel for
+   * other tools. Cheap; call every frame.
+   */
+  public showFacing(): void {
+    if (!this.builder.canTurn) {
+      this.facingPanel.update(null);
+      return;
+    }
+    const { world, tile } = this.clickTarget();
+    const chosen = this.builder.facing;
+    const facing = chosen ?? (tile ? this.builder.preview(world, tile)?.facing : undefined) ?? 'south';
+    this.facingPanel.update({ facing, auto: chosen === null });
+  }
+
+  /** Turns the facing of the chosen tool `steps` quarters clockwise. */
+  private turn(steps: number): void {
+    const { world, tile } = this.clickTarget();
+    this.builder.turn(steps, world, tile);
+  }
+
   /** Selects `tool` (null deselects) in the controller and shows it as active on the bar. */
   private select(tool: BuildTool): void {
     this.builder.selectTool(tool);
     this.bar.setActive(tool);
   }
 
-  /** Tool keys and Escape, without key repeats or Ctrl, Meta or Alt. Escape during a wall drag only cancels it. */
+  /**
+   * Tool keys, Escape and R (Shift+R) to turn, without key repeats or Ctrl, Meta or Alt. Escape during a wall drag only
+   * cancels it.
+   */
   private readonly onKeyDown = (e: Event): void => {
-    const { code, repeat, ctrlKey, metaKey, altKey } = e as KeyboardEvent;
+    const { code, repeat, ctrlKey, metaKey, altKey, shiftKey } = e as KeyboardEvent;
     if (repeat || ctrlKey || metaKey || altKey) return;
+    if (code === 'KeyR') this.turn(shiftKey ? -1 : 1);
     if (code === 'Escape' && !this.builder.cancelWallDrag()) this.select(null);
     const entry = BUILD_TOOLS.find((t) => t.key === code);
     if (entry) this.select(entry.tool);

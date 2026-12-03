@@ -2,6 +2,7 @@
 // updated in one fixed order.
 import type { Army } from './Army';
 import type { Economy } from './Economy';
+import { autoFacing, type Facing, isTurnable } from './Facing';
 import { Footprint } from './Footprint';
 import type { GameMap } from './GameMap';
 import type { Listeners } from './Listeners';
@@ -51,11 +52,11 @@ export class ObjectLifecycle implements WallSite {
   }
 
   /** Checks the building rules, pays the cost and adds the building. Call for a `placeBuilding` command. */
-  public placeBuilding(kind: ObjectKind, tx: number, ty: number): ObjectCommandResult {
+  public placeBuilding(kind: ObjectKind, tx: number, ty: number, facing?: Facing): ObjectCommandResult {
     const check = this.canPlace(kind, tx, ty);
     if (!check.ok) return check;
     if (!this.parts.economy.spend(this.parts.match.costOf(kind))) return { ok: false, reason: 'NotEnoughResources' };
-    return { ok: true, object: this.add(kind, tx, ty) };
+    return { ok: true, object: this.add(kind, tx, ty, facing) };
   }
 
   /** Removes a building, then refunds part of its cost into the capacity that remains. Call for `demolish`. */
@@ -82,11 +83,12 @@ export class ObjectLifecycle implements WallSite {
 
   /**
    * Adds the object, its storage capacity, production and housing, then tells the listeners. Checks no building rule
-   * and pays nothing: the callers have done both, or (the map generator) skip them on purpose.
+   * and pays nothing: the callers have done both, or (the map generator) skip them on purpose. A turnable kind faces
+   * `facing`, or its automatic facing without one; other kinds carry no facing.
    */
-  public add(kind: ObjectKind, tx: number, ty: number): MapObject {
+  public add(kind: ObjectKind, tx: number, ty: number, facing?: Facing): MapObject {
     const { index, economy, structures, production, population, army, stumps, listeners, match } = this.parts;
-    const object: MapObject = Object.freeze({ id: this.nextId++, kind, tx, ty });
+    const object: MapObject = Object.freeze(this.describe(kind, tx, ty, facing));
     // Fixed order: occupancy -> capacity -> hit points -> production -> population -> army -> match (which may end
     // the opening and let the raids start) -> stumps -> listeners (who see the end state).
     index.insert(object);
@@ -118,5 +120,13 @@ export class ObjectLifecycle implements WallSite {
     match.removed(object);
     stumps.removed(object);
     listeners.notify({ type: 'removed', object });
+  }
+
+  /** The plain data of a new object; `facing` only on turnable kinds. */
+  private describe(kind: ObjectKind, tx: number, ty: number, facing: Facing | undefined): MapObject {
+    const id = this.nextId++;
+    if (!isTurnable(kind)) return { id, kind, tx, ty };
+    const kindAt = (x: number, y: number): ObjectKind | undefined => this.parts.index.objectAt(x, y)?.kind;
+    return { id, kind, tx, ty, facing: facing ?? autoFacing(kind, tx, ty, kindAt) };
   }
 }

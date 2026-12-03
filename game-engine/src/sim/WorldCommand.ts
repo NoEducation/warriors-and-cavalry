@@ -1,4 +1,5 @@
 // Commands that change a World, and what they report back. All plain serialisable data.
+import type { Facing } from './Facing';
 import type { MapObject } from './MapObject';
 import type { ObjectKind } from './ObjectKind';
 import type { UnitKind } from './UnitKind';
@@ -22,7 +23,14 @@ export type PlacementFailure =
 export type PlacementCheck = { readonly ok: true } | { readonly ok: false; readonly reason: PlacementFailure };
 
 export type WorldCommand =
-  | { readonly type: 'placeBuilding'; readonly kind: ObjectKind; readonly tx: number; readonly ty: number }
+  | {
+      readonly type: 'placeBuilding';
+      readonly kind: ObjectKind;
+      readonly tx: number;
+      readonly ty: number;
+      /** Which way a turnable building faces; the automatic facing when left out; ignored for other kinds. */
+      readonly facing?: Facing;
+    }
   | { readonly type: 'demolish'; readonly objectId: number }
   | {
       readonly type: 'placeWallLine';

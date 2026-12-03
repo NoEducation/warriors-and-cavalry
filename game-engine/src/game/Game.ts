@@ -22,6 +22,7 @@ import { FpsDisplay } from './FpsDisplay';
 import type { GameElements, WorldSource } from './GameElements';
 import { GAME_CONFIG } from './GameConfig';
 import { GameInput } from './GameInput';
+import { MapWidgets } from './MapWidgets';
 import { randomSeed, writeSeedToUrl } from './seed';
 import { SimulationRunner } from './SimulationRunner';
 import { StatusDisplay } from './StatusDisplay';
@@ -31,6 +32,7 @@ import type { LoadedWorld } from './WorldAssembler';
 interface GameWidgets {
   readonly fpsDisplay: FpsDisplay;
   readonly status: StatusDisplay;
+  readonly map: MapWidgets;
 }
 
 export class Game {
@@ -118,7 +120,7 @@ export class Game {
     return new GameInput(canvas, buildBarRoot, { hud, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, placeOf });
   }
 
-  /** Creates the FPS reading and the clock, resource bar and affordability display. Call after `createInput`. */
+  /** Creates the FPS reading, the clock, resource bar and affordability display, the minimap and raid warning. Call after `createInput`. */
   private createWidgets(resourceRoot: HTMLElement, overlayRoot: HTMLElement): GameWidgets {
     return {
       fpsDisplay: new FpsDisplay(this.hud, GAME_CONFIG.fpsSamples, GAME_CONFIG.fpsUpdateMs),
@@ -129,6 +131,7 @@ export class Game {
         this.runner,
         new OpeningPanel(overlayRoot),
       ),
+      map: new MapWidgets(overlayRoot, this.rig),
     };
   }
 
@@ -138,6 +141,7 @@ export class Game {
    */
   private showWorld(loaded: LoadedWorld): void {
     this.worldView.showWorld(this.world, loaded.terrain);
+    this.widgets.map.showWorld(this.world);
     const own = this.world.homeAreas.find((area) => area.slot === this.world.homeSlot);
     if (own) this.rig.focusOn(own.cx + 0.5, own.cy + 0.5, CAMERA_CONFIG.homeAreaDistance);
     else this.rig.focusOn(this.world.map.width / 2, this.world.map.height / 2);
@@ -177,6 +181,7 @@ export class Game {
     this.rings.update(this.world, this.input.selection.selected, this.worldView.units, this.runner.tickFraction);
     this.input.buildings.update(this.world);
     this.widgets.status.update(this.world);
+    this.widgets.map.update(this.world, time);
     this.widgets.fpsDisplay.addFrame(dt, time);
     this.pixelRenderer.render(this.worldView.scene, this.rig.camera);
     requestAnimationFrame(this.onFrame);

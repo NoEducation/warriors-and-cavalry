@@ -8,6 +8,12 @@ export interface HeldKeys {
   isDown(code: string): boolean;
 }
 
+/** A point on the ground: x and z, in world units. */
+export interface GroundPoint {
+  readonly x: number;
+  readonly z: number;
+}
+
 const DEG = Math.PI / 180;
 
 export class CameraRig {
@@ -36,6 +42,21 @@ export class CameraRig {
     this.focus.z = clamp(z, 0, this.mapHeight);
     if (distance !== undefined) this.distance = clamp(distance, CAMERA_CONFIG.minDistance, CAMERA_CONFIG.maxDistance);
     this.place();
+  }
+
+  /** The camera's turn about the vertical, in radians (0: looking north, toward -z; Q makes it larger). */
+  public get heading(): number {
+    return this.yaw;
+  }
+
+  /** The point on the ground the camera orbits and looks at: x and z, in world units. */
+  public get focusPoint(): GroundPoint {
+    return { x: this.focus.x, z: this.focus.z };
+  }
+
+  /** How far the camera is from its focus, in world units. */
+  public get viewDistance(): number {
+    return this.distance;
   }
 
   /** Pans (WASD/arrows) and rotates (Q/E) from the held keys. Call once per frame. */
