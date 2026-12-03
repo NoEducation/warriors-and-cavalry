@@ -337,3 +337,38 @@ describe('keyLabel', () => {
     expect(keyLabel('KeyX')).toBe('X');
   });
 });
+
+describe('BuildController facing', () => {
+  const GATE: BuildTool = { type: 'build', kind: ObjectKind.Gate };
+  const TOWER: BuildTool = { type: 'build', kind: ObjectKind.Tower };
+
+  it('turns only turnable tools, starting from the automatic facing of the tile', () => {
+    const { world, controller } = setup(flatWorld(resources(0, 100, 0)));
+    controller.selectTool(WALL);
+    expect(controller.canTurn).toBe(false);
+    controller.turn(1, world, { tx: 5, ty: 5 });
+    expect(controller.facing).toBeNull();
+    controller.selectTool(GATE);
+    expect(controller.canTurn).toBe(true);
+    expect(controller.preview(world, { tx: 5, ty: 5 })?.facing).toBe('east');
+    controller.turn(1, world, { tx: 5, ty: 5 });
+    expect(controller.facing).toBe('south');
+    expect(controller.preview(world, { tx: 5, ty: 5 })?.facing).toBe('south');
+    controller.turn(-2, world, { tx: 5, ty: 5 });
+    expect(controller.facing).toBe('north');
+  });
+
+  it('builds with the chosen facing, and goes back to automatic on Auto or a new tool', () => {
+    const { world, controller } = setup(flatWorld(resources(0, 100, 0)));
+    controller.selectTool(TOWER);
+    controller.turn(1, world, null);
+    expect(controller.facing).toBe('west');
+    const result = controller.click(world, { tx: 3, ty: 3 });
+    expect(result?.ok && 'object' in result && result.object.facing).toBe('west');
+    controller.useAutoFacing();
+    expect(controller.facing).toBeNull();
+    controller.turn(1, world, null);
+    controller.selectTool(GATE);
+    expect(controller.facing).toBeNull();
+  });
+});

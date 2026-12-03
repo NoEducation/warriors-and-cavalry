@@ -360,6 +360,9 @@ body.in-menu #resources,
 body.in-menu #buildbar,
 body.in-menu #hud,
 body.in-menu .building-panel,
+body.in-menu .facing-panel,
+body.in-menu .raid-warning,
+body.in-menu .minimap,
 body.in-menu .defeat-banner {
   display: none;
 }
@@ -565,4 +568,46 @@ body.in-menu .defeat-banner {
 }
 body.in-menu .opening-panel {
   display: none;
+}
+
+/* Which way the chosen Gate, Stairs or Tower will face: centred just above the build bar. */
+.facing-panel {
+  position: absolute;
+  bottom: 140px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.facing-panel[hidden] {
+  display: none;
+}
+.facing-panel .facing {
+  min-width: 130px;
+  text-align: center;
+  color: var(--gold);
+}
+.facing-panel button {
+  padding: 2px 8px;
+  background: linear-gradient(180deg, var(--plaque-top) 0%, var(--plaque-bottom) 100%);
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+}
+.facing-panel button:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--plaque-active-top) 0%, var(--plaque-active-bottom) 100%);
+}
+.facing-panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.facing-panel .hint {
+  padding: 0 4px;
+  font-size: 11px;
+  color: var(--parchment-dim);
+  border: 1px solid var(--bronze-faint);
+  border-radius: 3px;
 }

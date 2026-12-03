@@ -1,4 +1,5 @@
 // Turns the selected build tool and clicked tile into World commands. No DOM, no three.js.
+import { autoFacing, type Facing, isTurnable, turnFacing } from '../sim/Facing';
 import { OBJECT_KINDS, ObjectKind } from '../sim/ObjectKind';
 import type { PlacementPreview } from '../sim/PlacementPreview';
 import { RESOURCE_NAMES } from '../sim/ResourceKind';
@@ -6,42 +7,16 @@ import type { TileCoord } from '../sim/TileCoord';
 import type { WallLinePreview } from '../sim/WallBuilder';
 import type { World } from '../sim/World';
 import type { CommandResult } from '../sim/WorldCommand';
+import { type FailureReason, REASON_TEXT } from './failureText';
 import type { BuildTool } from '../ui/BuildTool';
 import { WallDrag } from './WallDrag';
-
-type FailureReason = Extract<CommandResult, { ok: false }>['reason'];
-
-const REASON_TEXT: Record<FailureReason, string> = {
-  NotBuildable: 'not buildable',
-  OutOfBounds: 'out of bounds',
-  BadTerrain: 'bad terrain',
-  Occupied: 'occupied',
-  TooSteep: 'too steep',
-  NeedsQuarryGround: 'needs quarry ground',
-  NeedsIronOre: 'needs iron ore',
-  NeedsWall: 'must stand beside a wall or tower',
-  OutsideHomeArea: 'build inside your home area',
-  InOtherHomeArea: "too close to another lord's castle",
-  NotDuringOpening: 'raise your castle first',
-  AlreadyPlaced: 'already placed',
-  GameOver: 'the game is over',
-  // Used only if the economy cannot name the missing resource; `click` normally says `not enough wood` etc.
-  NotEnoughResources: 'not enough resources',
-  UnknownObject: 'nothing here',
-  NotDemolishable: 'trees cannot be removed',
-  UnknownCommand: 'unknown command',
-  NotABarracks: 'not a barracks',
-  UnknownUnitKind: 'unknown soldier',
-  QueueFull: 'the queue is full',
-  NoSoldierRoom: 'no room for more soldiers: build a barracks',
-  NoUnits: 'no soldiers selected',
-  UnknownUnit: 'no enemy there',
-};
 
 export class BuildController {
   private currentTool: BuildTool = null;
   /** The wall drag in progress, or null when none is. */
   private wallDrag: WallDrag | null = null;
+  /** The facing the player chose for the selected turnable tool; null: the automatic facing of each tile. */
+  private chosenFacing: Facing | null = null;
 
   /**
    * Holds no world: `preview` and `click` get the world to act on with every call.
@@ -59,10 +34,41 @@ export class BuildController {
     return this.wallDrag !== null;
   }
 
-  /** Selects `tool`; null deselects. Cancels a wall drag. Call from the build bar, tool keys, Escape or right-click. */
+  /**
+   * Selects `tool`; null deselects. Cancels a wall drag and goes back to the automatic facing. Call from the build bar,
+   * tool keys, Escape or right-click.
+   */
   public selectTool(tool: BuildTool): void {
     this.currentTool = tool;
+    this.chosenFacing = null;
     this.cancelWallDrag();
+  }
+
+  /** True when the selected tool builds a kind that turns (Gate, Stairs, Tower). */
+  public get canTurn(): boolean {
+    return this.currentTool?.type === 'build' && isTurnable(this.currentTool.kind);
+  }
+
+  /** The facing the player chose, or null while each tile gets its automatic facing. */
+  public get facing(): Facing | null {
+    return this.chosenFacing;
+  }
+
+  /**
+   * Turns the facing a quarter `steps` times clockwise (negative: anticlockwise), starting from the automatic facing
+   * on `tile` of `world` (or south off the map) while none is chosen. Does nothing unless `canTurn`. Call on R or a
+   * turn button.
+   */
+  public turn(steps: number, world: World, tile: TileCoord | null): void {
+    const tool = this.currentTool;
+    if (!this.canTurn || tool?.type !== 'build') return;
+    const start = this.chosenFacing ?? (tile ? this.autoFacingAt(world, tool.kind, tile) : 'south');
+    this.chosenFacing = turnFacing(start, steps);
+  }
+
+  /** Goes back to the automatic facing of each tile. Call from the facing panel's Auto button. */
+  public useAutoFacing(): void {
+    this.chosenFacing = null;
   }
 
   /** Starts a wall drag at `tile` when the Wall tool is selected and `tile` is not null. Call on a left press. */
@@ -113,7 +119,9 @@ export class BuildController {
     const tool = this.currentTool;
     if (!tile || tool?.type !== 'build') return null;
     const ok = world.canPlace(tool.kind, tile.tx, tile.ty).ok && world.economy.canAfford(OBJECT_KINDS[tool.kind].cost);
-    return { kind: tool.kind, tx: tile.tx, ty: tile.ty, ok };
+    if (!isTurnable(tool.kind)) return { kind: tool.kind, tx: tile.tx, ty: tile.ty, ok };
+    const facing = this.chosenFacing ?? this.autoFacingAt(world, tool.kind, tile);
+    return { kind: tool.kind, tx: tile.tx, ty: tile.ty, ok, facing };
   }
 
   /**
@@ -124,7 +132,8 @@ export class BuildController {
     const tool = this.currentTool;
     if (!tile || !tool || this.isWallTool()) return null;
     if (tool.type === 'build') {
-      const result = world.apply({ type: 'placeBuilding', kind: tool.kind, tx: tile.tx, ty: tile.ty });
+      const facing = isTurnable(tool.kind) ? (this.chosenFacing ?? undefined) : undefined;
+      const result = world.apply({ type: 'placeBuilding', kind: tool.kind, tx: tile.tx, ty: tile.ty, facing });
       if (!result.ok) this.onMessage(`Cannot build: ${this.buildFailureText(world, tool.kind, result.reason)}`);
       return result;
     }
@@ -144,6 +153,10 @@ export class BuildController {
       const shortfall = this.buildFailureText(world, ObjectKind.Wall, 'NotEnoughResources');
       this.onMessage(`Wall: ${result.placed} of ${result.placed + result.unpaid} built, ${shortfall}`);
     }
+  }
+
+  private autoFacingAt(world: World, kind: ObjectKind, tile: TileCoord): Facing {
+    return autoFacing(kind, tile.tx, tile.ty, (x, y) => world.objectAt(x, y)?.kind);
   }
 
   private isWallTool(): boolean {
