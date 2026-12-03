@@ -49,16 +49,17 @@ export class SimulationRunner {
   }
 
   /**
-   * How many ticks to run for a frame that lasted `dtSeconds` of real time. Call once per frame.
+   * How many ticks to run for a frame that lasted `dtSeconds` of real time, at most `maxTicks` (time beyond that is
+   * dropped). Call once per frame, or per step while the tab is hidden (with `GAME_CONFIG.maxTicksInBackground`).
    * Leftover time carries over to the next frame; paused, negative or NaN time gives 0.
    */
-  public ticksFor(dtSeconds: number): number {
+  public ticksFor(dtSeconds: number, maxTicks: number = GAME_CONFIG.maxTicksPerFrame): number {
     if (this.isPaused || !(dtSeconds > 0)) return 0;
     this.pending += dtSeconds * this.ticksPerSecond * this.speed;
     const ticks = Math.floor(this.pending);
-    if (ticks > GAME_CONFIG.maxTicksPerFrame) {
+    if (ticks > maxTicks) {
       this.pending = 0;
-      return GAME_CONFIG.maxTicksPerFrame;
+      return maxTicks;
     }
     this.pending -= ticks;
     return ticks;

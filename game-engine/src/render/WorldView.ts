@@ -1,5 +1,5 @@
 // The 3D scene for a world: background, fog, lights, terrain, water, trees, buildings, stockpile stacks, crops, peasants,
-// soldiers and raiders, mountain mist, arrows and health bars.
+// soldiers and raiders, mountain mist, arrows, health bars and the markers over buildings without a worker.
 import * as THREE from 'three';
 import type { World } from '../sim/World';
 import { ArrowFlights } from './ArrowFlights';
@@ -20,6 +20,7 @@ import { StumpLayer } from './StumpLayer';
 import { TreeLayer } from './TreeLayer';
 import { TreeShadowLayer } from './TreeShadowLayer';
 import { UnitLayer } from './UnitLayer';
+import { VacancyMarkers } from './VacancyMarkers';
 import { WaterLayer } from './WaterLayer';
 import type { WorldLayer } from './WorldLayer';
 
@@ -70,7 +71,7 @@ export class WorldView {
       new BirdFlocks(world),
     );
     this.unitLayer = new UnitLayer();
-    this.layers.push(this.unitLayer, new ArrowFlights(), new HealthBars(this.unitLayer));
+    this.layers.push(this.unitLayer, new ArrowFlights(), new HealthBars(this.unitLayer), new VacancyMarkers());
     for (const layer of this.layers) this.scene.add(layer.object);
   }
 

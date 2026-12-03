@@ -55,15 +55,21 @@ export class ArmyOrders {
 
   /**
    * `n` tiles a soldier may stand on round (tx, ty): the tile itself, then ring after ring outward (each row by row);
-   * when there are fewer than `n` within the rings, they are handed out again from the first.
+   * when there are fewer than `n` within the rings, they are handed out again from the first. A group sent onto a
+   * wall or tower top spreads along the wall walk only.
    */
   private spreadTiles(tx: number, ty: number, n: number): TileCoord[] {
+    const onWall = this.world.map.inBounds(tx, ty) && this.world.walkClass(tx, ty) === WalkClass.Top;
+    const fits = (x: number, y: number): boolean => {
+      const c = this.world.walkClass(x, y);
+      return onWall ? c === WalkClass.Top : c !== WalkClass.Blocked;
+    };
     const tiles: TileCoord[] = [];
     for (let r = 0; r <= SPREAD_RINGS && tiles.length < n; r++) {
       for (let y = ty - r; y <= ty + r && tiles.length < n; y++) {
         for (let x = tx - r; x <= tx + r && tiles.length < n; x++) {
           const onRing = Math.max(Math.abs(x - tx), Math.abs(y - ty)) === r;
-          if (onRing && this.world.map.inBounds(x, y) && this.world.walkClass(x, y) !== WalkClass.Blocked) tiles.push({ tx: x, ty: y });
+          if (onRing && this.world.map.inBounds(x, y) && fits(x, y)) tiles.push({ tx: x, ty: y });
         }
       }
     }

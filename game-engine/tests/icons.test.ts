@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ICONS, type IconName, RESOURCE_ICONS, iconSvg } from '../src/ui/icons';
+import { ICONS, type IconName, RESOURCE_ICONS, UNIT_ICONS, iconSvg } from '../src/ui/icons';
+import { UNIT_KIND_LIST } from '../src/sim/UnitKind';
 import { BUILD_CATEGORIES, BUILD_TOOLS } from '../src/ui/BuildTool';
 import { RESOURCE_KINDS } from '../src/sim/ResourceKind';
 
@@ -8,11 +9,12 @@ describe('ICONS', () => {
     for (const [name, markup] of Object.entries(ICONS)) expect(markup.length, name).toBeGreaterThan(0);
   });
 
-  it('has an icon for every build tool, category tab and resource', () => {
+  it('has an icon for every build tool, category tab, resource and soldier kind', () => {
     const used: IconName[] = [
       ...BUILD_TOOLS.map((e) => e.icon),
       ...BUILD_CATEGORIES.map((c) => c.icon),
       ...RESOURCE_KINDS.map((k) => RESOURCE_ICONS[k]),
+      ...UNIT_KIND_LIST.map((k) => UNIT_ICONS[k]),
       'peasant',
     ];
     for (const name of used) expect(Object.keys(ICONS)).toContain(name);

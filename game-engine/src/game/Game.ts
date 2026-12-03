@@ -9,6 +9,7 @@ import { PlacementGhost } from '../render/PlacementGhost';
 import { SelectionRings } from '../render/SelectionRings';
 import { TileHighlight } from '../render/TileHighlight';
 import { WallLineGhost } from '../render/WallLineGhost';
+import { WallTargetHighlight } from '../render/WallTargetHighlight';
 import { WorldView } from '../render/WorldView';
 import { TICKS_PER_SECOND } from '../sim/gameTime';
 import type * as THREE from 'three';
@@ -16,6 +17,7 @@ import type { UnitView } from '../sim/UnitView';
 import type { World } from '../sim/World';
 import { Hud } from '../ui/Hud';
 import { ResourceBar } from '../ui/ResourceBar';
+import { BackgroundClock } from './BackgroundClock';
 import { FpsDisplay } from './FpsDisplay';
 import type { GameElements, WorldSource } from './GameElements';
 import { GAME_CONFIG } from './GameConfig';
@@ -38,8 +40,11 @@ export class Game {
   private readonly ghost = new PlacementGhost(this.ghostFactory);
   private readonly wallGhost = new WallLineGhost(this.ghostFactory);
   private readonly rings = new SelectionRings();
+  private readonly wallTarget = new WallTargetHighlight();
   private readonly rig = new CameraRig(GAME_CONFIG.mapSize, GAME_CONFIG.mapSize);
   private readonly runner = new SimulationRunner(TICKS_PER_SECOND);
+  /** Steps the simulation while the tab is hidden and no frames come. */
+  private readonly backgroundClock = new BackgroundClock(() => this.advance(performance.now(), GAME_CONFIG.maxTicksInBackground));
   private readonly pixelRenderer: PixelRenderer;
   private readonly hud: Hud;
   private readonly input: GameInput;
@@ -66,15 +71,19 @@ export class Game {
     this.input = this.createInput(canvas, buildBarRoot);
     this.widgets = this.createWidgets(resourceRoot, hudRoot.parentElement ?? hudRoot);
     // The hover outline and the ghosts stay in the scene across maps.
-    this.worldView.scene.add(this.highlight.object, this.ghost.object, this.wallGhost.object, this.rings.object);
+    this.worldView.scene.add(this.highlight.object, this.ghost.object, this.wallGhost.object, this.rings.object, this.wallTarget.object);
     this.showWorld(first);
   }
 
-  /** Sizes the renderer, follows window resizes and starts the frame loop. Call once after construction. */
+  /**
+   * Sizes the renderer, follows window resizes and starts the frame loop, and the background clock that keeps the
+   * simulation running while the tab is hidden. Call once after construction.
+   */
   public start(): void {
     window.addEventListener('resize', this.onResize);
     this.onResize();
     if (import.meta.env.DEV) this.exposeDebugHandles();
+    this.backgroundClock.start();
     requestAnimationFrame(this.onFrame);
   }
 
@@ -99,14 +108,14 @@ export class Game {
 
   /** Creates the keyboard, pointer and canvas input, acting on the HUD, hover outline, ghosts, camera and runner. */
   private createInput(canvas: HTMLCanvasElement, buildBarRoot: HTMLElement): GameInput {
-    const { hud, highlight, ghost, wallGhost, rig, runner } = this;
+    const { hud, highlight, ghost, wallGhost, wallTarget, rig, runner } = this;
     const currentWorld = (): World => this.world;
     const placeOf = (world: World, unit: UnitView, out: THREE.Vector3): boolean => {
       const units = this.worldView.units;
       if (units) units.placeOf(world, unit, this.runner.tickFraction, out);
       return units !== null;
     };
-    return new GameInput(canvas, buildBarRoot, { hud, highlight, ghost, wallGhost, rig, runner, currentWorld, placeOf });
+    return new GameInput(canvas, buildBarRoot, { hud, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, placeOf });
   }
 
   /** Creates the FPS reading and the clock, resource bar and affordability display. Call after `createInput`. */
@@ -156,23 +165,33 @@ export class Game {
   }
 
   private readonly onFrame = (time: number): void => {
-    // Frame order: ticks → camera → hover → world view update (at the tick fraction) → selection rings and Barracks
+    // Frame order: ticks → camera → hover and wall target → world view update (at the tick fraction) → selection rings and building
     // panel → status → FPS → render.
-    const dt = this.lastFrameTime === null ? 0 : (time - this.lastFrameTime) / 1000;
-    this.lastFrameTime = time;
-    for (let ticks = this.runner.ticksFor(dt); ticks > 0; ticks--) this.world.tick();
+    const dt = this.advance(time, GAME_CONFIG.maxTicksPerFrame);
     this.rig.update(dt, this.input.keyboard);
     this.rig.followGround((x, z) => groundHeightAt(this.world.map, x, z), dt);
     this.input.tileHover.update(this.rig.camera, this.world);
+    this.input.wallTargetHover.update(this.rig.camera, this.world);
     this.worldView.update(this.world, this.runner.tickFraction);
     this.input.selection.prune(this.world);
     this.rings.update(this.world, this.input.selection.selected, this.worldView.units, this.runner.tickFraction);
-    this.input.barracks.update(this.world);
+    this.input.buildings.update(this.world);
     this.widgets.status.update(this.world);
     this.widgets.fpsDisplay.addFrame(dt, time);
     this.pixelRenderer.render(this.worldView.scene, this.rig.camera);
     requestAnimationFrame(this.onFrame);
   };
+
+  /**
+   * Runs the ticks due for the real time since the last frame or background step, `time` being a `performance.now()`
+   * reading, at most `maxTicks`; returns the seconds that passed.
+   */
+  private advance(time: number, maxTicks: number): number {
+    const dt = this.lastFrameTime === null ? 0 : Math.max(0, time - this.lastFrameTime) / 1000;
+    this.lastFrameTime = time;
+    for (let ticks = this.runner.ticksFor(dt, maxTicks); ticks > 0; ticks--) this.world.tick();
+    return dt;
+  }
 
   private readonly onResize = (): void => {
     const size = this.pixelRenderer.resize();

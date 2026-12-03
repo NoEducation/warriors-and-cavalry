@@ -6,11 +6,12 @@ import type { PlacementGhost } from '../render/PlacementGhost';
 import type { TileHighlight } from '../render/TileHighlight';
 import { TilePicker } from '../render/TilePicker';
 import type { WallLineGhost } from '../render/WallLineGhost';
+import type { WallTargetHighlight } from '../render/WallTargetHighlight';
 import type * as THREE from 'three';
 import type { UnitView } from '../sim/UnitView';
 import type { World } from '../sim/World';
 import type { Hud } from '../ui/Hud';
-import { BarracksInput } from './BarracksInput';
+import { BuildingInput } from './BuildingInput';
 import { BuildController } from './BuildController';
 import { BuildInput, type MapClickTarget } from './BuildInput';
 import { CameraDragInput } from './CameraDragInput';
@@ -20,6 +21,7 @@ import { SelectionInput } from './SelectionInput';
 import type { SimulationRunner } from './SimulationRunner';
 import { TileHover } from './TileHover';
 import { TimeInput } from './TimeInput';
+import { WallTargetHover } from './WallTargetHover';
 
 /** What the input acts on. Game owns all of it; `currentWorld` returns the world shown right now. */
 export interface GameInputTargets {
@@ -27,6 +29,7 @@ export interface GameInputTargets {
   readonly highlight: TileHighlight;
   readonly ghost: PlacementGhost;
   readonly wallGhost: WallLineGhost;
+  readonly wallTarget: WallTargetHighlight;
   readonly rig: CameraRig;
   readonly runner: SimulationRunner;
   readonly currentWorld: () => World;
@@ -39,12 +42,14 @@ export class GameInput {
   public readonly keyboard = new Keyboard(window);
   /** Updates the ghosts, highlight and HUD lines; call its `update` every frame. */
   public readonly tileHover: TileHover;
+  /** Lights the wall walk under the cursor while soldiers are selected; call its `update` every frame after `tileHover`. */
+  public readonly wallTargetHover: WallTargetHover;
   /** The build bar and build keys; shows which buildings can be paid. */
   public readonly buildInput: BuildInput;
   /** The selected soldiers; the selection rings read it every frame. */
   public readonly selection = new SelectionController();
-  /** The Barracks panel; refresh it every frame. */
-  public readonly barracks: BarracksInput;
+  /** The building panel (with a Barracks' training buttons); refresh it every frame. */
+  public readonly buildings: BuildingInput;
   private readonly selectionInput: SelectionInput;
   private readonly cameraDragInput: CameraDragInput;
   private readonly timeInput: TimeInput;
@@ -59,17 +64,21 @@ export class GameInput {
     const { hud, highlight, ghost, wallGhost, rig, runner } = targets;
     const message = (text: string): void => hud.showMessage(text, GAME_CONFIG.messageSeconds);
     const builder = new BuildController(message);
-    this.tileHover = new TileHover(pointer, new TilePicker(), highlight, ghost, wallGhost, hud, builder);
-    this.barracks = new BarracksInput(canvas.parentElement ?? document.body, targets.currentWorld, message);
+    const picker = new TilePicker();
+    this.tileHover = new TileHover(pointer, picker, highlight, ghost, wallGhost, hud, builder);
+    const commanding = (): boolean => !this.selection.isEmpty && builder.tool === null;
+    this.wallTargetHover = new WallTargetHover(pointer, picker, targets.wallTarget, highlight, commanding);
+    this.buildings = new BuildingInput(canvas.parentElement ?? document.body, targets.currentWorld, message);
     // Before BuildInput, so a right press that drops a build tool is seen with the tool still chosen.
     this.selectionInput = new SelectionInput(canvas, pointer, window, {
       selection: this.selection,
-      barracks: this.barracks,
+      buildings: this.buildings,
       builder,
       keyboard: this.keyboard,
       currentWorld: targets.currentWorld,
       camera: () => rig.camera,
       tileUnderCursor: () => this.mapClickTarget().tile,
+      orderTile: () => this.wallTargetHover.target ?? this.mapClickTarget().tile,
       placeOf: targets.placeOf,
       onMessage: message,
     });
@@ -79,10 +88,11 @@ export class GameInput {
     this.listenToCanvas(canvas);
   }
 
-  /** Drops input state that belongs to the old map (a wall drag, the selection, the Barracks panel). Call on a new map. */
+  /** Drops input state that belongs to the old map (a wall drag, the selection, the building panel). Call on a new map. */
   public resetForNewMap(): void {
     this.buildInput.resetForNewMap();
     this.selectionInput.resetForNewMap();
+    this.wallTargetHover.reset();
   }
 
   /** Mouse wheel zooms; the browser's context menu is suppressed so right-click can deselect the build tool. */

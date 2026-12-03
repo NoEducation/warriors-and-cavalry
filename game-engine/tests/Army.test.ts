@@ -28,6 +28,17 @@ describe('orders', () => {
     for (const [x, y] of tiles) expect(Math.max(Math.abs(x - 20), Math.abs(y - 20))).toBeLessThanOrEqual(1);
   });
 
+  it('spreads a group sent onto a wall top along the wall walk, not onto the ground beside it', () => {
+    const world = combatWorld();
+    wallWithStairs(world);
+    const ids = [2, 3, 4, 5].map((ty) => world.spawnUnit(Side.Player, UnitKind.Archer, 2, ty).id);
+    world.apply({ type: 'orderMove', unitIds: ids, tx: 10, ty: 8 });
+    runUntil(world, () => ids.every((id) => unit(world, id)?.order === 'idle' && settled(unit(world, id))), 600);
+    const tiles = ids.map((id) => [unit(world, id)!.tx, unit(world, id)!.ty]);
+    for (const [x, y] of tiles) expect(world.walkClass(x, y)).toBe(WalkClass.Top);
+    expect(new Set(tiles.map(([x, y]) => `${x},${y}`)).size).toBe(4);
+  });
+
   it('sends an Archer up the stairs onto a wall top, where it stays', () => {
     const world = combatWorld();
     wallWithStairs(world);

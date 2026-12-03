@@ -1,6 +1,8 @@
-// Inline SVG icons for the build and resource bars, drawn in code on a 16 by 16 grid (no image assets).
+// Inline SVG icons for the build and resource bars and the building panel, drawn in code on a 16 by 16 grid (no image assets).
 import { ResourceKind } from '../sim/ResourceKind';
+import { UnitKind } from '../sim/UnitKind';
 import { C, HAMMER, log, SHEAF, crenels, line, path, rect } from './iconShapes';
+import { ARCHER, SPEARMAN } from './soldierIcons';
 
 /** Every icon's name. */
 export type IconName =
@@ -27,6 +29,8 @@ export type IconName =
   | 'stairs'
   | 'barracks'
   | 'soldier'
+  | 'spearman'
+  | 'archer'
   | 'demolish';
 
 /** Each icon's inner SVG markup on a `0 0 16 16` view box. */
@@ -141,6 +145,8 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
     path('M4 15 L5 9 L11 9 L12 15 Z', C.blue) +
     line(13, 15, 13, 2, 1, C.wood) +
     path('M12 3 L13 0 L14 3 Z', C.iron),
+  spearman: SPEARMAN,
+  archer: ARCHER,
   demolish: HAMMER + line(2, 2, 7, 7, 2, C.red) + line(7, 2, 2, 7, 2, C.red),
 });
 
@@ -150,6 +156,12 @@ export const RESOURCE_ICONS: Readonly<Record<ResourceKind, IconName>> = Object.f
   [ResourceKind.Stone]: 'stone',
   [ResourceKind.Food]: 'food',
   [ResourceKind.Iron]: 'iron',
+});
+
+/** The icon of each soldier kind. */
+export const UNIT_ICONS: Readonly<Record<UnitKind, IconName>> = Object.freeze({
+  [UnitKind.Spearman]: 'spearman',
+  [UnitKind.Archer]: 'archer',
 });
 
 /** The full `<svg>` markup of icon `name`, class `icon`, hidden from screen readers. Set as an element's innerHTML. */

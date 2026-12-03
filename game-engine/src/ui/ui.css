@@ -264,7 +264,7 @@
 }
 
 /* The panel of an opened Barracks, above the build bar on the right. */
-.barracks-panel {
+.building-panel {
   position: absolute;
   right: 12px;
   bottom: 140px;
@@ -276,31 +276,61 @@
   border-radius: 6px;
   font-size: 14px;
 }
-.barracks-panel[hidden] {
+.building-panel[hidden] {
   display: none;
 }
-.barracks-panel .title {
+.building-panel .title {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
   font-size: 16px;
   color: var(--gold);
 }
-.barracks-panel .close {
+.building-panel .title .name {
+  flex: 1;
+}
+.building-panel .portrait .icon {
+  width: 24px;
+  height: 24px;
+}
+.building-panel .info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.building-panel .training {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--bronze) 60%, transparent);
+}
+.building-panel .training[hidden] {
+  display: none;
+}
+.building-panel .close {
   background: none;
   border: none;
   padding: 0 2px;
 }
-.barracks-panel .train {
+.building-panel .train {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 4px 8px;
   text-align: left;
   background: linear-gradient(180deg, var(--plaque-top) 0%, var(--plaque-bottom) 100%);
   border: 1px solid var(--bronze);
   border-radius: 4px;
 }
-.barracks-panel .train:hover {
+.building-panel .train:hover {
   background: linear-gradient(180deg, var(--plaque-active-top) 0%, var(--plaque-active-bottom) 100%);
 }
-.barracks-panel .train.unaffordable {
+.building-panel .train .portrait .icon {
+  width: 32px;
+  height: 32px;
+}
+.building-panel .train.unaffordable {
   opacity: 0.5;
 }
 
@@ -329,7 +359,7 @@
 body.in-menu #resources,
 body.in-menu #buildbar,
 body.in-menu #hud,
-body.in-menu .barracks-panel,
+body.in-menu .building-panel,
 body.in-menu .defeat-banner {
   display: none;
 }

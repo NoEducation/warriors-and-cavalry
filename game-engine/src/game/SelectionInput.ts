@@ -1,5 +1,5 @@
 // Player input for soldiers: with no build tool, a left click selects (Shift adds), a left drag draws a selection
-// box, a right click orders the selection, a click on a Barracks opens its panel, and Escape lets go of everything.
+// box, a right click orders the selection, a click on a building opens its panel, and Escape lets go of everything.
 import * as THREE from 'three';
 import type { Keyboard } from '../input/Keyboard';
 import type { NdcPoint, Pointer, PointerDrag } from '../input/Pointer';
@@ -7,7 +7,7 @@ import type { TileCoord } from '../sim/TileCoord';
 import { Side } from '../sim/UnitKind';
 import type { UnitView } from '../sim/UnitView';
 import type { World } from '../sim/World';
-import type { BarracksInput } from './BarracksInput';
+import type { BuildingInput } from './BuildingInput';
 import type { BuildController } from './BuildController';
 import type { SelectionController } from './SelectionController';
 import { type DrawnUnit, unitsInBox } from './unitPick';
@@ -18,12 +18,14 @@ const RIGHT_BUTTON = 2;
 /** What selection input reads and acts on; Game owns all of it. */
 export interface SelectionTargets {
   readonly selection: SelectionController;
-  readonly barracks: BarracksInput;
+  readonly buildings: BuildingInput;
   readonly builder: BuildController;
   readonly keyboard: Keyboard;
   readonly currentWorld: () => World;
   readonly camera: () => THREE.Camera;
   readonly tileUnderCursor: () => TileCoord | null;
+  /** The tile a right click orders the soldiers to: the lit wall walk tile, else the tile under the cursor. */
+  readonly orderTile: () => TileCoord | null;
   /** Where `unit` is drawn this frame, into `out`; false while no unit layer is shown. */
   readonly placeOf: (world: World, unit: UnitView, out: THREE.Vector3) => boolean;
   readonly onMessage: (text: string) => void;
@@ -61,7 +63,7 @@ export class SelectionInput {
   /** Lets go of the selection, the panel and any box; they belong to the old map. Call when a new map is loaded. */
   public resetForNewMap(): void {
     this.targets.selection.clear();
-    this.targets.barracks.close();
+    this.targets.buildings.close();
     this.endBox();
   }
 
@@ -100,21 +102,22 @@ export class SelectionInput {
     const world = this.targets.currentWorld();
     const tile = this.targets.tileUnderCursor();
     if (button === RIGHT_BUTTON) {
-      this.targets.barracks.close();
-      if (this.toolAtRightPress || !tile) return;
-      const result = this.targets.selection.orderAt(world, tile);
+      this.targets.buildings.close();
+      const target = this.targets.orderTile();
+      if (this.toolAtRightPress || !target) return;
+      const result = this.targets.selection.orderAt(world, target);
       if (result && !result.ok) this.targets.onMessage('Cannot order: no way there');
       return;
     }
     if (button !== LEFT_BUTTON || !this.noTool || !tile) return;
     const hit = this.targets.selection.clickAt(world, tile, this.shift);
-    if (hit || !this.targets.barracks.openAt(world, tile)) this.targets.barracks.close();
+    if (hit || !this.targets.buildings.openAt(world, tile)) this.targets.buildings.close();
   };
 
   private readonly onKeyDown = (e: Event): void => {
     if ((e as KeyboardEvent).code !== 'Escape') return;
     this.targets.selection.clear();
-    this.targets.barracks.close();
+    this.targets.buildings.close();
   };
 
   /** The player's living units and where they are drawn now. */
