@@ -1,0 +1,16 @@
+<Project Sdk="Aspire.AppHost.Sdk/17.0.0">
+  <!-- Aspire orchestration: Postgres, the migration run, the server and the game client; also the Compose publisher. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>warriors-and-cavalry-apphost</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <PackageReference Include="Aspire.Hosting.JavaScript" />
+    <PackageReference Include="Aspire.Hosting.Docker" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WarriorsAndCavalry.Server\WarriorsAndCavalry.Server.csproj" />
+    <ProjectReference Include="..\WarriorsAndCavalry.Migrations\WarriorsAndCavalry.Migrations.csproj" />
+  </ItemGroup>
+</Project>
