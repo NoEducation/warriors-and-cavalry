@@ -1,5 +1,6 @@
 // Every soldier and raider of a world, drawn each frame one tick behind the simulation from the peasants' body parts:
-// blue tunics for the player, red for raiders, a helmet, and a spear or a bow.
+// blue tunics for the player, red for raiders; a Spearman in a helmet with a shield and spear, an Archer in a hood
+// with a quiver and a longbow.
 import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/gameTime';
 import { OBJECT_KINDS } from '../sim/ObjectKind';
@@ -24,6 +25,10 @@ export const UNIT_RENDER_CONFIG = Object.freeze({
   /** Tunic and helmet colours (sRGB) of each side. */
   tunic: Object.freeze({ [Side.Player]: 0x34508e, [Side.Raider]: 0x9c2a22 }),
   helmet: Object.freeze({ [Side.Player]: 0x8e949a, [Side.Raider]: 0x3e2a1e }),
+  /** An Archer's hood (sRGB): forest green for the player, dark leather for raiders. */
+  hood: Object.freeze({ [Side.Player]: 0x3f7a2c, [Side.Raider]: 0x4e3320 }),
+  /** A Spearman's shield (sRGB). */
+  shield: Object.freeze({ [Side.Player]: 0x2c5cb0, [Side.Raider]: 0xb8382c }),
 });
 
 const PHASE_SEED = 0x50d1;
@@ -100,8 +105,15 @@ export class UnitLayer implements WorldLayer {
     m.push(PeasantPart.Arm, this.parts.rightArm);
     m.push(PeasantPart.Torso, this.parts.torso, this.tint.set(UNIT_RENDER_CONFIG.tunic[unit.side]));
     m.push(PeasantPart.Head, this.parts.head);
-    m.push(PeasantPart.Helmet, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.helmet[unit.side]));
-    m.push(unit.kind === UnitKind.Archer ? PeasantPart.Bow : PeasantPart.Spear, this.parts.tool);
+    if (unit.kind === UnitKind.Archer) {
+      m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.hood[unit.side]));
+      m.push(PeasantPart.Quiver, this.parts.torso);
+      m.push(PeasantPart.Bow, this.parts.tool);
+    } else {
+      m.push(PeasantPart.Helmet, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.helmet[unit.side]));
+      m.push(PeasantPart.Shield, this.parts.leftArm, this.tint.set(UNIT_RENDER_CONFIG.shield[unit.side]));
+      m.push(PeasantPart.Spear, this.parts.tool);
+    }
   }
 
   /** The ground point (x, z as x, y) of what `unit` strikes; null when it is gone. */

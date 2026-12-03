@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import type { MapObject } from '../sim/MapObject';
 import { Footprint } from '../sim/Footprint';
-import { OBJECT_KINDS, ObjectKind } from '../sim/ObjectKind';
+import { OBJECT_KINDS } from '../sim/ObjectKind';
 import type { World } from '../sim/World';
 import type { BuildingMeshFactory } from './BuildingMeshFactory';
 import { bankMesh } from './buildingBank';
 import { disposeObject } from './disposeObject';
 import { floorHeight } from './floorHeight';
 import { JOINING_KINDS, wallJoins } from './wallJoins';
+import { WALK_KINDS, wallParapets } from './wallParapets';
 import { WorldChangeQueue } from './WorldChangeQueue';
 import type { WorldLayer } from './WorldLayer';
 
@@ -37,7 +38,7 @@ export class BuildingLayer implements WorldLayer {
     this.changes.drain((change) => {
       if (change.type === 'added') this.add(world, change.object);
       else if (change.type === 'removed') this.remove(change.object);
-      if (change.type !== 'chopped' && change.object.kind === ObjectKind.Tower) this.rejoinAround(world, change.object);
+      if (change.type !== 'chopped' && WALK_KINDS.includes(change.object.kind)) this.rejoinAround(world, change.object);
     });
   }
 
@@ -55,7 +56,7 @@ export class BuildingLayer implements WorldLayer {
   private add(world: World, object: MapObject): void {
     const info = OBJECT_KINDS[object.kind];
     if (!info.buildable) return;
-    const mesh = this.factory.create(object.kind, object.facing, wallJoins(world, object));
+    const mesh = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object));
     const floor = floorHeight(world.map, object.kind, object.tx, object.ty);
     mesh.position.set(object.tx, floor, object.ty);
     // The earth bank is a child, so it moves and is disposed with the building.
@@ -65,11 +66,11 @@ export class BuildingLayer implements WorldLayer {
   }
 
   /**
-   * Remakes the Wall and Gate meshes beside the footprint of `tower`, which was just added or removed, so they reach
-   * across to it, or stop doing so.
+   * Remakes the Wall and Gate meshes beside the footprint of `piece` (a castle piece the walk goes on into), which was
+   * just added or removed, so they reach across to a Tower and drop or raise their battlements on that side.
    */
-  private rejoinAround(world: World, tower: MapObject): void {
-    for (const { tx, ty } of Footprint.of(tower.kind, tower.tx, tower.ty).edgeNeighbours()) {
+  private rejoinAround(world: World, piece: MapObject): void {
+    for (const { tx, ty } of Footprint.of(piece.kind, piece.tx, piece.ty).edgeNeighbours()) {
       const neighbour = world.objectAt(tx, ty);
       if (!neighbour || !JOINING_KINDS.includes(neighbour.kind) || !this.meshes.has(neighbour.id)) continue;
       this.remove(neighbour);

@@ -18,6 +18,9 @@ export const PeasantPart = {
   Bow: 13,
   Helmet: 14,
   OreBundle: 15,
+  ArcherHood: 16,
+  Quiver: 17,
+  Shield: 18,
 } as const;
 export type PeasantPart = (typeof PeasantPart)[keyof typeof PeasantPart];
 
@@ -68,6 +71,9 @@ const COLORS = Object.freeze({
   bowWood: 0x5a3a1e,
   string: 0xd8d0b8,
   ore: 0x34302f,
+  quiver: 0x6b4426,
+  fletching: 0xe8e2d0,
+  fletchingTip: 0xb8322a,
 });
 
 function piece(cx: number, cz: number, w: number, d: number, y0: number, y1: number, color: number, taper = 1): PartPiece {
@@ -117,11 +123,33 @@ export const PEASANT_PART_PIECES: Readonly<Record<PeasantPart, readonly PartPiec
     piece(0, 0.2, 0.025, 0.9, HAND - 0.012, HAND + 0.012, COLORS.handle),
     piece(0, 0.69, 0.035, 0.1, HAND - 0.02, HAND + 0.02, COLORS.blade),
   ],
+  // A longbow, taller than the archer's arm, so an archer reads as one from afar.
   [PeasantPart.Bow]: [
-    piece(0, 0.05, 0.03, 0.03, HAND - 0.26, HAND + 0.26, COLORS.bowWood),
-    piece(0, 0.1, 0.03, 0.04, HAND + 0.2, HAND + 0.26, COLORS.bowWood),
-    piece(0, 0.1, 0.03, 0.04, HAND - 0.26, HAND - 0.2, COLORS.bowWood),
-    piece(0, 0.12, 0.006, 0.006, HAND - 0.24, HAND + 0.24, COLORS.string),
+    piece(0, 0.05, 0.035, 0.035, HAND - 0.34, HAND + 0.34, COLORS.bowWood),
+    piece(0, 0.1, 0.035, 0.05, HAND + 0.27, HAND + 0.35, COLORS.bowWood),
+    piece(0, 0.1, 0.035, 0.05, HAND - 0.35, HAND - 0.27, COLORS.bowWood),
+    piece(0, 0.13, 0.008, 0.008, HAND - 0.32, HAND + 0.32, COLORS.string),
+  ],
+  // A pointed hood with a short cape over the shoulders and a tail down the back, in the side's archer colour.
+  [PeasantPart.ArcherHood]: [
+    piece(0, -0.01, 0.19, 0.19, 0.03, 0.2, WHITE, 0.7),
+    piece(0, -0.03, 0.08, 0.08, 0.2, 0.27, WHITE, 0.3),
+    piece(0, -0.01, 0.3, 0.24, -0.06, 0.04, WHITE),
+    piece(0, -0.11, 0.05, 0.06, -0.12, 0.08, WHITE),
+  ],
+  // A quiver slung across the back (torso space: -z is the back), arrows with red-tipped white fletching above it.
+  [PeasantPart.Quiver]: [
+    piece(0.07, -0.13, 0.09, 0.08, 0.02, 0.32, COLORS.quiver, 0.9),
+    piece(0.07, -0.13, 0.07, 0.06, 0.32, 0.4, COLORS.fletching),
+    piece(0.07, -0.13, 0.075, 0.065, 0.4, 0.43, COLORS.fletchingTip),
+    piece(0, -0.1, 0.3, 0.02, 0.18, 0.22, COLORS.strap),
+  ],
+  // A round-topped shield on the outside of the left arm, in the side's colour, with an iron boss and rim.
+  [PeasantPart.Shield]: [
+    piece(0.065, 0.02, 0.03, 0.24, -0.34, -0.04, WHITE),
+    piece(0.065, 0.02, 0.03, 0.16, -0.04, 0.0, WHITE),
+    piece(0.065, 0.02, 0.032, 0.26, -0.36, -0.34, COLORS.iron),
+    piece(0.085, 0.02, 0.02, 0.06, -0.22, -0.16, COLORS.iron),
   ],
   [PeasantPart.Helmet]: [piece(0, 0, 0.18, 0.18, 0.11, 0.21, WHITE, 0.75), piece(0, 0.085, 0.03, 0.01, 0.05, 0.14, WHITE)],
 });
