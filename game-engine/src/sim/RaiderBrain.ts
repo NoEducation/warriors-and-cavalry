@@ -75,11 +75,13 @@ export class RaiderBrain {
    * building it marches on.
    */
   private choose(unit: Unit): UnitTarget | null {
-    const sight = unit.ignoreTicks > 0 ? this.field.reach(unit) : UNIT_KINDS[unit.kind].sight;
+    const reachOnly = unit.ignoreTicks > 0;
+    const sight = UNIT_KINDS[unit.kind].sight;
     const current = unit.target;
     const place = current ? this.field.place(current) : null;
-    if (current && place && current.type !== 'building' && distanceTo(unit.tx, unit.ty, place) <= sight) return current;
-    const enemy = this.field.nearestEnemy(unit, true, sight);
+    const keeps = place && (reachOnly ? this.field.inReach(unit, place) : distanceTo(unit.tx, unit.ty, place) <= sight);
+    if (current && place && current.type !== 'building' && keeps) return current;
+    const enemy = this.field.nearestEnemy(unit, true, reachOnly ? 'reach' : sight);
     if (enemy) return enemy;
     if (current?.type === 'building' && place) return current;
     const march = this.marchTarget(unit);

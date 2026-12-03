@@ -53,7 +53,7 @@ describe('lookouts: towers and the keep roof', () => {
     expect(at(world, archer)).toEqual([12, 12]);
   });
 
-  it('gives an Archer on a tower 6 more tiles of reach, and on a wall 3 more', () => {
+  it('gives an Archer on a tower 6 more tiles of reach, and on a wall 4 more', () => {
     const world = combatWorld(48);
     place(world, ObjectKind.Tower, 10, 10);
     const line = world.apply({ type: 'placeWallLine', fromTx: 30, fromTy: 40, toTx: 32, toTy: 40 });
@@ -62,7 +62,7 @@ describe('lookouts: towers and the keep roof', () => {
     const onWall = world.spawnUnit(Side.Player, UnitKind.Archer, 30, 40).id;
     const onGround = world.spawnUnit(Side.Player, UnitKind.Archer, 2, 40).id;
     world.spawnUnit(Side.Raider, UnitKind.Spearman, 22, 10); // 12 from the tower archer
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 40, 40); // 10 from the wall archer
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 41, 40); // 11 from the wall archer
     world.spawnUnit(Side.Raider, UnitKind.Spearman, 2, 33); // 7 from the ground archer
     run(world, 1);
     expect(unit(world, onTower)!.lastStrikeTick).toBeGreaterThanOrEqual(0);
@@ -70,12 +70,12 @@ describe('lookouts: towers and the keep roof', () => {
     expect(unit(world, onGround)!.lastStrikeTick).toBe(-1);
   });
 
-  it('lets an Archer on a wall strike 9 tiles away', () => {
+  it('lets an Archer on a wall strike 10 tiles away', () => {
     const world = combatWorld();
     const line = world.apply({ type: 'placeWallLine', fromTx: 10, fromTy: 30, toTx: 12, toTy: 30 });
     if (!line.ok) throw new Error('wall failed');
     const onWall = world.spawnUnit(Side.Player, UnitKind.Archer, 10, 30).id;
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 19, 30);
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 20, 30);
     run(world, 1);
     expect(unit(world, onWall)!.lastStrikeTick).toBeGreaterThanOrEqual(0);
   });

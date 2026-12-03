@@ -10,10 +10,12 @@ export const COMBAT_CONFIG = Object.freeze({
   chaseReplanTicks: 10,
   /** Most tiles one chase search looks at; a unit or peasant farther off by foot counts as out of reach. */
   chaseMaxExpanded: 4096,
-  /** Extra reach of an Archer standing on a wall top. */
-  wallTopReachBonus: 3,
-  /** Extra reach of an Archer standing on a lookout: a tower or the keep roof. */
-  lookoutReachBonus: 6,
+  /**
+   * An Archer standing `drop` world units above its target reaches `floor(heightReachFactor * sqrt(drop))` tiles
+   * farther (a wall walk: 4, a tower top: 6), at most `heightReachMax`; the same rule on walls, towers and hills.
+   */
+  heightReachFactor: 3.8,
+  heightReachMax: 8,
   /** Ticks of a Keep standing before the first raider wave. */
   firstWaveTicks: 3000,
   /** Ticks between one wave and the next. */

@@ -1,6 +1,6 @@
 // Walking units: to a tile, or after a target until it is in reach, and then striking it.
 import type { ArmyHost } from './ArmyHost';
-import { type Battlefield, distanceTo, type TargetPlace } from './Battlefield';
+import { type Battlefield, distanceTo, maxReach, type TargetPlace } from './Battlefield';
 import { COMBAT_CONFIG } from './combatConfig';
 import { ObjectKind } from './ObjectKind';
 import { PATH_CONFIG } from './pathConfig';
@@ -95,7 +95,7 @@ export class UnitWalks {
    * tiles on the target's own level, wall top or ground), row by row.
    */
   public reachTiles(unit: Unit, place: TargetPlace): TileCoord[] {
-    const reach = this.field.reach(unit);
+    const reach = maxReach(unit.kind);
     const melee = unit.kind === UnitKind.Spearman;
     const { width, height } = this.world.map;
     const tiles: TileCoord[] = [];
@@ -103,6 +103,7 @@ export class UnitWalks {
       for (let tx = Math.max(0, place.tx - reach); tx <= Math.min(width - 1, place.tx + place.width - 1 + reach); tx++) {
         const d = distanceTo(tx, ty, place);
         if (d > reach || (d === 0 && place.width > 1) || (melee && this.field.isTop(tx, ty) !== place.onTop)) continue;
+        if (d > this.field.reachAt(unit, tx, ty, place)) continue;
         tiles.push({ tx, ty });
       }
     }

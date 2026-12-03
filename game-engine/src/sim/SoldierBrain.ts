@@ -48,10 +48,10 @@ export class SoldierBrain {
    */
   private stand(unit: Unit): void {
     const chases = unit.kind !== UnitKind.Archer && unit.ignoreTicks === 0;
-    const range = chases ? UNIT_KINDS[unit.kind].sight : this.field.reach(unit);
+    const sight = UNIT_KINDS[unit.kind].sight;
     const kept = unit.target ? this.field.place(unit.target) : null;
-    const keep = kept && unit.target && this.field.canStrike(unit, kept) && distanceOk(unit, kept, range);
-    if (!keep) unit.setTarget(this.field.nearestEnemy(unit, false, range));
+    const keep = kept && unit.target && (chases ? this.field.canStrike(unit, kept) && distanceOk(unit, kept, sight) : this.field.inReach(unit, kept));
+    if (!keep) unit.setTarget(this.field.nearestEnemy(unit, false, chases ? sight : 'reach'));
     const target = unit.target;
     const place = target ? this.field.place(target) : null;
     if (!target || !place) return this.walks.halt(unit);
