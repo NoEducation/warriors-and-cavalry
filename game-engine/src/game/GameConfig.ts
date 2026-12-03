@@ -19,4 +19,11 @@ export const GAME_CONFIG = Object.freeze({
   simulationSpeeds: Object.freeze([1, 2, 4] as const),
   /** Most ticks run in one frame; time beyond that (a long stall, a hidden tab) is dropped. */
   maxTicksPerFrame: 10,
+  /**
+   * Milliseconds between simulation steps while the tab is hidden (no frames are drawn then); browsers may stretch
+   * this to a second or more.
+   */
+  backgroundTickMs: 100,
+  /** Most ticks run in one step while the tab is hidden (a minute at 1x), so a throttled timer loses no time. */
+  maxTicksInBackground: 600,
 });

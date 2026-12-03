@@ -6,6 +6,15 @@ describe('SimulationRunner', () => {
   it('has the agreed speeds and frame cap', () => {
     expect(GAME_CONFIG.simulationSpeeds).toEqual([1, 2, 4]);
     expect(GAME_CONFIG.maxTicksPerFrame).toBe(10);
+    expect(GAME_CONFIG.maxTicksInBackground).toBe(600);
+    expect(GAME_CONFIG.backgroundTickMs).toBe(100);
+  });
+
+  it('takes a higher cap for a step in a hidden tab, so a throttled timer loses no time', () => {
+    const runner = new SimulationRunner(10);
+    runner.faster();
+    expect(runner.ticksFor(5, GAME_CONFIG.maxTicksInBackground)).toBe(100);
+    expect(runner.ticksFor(120, GAME_CONFIG.maxTicksInBackground)).toBe(600);
   });
 
   it('gives one tick for 0.1 s at 1x', () => {
