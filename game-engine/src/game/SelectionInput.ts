@@ -24,6 +24,8 @@ export interface SelectionTargets {
   readonly currentWorld: () => World;
   readonly camera: () => THREE.Camera;
   readonly tileUnderCursor: () => TileCoord | null;
+  /** The tile a right click orders the soldiers to: the lit wall walk tile, else the tile under the cursor. */
+  readonly orderTile: () => TileCoord | null;
   /** Where `unit` is drawn this frame, into `out`; false while no unit layer is shown. */
   readonly placeOf: (world: World, unit: UnitView, out: THREE.Vector3) => boolean;
   readonly onMessage: (text: string) => void;
@@ -101,8 +103,9 @@ export class SelectionInput {
     const tile = this.targets.tileUnderCursor();
     if (button === RIGHT_BUTTON) {
       this.targets.buildings.close();
-      if (this.toolAtRightPress || !tile) return;
-      const result = this.targets.selection.orderAt(world, tile);
+      const target = this.targets.orderTile();
+      if (this.toolAtRightPress || !target) return;
+      const result = this.targets.selection.orderAt(world, target);
       if (result && !result.ok) this.targets.onMessage('Cannot order: no way there');
       return;
     }

@@ -2,8 +2,10 @@
 import * as THREE from 'three';
 import type { GameMap } from '../sim/GameMap';
 import type { TileCoord } from '../sim/TileCoord';
+import type { World } from '../sim/World';
 import { CAMERA_CONFIG } from './cameraMath';
 import { raycastHeightfield } from './heightfieldRaycast';
+import { raycastWallTop, type WallTopHit } from './wallTopRaycast';
 
 export class TilePicker {
   private readonly raycaster = new THREE.Raycaster();
@@ -19,5 +21,18 @@ export class TilePicker {
     const { origin, direction } = this.raycaster.ray;
     const hit = raycastHeightfield(map, origin, direction, CAMERA_CONFIG.maxPickDistance);
     return hit ? { tx: hit.tx, ty: hit.ty } : null;
+  }
+
+  /**
+   * The wall or tower top under `ndc` as seen from `camera` in `world` (what soldiers would be sent onto), or null when
+   * the cursor is over no wall walk. Call per frame while soldiers are selected.
+   */
+  public pickWallTop(ndc: THREE.Vector2Like, camera: THREE.Camera, world: World): WallTopHit | null {
+    this.ndcVector.set(ndc.x, ndc.y);
+    this.raycaster.setFromCamera(this.ndcVector, camera);
+    const { origin, direction } = this.raycaster.ray;
+    const ground = raycastHeightfield(world.map, origin, direction, CAMERA_CONFIG.maxPickDistance);
+    if (!ground) return null;
+    return raycastWallTop(world, origin, direction, origin.distanceTo(ground.point), ground.point.y);
   }
 }
