@@ -10,13 +10,13 @@ import type { WorldLayer } from './WorldLayer';
 export const VACANCY_MARKER_CONFIG = Object.freeze({
   capacity: 256,
   /** Height of the marker's foot above the floor, per footprint tile (above the health bar). */
-  heightPerTile: 0.95,
+  heightPerTile: 1.1,
   /** Up-and-down bob: amplitude in tiles and period in ticks. */
   bob: 0.08,
   bobTicks: 20,
-  barWidth: 0.12,
-  barHeight: 0.34,
-  gap: 0.07,
+  barWidth: 0.22,
+  barHeight: 0.6,
+  gap: 0.12,
   noWorker: 0xf2b233,
   cannotReach: 0xe0402f,
 });
