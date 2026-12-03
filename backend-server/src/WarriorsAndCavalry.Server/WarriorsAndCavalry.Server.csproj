@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The ASP.NET Core game server: health, the SignalR hubs, and data access through EF Core. -->
+  <ItemGroup>
+    <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WarriorsAndCavalry.Contracts\WarriorsAndCavalry.Contracts.csproj" />
+    <ProjectReference Include="..\WarriorsAndCavalry.ServiceDefaults\WarriorsAndCavalry.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>
