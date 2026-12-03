@@ -11,6 +11,10 @@ export const GAME_CONFIG = Object.freeze({
   fpsUpdateMs: 500,
   /** Seconds a HUD message (e.g. a rejected placement) stays visible. */
   messageSeconds: 2,
+  /** Seconds the raid warning, with its arrow toward a new wave, stays up. */
+  raidWarningSeconds: 12,
+  /** Milliseconds between minimap redraws of buildings and soldiers. */
+  minimapRefreshMs: 250,
   /** Default length of the opening stage in ticks (3 minutes); a setup screen may choose another per match. */
   openingTicks: 1800,
   /** Seed of the map shown when the URL names none (or an invalid one). */
