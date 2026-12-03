@@ -1,11 +1,13 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/WarriorsAndCavalry.Contracts/WarriorsAndCavalry.Contracts.csproj" />
+    <Project Path="src/WarriorsAndCavalry.Migrations/WarriorsAndCavalry.Migrations.csproj" />
     <Project Path="src/WarriorsAndCavalry.Server/WarriorsAndCavalry.Server.csproj" />
     <Project Path="src/WarriorsAndCavalry.ServiceDefaults/WarriorsAndCavalry.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WarriorsAndCavalry.Contracts.Tests/WarriorsAndCavalry.Contracts.Tests.csproj" />
+    <Project Path="tests/WarriorsAndCavalry.Migrations.Tests/WarriorsAndCavalry.Migrations.Tests.csproj" />
     <Project Path="tests/WarriorsAndCavalry.Server.Tests/WarriorsAndCavalry.Server.Tests.csproj" />
   </Folder>
 </Solution>

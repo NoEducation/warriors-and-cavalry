@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Console app that applies the SQL scripts in Scripts/ to the game database with DbUp, then exits. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <EnableSdkContainerSupport>true</EnableSdkContainerSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="dbup-postgresql" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Scripts\*.sql" />
+    <InternalsVisibleTo Include="WarriorsAndCavalry.Migrations.Tests" />
+  </ItemGroup>
+</Project>
