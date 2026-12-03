@@ -4,10 +4,18 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 builder.AddDockerComposeEnvironment("compose");
 
-var postgres = builder.AddPostgres("postgres").WithDataVolume();
-if (builder.ExecutionContext.IsRunMode)
+// AppHost:Ephemeral=true (the AppHost tests set it) gives a throwaway Postgres: no data volume, so tests never touch the
+// developer's local database, and no pgAdmin.
+var ephemeral = bool.TryParse(builder.Configuration["AppHost:Ephemeral"], out var flag) && flag;
+
+var postgres = builder.AddPostgres("postgres");
+if (!ephemeral)
 {
-    postgres.WithPgAdmin();
+    postgres.WithDataVolume();
+    if (builder.ExecutionContext.IsRunMode)
+    {
+        postgres.WithPgAdmin();
+    }
 }
 
 // The database resource is "gamedb" (the connection-string name); the Postgres database inside it is "game".

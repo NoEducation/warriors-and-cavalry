@@ -12,7 +12,8 @@ public static class MigrationRunner
 {
     /// <summary>
     /// Creates the database if it is missing, then applies every embedded script not yet in DbUp's journal
-    /// (<c>public.schemaversions</c>), in name order, in one transaction. Never throws: a failure, including an
+    /// (<c>public.schemaversions</c>, keyed by the bare file name such as <c>0001_Initial.sql</c>), in name order, in one
+    /// transaction. Never throws: a failure, including an
     /// unreachable server, comes back as an unsuccessful result.
     /// </summary>
     /// <param name="connectionString">The Npgsql connection string of the game database.</param>

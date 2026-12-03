@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
@@ -20,6 +21,16 @@ public sealed class AppHostTests(AppHostFixture fixture)
     }
 
     [Fact]
+    public void Tests_UseThrowawayPostgres_WithoutDataVolumeOrPgAdmin()
+    {
+        var model = fixture.App.Services.GetRequiredService<DistributedApplicationModel>();
+
+        var postgres = model.Resources.Single(r => r.Name == "postgres");
+        Assert.Empty(postgres.Annotations.OfType<ContainerMountAnnotation>());
+        Assert.DoesNotContain(model.Resources, r => r.Name.StartsWith("pgadmin", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Game_ProxiesHubNegotiate()
     {
         var gameEngine = FindGameEngine();
@@ -28,10 +39,16 @@ public sealed class AppHostTests(AppHostFixture fixture)
             Assert.Skip("game-engine/node_modules missing; run npm install in game-engine/");
         }
 
+        if (fixture.GamePortWasBusy)
+        {
+            Assert.Fail($"Port {AppHostFixture.GamePort} was already in use before the AppHost started (a dev server "
+                + "started by hand?), so the AppHost's game could not start. Stop it and run the tests again.");
+        }
+
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancel.CancelAfter(AppHostFixture.StartTimeout);
         await fixture.App.ResourceNotifications.WaitForResourceAsync("game", KnownResourceStates.Running, cancel.Token);
-        using var http = new HttpClient { BaseAddress = new Uri("http://localhost:5180") };
+        using var http = new HttpClient { BaseAddress = fixture.App.GetEndpoint("game", "http") };
 
         var page = await RetryUntilAnswerAsync(() => http.GetAsync("/", cancel.Token), cancel.Token);
         var negotiate = await http.PostAsync("/hubs/game/negotiate?negotiateVersion=1", null, cancel.Token);

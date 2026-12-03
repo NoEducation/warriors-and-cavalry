@@ -35,7 +35,7 @@ Planned responsibilities: hosting the game site, accounts and lobby, creating ma
 
 ## Gate
 
-`dotnet build` and `dotnet test` from `backend-server/`, both green on the committed HEAD. **Docker must be running**: the tests start Postgres containers, and the AppHost tests start the whole app (the `game` test is skipped when `../game-engine/node_modules` is missing). While iterating, run one project (`dotnet test --project tests/<Project>.Tests`) or one test (`--filter-method "*Name*"`).
+`dotnet build` and `dotnet test` from `backend-server/`, both green on the committed HEAD. **Docker must be running**: the tests start Postgres containers, and the AppHost tests start the whole app with a throwaway Postgres (`AppHost:Ephemeral=true`: no data volume, no pgAdmin). The `game` test is skipped when `../game-engine/node_modules` is missing, and fails at once if something already listens on port 5180 (stop a hand-started `npm run dev` first). While iterating, run one project (`dotnet test --project tests/<Project>.Tests`) or one test (`--filter-method "*Name*"`).
 
 ## Code conventions
 

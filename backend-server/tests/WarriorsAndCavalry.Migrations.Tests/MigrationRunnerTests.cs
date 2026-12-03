@@ -16,8 +16,7 @@ public sealed class MigrationRunnerTests(PostgresContainer postgres)
 
         Assert.True(result.Successful, result.Error?.ToString());
         var applied = await QueryStringsAsync(cs, "SELECT scriptname FROM public.schemaversions");
-        Assert.Single(applied, name => name.EndsWith("0001_Initial.sql", StringComparison.Ordinal));
-        Assert.Single(applied);
+        Assert.Equal(["0001_Initial.sql"], applied);
     }
 
     [Fact]
