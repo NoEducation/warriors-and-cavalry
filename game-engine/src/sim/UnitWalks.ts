@@ -28,7 +28,7 @@ export class UnitWalks {
   ) {
     this.raiderWalkClass = (tx, ty) => {
       const c = world.walkClass(tx, ty);
-      return c === WalkClass.Ground && this.world.objectAt(tx, ty)?.kind === ObjectKind.Gate ? WalkClass.Blocked : c;
+      return c === WalkClass.Stairs && this.world.objectAt(tx, ty)?.kind === ObjectKind.Gate ? WalkClass.Blocked : c;
     };
   }
 

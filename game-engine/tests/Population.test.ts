@@ -61,6 +61,7 @@ describe('POPULATION_CONFIG', () => {
       unreachableSkipTicks: 200,
       straightStepTicks: 4,
       diagonalStepTicks: 6,
+      climbStepTicks: 20,
       stumpTicks: 600,
       treeChops: 4,
     });

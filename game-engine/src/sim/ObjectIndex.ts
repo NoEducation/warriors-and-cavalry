@@ -47,16 +47,14 @@ export class ObjectIndex {
 
   /**
    * What tile (tx, ty) is to a walker: Blocked outside the map, on water and under most buildings; Ground when free or
-   * under a tree, stump or gate; Stairs under stairs; Top (the wall walk) under a wall; Lookout under a tower or keep.
+   * under a tree or stump; Stairs under stairs and gates (a gate in a wall leads up onto it); Top (the wall walk) under a wall; Lookout under a tower or keep.
    */
   public walkClass(tx: number, ty: number): WalkClass {
     const tile = this.map.tileAt(tx, ty);
     if (tile === undefined || tile === TileType.Water) return WalkClass.Blocked;
     const kind = this.objectAt(tx, ty)?.kind;
-    if (kind === undefined || kind === ObjectKind.Tree || kind === ObjectKind.Stump || kind === ObjectKind.Gate) {
-      return WalkClass.Ground;
-    }
-    if (kind === ObjectKind.Stairs) return WalkClass.Stairs;
+    if (kind === undefined || kind === ObjectKind.Tree || kind === ObjectKind.Stump) return WalkClass.Ground;
+    if (kind === ObjectKind.Stairs || kind === ObjectKind.Gate) return WalkClass.Stairs;
     if (kind === ObjectKind.Tower || kind === ObjectKind.Keep) return WalkClass.Lookout;
     return kind === ObjectKind.Wall ? WalkClass.Top : WalkClass.Blocked;
   }

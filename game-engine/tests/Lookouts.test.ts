@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ObjectKind } from '../src/sim/ObjectKind';
+import { POPULATION_CONFIG } from '../src/sim/populationConfig';
 import { Side, UnitKind } from '../src/sim/UnitKind';
 import type { UnitView } from '../src/sim/UnitView';
 import { WalkClass } from '../src/sim/walkRules';
@@ -52,21 +53,40 @@ describe('lookouts: towers and the keep roof', () => {
     expect(at(world, archer)).toEqual([12, 12]);
   });
 
-  it('gives an Archer on a tower 3 more tiles of reach, 1 more than on a wall', () => {
-    const world = combatWorld();
+  it('gives an Archer on a tower 6 more tiles of reach, and on a wall 3 more', () => {
+    const world = combatWorld(48);
     place(world, ObjectKind.Tower, 10, 10);
-    const line = world.apply({ type: 'placeWallLine', fromTx: 10, fromTy: 20, toTx: 12, toTy: 20 });
+    const line = world.apply({ type: 'placeWallLine', fromTx: 30, fromTy: 40, toTx: 32, toTy: 40 });
     if (!line.ok) throw new Error('wall failed');
     const onTower = world.spawnUnit(Side.Player, UnitKind.Archer, 10, 10).id;
-    const onWall = world.spawnUnit(Side.Player, UnitKind.Archer, 10, 20).id;
-    const onGround = world.spawnUnit(Side.Player, UnitKind.Archer, 2, 2).id;
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 19, 10); // 9 from the tower archer
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 19, 20); // 9 from the wall archer
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 2, 11); // 9 from the ground archer
+    const onWall = world.spawnUnit(Side.Player, UnitKind.Archer, 30, 40).id;
+    const onGround = world.spawnUnit(Side.Player, UnitKind.Archer, 2, 40).id;
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 22, 10); // 12 from the tower archer
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 40, 40); // 10 from the wall archer
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 2, 33); // 7 from the ground archer
     run(world, 1);
     expect(unit(world, onTower)!.lastStrikeTick).toBeGreaterThanOrEqual(0);
     expect(unit(world, onWall)!.lastStrikeTick).toBe(-1);
     expect(unit(world, onGround)!.lastStrikeTick).toBe(-1);
+  });
+
+  it('lets an Archer on a wall strike 9 tiles away', () => {
+    const world = combatWorld();
+    const line = world.apply({ type: 'placeWallLine', fromTx: 10, fromTy: 30, toTx: 12, toTy: 30 });
+    if (!line.ok) throw new Error('wall failed');
+    const onWall = world.spawnUnit(Side.Player, UnitKind.Archer, 10, 30).id;
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 19, 30);
+    run(world, 1);
+    expect(unit(world, onWall)!.lastStrikeTick).toBeGreaterThanOrEqual(0);
+  });
+
+  it('takes a soldier a while to climb a tower: the step from the ground onto it lasts climbStepTicks', () => {
+    const world = combatWorld();
+    place(world, ObjectKind.Tower, 10, 10);
+    const archer = world.spawnUnit(Side.Player, UnitKind.Archer, 7, 10).id;
+    world.apply({ type: 'orderMove', unitIds: [archer], tx: 10, ty: 10 });
+    runUntil(world, () => unit(world, archer)!.nextTx === 10 && unit(world, archer)!.stepTicks > 0, 200);
+    expect(unit(world, archer)!.stepTicks).toBe(POPULATION_CONFIG.climbStepTicks);
   });
 });
 
@@ -95,5 +115,24 @@ describe('spreading on the wall walk', () => {
     const tiles = ids.map((id) => `${unit(world, id)!.moveTx},${unit(world, id)!.moveTy}`);
     expect(new Set(tiles).size).toBe(12);
     expect(ids.every((id) => unit(world, id)!.moveTx === 10)).toBe(true);
+  });
+});
+
+describe('climbing walls through a gate', () => {
+  it('lets a soldier climb onto a wall from the gate in it, with no stairs', () => {
+    const world = combatWorld();
+    for (let ty = 2; ty < 20; ty++) world.spawn(ty === 15 ? ObjectKind.Gate : ObjectKind.Wall, 16, ty);
+    const archer = world.spawnUnit(Side.Player, UnitKind.Archer, 4, 15).id;
+    walkTo(world, archer, 16, 8);
+    expect(at(world, archer)).toEqual([16, 8]);
+    expect(world.walkClass(16, 8)).toBe(WalkClass.Top);
+  });
+
+  it('still lets a soldier walk through the gate on the ground', () => {
+    const world = combatWorld();
+    for (let ty = 2; ty < 20; ty++) world.spawn(ty === 15 ? ObjectKind.Gate : ObjectKind.Wall, 16, ty);
+    const archer = world.spawnUnit(Side.Player, UnitKind.Archer, 4, 15).id;
+    walkTo(world, archer, 24, 15);
+    expect(at(world, archer)).toEqual([24, 15]);
   });
 });

@@ -12,6 +12,8 @@ export const POPULATION_CONFIG = Object.freeze({
   straightStepTicks: 4,
   /** Ticks for one step to a diagonal neighbour. */
   diagonalStepTicks: 6,
+  /** Ticks for the step between the ground and a lookout (a tower or the keep roof): the climb up or down inside. */
+  climbStepTicks: 20,
   /** Ticks a felled tree's stump stands before it is cleared away. */
   stumpTicks: 600,
   /** Rounds of wood (one woodcutter batch each) a tree gives; it falls on the last. */
