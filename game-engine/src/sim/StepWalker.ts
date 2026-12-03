@@ -3,7 +3,7 @@ import { PathFinder } from './PathFinder';
 import { PATH_CONFIG } from './pathConfig';
 import { POPULATION_CONFIG } from './populationConfig';
 import type { TileCoord } from './TileCoord';
-import { canStep, WalkClass, type WalkClassOf, WalkMode } from './walkRules';
+import { canStep, isTopLevel, type WalkClassOf, WalkMode } from './walkRules';
 import type { Walker } from './Walker';
 
 /** How many ticks a walker takes for one step onto a neighbouring tile, straight or diagonal. */
@@ -53,7 +53,7 @@ export class StepWalker {
     const start = { tx: p.nextTx, ty: p.nextTy };
     let used: WalkMode = mode;
     let path = this.pathFinder.findWith(start, goals, of, mode, maxExpanded);
-    if (path === null && mode === WalkMode.Ground && of(start.tx, start.ty) === WalkClass.Top) {
+    if (path === null && mode === WalkMode.Ground && isTopLevel(of(start.tx, start.ty))) {
       used = WalkMode.Down;
       path = this.pathFinder.findWith(start, goals, of, used, maxExpanded);
     }

@@ -6,7 +6,7 @@ import type { TileCoord } from './TileCoord';
 import type { Unit } from './Unit';
 import { UnitKind, UNIT_KINDS } from './UnitKind';
 import type { UnitTarget } from './UnitView';
-import { WalkClass } from './walkRules';
+import { isTopLevel, WalkClass } from './walkRules';
 
 /** Where a living target stands: its tile, or a building's footprint. */
 export interface TargetPlace {
@@ -14,7 +14,7 @@ export interface TargetPlace {
   readonly ty: number;
   readonly width: number;
   readonly height: number;
-  /** True for a unit or peasant on a wall or tower top. */
+  /** True for a unit or peasant on the top level (a wall top or a lookout). */
   readonly onTop: boolean;
 }
 
@@ -39,9 +39,9 @@ export class Battlefield {
     return this.world.tickCount;
   }
 
-  /** True when tile (tx, ty) is a wall or tower top. */
+  /** True when tile (tx, ty) is on the top level: a wall top or a lookout (tower, keep roof). */
   public isTop(tx: number, ty: number): boolean {
-    return this.world.walkClass(tx, ty) === WalkClass.Top;
+    return isTopLevel(this.world.walkClass(tx, ty));
   }
 
   /** Where `target` stands; null when it is gone or dead. */
@@ -57,10 +57,13 @@ export class Battlefield {
     return { tx: walker.tx, ty: walker.ty, width: 1, height: 1, onTop: this.isTop(walker.tx, walker.ty) };
   }
 
-  /** How far `unit` strikes from where it stands: its kind's reach, more for an Archer on a wall top. */
+  /** How far `unit` strikes from where it stands: its kind's reach, more for an Archer on a wall top or a lookout. */
   public reach(unit: Unit): number {
     const { reach } = UNIT_KINDS[unit.kind];
-    return unit.kind === UnitKind.Archer && this.isTop(unit.tx, unit.ty) ? reach + COMBAT_CONFIG.wallTopReachBonus : reach;
+    if (unit.kind !== UnitKind.Archer) return reach;
+    const c = this.world.walkClass(unit.tx, unit.ty);
+    if (c === WalkClass.Lookout) return reach + COMBAT_CONFIG.lookoutReachBonus;
+    return c === WalkClass.Top ? reach + COMBAT_CONFIG.wallTopReachBonus : reach;
   }
 
   /** True when `unit` may strike something at `place`: Spearmen only strike on their own level (wall top or ground). */
