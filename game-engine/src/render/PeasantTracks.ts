@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { WalkerView } from '../sim/Walker';
 import type { World } from '../sim/World';
-import { onRoof, walkHeight } from './walkHeight';
+import { stepPosition } from './stepPosition';
 
 /** One peasant's positions at the previous and the latest tick, and the way it last walked. */
 interface Track {
@@ -15,6 +15,9 @@ interface Track {
   distance: number;
   /** The tick it was last seen in; a track not seen in the latest tick belongs to a peasant who has left. */
   seenTick: number;
+  /** Whether it was out of sight (climbing inside a tower) at the previous and the latest tick. */
+  previousHidden: boolean;
+  hidden: boolean;
 }
 
 /** The walkers a set of tracks follows in `world`, in ascending id order. */
@@ -44,7 +47,8 @@ export class PeasantTracks {
         continue;
       }
       track.previous.copy(track.current);
-      tickPosition(world, peasant, track.current);
+      track.previousHidden = track.hidden;
+      track.hidden = !stepPosition(world, peasant, track.current);
       track.seenTick = this.tick;
       const dx = track.current.x - track.previous.x;
       const dz = track.current.z - track.previous.z;
@@ -77,6 +81,12 @@ export class PeasantTracks {
     return track !== undefined && track.distance !== track.previousDistance;
   }
 
+  /** True when walker `id` is out of sight at the previous or the latest tick (climbing inside a tower or keep). */
+  public isHidden(id: number): boolean {
+    const track = this.tracks.get(id);
+    return track !== undefined && (track.hidden || track.previousHidden);
+  }
+
   /** Forgets every peasant. */
   public clear(): void {
     this.tracks.clear();
@@ -84,25 +94,13 @@ export class PeasantTracks {
 
   /** A new track for `peasant` that starts (and stays, until the next tick) where it stands now. */
   private start(world: World, peasant: WalkerView): Track {
-    const current = tickPosition(world, peasant, new THREE.Vector3());
+    const current = new THREE.Vector3();
+    const hidden = !stepPosition(world, peasant, current);
     const heading = peasant.stepTicks > 0 ? Math.atan2(peasant.nextTx - peasant.tx, peasant.nextTy - peasant.ty) : 0;
-    const track: Track = { previous: current.clone(), current, heading, previousDistance: 0, distance: 0, seenTick: this.tick };
+    const track: Track = {
+      previous: current.clone(), current, heading, previousDistance: 0, distance: 0, seenTick: this.tick, previousHidden: hidden, hidden,
+    };
     this.tracks.set(peasant.id, track);
     return track;
   }
-}
-
-/**
- * Sets `out` to where `peasant` stands at the end of the latest tick: its tile centre moved along its step, at the
- * walk height of the tiles it steps between (up on the wall walk on walls and towers, on the roof of a keep).
- */
-function tickPosition(world: World, peasant: WalkerView, out: THREE.Vector3): THREE.Vector3 {
-  const { tx, ty, nextTx, nextTy, stepTicks } = peasant;
-  const t = stepTicks > 0 ? peasant.stepProgress / stepTicks : 0;
-  const from = walkHeight(world, tx, ty);
-  const height = from + (walkHeight(world, nextTx, nextTy) - from) * t;
-  out.set(tx + 0.5 + (nextTx - tx) * t, height, ty + 0.5 + (nextTy - ty) * t);
-  // Across a keep roof it walks within the roof; climbing on or off, it goes from or to the tile's centre.
-  const sameObject = world.objectAt(tx, ty) === world.objectAt(nextTx, nextTy);
-  return sameObject ? (onRoof(world, tx, ty, out) as THREE.Vector3) : out;
 }

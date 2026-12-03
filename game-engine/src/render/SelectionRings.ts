@@ -38,7 +38,7 @@ export class SelectionRings {
     let count = 0;
     for (const id of ids) {
       const unit = world.unitById(id);
-      if (!unit || !units || count >= SELECTION_RING_CONFIG.capacity) continue;
+      if (!unit || !units || units.isHidden(id) || count >= SELECTION_RING_CONFIG.capacity) continue;
       units.placeOf(world, unit, tickFraction, this.feet);
       this.feet.y += SELECTION_RING_CONFIG.lift;
       this.object.setMatrixAt(count++, this.matrix.makeTranslation(this.feet.x, this.feet.y, this.feet.z));
