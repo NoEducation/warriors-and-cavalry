@@ -2,6 +2,7 @@
 // slits, a forebuilding with a door and steps at the front, and a taller corner tower flying a banner.
 import type * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/ObjectKind';
+import { STAND_HEIGHTS, walkLift } from '../../sim/standHeight';
 import type { BuildingShape } from './BuildingShape';
 import { addParapet, ALL_SIDES } from './battlements';
 import { addBanner } from './castleParts';
@@ -9,13 +10,13 @@ import { addArrowSlit, addDoor, addPlinth, type FaceSpot } from './detailParts';
 import { ShapeBuilder } from './ShapeBuilder';
 import { type BoxSpec, FOUNDATION_LIFT, SHAPE_COLORS } from './shapeParts';
 
-const HALL: BoxSpec = { x0: 0.55, z0: 0.5, x1: 3.45, z1: 3.2, y0: 0, y1: 2.2 };
-const TOWER: BoxSpec = { x0: 0.2, z0: 0.2, x1: 1.55, z1: 1.55, y0: 0, y1: 3.6 };
+/** Height of the parapet band a crown puts on top of a part; its top is the roof walkers stand on. */
+const CROWN = 0.14;
+const HALL: BoxSpec = { x0: 0.55, z0: 0.5, x1: 3.45, z1: 3.2, y0: 0, y1: STAND_HEIGHTS.keepHallRoof - CROWN };
+const TOWER: BoxSpec = { x0: 0.2, z0: 0.2, x1: 1.55, z1: 1.55, y0: 0, y1: STAND_HEIGHTS.keepTowerRoof - CROWN };
 const FORE: BoxSpec = { x0: 1.45, z0: 3.2, x1: 2.55, z1: 3.62, y0: 0, y1: 1.3 };
 const STRING_COURSE = { y0: 1.5, y1: 1.6 } as const;
 const SALT = { hall: 0x4e1, tower: 0x4e2, fore: 0x4e3 } as const;
-/** Height of the parapet band a crown puts on top of a part. */
-const CROWN = 0.14;
 /** How far a walker on a roof stays in from its parapet. */
 const ROOF_INSET = 0.3;
 
@@ -40,7 +41,7 @@ const HALL_ROOF = roofOf(HALL);
 
 /** The roof a walker on the Keep tile (dx, dy) from its corner stands on: the corner tower's, else the hall's. */
 export function keepRoofAt(dx: number, dy: number): KeepRoof {
-  return dx <= 1 && dy <= 1 ? TOWER_ROOF : HALL_ROOF;
+  return walkLift(ObjectKind.Keep, dx, dy) === STAND_HEIGHTS.keepTowerRoof ? TOWER_ROOF : HALL_ROOF;
 }
 
 export class KeepShape implements BuildingShape {

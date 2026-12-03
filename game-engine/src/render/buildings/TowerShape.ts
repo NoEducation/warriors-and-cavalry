@@ -2,6 +2,7 @@
 // arrow slits and a door, corbels carrying a parapet band, the walls' battlements round its top and a banner.
 import type * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/ObjectKind';
+import { STAND_HEIGHTS } from '../../sim/standHeight';
 import type { BuildingShape } from './BuildingShape';
 import { addParapet, ALL_SIDES } from './battlements';
 import { addBanner, castleFoundation } from './castleParts';
@@ -16,8 +17,8 @@ const TOWER_SIZES = {
   /** How far the shaft is set back under the parapet band. */
   shaftInset: 0.1,
   /** Bottom and top of the darker parapet band; its top is the walk, with the walls' battlements round it. */
-  bandBottom: 2.3,
-  bandTop: 2.55,
+  bandBottom: STAND_HEIGHTS.towerTop - 0.25,
+  bandTop: STAND_HEIGHTS.towerTop,
   /** Corbels under the band: their size and spacing along each side. */
   corbel: 0.1,
   corbelSpacing: 0.3,

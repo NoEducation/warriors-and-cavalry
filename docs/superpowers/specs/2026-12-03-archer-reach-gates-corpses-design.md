@@ -2,12 +2,19 @@
 
 ## What changes
 
-- **Reach from height.** An Archer on a wall top reaches 3 tiles farther than on the ground (was 2); on a lookout (a
-  tower or the keep roof) 6 farther (was 3). `reachOn(kind, walkClass)` in `Battlefield.ts` is the one rule, used by
-  the simulation and by the reach rings.
-- **Reach rings.** Each selected player Archer gets a faint, soft-edged circle on the ground at the edge of its reach
-  (`ReachRings`): a band that fades to nothing on both sides, following the terrain. The reach itself is measured as
-  `max(|dx|, |dy|)`, so the circle is a close guide, not the exact square.
+- **Reach from height.** An Archer's reach is calculated from how far it stands above its target:
+  `reachFor(kind, drop) = reach + min(heightReachMax, floor(heightReachFactor * sqrt(drop)))` in `Battlefield.ts`,
+  with `heightReachFactor` 3.8 and `heightReachMax` 8 in `COMBAT_CONFIG`. The same rule covers walls (a drop of 1.2:
+  +4), towers (2.55: +6), the keep's corner tower (3.74: +7) and hills; shooting level or uphill gives nothing. The
+  square root makes each extra unit of height worth less than the one before.
+- **Standing heights in one place.** `STAND_HEIGHTS` and `standHeight` in `src/sim/standHeight.ts` say how high a
+  walker stands on every tile. The simulation reads them for reach; the wall, tower and keep shapes are built to them
+  and rendering's `walkHeight` is `standHeight`, so what is drawn and what is calculated cannot drift apart.
+- **Reach bands.** Each selected player Archer gets a faint, feathered band on the ground about where its arrows stop
+  (`ReachRings`). Its shape is worked out by `reachOutline`: in each of 72 directions, out to the first tile the
+  archer could not strike by `reachFor`, then smoothed. It is longer down a slope and shorter toward a rise. The band
+  fades in from 1.8 tiles inside and out 1.2 tiles past, at most 17% opaque, so it hints at the distance rather than
+  drawing a line.
 - **Gates lead up.** A gate tile is now walk class `Stairs`: walkers pass through it on the ground as before, and a
   climbing walk may step from it onto the wall beside it. Raiders still see gates as blocked.
 - **Climbing inside.** The step between the ground and a lookout takes `climbStepTicks` (20 ticks, 2 s). It is drawn
