@@ -46,7 +46,7 @@ export class BuildingMeshFactory {
   /**
    * Creates a new single mesh (one draw call) for a building of `kind`. Local origin is the footprint's
    * lowest-coordinate corner, y = 0 is the floor. The caller owns the result and disposes it (`disposeObject`).
-   * `facing` turns a Gate (north or south: a north–south passage; east–west when left out), Stairs (the side they
+   * `facing` turns a Gate (north or south: a northâ€“south passage; eastâ€“west when left out), Stairs (the side they
    * climb toward; north when left out) and a Tower (the side its door faces; south when left out); it is ignored for
    * other kinds. `joins` reaches a Wall or Gate past its tile to meet a Tower. Throws for kinds that are not
    * buildings (trees).
