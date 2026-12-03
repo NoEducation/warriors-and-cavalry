@@ -10,4 +10,10 @@ if (string.IsNullOrWhiteSpace(connectionString))
     return 1;
 }
 
+// Compose starts this as soon as the Postgres container starts, which can be before Postgres listens.
+if (!DatabaseWaiter.WaitUntilReachable(connectionString, TimeSpan.FromSeconds(60), Console.Out))
+{
+    return 1;
+}
+
 return MigrationRunner.Run(connectionString, Console.Out).Successful ? 0 : 1;

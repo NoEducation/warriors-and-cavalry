@@ -27,12 +27,16 @@ var server = builder.AddProject<Projects.WarriorsAndCavalry_Server>("server")
     .WithHttpHealthCheck("/health");
 #pragma warning restore CS0618
 
-// The game client (game-engine/): its own `npm run dev` on port 5180, which the script fixes with --strictPort.
-// Packages are installed by hand (npm install), as without the AppHost.
+// The game client (game-engine/). Run mode: its own `npm run dev` on port 5180, which the script fixes with
+// --strictPort; packages are installed by hand (npm install), as without the AppHost. Publish mode: Aspire builds the
+// game (npm run build) into a static-site container that serves dist/ and forwards /hubs to the server, so the
+// browser uses one origin in production too. It is the only service with a public endpoint.
 builder.AddJavaScriptApp("game", "../../../game-engine", "dev")
     .WithNpm(install: false)
     .WithHttpEndpoint(port: 5180, isProxied: false)
+    .WithExternalHttpEndpoints()
     .WithReference(server)
-    .WaitFor(server);
+    .WaitFor(server)
+    .PublishAsStaticWebsite("/hubs", server, options => options.StripPrefix = false);
 
 builder.Build().Run();
