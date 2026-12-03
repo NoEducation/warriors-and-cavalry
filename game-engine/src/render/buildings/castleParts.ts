@@ -1,12 +1,13 @@
 // Sizes and parts shared by the stone castle pieces: walls, gates, towers and the keep.
 import type { Facing } from '../../sim/Facing';
+import { STAND_HEIGHTS } from '../../sim/standHeight';
 import type { ShapeBuilder } from './ShapeBuilder';
 import { type BoxSpec, FOUNDATION_DEPTH, FOUNDATION_LIFT, SHAPE_COLORS } from './shapeParts';
 
 /** Wall and gate sizes, in world units; pieces fill their whole tile so neighbours join into one wall. */
 export const WALL_SIZES = {
-  /** Top of the wall walk. */
-  walkHeight: 1.2,
+  /** Top of the wall walk: where walkers stand, defined with the simulation's other standing heights. */
+  walkHeight: STAND_HEIGHTS.wallWalk,
   /** Merlons sit on the walk and rise this far; chunky enough to read at the default camera distance. */
   merlonHeight: 0.45,
   /** Side of the square merlon on each corner of a wall tile; neighbours' corner merlons join into 0.6-wide ones. */
@@ -42,34 +43,6 @@ export function cornerMerlons(
     [x1 - size, z1 - size],
   ]) {
     merlons.push({ x0: mx, z0: mz, x1: mx + size, z1: mz + size, y0, y1 });
-  }
-  return merlons;
-}
-
-/**
- * Merlons of side `size` all round the edge of `x0..x1`, `z0..z1`, standing from `y0` to `y1`, one in every corner and
- * spaced a merlon's width apart between them.
- */
-export function edgeMerlons(
-  x0: number,
-  z0: number,
-  x1: number,
-  z1: number,
-  size: number,
-  y0: number,
-  y1: number,
-): BoxSpec[] {
-  const merlons: BoxSpec[] = [];
-  const along = (from: number, to: number): number[] => {
-    const count = Math.max(1, Math.floor((to - from - size) / (2 * size)));
-    const step = (to - from - size) / count;
-    return Array.from({ length: count + 1 }, (_, i) => from + i * step);
-  };
-  for (const x of along(x0, x1)) {
-    for (const z of [z0, z1 - size]) merlons.push({ x0: x, x1: x + size, z0: z, z1: z + size, y0, y1 });
-  }
-  for (const z of along(z0, z1).slice(1, -1)) {
-    for (const x of [x0, x1 - size]) merlons.push({ x0: x, x1: x + size, z0: z, z1: z + size, y0, y1 });
   }
   return merlons;
 }

@@ -3,13 +3,15 @@ import { PathFinder } from './PathFinder';
 import { PATH_CONFIG } from './pathConfig';
 import { POPULATION_CONFIG } from './populationConfig';
 import type { TileCoord } from './TileCoord';
-import { canStep, isTopLevel, type WalkClassOf, WalkMode } from './walkRules';
+import { canStep, isLookoutClimb, isTopLevel, type WalkClassOf, WalkMode } from './walkRules';
 import type { Walker } from './Walker';
 
 /** How many ticks a walker takes for one step onto a neighbouring tile, straight or diagonal. */
 export interface StepPace {
   readonly straightStepTicks: number;
   readonly diagonalStepTicks: number;
+  /** Ticks for the step between the ground and a lookout (climbed inside); a straight step when absent. */
+  readonly climbStepTicks?: number;
 }
 
 export class StepWalker {
@@ -85,7 +87,9 @@ export class StepWalker {
     if (p.pathIndex >= p.path.length || this.isNextStepBlocked(p, of)) return false;
     const { tx, ty } = p.path[p.pathIndex];
     const diagonal = tx !== p.tx && ty !== p.ty;
-    p.stepToNextTile(diagonal ? this.pace.diagonalStepTicks : this.pace.straightStepTicks);
+    const climb = isLookoutClimb(of(p.tx, p.ty), of(tx, ty));
+    const { straightStepTicks, diagonalStepTicks, climbStepTicks = straightStepTicks } = this.pace;
+    p.stepToNextTile(climb ? climbStepTicks : diagonal ? diagonalStepTicks : straightStepTicks);
     return true;
   }
 }

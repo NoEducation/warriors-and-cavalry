@@ -29,6 +29,11 @@ export function isTopLevel(c: WalkClass): boolean {
   return c === WalkClass.Top || c === WalkClass.Lookout;
 }
 
+/** True for a step between the ground level and a lookout: a climb up or down inside a tower or the keep. */
+export function isLookoutClimb(from: WalkClass, to: WalkClass): boolean {
+  return (from === WalkClass.Lookout) !== (to === WalkClass.Lookout) && !isTopLevel(from === WalkClass.Lookout ? to : from);
+}
+
 /**
  * Whether a walker may step from a tile of class `from` to a neighbour of class `to` in `mode`; `sideA` and `sideB`
  * are the classes of the two tiles beside a diagonal step (ignored for a straight one). A `from` of `Blocked` (a tile

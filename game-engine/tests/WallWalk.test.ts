@@ -21,7 +21,7 @@ function place(world: World, kind: ObjectKind, tx: number, ty: number): void {
 }
 
 describe('the wall walk', () => {
-  it('tells walls as tops, towers as lookouts, stairs as stairs, gates as ground', () => {
+  it('tells walls as tops, towers as lookouts, stairs and gates as stairs', () => {
     const world = flatWorld();
     world.spawn(ObjectKind.Wall, 5, 5);
     world.spawn(ObjectKind.Tower, 6, 5);
@@ -29,7 +29,7 @@ describe('the wall walk', () => {
     world.spawn(ObjectKind.Stairs, 5, 6);
     expect(world.walkClass(5, 5)).toBe(WalkClass.Top);
     expect(world.walkClass(7, 6)).toBe(WalkClass.Lookout);
-    expect(world.walkClass(8, 5)).toBe(WalkClass.Ground);
+    expect(world.walkClass(8, 5)).toBe(WalkClass.Stairs);
     expect(world.walkClass(5, 6)).toBe(WalkClass.Stairs);
     expect(world.isWalkable(5, 6)).toBe(true);
     expect(world.isWalkable(5, 5)).toBe(false);

@@ -6,6 +6,7 @@ import { CAMERA_CONFIG } from '../render/cameraMath';
 import { groundHeightAt } from '../render/groundHeightAt';
 import { PixelRenderer } from '../render/PixelRenderer';
 import { PlacementGhost } from '../render/PlacementGhost';
+import { ReachRings } from '../render/ReachRings';
 import { SelectionRings } from '../render/SelectionRings';
 import { TileHighlight } from '../render/TileHighlight';
 import { WallLineGhost } from '../render/WallLineGhost';
@@ -42,6 +43,7 @@ export class Game {
   private readonly ghost = new PlacementGhost(this.ghostFactory);
   private readonly wallGhost = new WallLineGhost(this.ghostFactory);
   private readonly rings = new SelectionRings();
+  private readonly reachRings = new ReachRings();
   private readonly wallTarget = new WallTargetHighlight();
   private readonly rig = new CameraRig(GAME_CONFIG.mapSize, GAME_CONFIG.mapSize);
   private readonly runner = new SimulationRunner(TICKS_PER_SECOND);
@@ -73,7 +75,7 @@ export class Game {
     this.input = this.createInput(canvas, buildBarRoot);
     this.widgets = this.createWidgets(resourceRoot, hudRoot.parentElement ?? hudRoot);
     // The hover outline and the ghosts stay in the scene across maps.
-    this.worldView.scene.add(this.highlight.object, this.ghost.object, this.wallGhost.object, this.rings.object, this.wallTarget.object);
+    this.worldView.scene.add(this.highlight.object, this.ghost.object, this.wallGhost.object, this.rings.object, this.reachRings.object, this.wallTarget.object);
     this.showWorld(first);
   }
 
@@ -179,6 +181,7 @@ export class Game {
     this.worldView.update(this.world, this.runner.tickFraction);
     this.input.selection.prune(this.world);
     this.rings.update(this.world, this.input.selection.selected, this.worldView.units, this.runner.tickFraction);
+    this.reachRings.update(this.world, this.input.selection.selected, this.worldView.units, this.runner.tickFraction);
     this.input.buildings.update(this.world);
     this.widgets.status.update(this.world);
     this.widgets.map.update(this.world, time);

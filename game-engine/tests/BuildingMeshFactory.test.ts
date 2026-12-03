@@ -13,6 +13,7 @@ const BUILDABLE_KINDS = Object.values(ObjectKind).filter((kind) => OBJECT_KINDS[
 function triangleBudget(kind: ObjectKind): number {
   if (kind === ObjectKind.Wall) return 320; // a lone wall: battlements on all four sides
   if (kind === ObjectKind.Gate) return 400;
+  if (kind === ObjectKind.Keep) return 2000; // one per player: the walls' battlements round all three roofs
   return 1500;
 }
 

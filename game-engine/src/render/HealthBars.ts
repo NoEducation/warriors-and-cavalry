@@ -47,7 +47,7 @@ export class HealthBars implements WorldLayer {
     this.count = 0;
     for (const unit of world.units()) {
       const max = UNIT_KINDS[unit.kind].hitPoints;
-      if (unit.hitPoints >= max || unit.hitPoints <= 0) continue;
+      if (unit.hitPoints >= max || unit.hitPoints <= 0 || this.units.isHidden(unit.id)) continue;
       this.units.placeOf(world, unit, tickFraction, this.feet);
       this.feet.y += HEALTH_BAR_CONFIG.unitHeight;
       this.add(this.feet, HEALTH_BAR_CONFIG.unitWidth, unit.hitPoints / max, unit.side === Side.Player);

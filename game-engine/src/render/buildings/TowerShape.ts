@@ -1,9 +1,11 @@
 // The Tower: a tall square stone tower over its 2 x 2 footprint on a battered plinth, its shaft in shaded courses with
-// arrow slits and a door, corbels carrying a parapet band, chunky merlons and a banner.
+// arrow slits and a door, corbels carrying a parapet band, the walls' battlements round its top and a banner.
 import type * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/ObjectKind';
+import { STAND_HEIGHTS } from '../../sim/standHeight';
 import type { BuildingShape } from './BuildingShape';
-import { addBanner, castleFoundation, cornerMerlons } from './castleParts';
+import { addParapet, ALL_SIDES } from './battlements';
+import { addBanner, castleFoundation } from './castleParts';
 import { addArrowSlit, addDoor, addPlinth, type WallFace } from './detailParts';
 import { ShapeBuilder } from './ShapeBuilder';
 import { type BoxSpec, FOUNDATION_LIFT, SHAPE_COLORS } from './shapeParts';
@@ -14,11 +16,9 @@ const TOWER_SIZES = {
   margin: 0.1,
   /** How far the shaft is set back under the parapet band. */
   shaftInset: 0.1,
-  /** Bottom and top of the darker parapet band; the merlons stand on its top. */
-  bandBottom: 2.3,
-  bandTop: 2.55,
-  merlonSize: 0.4,
-  merlonHeight: 0.45,
+  /** Bottom and top of the darker parapet band; its top is the walk, with the walls' battlements round it. */
+  bandBottom: STAND_HEIGHTS.towerTop - 0.25,
+  bandTop: STAND_HEIGHTS.towerTop,
   /** Corbels under the band: their size and spacing along each side. */
   corbel: 0.1,
   corbelSpacing: 0.3,
@@ -35,7 +35,7 @@ export class TowerShape implements BuildingShape {
   /** Creates a new Tower model (see `BuildingShape.build`). */
   public build(): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.Tower];
-    const { margin: m, shaftInset, bandBottom, bandTop, merlonSize: size, merlonHeight } = TOWER_SIZES;
+    const { margin: m, shaftInset, bandBottom, bandTop } = TOWER_SIZES;
     const shape = new ShapeBuilder().addBox(castleFoundation(m, m, w - m, d - m), SHAPE_COLORS.foundation);
     const s = m + shaftInset;
     const shaft: BoxSpec = { x0: s, z0: s, x1: w - s, z1: d - s, y0: FOUNDATION_LIFT, y1: bandBottom };
@@ -46,18 +46,7 @@ export class TowerShape implements BuildingShape {
     addDoor(shape, { wall: shaft, face: 'south', along: w / 2, bottom: FOUNDATION_LIFT + 0.12, width: 0.34, height: 0.62 });
     this.addCorbels(shape, shaft);
     shape.addBox({ x0: m, z0: m, x1: w - m, z1: d - m, y0: bandBottom, y1: bandTop }, SHAPE_COLORS.darkStone);
-    const top = bandTop + merlonHeight;
-    const merlons = cornerMerlons(m, m, w - m, d - m, size, bandTop, top);
-    // One more merlon in the middle of each side.
-    const [x0, x1] = [(w - size) / 2, (w + size) / 2];
-    const [z0, z1] = [(d - size) / 2, (d + size) / 2];
-    merlons.push(
-      { x0, z0: m, x1, z1: m + size, y0: bandTop, y1: top },
-      { x0, z0: d - m - size, x1, z1: d - m, y0: bandTop, y1: top },
-      { x0: m, z0, x1: m + size, z1, y0: bandTop, y1: top },
-      { x0: w - m - size, z0, x1: w - m, z1, y0: bandTop, y1: top },
-    );
-    for (const merlon of merlons) shape.addBox(merlon, SHAPE_COLORS.stone);
+    addParapet(shape, { x0: m, z0: m, x1: w - m, z1: d - m }, ALL_SIDES, bandTop);
     addBanner(shape, w / 2, d / 2, bandTop, 1.2);
     return shape.build();
   }

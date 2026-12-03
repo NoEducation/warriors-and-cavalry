@@ -3,7 +3,6 @@
 // with a quiver and a longbow.
 import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/gameTime';
-import { OBJECT_KINDS } from '../sim/ObjectKind';
 import { hash2 } from '../sim/rng';
 import { Side, UnitKind } from '../sim/UnitKind';
 import type { UnitView } from '../sim/UnitView';
@@ -13,6 +12,8 @@ import { PeasantPart } from './peasantParts';
 import { type Pose, peasantPose } from './peasantPose';
 import { PeasantRig } from './PeasantRig';
 import { PeasantTracks } from './PeasantTracks';
+import { targetTile } from './targetTile';
+import { CORPSE_CONFIG, type Fallen, UnitCorpses } from './UnitCorpses';
 import type { WorldLayer } from './WorldLayer';
 
 /** Tunable values for drawing units; frozen, tune by editing the source. */
@@ -34,6 +35,7 @@ export const UNIT_RENDER_CONFIG = Object.freeze({
 const PHASE_SEED = 0x50d1;
 const SPREAD_SEED = 0x5bead;
 const UP = new THREE.Vector3(0, 1, 0);
+const ACROSS = new THREE.Vector3(1, 0, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
 
 /** How far unit `id` is drawn off its tile's centre along x (`axis` 0) or z (1), so units on one tile stand apart. */
@@ -54,6 +56,8 @@ export class UnitLayer implements WorldLayer {
   private readonly body = new THREE.Matrix4();
   private readonly tint = new THREE.Color();
   private readonly aim = new THREE.Vector2();
+  private readonly corpses = new UnitCorpses();
+  private readonly fall = new THREE.Quaternion();
 
   /**
    * Places every unit of `world` (reading it only) one tick behind the simulation, `tickFraction` of the way between
@@ -61,11 +65,19 @@ export class UnitLayer implements WorldLayer {
    */
   public update(world: World, tickFraction: number): void {
     this.tracks.refresh(world);
+    this.corpses.begin();
     let count = 0;
-    for (const _ of world.units()) count++;
-    this.meshes.ensure(count);
+    for (const unit of world.units()) {
+      count++;
+      const hidden = this.tracks.isHidden(unit.id);
+      const heading = this.tracks.place(world, unit, tickFraction, this.position);
+      this.corpses.see(unit.id, unit.kind, unit.side, hidden ? null : this.position, heading);
+    }
+    this.corpses.end(world.tickCount);
+    this.meshes.ensure(count + this.corpses.bodies().length);
     this.meshes.begin();
     const time = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
+    for (const body of this.corpses.bodies()) this.drawBody(body, world.tickCount + tickFraction);
     for (const unit of world.units()) this.draw(world, unit, tickFraction, time);
     this.meshes.end();
   }
@@ -83,9 +95,16 @@ export class UnitLayer implements WorldLayer {
     this.meshes.dispose();
     this.object.clear();
     this.tracks.clear();
+    this.corpses.clear();
+  }
+
+  /** True when unit `id` is out of sight this frame (climbing inside a tower or the keep). */
+  public isHidden(id: number): boolean {
+    return this.tracks.isHidden(id);
   }
 
   private draw(world: World, unit: UnitView, tickFraction: number, time: number): void {
+    if (this.tracks.isHidden(unit.id)) return;
     let heading = this.tracks.place(world, unit, tickFraction, this.position);
     this.position.x += unitSpreadOffset(unit.id, 0);
     this.position.z += unitSpreadOffset(unit.id, 1);
@@ -97,21 +116,36 @@ export class UnitLayer implements WorldLayer {
     peasantPose({ activity, distance: this.tracks.distance(unit.id, tickFraction), time: strikeTime, phase: striking ? 0 : hash2(PHASE_SEED, unit.id, 0) }, this.pose);
     this.position.y += this.pose.bob;
     this.body.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);
+    this.pushFigure(unit.kind, unit.side);
+  }
+
+  /** Draws `body` lying on its back where it fell, sunk as far as it has at world time `time` (in ticks). */
+  private drawBody(body: Fallen, time: number): void {
+    peasantPose({ activity: 'idle', distance: 0, time: 0, phase: 0 }, this.pose);
+    this.position.copy(body.position);
+    this.position.y += CORPSE_CONFIG.lift - this.corpses.sunk(body, time);
+    this.turn.setFromAxisAngle(UP, body.heading).multiply(this.fall.setFromAxisAngle(ACROSS, -Math.PI / 2));
+    this.body.compose(this.position, this.turn, ONE);
+    this.pushFigure(body.kind, body.side);
+  }
+
+  /** Poses the rig on `this.body` and pushes every part of a unit of `kind` fighting for `side`. */
+  private pushFigure(kind: UnitKind, side: Side): void {
     this.rig.pose(this.body, this.pose, this.parts);
     const m = this.meshes;
     m.push(PeasantPart.Leg, this.parts.leftLeg);
     m.push(PeasantPart.Leg, this.parts.rightLeg);
     m.push(PeasantPart.Arm, this.parts.leftArm);
     m.push(PeasantPart.Arm, this.parts.rightArm);
-    m.push(PeasantPart.Torso, this.parts.torso, this.tint.set(UNIT_RENDER_CONFIG.tunic[unit.side]));
+    m.push(PeasantPart.Torso, this.parts.torso, this.tint.set(UNIT_RENDER_CONFIG.tunic[side]));
     m.push(PeasantPart.Head, this.parts.head);
-    if (unit.kind === UnitKind.Archer) {
-      m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.hood[unit.side]));
+    if (kind === UnitKind.Archer) {
+      m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.hood[side]));
       m.push(PeasantPart.Quiver, this.parts.torso);
       m.push(PeasantPart.Bow, this.parts.tool);
     } else {
-      m.push(PeasantPart.Helmet, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.helmet[unit.side]));
-      m.push(PeasantPart.Shield, this.parts.leftArm, this.tint.set(UNIT_RENDER_CONFIG.shield[unit.side]));
+      m.push(PeasantPart.Helmet, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.helmet[side]));
+      m.push(PeasantPart.Shield, this.parts.leftArm, this.tint.set(UNIT_RENDER_CONFIG.shield[side]));
       m.push(PeasantPart.Spear, this.parts.tool);
     }
   }
@@ -121,18 +155,4 @@ export class UnitLayer implements WorldLayer {
     const tile = targetTile(world, unit);
     return tile ? this.aim.set(tile.x, tile.y) : null;
   }
-}
-
-/** The centre (x, z as x, y) of what `unit` goes for: a unit's or peasant's tile, a building's footprint; else null. */
-export function targetTile(world: World, unit: UnitView): { x: number; y: number } | null {
-  const target = unit.target;
-  if (!target) return null;
-  if (target.type === 'building') {
-    const object = world.objectById(target.id);
-    if (!object) return null;
-    const { width, height } = OBJECT_KINDS[object.kind];
-    return { x: object.tx + width / 2, y: object.ty + height / 2 };
-  }
-  const other = target.type === 'unit' ? world.unitById(target.id) : world.peasantById(target.id);
-  return other ? { x: other.tx + 0.5, y: other.ty + 0.5 } : null;
 }

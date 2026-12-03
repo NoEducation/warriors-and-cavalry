@@ -6,7 +6,8 @@ import type { TileCoord } from './TileCoord';
 import type { Unit } from './Unit';
 import { UnitKind, UNIT_KINDS } from './UnitKind';
 import type { UnitTarget } from './UnitView';
-import { isTopLevel, WalkClass } from './walkRules';
+import { standHeight } from './standHeight';
+import { isTopLevel } from './walkRules';
 
 /** Where a living target stands: its tile, or a building's footprint. */
 export interface TargetPlace {
@@ -23,6 +24,22 @@ export function distanceTo(tx: number, ty: number, place: TargetPlace): number {
   const dx = Math.max(place.tx - tx, 0, tx - (place.tx + place.width - 1));
   const dy = Math.max(place.ty - ty, 0, ty - (place.ty + place.height - 1));
   return Math.max(dx, dy);
+}
+
+/**
+ * How far a unit of `kind` strikes at a target `drop` world units below it: its kind's reach, and for an Archer more
+ * the higher it stands (see `COMBAT_CONFIG.heightReachFactor`); standing level with it or below changes nothing.
+ */
+export function reachFor(kind: UnitKind, drop: number): number {
+  const { reach } = UNIT_KINDS[kind];
+  if (kind !== UnitKind.Archer || drop <= 0) return reach;
+  const { heightReachFactor, heightReachMax } = COMBAT_CONFIG;
+  return reach + Math.min(heightReachMax, Math.floor(heightReachFactor * Math.sqrt(drop)));
+}
+
+/** The most `kind` can reach from anywhere: its reach with the whole height bonus. Bounds searches for targets. */
+export function maxReach(kind: UnitKind): number {
+  return kind === UnitKind.Archer ? UNIT_KINDS[kind].reach + COMBAT_CONFIG.heightReachMax : UNIT_KINDS[kind].reach;
 }
 
 export class Battlefield {
@@ -57,13 +74,12 @@ export class Battlefield {
     return { tx: walker.tx, ty: walker.ty, width: 1, height: 1, onTop: this.isTop(walker.tx, walker.ty) };
   }
 
-  /** How far `unit` strikes from where it stands: its kind's reach, more for an Archer on a wall top or a lookout. */
-  public reach(unit: Unit): number {
-    const { reach } = UNIT_KINDS[unit.kind];
-    if (unit.kind !== UnitKind.Archer) return reach;
-    const c = this.world.walkClass(unit.tx, unit.ty);
-    if (c === WalkClass.Lookout) return reach + COMBAT_CONFIG.lookoutReachBonus;
-    return c === WalkClass.Top ? reach + COMBAT_CONFIG.wallTopReachBonus : reach;
+  /** How far `unit` strikes at `place` standing on tile (tx, ty): more for an Archer the higher it is above it. */
+  public reachAt(unit: Unit, tx: number, ty: number, place: TargetPlace): number {
+    if (unit.kind !== UnitKind.Archer) return UNIT_KINDS[unit.kind].reach;
+    const nx = Math.min(Math.max(tx, place.tx), place.tx + place.width - 1);
+    const ny = Math.min(Math.max(ty, place.ty), place.ty + place.height - 1);
+    return reachFor(unit.kind, standHeight(this.world, tx, ty) - standHeight(this.world, nx, ny));
   }
 
   /** True when `unit` may strike something at `place`: Spearmen only strike on their own level (wall top or ground). */
@@ -71,27 +87,29 @@ export class Battlefield {
     return unit.kind !== UnitKind.Spearman || place.onTop === this.isTop(unit.tx, unit.ty);
   }
 
-  /** True when `place` is within `unit`'s reach and it may strike there. */
+  /** True when `place` is within `unit`'s reach from where it stands and it may strike there. */
   public inReach(unit: Unit, place: TargetPlace): boolean {
-    return this.canStrike(unit, place) && distanceTo(unit.tx, unit.ty, place) <= this.reach(unit);
+    return this.canStrike(unit, place) && distanceTo(unit.tx, unit.ty, place) <= this.reachAt(unit, unit.tx, unit.ty, place);
   }
 
   /**
-   * The nearest enemy `unit` may strike within `range` tiles (by default its sight): units of the other side, then
-   * (with `peasants`) workers; ties go to units, then to the lowest id. Its ignored target is skipped.
+   * The nearest enemy `unit` may strike within `range` tiles (by default its sight; `'reach'` for only those in its
+   * reach from where it stands): units of the other side, then (with `peasants`) workers; ties go to units, then to the
+   * lowest id. Its ignored target is skipped.
    */
-  public nearestEnemy(unit: Unit, peasants: boolean, range: number = UNIT_KINDS[unit.kind].sight): UnitTarget | null {
+  public nearestEnemy(unit: Unit, peasants: boolean, range: number | 'reach' = UNIT_KINDS[unit.kind].sight): UnitTarget | null {
+    const inReach = range === 'reach';
     let best: UnitTarget | null = null;
-    let bestDistance = range + 1;
+    let bestDistance = (inReach ? maxReach(unit.kind) : range) + 1;
     for (const other of this.units.values()) {
       if (other.side === unit.side || !other.alive || other.id === unit.ignoreId) continue;
-      const d = this.closer(unit, other, bestDistance);
+      const d = this.closer(unit, other, bestDistance, inReach);
       if (d < bestDistance) [best, bestDistance] = [{ type: 'unit', id: other.id }, d];
     }
     if (!peasants) return best;
     for (const p of this.world.peasants()) {
       if (p.hitPoints <= 0 || p.id === unit.ignoreId) continue;
-      const d = this.closer(unit, p, bestDistance);
+      const d = this.closer(unit, p, bestDistance, inReach);
       if (d < bestDistance) [best, bestDistance] = [{ type: 'peasant', id: p.id }, d];
     }
     return best;
@@ -111,11 +129,15 @@ export class Battlefield {
     }
   }
 
-  /** The distance from `unit` to `other` when `unit` may strike it and it is nearer than `limit`; else `limit`. */
-  private closer(unit: Unit, other: TileCoord, limit: number): number {
+  /**
+   * The distance from `unit` to `other` when `unit` may strike it (with `inReach`, only from where it stands) and it
+   * is nearer than `limit`; else `limit`.
+   */
+  private closer(unit: Unit, other: TileCoord, limit: number, inReach: boolean): number {
     const d = Math.max(Math.abs(other.tx - unit.tx), Math.abs(other.ty - unit.ty));
     if (d >= limit) return limit;
-    const onTop = this.isTop(other.tx, other.ty);
-    return this.canStrike(unit, { tx: other.tx, ty: other.ty, width: 1, height: 1, onTop }) ? d : limit;
+    const place = { tx: other.tx, ty: other.ty, width: 1, height: 1, onTop: this.isTop(other.tx, other.ty) };
+    if (!this.canStrike(unit, place)) return limit;
+    return inReach && d > this.reachAt(unit, unit.tx, unit.ty, place) ? limit : d;
   }
 }

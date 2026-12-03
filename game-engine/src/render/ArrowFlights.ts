@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/gameTime';
 import { UnitKind } from '../sim/UnitKind';
 import type { World } from '../sim/World';
-import { targetTile } from './UnitLayer';
+import { targetTile } from './targetTile';
 import { walkHeight } from './walkHeight';
 import type { WorldLayer } from './WorldLayer';
 
