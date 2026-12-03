@@ -57,10 +57,10 @@ describe('ReachRings', () => {
     rings.update(world, [onTower], units, 0);
     units.placeOf(world, world.unitById(onTower)!, 0, feet);
     const tower = radiusOf(rings, feet.x, feet.z);
-    expect(ground).toBeGreaterThan(6);
-    expect(ground).toBeLessThan(8);
-    expect(tower).toBeGreaterThan(12);
-    expect(tower).toBeLessThan(14.5);
+    expect(ground).toBeGreaterThan(12);
+    expect(ground).toBeLessThan(14.5);
+    expect(tower).toBeGreaterThan(24);
+    expect(tower).toBeLessThan(27);
   });
 });
 

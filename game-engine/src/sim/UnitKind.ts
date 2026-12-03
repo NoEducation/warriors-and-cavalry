@@ -48,8 +48,8 @@ export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freez
     hitPoints: 35,
     damage: 6,
     strikeTicks: 15,
-    reach: 6,
-    sight: 8,
+    reach: 12,
+    sight: 16,
   }),
 });
 

@@ -11,12 +11,12 @@ import { run } from './combatWorld';
 
 describe('reachFor', () => {
   it('gives an Archer more reach the farther it stands above its target, growing ever slower', () => {
-    expect(reachFor(UnitKind.Archer, 0)).toBe(6);
-    expect(reachFor(UnitKind.Archer, -3)).toBe(6); // shooting uphill costs nothing, gains nothing
-    expect(reachFor(UnitKind.Archer, STAND_HEIGHTS.wallWalk)).toBe(10);
-    expect(reachFor(UnitKind.Archer, STAND_HEIGHTS.towerTop)).toBe(12);
-    expect(reachFor(UnitKind.Archer, STAND_HEIGHTS.keepTowerRoof)).toBe(13);
-    expect(reachFor(UnitKind.Archer, 100)).toBe(6 + COMBAT_CONFIG.heightReachMax);
+    expect(reachFor(UnitKind.Archer, 0)).toBe(12);
+    expect(reachFor(UnitKind.Archer, -3)).toBe(12); // shooting uphill costs nothing, gains nothing
+    expect(reachFor(UnitKind.Archer, STAND_HEIGHTS.wallWalk)).toBe(20);
+    expect(reachFor(UnitKind.Archer, STAND_HEIGHTS.towerTop)).toBe(24);
+    expect(reachFor(UnitKind.Archer, STAND_HEIGHTS.keepTowerRoof)).toBe(26);
+    expect(reachFor(UnitKind.Archer, 100)).toBe(12 + COMBAT_CONFIG.heightReachMax);
   });
 
   it('leaves a Spearman striking only beside it', () => {
@@ -32,10 +32,10 @@ describe('archers on high ground', () => {
     return new World(new GameMap(40, 40, 1, heights, new Uint8Array(40 * 40).fill(TileType.Grass)));
   }
 
-  it('shoots farther from a hill than on flat ground: 2 up reaches 11', () => {
+  it('shoots farther from a hill than on flat ground: 2 up reaches 22', () => {
     const world = plateau(2);
     const archer = world.spawnUnit(Side.Player, UnitKind.Archer, 5, 20).id;
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 16, 20);
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 27, 20);
     run(world, 1);
     expect(world.unitById(archer)!.lastStrikeTick).toBeGreaterThanOrEqual(0);
   });
@@ -43,7 +43,7 @@ describe('archers on high ground', () => {
   it('does not shoot past its calculated reach', () => {
     const world = plateau(2);
     const archer = world.spawnUnit(Side.Player, UnitKind.Archer, 5, 20).id;
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 17, 20);
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 28, 20);
     run(world, 1);
     expect(world.unitById(archer)!.lastStrikeTick).toBe(-1);
   });
@@ -51,9 +51,9 @@ describe('archers on high ground', () => {
   it('reaches less far at a raider up on a wall than at one on the ground beside it', () => {
     const world = plateau(0);
     world.spawn(ObjectKind.Tower, 4, 4);
-    world.spawn(ObjectKind.Wall, 15, 4);
+    world.spawn(ObjectKind.Wall, 25, 4);
     const archer = world.spawnUnit(Side.Player, UnitKind.Archer, 4, 4).id;
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 15, 4); // 11 away, 1.35 below: reach 10
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 25, 4); // 21 away, 1.35 below: reach 20
     run(world, 1);
     expect(world.unitById(archer)!.lastStrikeTick).toBe(-1);
   });

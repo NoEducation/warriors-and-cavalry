@@ -3,10 +3,11 @@
 ## What changes
 
 - **Reach from height.** An Archer's reach is calculated from how far it stands above its target:
-  `reachFor(kind, drop) = reach + min(heightReachMax, floor(heightReachFactor * sqrt(drop)))` in `Battlefield.ts`,
-  with `heightReachFactor` 3.8 and `heightReachMax` 8 in `COMBAT_CONFIG`. The same rule covers walls (a drop of 1.2:
-  +4), towers (2.55: +6), the keep's corner tower (3.74: +7) and hills; shooting level or uphill gives nothing. The
-  square root makes each extra unit of height worth less than the one before.
+  `reachFor(kind, drop) = reach + min(heightReachMax, floor(heightReachFactor * sqrt(drop)))` in `Battlefield.ts`.
+  An Archer's reach is 12 on level ground (sight 16), `heightReachFactor` 7.6 and `heightReachMax` 16 in
+  `COMBAT_CONFIG`: twice the first version. The same rule covers walls (a drop of 1.2: +8), towers (2.55: +12), the
+  keep's corner tower (3.74: +14) and hills; shooting level or uphill gives nothing. The square root makes each extra
+  unit of height worth less than the one before. Raider archers follow the same rule.
 - **Standing heights in one place.** `STAND_HEIGHTS` and `standHeight` in `src/sim/standHeight.ts` say how high a
   walker stands on every tile. The simulation reads them for reach; the wall, tower and keep shapes are built to them
   and rendering's `walkHeight` is `standHeight`, so what is drawn and what is calculated cannot drift apart.

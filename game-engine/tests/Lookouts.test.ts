@@ -53,29 +53,29 @@ describe('lookouts: towers and the keep roof', () => {
     expect(at(world, archer)).toEqual([12, 12]);
   });
 
-  it('gives an Archer on a tower 6 more tiles of reach, and on a wall 4 more', () => {
-    const world = combatWorld(48);
+  it('gives an Archer on a tower 12 more tiles of reach, and on a wall 8 more', () => {
+    const world = combatWorld(64);
     place(world, ObjectKind.Tower, 10, 10);
-    const line = world.apply({ type: 'placeWallLine', fromTx: 30, fromTy: 40, toTx: 32, toTy: 40 });
+    const line = world.apply({ type: 'placeWallLine', fromTx: 10, fromTy: 50, toTx: 12, toTy: 50 });
     if (!line.ok) throw new Error('wall failed');
     const onTower = world.spawnUnit(Side.Player, UnitKind.Archer, 10, 10).id;
-    const onWall = world.spawnUnit(Side.Player, UnitKind.Archer, 30, 40).id;
-    const onGround = world.spawnUnit(Side.Player, UnitKind.Archer, 2, 40).id;
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 22, 10); // 12 from the tower archer
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 41, 40); // 11 from the wall archer
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 2, 33); // 7 from the ground archer
+    const onWall = world.spawnUnit(Side.Player, UnitKind.Archer, 10, 50).id;
+    const onGround = world.spawnUnit(Side.Player, UnitKind.Archer, 50, 20).id;
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 34, 10); // 24 from the tower archer
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 31, 50); // 21 from the wall archer
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 50, 33); // 13 from the ground archer
     run(world, 1);
     expect(unit(world, onTower)!.lastStrikeTick).toBeGreaterThanOrEqual(0);
     expect(unit(world, onWall)!.lastStrikeTick).toBe(-1);
     expect(unit(world, onGround)!.lastStrikeTick).toBe(-1);
   });
 
-  it('lets an Archer on a wall strike 10 tiles away', () => {
+  it('lets an Archer on a wall strike 20 tiles away', () => {
     const world = combatWorld();
     const line = world.apply({ type: 'placeWallLine', fromTx: 10, fromTy: 30, toTx: 12, toTy: 30 });
     if (!line.ok) throw new Error('wall failed');
     const onWall = world.spawnUnit(Side.Player, UnitKind.Archer, 10, 30).id;
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 20, 30);
+    world.spawnUnit(Side.Raider, UnitKind.Spearman, 30, 30);
     run(world, 1);
     expect(unit(world, onWall)!.lastStrikeTick).toBeGreaterThanOrEqual(0);
   });

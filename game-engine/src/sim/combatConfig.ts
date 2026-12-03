@@ -12,10 +12,10 @@ export const COMBAT_CONFIG = Object.freeze({
   chaseMaxExpanded: 4096,
   /**
    * An Archer standing `drop` world units above its target reaches `floor(heightReachFactor * sqrt(drop))` tiles
-   * farther (a wall walk: 4, a tower top: 6), at most `heightReachMax`; the same rule on walls, towers and hills.
+   * farther (a wall walk: 8, a tower top: 12), at most `heightReachMax`; the same rule on walls, towers and hills.
    */
-  heightReachFactor: 3.8,
-  heightReachMax: 8,
+  heightReachFactor: 7.6,
+  heightReachMax: 16,
   /** Ticks of a Keep standing before the first raider wave. */
   firstWaveTicks: 3000,
   /** Ticks between one wave and the next. */
