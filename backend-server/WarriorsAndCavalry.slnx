@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/WarriorsAndCavalry.Contracts/WarriorsAndCavalry.Contracts.csproj" />
+    <Project Path="src/WarriorsAndCavalry.ServiceDefaults/WarriorsAndCavalry.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WarriorsAndCavalry.Contracts.Tests/WarriorsAndCavalry.Contracts.Tests.csproj" />
