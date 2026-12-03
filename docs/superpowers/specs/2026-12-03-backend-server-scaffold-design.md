@@ -48,8 +48,7 @@ This spec settles that skeleton only. The wire protocol and every game feature g
   `apphost.cs`), so it sits in the solution and the tests can start it.
 - **Central package management**: `Directory.Packages.props` holds every NuGet version, so each new package shows up as
   one reviewable line.
-- **Local tool manifest**: `.config/dotnet-tools.json` with `dotnet-ef`, so migrations are created the same way on
-  every machine. The Aspire CLI (`aspire`, used only for `aspire publish`) is installed per machine and is not needed
+- The Aspire CLI (`aspire`, used only for `aspire publish`) is installed per machine and is not needed
   to build, run or test.
 - The existing `Directory.Build.props` stays: nullable, implicit usings, warnings as errors, XML docs.
 
@@ -61,15 +60,16 @@ backend-server/
 ├── global.json
 ├── Directory.Build.props
 ├── Directory.Packages.props
-├── .config/dotnet-tools.json
 ├── src/
 │   ├── WarriorsAndCavalry.AppHost/          Aspire: Postgres, the migration run, the server, the game client,
 │   │                                        the compose publisher
 │   ├── WarriorsAndCavalry.ServiceDefaults/  OpenTelemetry, health checks, resilience, service discovery
 │   ├── WarriorsAndCavalry.Contracts/        records sent between server and clients; no ASP.NET dependency
+│   ├── WarriorsAndCavalry.Migrations/       console app: applies the SQL scripts with DbUp, then exits
 │   └── WarriorsAndCavalry.Server/           the ASP.NET Core host
 └── tests/
     ├── WarriorsAndCavalry.Contracts.Tests/  JSON round trips of every contract record
+    ├── WarriorsAndCavalry.Migrations.Tests/ the scripts against a real Postgres
     ├── WarriorsAndCavalry.Server.Tests/     WebApplicationFactory + a real Postgres
     └── WarriorsAndCavalry.AppHost.Tests/    one smoke test of the whole AppHost
 ```
@@ -86,9 +86,7 @@ WarriorsAndCavalry.Server/
 │   ├── GameHub.cs              Hub<IGameClient>, mapped at /hubs/game
 │   └── IGameClient.cs          the calls the server makes on a client (empty for now)
 ├── Persistence/
-│   ├── GameDb.cs               the single DbContext
-│   ├── Migrations/
-│   └── MigrationRunner.cs      applies migrations and exits when started with --migrate
+│   └── GameDb.cs               the single DbContext; maps tables the SQL scripts create
 └── appsettings.json
 ```
 
@@ -98,7 +96,8 @@ Rules for every later feature (`Accounts/`, `Lobby/`, `Matches/` …):
   `MapXxx(this IEndpointRouteBuilder)`. `Program.cs` calls only those.
 - A feature's types are `internal` unless another feature needs them; features talk through a small public interface,
   never through each other's tables.
-- A feature's tables live in its own Postgres schema (`lobby.*`, `matches.*`), configured by its own
+- A feature's tables live in its own Postgres schema (`lobby.*`, `matches.*`). The schema and tables are created by
+  SQL scripts in the Migrations project (decision 5), and the feature maps them with its own
   `IEntityTypeConfiguration` classes, all in the one `GameDb`.
 
 These rules let a feature move into its own class library later (a modular monolith) without changing its code.
@@ -121,11 +120,22 @@ These rules let a feature move into its own class library later (a modular monol
   `.env` for Compose.
 - The server registers `GameDb` with `AddNpgsqlDbContext<GameDb>("gamedb")`, so the connection string comes from Aspire
   and no connection string is written in config.
-- Migrations live in `Server/Persistence/Migrations`. The scaffold adds one empty `Initial` migration, which creates
-  the migration history table and exercises the pipeline.
-- **Applying migrations**: the same Server project started with `--migrate` applies the pending migrations and exits.
-  The AppHost runs it as a resource named `migrate`, and the server `WaitForCompletion(migrate)`. Production uses the
-  same image, so there is no second project or image to keep in step, and the server never migrates on its own
+- **EF Core reads and writes; it never changes the schema.** The server does not use EF migrations, `EnsureCreated` or
+  `Migrate`. The schema belongs to the SQL scripts.
+- **Migrations are a DbUp console app**, `WarriorsAndCavalry.Migrations` (`Microsoft.NET.Sdk`, `OutputType Exe`):
+  - The scripts are `Scripts/NNNN_Description.sql` (four digits, then a description, e.g. `0001_Initial.sql`), embedded
+    resources applied in name order. A script that has been applied is never edited; a change is a new script.
+  - The app reads `ConnectionStrings:gamedb` (from Aspire's `WithReference`, or an environment variable in Compose),
+    creates the database if it is missing (`EnsureDatabase.For.PostgresqlDatabase`), and applies every script not yet
+    in DbUp's journal table (`public.schemaversions`). One transaction covers the whole run, so a failing script
+    leaves the database as it was.
+  - It logs each script to the console and exits with code **0** on success (including when nothing is pending) and
+    **1** on any failure.
+  - The scaffold has one script, `0001_Initial.sql`. It creates nothing yet and documents the naming convention, so
+    the journal and the pipeline are exercised end to end.
+- **Applying them:** the AppHost runs the Migrations project as the resource `migrate`, with `WithReference(db)` and
+  `WaitFor(db)`, and the server `WaitForCompletion(migrate)`. A failed migration (exit code 1) therefore keeps the
+  server from starting. In Compose, `migrate` is its own image and runs once; the server never migrates on its own
   startup.
 
 ### 6. The game client in the AppHost
@@ -145,8 +155,8 @@ These rules let a feature move into its own class library later (a modular monol
 
 ### 7. Docker
 
-- Server image: the .NET SDK's container publishing (`dotnet publish /t:PublishContainer`) on the default ASP.NET
-  runtime image, with no Dockerfile.
+- Server and Migrations images: the .NET SDK's container publishing (`dotnet publish /t:PublishContainer`) on the
+  default ASP.NET and .NET runtime images, with no Dockerfile. The console app sets `EnableSdkContainerSupport`.
 - Game image: `game-engine/Dockerfile`, a two-stage build. A Node stage runs `npm ci` and `npm run build`, and an
   nginx stage serves `dist/` and proxies `/hubs` (with WebSocket upgrade) to the `server` service, using
   `game-engine/nginx.conf`. The browser therefore uses one origin in production as well. In publish mode the AppHost
@@ -169,7 +179,11 @@ setting a feature adds. Secrets go in user secrets or environment variables only
 - `Server.Tests`: `WebApplicationFactory<Program>` against a real Postgres in a container.
   - `/health` returns healthy.
   - A real SignalR client connects to `/hubs/game` over the test server and `Ping` returns the echo value.
-  - `--migrate` against an empty database applies `Initial`, and a second run is a no-op.
+- `Migrations.Tests`, against a real Postgres from Testcontainers:
+  - On an empty database, the run succeeds and the journal lists `0001_Initial.sql`.
+  - A second run succeeds and executes no script.
+  - An unreachable database makes the run fail.
+  - A run whose last script fails leaves no trace of the earlier scripts in that run (the transaction).
 - `AppHost.Tests`: `DistributedApplicationTestingBuilder` starts the AppHost, waits for the server to be healthy and
   calls `/health`. A second test waits for `game`, then gets `/` and `/hubs/game/negotiate` through the game's
   origin, which proves the Vite proxy reaches the server. That test needs `game-engine/node_modules`, so it is skipped
@@ -190,10 +204,10 @@ setting a feature adds. Secrets go in user secrets or environment variables only
 | AppHost | `Aspire.Hosting.JavaScript` (named `Aspire.Hosting.NodeJs` in older Aspire releases) | running the game's npm dev script |
 | ServiceDefaults | `OpenTelemetry.*` (exporter, hosting, ASP.NET Core, HTTP, runtime instrumentation), `Microsoft.Extensions.Http.Resilience`, `Microsoft.Extensions.ServiceDiscovery` | the Aspire ServiceDefaults template |
 | Server | `Aspire.Npgsql.EntityFrameworkCore.PostgreSQL` | EF Core on Postgres, wired by Aspire, with health checks and tracing |
-| Server | `Microsoft.EntityFrameworkCore.Design` (private asset) | creating migrations |
-| Tool | `dotnet-ef` | the migrations CLI |
+| Migrations | `dbup-postgresql` | applying the SQL scripts (requested by the owner) |
 | Tests | `xunit.v3`, `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk` | test framework |
 | Server.Tests | `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.AspNetCore.SignalR.Client`, `Testcontainers.PostgreSql` | real host, real hub client, real Postgres |
+| Migrations.Tests | `Testcontainers.PostgreSql` | real Postgres |
 | AppHost.Tests | `Aspire.Hosting.Testing` | starting the AppHost in a test |
 
 SignalR is part of ASP.NET Core; the server needs no package for it. The game client gains no npm package: the proxy
@@ -202,7 +216,8 @@ is built into Vite, and the nginx and Node images are Docker base images, not de
 ## Documentation updates
 
 - `backend-server/AGENTS.md`: the project now exists. Add the layout above, the feature-folder rules from decision 3,
-  how to add a migration (`dotnet ef migrations add <Name> --project src/WarriorsAndCavalry.Server`), and that the
+  how to add a migration (a new `Scripts/NNNN_Description.sql` in the Migrations project, never an edit of an applied
+  one), and that the
   gate needs Docker.
 - `backend-server/README.md`: how to start everything (`dotnet run --project src/WarriorsAndCavalry.AppHost`) and how
   to produce the Compose file.
@@ -216,7 +231,9 @@ The owner accepted every default on 2026-12-03:
 
 1. **.NET 10 (LTS)**, not .NET 11 (STS).
 2. **xUnit v3** as the test framework.
-3. **Testcontainers** for Postgres in `Server.Tests`, so those tests stay in-process with `WebApplicationFactory`.
+3. **Testcontainers** for Postgres in `Server.Tests` and `Migrations.Tests`, so those tests stay in-process.
 4. **Every package** in the table above is approved.
 5. **A separate nginx `game` container** in production, in front of the server, rather than the server serving the
    built game.
+6. **Migrations use DbUp in a separate console app** (owner's choice, 2026-12-03), replacing EF Core migrations and
+   the `--migrate` flag. EF Core stays for data access only.

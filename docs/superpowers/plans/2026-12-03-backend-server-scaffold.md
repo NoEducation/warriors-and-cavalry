@@ -5,12 +5,12 @@
 **Goal:** A clean, buildable `backend-server/` solution. One Aspire command runs Postgres, migrations, an ASP.NET Core
 server with a SignalR hub, and the existing Vite game client. The same AppHost publishes a Docker Compose system.
 
-**Architecture:** An Aspire AppHost orchestrates four resources: `postgres`, `migrate` (the Server image run with
-`--migrate`), `server` and `game`. The Server is one project with a folder per feature, each with one
+**Architecture:** An Aspire AppHost orchestrates four resources: `postgres`, `migrate` (a DbUp console app that
+applies SQL scripts and exits), `server` and `game`. The Server is one project with a folder per feature, each with one
 `AddXxx`/`MapXxx` entry point. The browser reaches `/hubs` through the game's own origin: the Vite proxy in
 development, nginx in production.
 
-**Tech Stack:** .NET 10, ASP.NET Core, SignalR, EF Core + Npgsql, Aspire (latest stable), xUnit v3, Testcontainers,
+**Tech Stack:** .NET 10, ASP.NET Core, SignalR, EF Core + Npgsql (data access only), DbUp (schema), Aspire (latest stable), xUnit v3, Testcontainers,
 Vite 8, nginx.
 
 **Spec:** `docs/superpowers/specs/2026-12-03-backend-server-scaffold-design.md`
@@ -39,8 +39,8 @@ Vite 8, nginx.
 ## Review Focus
 
 1. **Postgres is down or unreachable.** `/health` must report unhealthy (503), not 200. Pinned in Task 3.
-2. **A migration run that cannot reach the database** must fail with a non-zero exit, so `server`
-   (`WaitForCompletion(migrate)`) never starts on an unmigrated database. Pinned in Task 4.
+2. **A migration script that fails partway through a run** must leave the database as it was and give exit code 1,
+   so `server` (`WaitForCompletion(migrate)`) never starts on a half-migrated database. Pinned in Task 4.
 3. **`Ping` with an empty echo string** returns an empty echo, not an error. Pinned in Task 3.
 4. **The game run without the AppHost** (no `services__server__http__0`): Vite starts with no proxy and no error.
    Pinned in Task 6.
@@ -62,7 +62,7 @@ Vite 8, nginx.
 
 **Files:**
 - Create: `backend-server/global.json`, `backend-server/Directory.Packages.props`,
-  `backend-server/WarriorsAndCavalry.slnx`, `backend-server/.config/dotnet-tools.json`
+  `backend-server/WarriorsAndCavalry.slnx`
 - Create: `backend-server/src/WarriorsAndCavalry.Contracts/WarriorsAndCavalry.Contracts.csproj`,
   `.../Realtime/PingRequest.cs`, `.../Realtime/PongResponse.cs`, `.../ContractJson.cs`
 - Test: `backend-server/tests/WarriorsAndCavalry.Contracts.Tests/` (`.csproj`, `Realtime/PingContractsTests.cs`)
@@ -76,8 +76,7 @@ Vite 8, nginx.
   the same camelCase settings SignalR's JSON protocol uses.
 
 - [ ] **Step 1:** Create `global.json` and `Directory.Packages.props` (`ManagePackageVersionsCentrally=true`, versions
-  for every package in the spec's table, with the latest stable of each), and `dotnet new tool-manifest` plus
-  `dotnet tool install dotnet-ef` (a 10.x version).
+  for every package in the spec's table, with the latest stable of each).
 - [ ] **Step 2:** Create the Contracts class library and the Contracts.Tests xUnit v3 project. Add both to a new
   `WarriorsAndCavalry.slnx` (`dotnet new sln --format slnx`, `dotnet sln add`).
 - [ ] **Step 3: Write the failing tests** in `PingContractsTests`:
@@ -156,37 +155,57 @@ Vite 8, nginx.
 - [ ] **Step 5:** Run the gate (`dotnet build`, `dotnet test`). Expected: green with 0 warnings.
 - [ ] **Step 6:** Commit with `server: ASP.NET Core host with health, GameDb and the GameHub Ping`.
 
-### Task 4: Migrations and `--migrate`
+### Task 4: Migrations console app with DbUp
 
 **Files:**
-- Create: `.../Persistence/MigrationRunner.cs`, `.../Persistence/Migrations/<timestamp>_Initial.cs` (generated)
-- Modify: `backend-server/src/WarriorsAndCavalry.Server/Program.cs`
-- Test: `backend-server/tests/WarriorsAndCavalry.Server.Tests/Persistence/MigrationRunnerTests.cs`
+- Create: `backend-server/src/WarriorsAndCavalry.Migrations/` (`.csproj`: `Microsoft.NET.Sdk`, `OutputType Exe`,
+  `EnableSdkContainerSupport true`, `Scripts/*.sql` as `EmbeddedResource`), `Program.cs`, `MigrationRunner.cs`,
+  `Scripts/0001_Initial.sql`
+- Test: `backend-server/tests/WarriorsAndCavalry.Migrations.Tests/` (`.csproj`, `PostgresContainer.cs`,
+  `MigrationRunnerTests.cs`)
 
 **Interfaces:**
-- Consumes: `GameDb`, `ServerFactory`, `PostgresContainer` (Task 3).
-- Produces: `public static class MigrationRunner` with `public const string Flag = "--migrate";` and
-  `public static Task RunAsync(IServiceProvider services, CancellationToken cancellationToken)`. It creates a scope and
-  calls `Database.MigrateAsync`; exceptions propagate. `Program.cs`: when `args` contains `MigrationRunner.Flag`, build
-  the app, `await MigrationRunner.RunAsync(app.Services, ...)` and return without `Run()`. An unhandled exception
-  gives a non-zero exit code.
+- Produces:
+  - `public static class MigrationRunner` (namespace `WarriorsAndCavalry.Migrations`):
+    - `public static DatabaseUpgradeResult Run(string connectionString, TextWriter log)`: applies the embedded
+      scripts.
+    - `internal static DatabaseUpgradeResult Run(string connectionString, TextWriter log, IEnumerable<SqlScript> scripts)`:
+      the same pipeline with given scripts, for the rollback test (`InternalsVisibleTo` the test project).
+    - Pipeline: `EnsureDatabase.For.PostgresqlDatabase(connectionString)` (inside the try, so an unreachable host is a
+      failed result, not an unhandled throw), then
+      `DeployChanges.To.PostgresqlDatabase(connectionString).WithScripts(...).WithTransaction().LogTo(<TextWriter-backed IUpgradeLog>).Build().PerformUpgrade()`.
+      Embedded scripts are ordered by name (DbUp's default).
+  - `Program.cs`: reads `ConnectionStrings:gamedb` from environment variables (and `appsettings.json` if present) with
+    `ConfigurationBuilder`. If it is missing, it writes an error and returns 1. Otherwise it returns
+    `MigrationRunner.Run(cs, Console.Out).Successful ? 0 : 1`.
+  - `0001_Initial.sql`: a header comment stating the naming rule (`NNNN_Description.sql`; never edit an applied
+    script) and `SELECT 1;`.
+  - The Migrations.Tests `PostgresContainer` fixture exposes
+    `NewDatabaseConnectionString(): string`, which gives a fresh, not-yet-created database name per test (so
+    `EnsureDatabase` is exercised).
 
-- [ ] **Step 1: Write the failing tests** in `MigrationRunnerTests`, each against its own fresh database created in
-  the shared container:
-  - `Migrate_AppliesInitial_ThenIsNoOp`: after `RunAsync`, `GetAppliedMigrationsAsync()` has one entry ending in
-    `_Initial`. A second `RunAsync` does not throw, and the count is still 1.
-  - `Migrate_Throws_WhenDatabaseUnreachable`: with the unreachable connection string from Task 3, `RunAsync` throws
-    (`Assert.ThrowsAnyAsync<Exception>`). (Review Focus 2)
-- [ ] **Step 2:** Run `dotnet test --filter MigrationRunnerTests`. Expected: FAIL (no `MigrationRunner`).
-- [ ] **Step 3:** Implement `MigrationRunner` and the `Program.cs` branch. Generate the empty migration:
-  `dotnet ef migrations add Initial --project src/WarriorsAndCavalry.Server --output-dir Persistence/Migrations`. If
-  EF needs a design-time connection, add an `IDesignTimeDbContextFactory<GameDb>` that uses a placeholder local
-  connection string; it never connects when generating a migration.
-- [ ] **Step 4:** Exclude the generated migration files from the XML-doc requirement
-  (`<NoWarn>$(NoWarn);CS1591</NoWarn>` scoped to `Persistence/Migrations/**` with a `Directory.Build.props` in that
-  folder, or `#pragma` in the generated files). Generated code is not hand-documented.
-- [ ] **Step 5:** Run the gate. Expected: green, 0 warnings, 2 new tests passing.
-- [ ] **Step 6:** Commit with `server: EF migrations with an Initial migration and the --migrate run`.
+- [ ] **Step 1:** Create both projects and add them to the solution. Write the failing tests in
+  `MigrationRunnerTests`:
+  - `Run_EmptyDatabase_AppliesInitial`: `Successful`, and `SELECT scriptname FROM public.schemaversions` returns
+    exactly one row ending in `0001_Initial.sql`.
+  - `Run_Twice_SecondRunExecutesNothing`: the second result is `Successful` with `Scripts` empty.
+  - `Run_UnreachableDatabase_Fails`: with `Host=127.0.0.1;Port=1;Database=game;Username=x;Password=x;Timeout=2`,
+    `Successful` is false and nothing throws.
+  - `Run_FailingScript_RollsBackTheWholeRun` (Review Focus 2): the internal overload with scripts
+    `0001_a.sql` = `CREATE TABLE rollback_probe(id int);` and `0002_b.sql` = `SELECT * FROM no_such_table;`. The
+    result is not `Successful`; afterwards `to_regclass('public.rollback_probe')` is null, and the journal has no row
+    for `0001_a.sql`.
+- [ ] **Step 2:** Run `dotnet test --project tests/WarriorsAndCavalry.Migrations.Tests`. Expected: FAIL (no
+  `MigrationRunner`).
+- [ ] **Step 3:** Implement `MigrationRunner`, `Program.cs` and `0001_Initial.sql`, with XML docs.
+- [ ] **Step 4:** Run the Migrations tests. Expected: 4 passed.
+- [ ] **Step 5:** Run the app once against a test database by hand:
+  `$env:ConnectionStrings__gamedb = "<a local connection string>"; dotnet run --project src/WarriorsAndCavalry.Migrations`,
+  then `echo $LASTEXITCODE`. Expected: the log names `0001_Initial.sql`, and the exit code is 0. A second run logs that
+  no scripts are pending and also exits 0. (Skip this step if no local Postgres is at hand; Task 5 covers it through
+  the AppHost.)
+- [ ] **Step 6:** Run the gate. Expected: green, 0 warnings.
+- [ ] **Step 7:** Commit with `server: Migrations console app applying SQL scripts with DbUp`.
 
 ### Task 5: AppHost with Postgres, migrate, server and game
 
@@ -197,11 +216,11 @@ Vite 8, nginx.
   `AppHostTests.cs`)
 
 **Interfaces:**
-- Consumes: the Server project (Tasks 3–4), `MigrationRunner.Flag` value `--migrate`.
+- Consumes: the Server project (Task 3) and the Migrations project (Task 4).
 - Produces: resources `postgres`, `gamedb`, `migrate`, `server`, `game` (Global Constraints).
   - `postgres = AddPostgres("postgres").WithDataVolume()`, plus `.WithPgAdmin()` only when
     `ExecutionContext.IsRunMode`; `db = postgres.AddDatabase("gamedb", databaseName: "game")`.
-  - `migrate = AddProject<Projects.WarriorsAndCavalry_Server>("migrate").WithArgs("--migrate").WithReference(db).WaitFor(db)`.
+  - `migrate = AddProject<Projects.WarriorsAndCavalry_Migrations>("migrate").WithReference(db).WaitFor(db)`.
   - `server = AddProject<Projects.WarriorsAndCavalry_Server>("server").WithReference(db).WaitForCompletion(migrate).WithHttpHealthCheck("/health")`.
   - In run mode, `game`: the Aspire JavaScript hosting call that runs the npm script `dev` in `../../../game-engine`
     (`AddJavaScriptApp(..., runScriptName: "dev")` in current Aspire, `AddNpmApp(..., scriptName: "dev")` in older
@@ -280,7 +299,8 @@ Vite 8, nginx.
   `.env` with services `postgres`, `migrate`, `server` and `game`, and only `game` publishing a host port.
 - [ ] **Step 4:** Fill in `.env` (the Postgres password), then run
   `docker compose -f artifacts/compose/docker-compose.yaml --env-file artifacts/compose/.env up -d`. If Compose
-  reports missing images, build them first: `dotnet publish src/WarriorsAndCavalry.Server -t:PublishContainer` and
+  reports missing images, build them first: `dotnet publish src/WarriorsAndCavalry.Server -t:PublishContainer`, the
+  same for `src/WarriorsAndCavalry.Migrations`, and
   `docker build` of `game-engine` under the image names the compose file uses.
 - [ ] **Step 5:** Expected: `migrate` exits 0, `server` is up, the game loads on its published port, and
   `curl -X POST "http://localhost:<port>/hubs/game/negotiate?negotiateVersion=1"` returns JSON with `connectionToken`.
@@ -294,9 +314,8 @@ Vite 8, nginx.
 - Modify: `backend-server/AGENTS.md`, `backend-server/README.md`, `game-engine/AGENTS.md`, root `AGENTS.md`
 
 - [ ] **Step 1:** `backend-server/AGENTS.md`: replace "not scaffolded yet" with the real layout, the feature-folder
-  rules (spec decision 3), how to add a migration
-  (`dotnet ef migrations add <Name> --project src/WarriorsAndCavalry.Server --output-dir Persistence/Migrations`), and
-  "the gate needs Docker running".
+  rules (spec decision 3), how to add a migration (a new `src/WarriorsAndCavalry.Migrations/Scripts/NNNN_Description.sql`;
+  never edit an applied script; EF Core never changes the schema), and "the gate needs Docker running".
 - [ ] **Step 2:** `backend-server/README.md`: how to start everything
   (`dotnet run --project src/WarriorsAndCavalry.AppHost`), that `npm install` in `game-engine/` comes first, that a
   dev server already on port 5180 makes `game` fail (Review Focus 5), and how to publish and run Compose (Task 7
