@@ -156,7 +156,7 @@ export class Game {
   }
 
   private readonly onFrame = (time: number): void => {
-    // Frame order: ticks → camera → hover → world view update (at the tick fraction) → selection rings and Barracks
+    // Frame order: ticks → camera → hover → world view update (at the tick fraction) → selection rings and building
     // panel → status → FPS → render.
     const dt = this.lastFrameTime === null ? 0 : (time - this.lastFrameTime) / 1000;
     this.lastFrameTime = time;
@@ -167,7 +167,7 @@ export class Game {
     this.worldView.update(this.world, this.runner.tickFraction);
     this.input.selection.prune(this.world);
     this.rings.update(this.world, this.input.selection.selected, this.worldView.units, this.runner.tickFraction);
-    this.input.barracks.update(this.world);
+    this.input.buildings.update(this.world);
     this.widgets.status.update(this.world);
     this.widgets.fpsDisplay.addFrame(dt, time);
     this.pixelRenderer.render(this.worldView.scene, this.rig.camera);

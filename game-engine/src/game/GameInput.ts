@@ -10,7 +10,7 @@ import type * as THREE from 'three';
 import type { UnitView } from '../sim/UnitView';
 import type { World } from '../sim/World';
 import type { Hud } from '../ui/Hud';
-import { BarracksInput } from './BarracksInput';
+import { BuildingInput } from './BuildingInput';
 import { BuildController } from './BuildController';
 import { BuildInput, type MapClickTarget } from './BuildInput';
 import { CameraDragInput } from './CameraDragInput';
@@ -43,8 +43,8 @@ export class GameInput {
   public readonly buildInput: BuildInput;
   /** The selected soldiers; the selection rings read it every frame. */
   public readonly selection = new SelectionController();
-  /** The Barracks panel; refresh it every frame. */
-  public readonly barracks: BarracksInput;
+  /** The building panel (with a Barracks' training buttons); refresh it every frame. */
+  public readonly buildings: BuildingInput;
   private readonly selectionInput: SelectionInput;
   private readonly cameraDragInput: CameraDragInput;
   private readonly timeInput: TimeInput;
@@ -60,11 +60,11 @@ export class GameInput {
     const message = (text: string): void => hud.showMessage(text, GAME_CONFIG.messageSeconds);
     const builder = new BuildController(message);
     this.tileHover = new TileHover(pointer, new TilePicker(), highlight, ghost, wallGhost, hud, builder);
-    this.barracks = new BarracksInput(canvas.parentElement ?? document.body, targets.currentWorld, message);
+    this.buildings = new BuildingInput(canvas.parentElement ?? document.body, targets.currentWorld, message);
     // Before BuildInput, so a right press that drops a build tool is seen with the tool still chosen.
     this.selectionInput = new SelectionInput(canvas, pointer, window, {
       selection: this.selection,
-      barracks: this.barracks,
+      buildings: this.buildings,
       builder,
       keyboard: this.keyboard,
       currentWorld: targets.currentWorld,
@@ -79,7 +79,7 @@ export class GameInput {
     this.listenToCanvas(canvas);
   }
 
-  /** Drops input state that belongs to the old map (a wall drag, the selection, the Barracks panel). Call on a new map. */
+  /** Drops input state that belongs to the old map (a wall drag, the selection, the building panel). Call on a new map. */
   public resetForNewMap(): void {
     this.buildInput.resetForNewMap();
     this.selectionInput.resetForNewMap();
