@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Records sent between the server and its clients. No ASP.NET dependency, so any client or tool can use them. -->
+</Project>

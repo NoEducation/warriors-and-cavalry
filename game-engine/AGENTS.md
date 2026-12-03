@@ -7,7 +7,7 @@ The repository-wide rules (commits, authorship, pull requests, design documents)
 
 ## Project
 
-A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, three.js, Vitest. Run it with `npm run dev` (from `game-engine/`) and open http://localhost:5180. Multiplayer is planned and will be served by `../backend-server/`, so the simulation is kept deterministic and separate from rendering.
+A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, three.js, Vitest. Run it with `npm run dev` (from `game-engine/`) and open http://localhost:5180. Multiplayer is planned and will be served by `../backend-server/`, so the simulation is kept deterministic and separate from rendering. The backend's Aspire AppHost also runs this same `npm run dev` (port 5180) and passes it the server's address, and `vite.config.ts` then proxies `/hubs` to the server. Run on its own, `npm run dev` works exactly as before, without a server.
 
 ## Code conventions
 
