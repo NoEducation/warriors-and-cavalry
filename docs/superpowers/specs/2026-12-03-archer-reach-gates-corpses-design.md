@@ -15,3 +15,6 @@
   and selection rings hide meanwhile.
 - **Corpses.** Drawing only: when a unit is gone from the world, `UnitCorpses` keeps its body lying on its back where
   it was last drawn for 30 s, then sinks it out of sight over 12 s. The simulation still removes the dead at once.
+- **One battlement look.** `addParapet` in `battlements.ts` builds the breastwork and capped merlons (two to a tile's
+  length) round any walk area. Walls, the tower top and all three keep roofs use it, so they look alike and change
+  together.
