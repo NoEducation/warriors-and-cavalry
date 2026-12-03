@@ -20,7 +20,7 @@ const colorOf = (m: THREE.InstancedMesh, i: number): number => {
 };
 
 describe('UnitLayer', () => {
-  it('draws each unit with a tunic of its side, a helmet, and a spear or a bow', () => {
+  it('draws each unit with a tunic of its side, and a spear or a bow', () => {
     const world = combatWorld();
     world.spawnUnit(Side.Player, UnitKind.Spearman, 2, 2);
     world.spawnUnit(Side.Player, UnitKind.Spearman, 4, 2);
@@ -29,13 +29,29 @@ describe('UnitLayer', () => {
     layer.update(world, 0);
     const torso = mesh(layer.object, 'unit-torso');
     expect(torso.count).toBe(3);
-    expect(mesh(layer.object, 'unit-helmet').count).toBe(3);
+    expect(mesh(layer.object, 'unit-helmet').count).toBe(2);
     expect(mesh(layer.object, 'unit-spear').count).toBe(2);
     expect(mesh(layer.object, 'unit-bow').count).toBe(1);
     const tunics = [0, 1, 2].map((i) => colorOf(torso, i));
     const blue = new THREE.Color(UNIT_RENDER_CONFIG.tunic[Side.Player]).getHex();
     const red = new THREE.Color(UNIT_RENDER_CONFIG.tunic[Side.Raider]).getHex();
     expect(tunics).toEqual([blue, blue, red]);
+  });
+
+  it('tells an Archer from a Spearman: a hood, a quiver and a longbow against a helmet, a shield and a spear', () => {
+    const world = combatWorld();
+    world.spawnUnit(Side.Player, UnitKind.Spearman, 2, 2);
+    world.spawnUnit(Side.Player, UnitKind.Archer, 4, 2);
+    world.spawnUnit(Side.Player, UnitKind.Archer, 6, 2);
+    const layer = new UnitLayer();
+    layer.update(world, 0);
+    expect(mesh(layer.object, 'unit-helmet').count).toBe(1);
+    expect(mesh(layer.object, 'unit-shield').count).toBe(1);
+    expect(mesh(layer.object, 'unit-archerhood').count).toBe(2);
+    expect(mesh(layer.object, 'unit-quiver').count).toBe(2);
+    const hood = colorOf(mesh(layer.object, 'unit-archerhood'), 0);
+    expect(hood).toBe(new THREE.Color(UNIT_RENDER_CONFIG.hood[Side.Player]).getHex());
+    expect(hood).not.toBe(new THREE.Color(UNIT_RENDER_CONFIG.helmet[Side.Player]).getHex());
   });
 
   it('frees everything on dispose', () => {

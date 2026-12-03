@@ -1,13 +1,10 @@
-// The player's orders to soldiers: checking an order command, and where a group sent to one tile spreads out to.
+// The player's orders to soldiers: checking an order command and handing a group sent to one tile its tiles.
 import type { ArmyHost } from './ArmyHost';
 import type { TileCoord } from './TileCoord';
 import type { Unit } from './Unit';
 import { Side } from './UnitKind';
-import { WalkClass } from './walkRules';
+import { spreadTiles } from './spreadTiles';
 import type { CommandFailure, OrderCommand, OrderSuccess } from './WorldCommand';
-
-/** Rings searched round a move target for tiles to spread a group over. */
-const SPREAD_RINGS = 8;
 
 export class ArmyOrders {
   /** Orders for the units `units` of `world`. Create once per world. */
@@ -37,7 +34,7 @@ export class ArmyOrders {
     if (command.type === 'orderAttack') {
       for (const unit of soldiers) unit.setOrder('attack', { type: 'unit', id: command.targetUnitId });
     } else {
-      const tiles = this.spreadTiles(command.tx, command.ty, soldiers.length);
+      const tiles = this.spread(soldiers, command.tx, command.ty);
       soldiers.forEach((unit, i) => unit.setOrder('move', null, tiles[i].tx, tiles[i].ty));
     }
     return { ok: true, ordered: soldiers.length };
@@ -54,27 +51,17 @@ export class ArmyOrders {
   }
 
   /**
-   * `n` tiles a soldier may stand on round (tx, ty): the tile itself, then ring after ring outward (each row by row);
-   * when there are fewer than `n` within the rings, they are handed out again from the first. A group sent onto a
-   * wall or tower top spreads along the wall walk only.
+   * `n` tiles for `group` sent to (tx, ty) (see `spreadTiles`): tiles other living player soldiers stand on or are
+   * walking to count as held, so a group fills the free wall walk instead of crowding onto one tile.
    */
-  private spreadTiles(tx: number, ty: number, n: number): TileCoord[] {
-    const onWall = this.world.map.inBounds(tx, ty) && this.world.walkClass(tx, ty) === WalkClass.Top;
-    const fits = (x: number, y: number): boolean => {
-      const c = this.world.walkClass(x, y);
-      return onWall ? c === WalkClass.Top : c !== WalkClass.Blocked;
-    };
-    const tiles: TileCoord[] = [];
-    for (let r = 0; r <= SPREAD_RINGS && tiles.length < n; r++) {
-      for (let y = ty - r; y <= ty + r && tiles.length < n; y++) {
-        for (let x = tx - r; x <= tx + r && tiles.length < n; x++) {
-          const onRing = Math.max(Math.abs(x - tx), Math.abs(y - ty)) === r;
-          if (onRing && this.world.map.inBounds(x, y) && fits(x, y)) tiles.push({ tx: x, ty: y });
-        }
-      }
+  private spread(group: readonly Unit[], tx: number, ty: number): TileCoord[] {
+    const { width, height } = this.world.map;
+    const held = new Set<number>();
+    for (const unit of this.units.values()) {
+      if (unit.side !== Side.Player || !unit.alive || group.includes(unit)) continue;
+      const [x, y] = unit.order === 'move' ? [unit.moveTx, unit.moveTy] : [unit.tx, unit.ty];
+      held.add(y * width + x);
     }
-    if (tiles.length === 0) tiles.push({ tx, ty });
-    for (let i = 0; tiles.length < n; i++) tiles.push(tiles[i]);
-    return tiles;
+    return spreadTiles({ width, height, walkClass: (x, y) => this.world.walkClass(x, y), held }, tx, ty, group.length);
   }
 }

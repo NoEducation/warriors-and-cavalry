@@ -36,7 +36,7 @@ describe('wallJoins', () => {
 
   it('gives the wall mesh a block reaching into the tower footprint', () => {
     const plain = new THREE.Box3().setFromObject(new BuildingMeshFactory().create(ObjectKind.Wall));
-    const joined = new THREE.Box3().setFromObject(new BuildingMeshFactory().create(ObjectKind.Wall, undefined, { east: 0.2 }));
+    const joined = new THREE.Box3().setFromObject(new BuildingMeshFactory().create(ObjectKind.Wall, undefined, { east: 0.2 }, []));
     expect(plain.max.x).toBeCloseTo(1);
     expect(joined.max.x).toBeCloseTo(1.2);
   });
@@ -50,13 +50,14 @@ describe('wallJoins', () => {
       mesh.geometry.computeBoundingBox();
       return mesh.geometry.boundingBox!.max.x;
     };
-    expect(wallReach()).toBeCloseTo(1);
+    const lone = 1;
+    expect(wallReach()).toBeCloseTo(lone);
     const tower = world.spawn(ObjectKind.Tower, 5, 4);
     layer.update(world);
     expect(wallReach()).toBeCloseTo(1 + TOWER_WALL_GAP);
     world.apply({ type: 'demolish', objectId: tower.id });
     layer.update(world);
-    expect(wallReach()).toBeCloseTo(1);
+    expect(wallReach()).toBeCloseTo(lone);
     layer.dispose();
   });
 });

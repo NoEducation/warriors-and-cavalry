@@ -48,15 +48,15 @@ export class BuildingMeshFactory {
    * lowest-coordinate corner, y = 0 is the floor. The caller owns the result and disposes it (`disposeObject`).
    * `facing` turns a Gate (north or south: a north–south passage; east–west when left out), Stairs (the side they
    * climb toward; north when left out) and a Tower (the side its door faces; south when left out); it is ignored for
-   * other kinds. `joins` reaches a Wall or Gate past its tile to meet a Tower. Throws for kinds that are not
-   * buildings (trees).
+   * other kinds. `joins` reaches a Wall or Gate past its tile to meet a Tower; `parapets` are the sides a Wall has
+   * battlements on (all round when left out). Throws for kinds that are not buildings (trees).
    */
-  public create(kind: ObjectKind, facing?: Facing, joins: WallJoins = {}): THREE.Mesh {
+  public create(kind: ObjectKind, facing?: Facing, joins: WallJoins = {}, parapets?: readonly Facing[]): THREE.Mesh {
     if (kind === ObjectKind.Gate) {
       return this.gate.build(facing !== undefined && facesNorthSouth(facing) ? 'northSouth' : 'eastWest', joins);
     }
     if (kind === ObjectKind.Stairs) return this.stairs.build(facing);
-    if (kind === ObjectKind.Wall) return this.wall.build(joins);
+    if (kind === ObjectKind.Wall) return this.wall.build(joins, parapets);
     const shape = this.shapes.get(kind);
     if (!shape) throw new Error(`${OBJECT_KINDS[kind]?.name ?? kind} is not a building`);
     const mesh = shape.build();

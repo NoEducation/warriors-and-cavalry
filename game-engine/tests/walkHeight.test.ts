@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { WALL_SIZES } from '../src/render/buildings/castleParts';
+import { keepRoofAt } from '../src/render/buildings/KeepShape';
 import { TOWER_TOP } from '../src/render/buildings/TowerShape';
 import { floorHeight } from '../src/render/floorHeight';
-import { walkHeight } from '../src/render/walkHeight';
+import { onRoof, walkHeight } from '../src/render/walkHeight';
 import { GameMap } from '../src/sim/GameMap';
 import { ObjectKind } from '../src/sim/ObjectKind';
 import { TileType } from '../src/sim/tiles';
@@ -25,5 +26,23 @@ describe('walkHeight', () => {
     expect(walkHeight(world, 4, 5)).toBeCloseTo(world.map.tileHeight(4, 5));
     expect(walkHeight(world, 5, 5)).toBeCloseTo(floorHeight(world.map, ObjectKind.Wall, 5, 5) + WALL_SIZES.walkHeight);
     expect(walkHeight(world, 9, 9)).toBeCloseTo(floorHeight(world.map, ObjectKind.Tower, 8, 8) + TOWER_TOP);
+  });
+
+  it('is the corner tower top on the corner tiles of a keep and the hall roof on the rest, above the ground', () => {
+    const world = slopedWorld();
+    world.spawn(ObjectKind.Keep, 4, 4);
+    const floor = floorHeight(world.map, ObjectKind.Keep, 4, 4);
+    expect(walkHeight(world, 5, 5)).toBeCloseTo(floor + keepRoofAt(1, 1).height);
+    expect(walkHeight(world, 7, 7)).toBeCloseTo(floor + keepRoofAt(3, 3).height);
+    expect(keepRoofAt(0, 0).height).toBeGreaterThan(keepRoofAt(2, 2).height);
+    expect(keepRoofAt(2, 2).height).toBeGreaterThan(WALL_SIZES.walkHeight);
+  });
+
+  it('pulls a walker on a keep tile onto the roof, and leaves other tiles alone', () => {
+    const world = slopedWorld();
+    world.spawn(ObjectKind.Keep, 4, 4);
+    const roof = keepRoofAt(3, 3);
+    expect(onRoof(world, 7, 7, { x: 7.5, z: 7.5 })).toEqual({ x: 4 + roof.x1, z: 4 + roof.z1 });
+    expect(onRoof(world, 2, 2, { x: 2.5, z: 2.5 })).toEqual({ x: 2.5, z: 2.5 });
   });
 });

@@ -4,11 +4,25 @@ import { PeasantGeometryFactory } from './PeasantGeometryFactory';
 import { PeasantPart } from './peasantParts';
 
 /** Parts whose white vertices take a colour per instance. */
-const TINTED: readonly PeasantPart[] = [PeasantPart.Torso, PeasantPart.Hat, PeasantPart.Hood, PeasantPart.Helmet];
+const TINTED: readonly PeasantPart[] = [
+  PeasantPart.Torso,
+  PeasantPart.Hat,
+  PeasantPart.Hood,
+  PeasantPart.Helmet,
+  PeasantPart.ArcherHood,
+  PeasantPart.Shield,
+];
 /** Parts every peasant has two of. */
 const PAIRED: readonly PeasantPart[] = [PeasantPart.Leg, PeasantPart.Arm];
 /** A soldier's gear, which peasants never carry. */
-const SOLDIER_GEAR: readonly PeasantPart[] = [PeasantPart.Spear, PeasantPart.Bow, PeasantPart.Helmet];
+const SOLDIER_GEAR: readonly PeasantPart[] = [
+  PeasantPart.Spear,
+  PeasantPart.Bow,
+  PeasantPart.Helmet,
+  PeasantPart.ArcherHood,
+  PeasantPart.Quiver,
+  PeasantPart.Shield,
+];
 /** The parts peasants are drawn from. */
 export const PEASANT_PARTS: readonly PeasantPart[] = Object.values(PeasantPart).filter((p) => !SOLDIER_GEAR.includes(p));
 /** The parts soldiers and raiders are drawn from. */

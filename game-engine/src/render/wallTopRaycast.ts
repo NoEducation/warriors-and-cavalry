@@ -1,7 +1,7 @@
 // Picking the wall walk under a screen ray: walls and towers stand above the terrain, so a ray that passes over a
 // wall top first would otherwise pick the ground behind it. No three.js; tested in Node.
 import type { TileCoord } from '../sim/TileCoord';
-import { WalkClass } from '../sim/walkRules';
+import { isTopLevel } from '../sim/walkRules';
 import type { World } from '../sim/World';
 import type { Vec3 } from './heightfieldRaycast';
 import { walkHeight } from './walkHeight';
@@ -9,7 +9,7 @@ import { walkHeight } from './walkHeight';
 /** Wall pick tuning; frozen, tune by editing the source. */
 export const WALL_PICK_CONFIG = Object.freeze({
   /** Highest a wall walk stands above the ground the ray hits; sampling starts where the ray is this high. */
-  maxRise: 4,
+  maxRise: 5,
   /** Distance between samples along the ray, in tiles. */
   step: 0.05,
   /** How far a sample may be above the walk and still count, so the ray grazing the parapet picks the wall. */
@@ -22,7 +22,7 @@ export interface WallTopHit extends TileCoord {
 }
 
 /**
- * The first wall or tower top tile (`WalkClass.Top`) the ray from `origin` along the unit vector `dir` passes through
+ * The first top-level tile (a wall top, a tower or the keep roof) the ray from `origin` along the unit vector `dir` passes through
  * at or below its walk height (plus `slack`), before reaching the ground at distance `groundDistance`; null when it
  * meets none. `groundHeight` is the height of the ground hit, which bounds where sampling starts.
  */
@@ -35,7 +35,7 @@ export function raycastWallTop(world: World, origin: Vec3, dir: Vec3, groundDist
     const z = origin.z + dir.z * t;
     const tx = Math.floor(x);
     const ty = Math.floor(z);
-    if (!world.map.inBounds(tx, ty) || world.walkClass(tx, ty) !== WalkClass.Top) continue;
+    if (!world.map.inBounds(tx, ty) || !isTopLevel(world.walkClass(tx, ty))) continue;
     const height = walkHeight(world, tx, ty);
     if (origin.y + dir.y * t <= height + c.slack) return { tx, ty, height };
   }
@@ -47,7 +47,7 @@ export function raycastWallTop(world: World, origin: Vec3, dir: Vec3, groundDist
  * `limit`; [] when (tx, ty) is not a wall top.
  */
 export function wallRun(world: World, tx: number, ty: number, limit: number): TileCoord[] {
-  const isTop = (x: number, y: number): boolean => world.map.inBounds(x, y) && world.walkClass(x, y) === WalkClass.Top;
+  const isTop = (x: number, y: number): boolean => world.map.inBounds(x, y) && isTopLevel(world.walkClass(x, y));
   if (!isTop(tx, ty)) return [];
   const seen = new Set<number>([ty * world.map.width + tx]);
   const run: TileCoord[] = [{ tx, ty }];

@@ -14,6 +14,34 @@ const FORE: BoxSpec = { x0: 1.45, z0: 3.2, x1: 2.55, z1: 3.62, y0: 0, y1: 1.3 };
 const STRING_COURSE = { y0: 1.5, y1: 1.6 } as const;
 const MERLON = { size: 0.22, height: 0.3 } as const;
 const SALT = { hall: 0x4e1, tower: 0x4e2, fore: 0x4e3 } as const;
+/** Height of the parapet band a crown puts on top of a part. */
+const CROWN = 0.14;
+/** How far a walker on a roof stays in from its parapet. */
+const ROOF_INSET = 0.3;
+
+/** Where walkers stand on a roof of the Keep: the area, in model units, and the height above the floor. */
+export interface KeepRoof {
+  readonly x0: number;
+  readonly z0: number;
+  readonly x1: number;
+  readonly z1: number;
+  readonly height: number;
+}
+
+const roofOf = (part: BoxSpec): KeepRoof => ({
+  x0: part.x0 + ROOF_INSET,
+  z0: part.z0 + ROOF_INSET,
+  x1: part.x1 - ROOF_INSET,
+  z1: part.z1 - ROOF_INSET,
+  height: part.y1 + CROWN,
+});
+const TOWER_ROOF = roofOf(TOWER);
+const HALL_ROOF = roofOf(HALL);
+
+/** The roof a walker on the Keep tile (dx, dy) from its corner stands on: the corner tower's, else the hall's. */
+export function keepRoofAt(dx: number, dy: number): KeepRoof {
+  return dx <= 1 && dy <= 1 ? TOWER_ROOF : HALL_ROOF;
+}
 
 export class KeepShape implements BuildingShape {
   /** Creates a new Keep model (see `BuildingShape.build`). */
@@ -45,7 +73,7 @@ export class KeepShape implements BuildingShape {
 
   /** A parapet band round the top of `spec` with merlons all round its edge. */
   private addCrown(shape: ShapeBuilder, spec: BoxSpec, proud: number): void {
-    const top = spec.y1 + 0.14;
+    const top = spec.y1 + CROWN;
     this.addBand(shape, { ...spec, y0: spec.y1, y1: top }, proud);
     const { x0, z0, x1, z1 } = spec;
     for (const merlon of edgeMerlons(x0 - proud, z0 - proud, x1 + proud, z1 + proud, MERLON.size, top, top + MERLON.height)) {

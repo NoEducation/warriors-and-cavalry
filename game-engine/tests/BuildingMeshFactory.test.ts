@@ -11,7 +11,7 @@ const BUILDABLE_KINDS = Object.values(ObjectKind).filter((kind) => OBJECT_KINDS[
 
 /** Most triangles a building may have: walls get built by the hundred, so they stay lean. */
 function triangleBudget(kind: ObjectKind): number {
-  if (kind === ObjectKind.Wall) return 150;
+  if (kind === ObjectKind.Wall) return 320; // a lone wall: battlements on all four sides
   if (kind === ObjectKind.Gate) return 400;
   return 1500;
 }

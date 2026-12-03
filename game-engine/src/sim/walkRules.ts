@@ -1,8 +1,11 @@
 // Which steps a walker may take: tiles are ground, stairs, a wall top or blocked, and the walk's mode decides whether
 // it may climb onto the wall walk or drop off it. Pure, so the path-finder and the walker apply the same rule.
 
-/** What a tile is to a walker: blocked, ground, stairs (joining ground and wall walk), or a wall or tower top. */
-export const WalkClass = { Blocked: 0, Ground: 1, Stairs: 2, Top: 3 } as const;
+/**
+ * What a tile is to a walker: blocked, ground, stairs (joining ground and wall walk), a wall top, or a lookout (a
+ * tower or the keep roof: on the top level, with a way up inside, so it is climbed straight from the ground).
+ */
+export const WalkClass = { Blocked: 0, Ground: 1, Stairs: 2, Top: 3, Lookout: 4 } as const;
 export type WalkClass = (typeof WalkClass)[keyof typeof WalkClass];
 
 /**
@@ -21,6 +24,11 @@ export function isGroundLevel(c: WalkClass): boolean {
   return c === WalkClass.Ground || c === WalkClass.Stairs;
 }
 
+/** True for the classes on the top level: wall tops and lookouts. */
+export function isTopLevel(c: WalkClass): boolean {
+  return c === WalkClass.Top || c === WalkClass.Lookout;
+}
+
 /**
  * Whether a walker may step from a tile of class `from` to a neighbour of class `to` in `mode`; `sideA` and `sideB`
  * are the classes of the two tiles beside a diagonal step (ignored for a straight one). A `from` of `Blocked` (a tile
@@ -36,11 +44,12 @@ export function canStep(
 ): boolean {
   const start = from === WalkClass.Blocked ? WalkClass.Ground : from;
   if (to === WalkClass.Blocked) return false;
-  if (start === WalkClass.Top) {
-    if (to === WalkClass.Top) return true; // along the walk, diagonals too: wall runs join at their corners
+  if (isTopLevel(start)) {
+    if (isTopLevel(to)) return true; // along the walk, diagonals too: wall runs join at their corners
     if (diagonal) return false;
-    return to === WalkClass.Stairs || mode === WalkMode.Down;
+    return to === WalkClass.Stairs || start === WalkClass.Lookout || mode === WalkMode.Down;
   }
+  if (to === WalkClass.Lookout) return !diagonal && mode === WalkMode.Climb;
   if (to === WalkClass.Top) return !diagonal && start === WalkClass.Stairs && mode === WalkMode.Climb;
   return !diagonal || (isGroundLevel(sideA) && isGroundLevel(sideB));
 }

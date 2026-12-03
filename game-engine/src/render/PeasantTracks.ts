@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { WalkerView } from '../sim/Walker';
 import type { World } from '../sim/World';
-import { walkHeight } from './walkHeight';
+import { onRoof, walkHeight } from './walkHeight';
 
 /** One peasant's positions at the previous and the latest tick, and the way it last walked. */
 interface Track {
@@ -94,12 +94,15 @@ export class PeasantTracks {
 
 /**
  * Sets `out` to where `peasant` stands at the end of the latest tick: its tile centre moved along its step, at the
- * walk height of the tiles it steps between (up on the wall walk on walls and towers).
+ * walk height of the tiles it steps between (up on the wall walk on walls and towers, on the roof of a keep).
  */
 function tickPosition(world: World, peasant: WalkerView, out: THREE.Vector3): THREE.Vector3 {
   const { tx, ty, nextTx, nextTy, stepTicks } = peasant;
   const t = stepTicks > 0 ? peasant.stepProgress / stepTicks : 0;
   const from = walkHeight(world, tx, ty);
   const height = from + (walkHeight(world, nextTx, nextTy) - from) * t;
-  return out.set(tx + 0.5 + (nextTx - tx) * t, height, ty + 0.5 + (nextTy - ty) * t);
+  out.set(tx + 0.5 + (nextTx - tx) * t, height, ty + 0.5 + (nextTy - ty) * t);
+  // Across a keep roof it walks within the roof; climbing on or off, it goes from or to the tile's centre.
+  const sameObject = world.objectAt(tx, ty) === world.objectAt(nextTx, nextTy);
+  return sameObject ? (onRoof(world, tx, ty, out) as THREE.Vector3) : out;
 }
