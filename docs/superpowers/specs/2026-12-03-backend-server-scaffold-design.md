@@ -116,9 +116,10 @@ These rules let a feature move into its own class library later (a modular monol
 ### 5. Postgres and migrations
 
 - The AppHost adds Postgres with a data volume and pgAdmin (`AddPostgres("postgres").WithDataVolume().WithPgAdmin()`)
-  and a database `game`. The Postgres password is an Aspire parameter, kept in user secrets locally and in a git-ignored
+  and a database resource `gamedb` for the Postgres database `game` (Aspire resource names must be unique, and
+  `game` is the client). The Postgres password is an Aspire parameter, kept in user secrets locally and in a git-ignored
   `.env` for Compose.
-- The server registers `GameDb` with `AddNpgsqlDbContext<GameDb>("game")`, so the connection string comes from Aspire
+- The server registers `GameDb` with `AddNpgsqlDbContext<GameDb>("gamedb")`, so the connection string comes from Aspire
   and no connection string is written in config.
 - Migrations live in `Server/Persistence/Migrations`. The scaffold adds one empty `Initial` migration, which creates
   the migration history table and exercises the pipeline.
