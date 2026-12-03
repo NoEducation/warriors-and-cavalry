@@ -25,6 +25,14 @@ export function distanceTo(tx: number, ty: number, place: TargetPlace): number {
   return Math.max(dx, dy);
 }
 
+/** How far a unit of `kind` strikes standing on a tile of class `c`: its kind's reach, more for an Archer up high. */
+export function reachOn(kind: UnitKind, c: WalkClass): number {
+  const { reach } = UNIT_KINDS[kind];
+  if (kind !== UnitKind.Archer) return reach;
+  if (c === WalkClass.Lookout) return reach + COMBAT_CONFIG.lookoutReachBonus;
+  return c === WalkClass.Top ? reach + COMBAT_CONFIG.wallTopReachBonus : reach;
+}
+
 export class Battlefield {
   /** Fights in `world` between the units `units` (ascending id order). Create once per world. */
   public constructor(
@@ -59,11 +67,7 @@ export class Battlefield {
 
   /** How far `unit` strikes from where it stands: its kind's reach, more for an Archer on a wall top or a lookout. */
   public reach(unit: Unit): number {
-    const { reach } = UNIT_KINDS[unit.kind];
-    if (unit.kind !== UnitKind.Archer) return reach;
-    const c = this.world.walkClass(unit.tx, unit.ty);
-    if (c === WalkClass.Lookout) return reach + COMBAT_CONFIG.lookoutReachBonus;
-    return c === WalkClass.Top ? reach + COMBAT_CONFIG.wallTopReachBonus : reach;
+    return reachOn(unit.kind, this.world.walkClass(unit.tx, unit.ty));
   }
 
   /** True when `unit` may strike something at `place`: Spearmen only strike on their own level (wall top or ground). */
