@@ -105,11 +105,11 @@ describe('Jobs and the supply chain', () => {
     ticks(world, 98);
     expect(world.productionState(hut.id)).toEqual({ status: 'working', progress: 99, cycleTicks: 100 });
     world.tick();
-    expect(peasant(world)).toMatchObject({ state: 'toStore', load: { resource: WOOD, amount: 2 } });
+    expect(peasant(world)).toMatchObject({ state: 'toStore', load: { resource: WOOD, amount: 4 } });
     expect(world.productionState(hut.id)).toEqual({ status: 'workerDelivering', progress: 0, cycleTicks: 100 });
     expect(wood(world)).toBe(before);
     tickUntil(world, () => wood(world) !== before);
-    expect(wood(world)).toBe(before + 2);
+    expect(wood(world)).toBe(before + 4);
     expect(onAccess(world, stockpile.id, peasant(world))).toBe(true);
     expect(peasant(world)).toMatchObject({ state: 'toWorkBack', load: null });
     expect(status(world, hut.id)).toBe('workerDelivering');
@@ -124,7 +124,7 @@ describe('Jobs and the supply chain', () => {
     const before = wood(world);
     const p = untilDelivered(world);
     expect(onAccess(world, keep.id, p)).toBe(true);
-    expect(wood(world)).toBe(before + 2);
+    expect(wood(world)).toBe(before + 4);
   });
 
   it('stores only what fits on delivery', () => {
@@ -159,14 +159,14 @@ describe('Jobs and the supply chain', () => {
     const before = wood(world);
     ticks(world, 120);
     expect(peasant(world)).toMatchObject({
-      state: 'toStore', tx: waiting.tx, ty: waiting.ty, stepTicks: 0, load: { resource: WOOD, amount: 2 },
+      state: 'toStore', tx: waiting.tx, ty: waiting.ty, stepTicks: 0, load: { resource: WOOD, amount: 4 },
     });
     expect(world.productionState(hut.id)).toEqual({ status: 'workerDelivering', progress: 0, cycleTicks: 100 });
     expect(wood(world)).toBe(before);
     const stockpile = place(world, ObjectKind.Stockpile, 20, 8);
     const placedWood = wood(world);
     tickUntil(world, () => wood(world) !== placedWood, 100);
-    expect(wood(world)).toBe(placedWood + 2);
+    expect(wood(world)).toBe(placedWood + 4);
     expect(onAccess(world, stockpile.id, peasant(world))).toBe(true);
   });
 
@@ -180,7 +180,7 @@ describe('Jobs and the supply chain', () => {
     const before = wood(world);
     tickUntil(world, () => peasant(world).load === null);
     expect(onAccess(world, keep.id, peasant(world))).toBe(true);
-    expect(wood(world)).toBe(before + 2);
+    expect(wood(world)).toBe(before + 4);
   });
 
   it('removes the worker of a demolished workplace at once, leaving the other workers be', () => {
