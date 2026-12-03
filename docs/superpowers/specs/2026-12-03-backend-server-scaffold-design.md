@@ -198,7 +198,8 @@ setting a feature adds. Secrets go in user secrets or environment variables only
 
 | Project | Package | Why |
 | --- | --- | --- |
-| AppHost | `Aspire.AppHost.Sdk` (SDK) | the Aspire app model |
+| AppHost | `Aspire.Hosting.AppHost` (on `Microsoft.NET.Sdk`; Aspire 17 made the `Aspire.AppHost.Sdk` style obsolete) | the Aspire app model |
+| AppHost | `Aspire.Hosting.Dotnet` (approved 2026-12-03) | `AddDotnetProject`, which replaces the obsolete `AddProject<T>` |
 | AppHost | `Aspire.Hosting.PostgreSQL` | Postgres and pgAdmin containers |
 | AppHost | `Aspire.Hosting.Docker` | Docker Compose publishing |
 | AppHost | `Aspire.Hosting.JavaScript` (named `Aspire.Hosting.NodeJs` in older Aspire releases) | running the game's npm dev script |
@@ -237,3 +238,7 @@ The owner accepted every default on 2026-12-03:
    built game.
 6. **Migrations use DbUp in a separate console app** (owner's choice, 2026-12-03), replacing EF Core migrations and
    the `--migrate` flag. EF Core stays for data access only.
+7. **`Aspire.Hosting.Dotnet` is approved** (2026-12-03), so the AppHost uses `AddDotnetProject` on a plain
+   `Microsoft.NET.Sdk` project. The game's production container stays on Aspire's static-site publishing for now,
+   though Aspire currently picks preview or nightly images for it (the YARP proxy and the dashboard); the owner will
+   change this later.

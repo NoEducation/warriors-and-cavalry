@@ -21,24 +21,24 @@ if (!ephemeral)
 // The database resource is "gamedb" (the connection-string name); the Postgres database inside it is "game".
 var db = postgres.AddDatabase("gamedb", databaseName: "game");
 
-// AddProject<T> is obsolete in Aspire 17 in favour of AddDotnetProject from the Aspire.Hosting.Dotnet package, which
-// is not an approved package yet. It still works; switch once the owner approves that package.
-#pragma warning disable CS0618
 // Applies the SQL scripts with DbUp and exits; the server starts only after it finished successfully.
-var migrate = builder.AddProject<Projects.WarriorsAndCavalry_Migrations>("migrate")
+var migrate = builder.AddDotnetProject("migrate", "../WarriorsAndCavalry.Migrations/WarriorsAndCavalry.Migrations.csproj")
     .WithReference(db)
     .WaitFor(db);
 
-var server = builder.AddProject<Projects.WarriorsAndCavalry_Server>("server")
+var server = builder.AddDotnetProject("server", "../WarriorsAndCavalry.Server/WarriorsAndCavalry.Server.csproj")
     .WithReference(db)
     .WaitForCompletion(migrate)
     .WithHttpHealthCheck("/health");
-#pragma warning restore CS0618
 
 // The game client (game-engine/). Run mode: its own `npm run dev` on port 5180, which the script fixes with
 // --strictPort; packages are installed by hand (npm install), as without the AppHost. Publish mode: Aspire builds the
 // game (npm run build) into a static-site container that serves dist/ and forwards /hubs to the server, so the
 // browser uses one origin in production too. It is the only service with a public endpoint.
+//
+// Game container: Aspire's built-in static-site publishing replaced the planned nginx Dockerfile, as the spec allowed.
+// Aspire picks the images, and currently some are previews or nightlies (the YARP proxy image, and the dashboard that
+// AddDockerComposeEnvironment adds). We will change this later.
 builder.AddJavaScriptApp("game", "../../../game-engine", "dev")
     .WithNpm(install: false)
     .WithHttpEndpoint(port: 5180, isProxied: false)
