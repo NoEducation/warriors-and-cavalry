@@ -55,14 +55,16 @@ export class BuildingInput {
     if (this.buildingId === null) return;
     const object = world.objectById(this.buildingId);
     if (!object) return this.close();
-    const queue = world.trainingQueue(object.id);
+    const enemy = object.owner !== world.homeSlot;
+    const queue = enemy ? null : world.trainingQueue(object.id);
     this.panel.update({
       info: {
         kind: object.kind,
         hitPoints: world.buildingHitPoints(object.id),
-        production: world.productionState(object.id),
+        production: enemy ? null : world.productionState(object.id),
         population: world.population,
         soldiers: world.soldiers,
+        enemy,
       },
       training: queue ? { queue, soldiers: world.soldiers, economy: world.economy } : null,
     });

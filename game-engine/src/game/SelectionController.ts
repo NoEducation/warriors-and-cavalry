@@ -1,10 +1,10 @@
 // The player's selected soldiers: picking them by click or box, and turning a right-click into an order command.
+import { isPlayerSlot } from '../sim/Owner';
 import type { TileCoord } from '../sim/TileCoord';
-import { RAIDERS } from '../sim/Owner';
 import type { World } from '../sim/World';
 import type { CommandResult } from '../sim/WorldCommand';
 import type { CommandSender } from './CommandSender';
-import { nearestUnit } from './unitPick';
+import { nearestEnemyUnit, nearestUnit } from './unitPick';
 
 export class SelectionController {
   /** Selected unit ids; render and UI read them, only the player's clicks change them. */
@@ -49,14 +49,20 @@ export class SelectionController {
   }
 
   /**
-   * A right click on `tile` with soldiers selected: an attack on the raider on or next to it, else a move there.
-   * Null, sending nothing, with no selection.
+   * A right click on `tile` with soldiers selected: an attack on the enemy unit (another slot's or a raider) on or
+   * next to it; else an attack on the enemy building standing on it; else a move there. Null, sending nothing, with
+   * no selection.
    */
   public orderAt(world: World, tile: TileCoord): CommandResult | null {
     if (this.ids.size === 0) return null;
     const unitIds = this.selected;
-    const raider = nearestUnit(world, tile, RAIDERS);
-    if (raider) return this.send(world, { type: 'orderAttack', unitIds, targetUnitId: raider.id });
+    const enemy = nearestEnemyUnit(world, tile, world.homeSlot);
+    if (enemy) return this.send(world, { type: 'orderAttack', unitIds, targetUnitId: enemy.id });
+    const building = world.objectAt(tile.tx, tile.ty);
+    const owner = building?.owner;
+    if (building && world.buildingHitPoints(building.id) !== null && isPlayerSlot(owner) && owner !== world.homeSlot) {
+      return this.send(world, { type: 'orderAttack', unitIds, targetObjectId: building.id });
+    }
     return this.send(world, { type: 'orderMove', unitIds, tx: tile.tx, ty: tile.ty });
   }
 
