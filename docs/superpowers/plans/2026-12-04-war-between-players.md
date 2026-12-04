@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Players can make war on each other. Soldiers attack enemy buildings and break through the walls in the way. They strike enemy peasants who come within reach. Gates, stairs and towers serve only their owner. A war match ends in victory, defeat or a draw when a Keep falls or an opening runs out. You see whose is whose by colour, and you can order your soldiers onto anything of the enemy's. This is playable against an idle slot 1.
+**Goal:** Players can make war on each other. Soldiers attack enemy buildings and break through the walls in the way. They strike enemy peasants who come within reach. Any player's soldiers climb any stairs, while gates and towers serve their owner until enemy soldiers capture them by holding them. A war match ends in victory, defeat or a draw when a Keep falls or an opening runs out. You see whose is whose by colour, and you can order your soldiers onto anything of the enemy's. This is playable against an idle slot 1.
 
-**Architecture:** Every rule lives in `src/sim/`. A per-owner walk class (`ownerWalkClass.ts`) replaces the raiders-only gate rule in `UnitWalks`. `orderAttack` gains `targetObjectId`. `SoldierBrain` gets an attack-building branch that uses the shared `Breach` (now told whose buildings to skip). `MatchRules` learns about war matches: one Keep each, no demolishing the Keep during the opening, and a new `MatchOutcome` that marks slots out and settles the winner at the end of each tick. The game, render and UI layers read `World.outcome` and `owner`, and they send attack orders through the existing `CommandSender`.
+**Architecture:** Every rule lives in `src/sim/`. A per-owner walk class (`ownerWalkClass.ts`) replaces the raiders-only gate rule in `UnitWalks`, and `Captures` hands a held Gate or Tower to its holder through `ObjectLifecycle.transfer`. `orderAttack` gains `targetObjectId`. `SoldierBrain` gets an attack-building branch that uses the shared `Breach` (now told whose buildings to skip). `MatchRules` learns about war matches: one Keep each, no demolishing the Keep during the opening, and a new `MatchOutcome` that marks slots out and settles the winner at the end of each tick. The game, render and UI layers read `World.outcome` and `owner`, and they send attack orders through the existing `CommandSender`.
 
 **Tech Stack:** TypeScript (strict), Vitest, Vite, three.js. No new dependencies.
 
@@ -23,10 +23,11 @@
 ## Review Focus
 
 1. **Soldiers hacking at their own walls.** A soldier walled off from an enemy building must never pick one of its own buildings as the hole. Covered in Task 3 (`never breaks through its own buildings`).
-2. **Both last players out on one tick.** Both openings running out on the same tick must give a draw, not a win for whichever slot is checked second. Covered in Task 4 (`both openings running out on one tick is a draw`).
-3. **Commands after the end.** Once the match has ended, every command from every slot fails with `GameOver`, including the winner's. `canPlace` refuses too, so the ghost shows red. Covered in Task 4.
+2. **Both last players out on one tick.** Both openings running out on the same tick must give a draw, not a win for whichever slot is checked second. Covered in Task 5 (`both openings running out on one tick is a draw`).
+3. **Commands after the end.** Once the match has ended, every command from every slot fails with `GameOver`, including the winner's. `canPlace` refuses too, so the ghost shows red. Covered in Task 5.
 4. **The raiders' walking unchanged.** The new per-owner walk class must give raiders exactly today's classes (gates blocked, stairs and lookouts as the world says). Covered in Task 1 (`raiders walk as before`).
-5. **Right-clicking your own building with soldiers selected** must send a move order, not an attack that fails. Covered in Task 5 (`a right click on an own building moves there`).
+5. **Right-clicking your own building with soldiers selected** must send a move order, not an attack that fails. Covered in Task 6 (`a right click on an own building moves there`).
+6. **A captured building's followers.** After a capture, the building must not linger under its old owner anywhere: the army's building list, the realms, render meshes. Covered in Task 4 (`a captured gate serves its new owner`, `capturing keeps hit points and the id`).
 
 ---
 
@@ -43,6 +44,8 @@
 | `src/sim/WorldCommand.ts` | `orderAttack.targetObjectId?`; `OneKeepOnly` placement failure |
 | `src/sim/ArmyOrders.ts` | Validates and gives building attack orders |
 | `src/sim/Army.ts` | Passes `Breach` to `SoldierBrain` |
+| `src/sim/Captures.ts` | **Create.** Hold counts on Gates and Towers; hands one to its holder |
+| `src/sim/ObjectLifecycle.ts`, `ObjectIndex.ts`, `WorldCommand.ts` (`WorldChange`) | `transfer(object, owner)`; the `captured` change |
 | `src/sim/MatchOutcome.ts` | **Create.** Slots out, the winner, the end |
 | `src/sim/MatchRules.ts` | `isWar`, Keep tracking, `OneKeepOnly`, `demolishFailure`, outcome wiring |
 | `src/sim/ObjectLifecycle.ts` | Asks `match.demolishFailure` |
@@ -62,7 +65,7 @@
 
 ---
 
-### Task 1: Gates, stairs and towers serve only their owner
+### Task 1: Stairs for everyone; gates and towers for their owner
 
 **Files:**
 - Create: `src/sim/ownerWalkClass.ts`
@@ -75,18 +78,20 @@
 - Produces (test helpers): `warSetup(openingTicks = 1800): MatchSetup` is `matchSetup(openingTicks)` with `raids: false`. `warWorld(): World` is a `matchWorld(warSetup())` with slot 0's opening done as in `playingWorld` and slot 1's done by `openSlot(world, 1)`.
 - `UnitWalks.classesFor(unit)` returns `ownerWalkClass(world, unit.owner)`, cached in a `Map<Owner, WalkClassOf>`. `plan` passes it to `walker.walkTo` for player soldiers too (both the `Climb` and the `Down` try).
 
-The rule: for `RAIDERS`, a `Gate` tile is `Blocked` and every other tile keeps the world's class (today's `raiderWalkClass`, kept as the `raiderWalkClass` property for `RaidSpawner`). For a player slot, a tile under a building whose `owner` is another slot is changed as follows: a `Gate` becomes `Blocked`, `Stairs` becomes `Ground` (it can be crossed but not climbed), and a `Tower` or `Keep` (`Lookout`) becomes `Blocked`. Everything else keeps the world's class.
+The rule: for `RAIDERS`, a `Gate` tile is `Blocked` and every other tile keeps the world's class (today's `raiderWalkClass`, kept as the `raiderWalkClass` property for `RaidSpawner`). For a player slot, a tile under a building whose `owner` is another slot is changed as follows: a `Gate` becomes `Blocked`; a `Tower` becomes `Top` (so it is reached along the wall walk but never climbed from the ground, since `canStep` lets only `Stairs` lead up onto `Top`); a `Keep` becomes `Blocked`. `Stairs` keep the world's class for everyone, as does everything else.
 
 - [ ] **Step 1: Write the failing tests** in `tests/ownerWalkClass.test.ts`, on `warWorld()` with a wall line, a Gate, Stairs and a Tower placed by slot 1 inside its area:
   - `a gate lets only its owner through`: `ownerWalkClass(world, 1)` at the gate is `WalkClass.Stairs`, `ownerWalkClass(world, 0)` there is `WalkClass.Blocked`.
-  - `enemy stairs are crossed, not climbed`: slot 0 sees `Ground` on slot 1's Stairs, slot 1 sees `Stairs`.
-  - `enemy towers and keeps cannot be entered`: slot 0 sees `Blocked` on slot 1's Tower and Keep tiles, slot 1 sees `Lookout`.
+  - `stairs serve every player`: slot 0 and slot 1 both see `Stairs` on slot 1's Stairs.
+  - `an enemy tower is a wall top, an enemy keep is closed`: slot 0 sees `Top` on slot 1's Tower tiles and `Blocked` on its Keep, slot 1 sees `Lookout` on both.
+  - `enemy soldiers climb enemy stairs onto the wall walk`: a slot-0 Spearman ordered to a slot-1 wall-top tile reached by slot 1's Stairs stands on it within 300 ticks.
+  - `an enemy tower is reached along the walls, not from the ground`: with slot 1's Tower joined to a wall run with Stairs, a slot-0 Spearman ordered onto the Tower gets there through the Stairs and the wall walk. With the Stairs removed, it does not get there and ends idle.
   - `raiders walk as before`: for every tile of the map, `ownerWalkClass(world, RAIDERS)` equals the world's class except on Gate tiles, which are `Blocked`.
   - `a slot 0 spearman ordered to a tile behind slot 1's gate does not walk through it`: spawn a slot-0 Spearman outside slot 1's closed wall ring (a ring of wall with one Gate), `orderMove` to a tile inside it, tick 300 times, and expect the unit never stood inside the ring.
 - [ ] **Step 2: Run** `npx vitest run tests/ownerWalkClass.test.ts`. Expected: FAIL (module not found).
 - [ ] **Step 3: Implement** `ownerWalkClass` and wire it into `UnitWalks` as described above.
 - [ ] **Step 4: Run** `npx vitest run tests/ownerWalkClass.test.ts tests/combat*.test.ts tests/raid*.test.ts tests/worldChecksum.test.ts`. Expected: PASS.
-- [ ] **Step 5: Commit** `sim: gates, stairs and towers serve only their owner's soldiers`
+- [ ] **Step 5: Commit** `sim: stairs serve every player, gates and towers only their owner`
 
 ### Task 2: Soldiers strike enemy peasants within reach
 
@@ -137,7 +142,44 @@ An attack order on a building, one tick. When the building is gone, the soldier 
 - [ ] **Step 4: Run** `npx vitest run tests/attackBuilding.test.ts tests/combat*.test.ts tests/raid*.test.ts tests/worldChecksum.test.ts tests/ArmyOrders*.test.ts`. Expected: PASS, with the golden checksums unchanged.
 - [ ] **Step 5: Commit** `sim: soldiers attack enemy buildings and break through the walls in the way`
 
-### Task 4: One Keep each, and winning and losing
+### Task 4: Capturing gates and towers by holding them
+
+**Files:**
+- Create: `src/sim/Captures.ts`
+- Modify: `src/sim/combatConfig.ts` (`captureTicks: 100`, `captureGuardRange: 3`), `src/sim/ObjectIndex.ts`, `src/sim/ObjectLifecycle.ts`, `src/sim/WorldCommand.ts`, `src/sim/World.ts`, `src/sim/worldChecksum.ts`, `src/render/BuildingLayer.ts`
+- Test: `tests/captures.test.ts`
+
+**Interfaces:**
+- `WorldChange.type` gains `'captured'`: `object` is the building as it now stands, with the same id and the new `owner`. Grep every `change.type` reader. `BuildingLayer` remakes the mesh on `captured`, and the others ignore it.
+- `ObjectIndex.replace(next: MapObject): void` swaps the stored object with the same id.
+- `ObjectLifecycle.transfer(object: MapObject, owner: Owner): MapObject`. The next object is `Object.freeze({ ...object, owner })`. Fixed order: index replace, then `realms.removed(old)` / `realms.added(next)`, then `army.buildingRemoved(old)` / `army.buildingAdded(next)`, then `match.removed(old)` / `match.added(next)`, then listeners (`captured`). Structures, and with them the hit points, are untouched (same id). Stumps are not involved.
+- `Captures` is built with `constructor(host: CaptureHost)` and has:
+  - `tick(units: Iterable<UnitView>, transfer: (object: MapObject, owner: Owner) => void): void`;
+  - `entries(): Iterable<readonly [id: number, holder: Owner, ticks: number]>` (ascending id; only holds under way), for the checksum.
+- `CaptureHost` is `{ objects(): Iterable<MapObject>; objectAt(tx, ty): MapObject | undefined }`.
+- `World.tick` runs `captures.tick` right after `army.tick`. `feedCaptures` writes nothing when no hold is under way, else the count and each entry, so the existing checksums keep their values.
+
+The rule, per Gate or Tower with an owner, in ascending id:
+- **Holders** are the living player-slot units (never `RAIDERS`) of an owner other than the building's that stand, for a Tower, on its footprint, or, for a Gate, on a tile touching its footprint.
+- **Guarded** means a living unit of the building's owner stands on the Tower's footprint, or within `captureGuardRange` tiles (Chebyshev, to the footprint) of the Gate.
+- If the building is guarded or its holders belong to anything but exactly one owner, its count is dropped. If the holder is the same as last tick, the count goes up by 1. Otherwise the count starts at 1 for the new holder.
+- At `captureTicks` the building goes to the holder through `transfer`, and its count is dropped.
+
+- [ ] **Step 1: Write the failing tests** in `tests/captures.test.ts` on `warWorld()` with slot 1's wall run, Gate, Stairs and Tower:
+  - `a tower held for ten seconds changes owner`: slot-0 Spearmen standing on slot 1's Tower, 100 ticks later, give `objectById(tower).owner === 0`, and a `captured` change was heard.
+  - `a guard on the tower stops the capture`: with a slot-1 Spearman also on the Tower, it is still slot 1's after 200 ticks.
+  - `a gate held beside it changes owner`: slot-0 Spearmen on tiles touching slot 1's Gate, with no slot-1 unit within 3 tiles, make it slot 0's after 100 ticks.
+  - `leaving resets the count`: held 60 ticks, left, held 60 again, and it is still slot 1's.
+  - `a captured gate serves its new owner`: after the capture, `ownerWalkClass(world, 0)` at the Gate is `Stairs` and `ownerWalkClass(world, 1)` is `Blocked`.
+  - `capturing keeps hit points and the id`: damaged first, it keeps the same `buildingHitPoints` and the same id.
+  - `raiders never capture`: raiders standing beside a slot-0 Gate in a raiders world for 300 ticks leave it slot 0's.
+  - `holds are in the checksum`: two worlds differing only in a 50-tick hold hash differently, and a world with no holds hashes as before.
+- [ ] **Step 2: Run** `npx vitest run tests/captures.test.ts`. Expected: FAIL.
+- [ ] **Step 3: Implement** `ObjectIndex.replace`, `ObjectLifecycle.transfer`, `Captures`, the tick and checksum wiring, and `BuildingLayer`'s `captured` handling.
+- [ ] **Step 4: Run** `npx vitest run tests/captures.test.ts tests/ownerWalkClass.test.ts tests/worldChecksum.test.ts tests/BuildingLayer.test.ts`. Expected: PASS.
+- [ ] **Step 5: Commit** `sim: soldiers capture an enemy gate or tower by holding it for ten seconds`
+
+### Task 5: One Keep each, and winning and losing
 
 **Files:**
 - Create: `src/sim/MatchOutcome.ts`
@@ -187,7 +229,7 @@ An attack order on a building, one tick. When the building is gone, the soldier 
 - [ ] **Step 4: Run** `npx vitest run tests/matchOutcome.test.ts tests/match*.test.ts tests/opening*.test.ts tests/realms.test.ts tests/worldChecksum.test.ts`. Expected: PASS.
 - [ ] **Step 5: Commit** `sim: one keep each in a war match, and a fallen keep or a lost opening ends it`
 
-### Task 5: Ordering attacks and looking at enemy buildings
+### Task 6: Ordering attacks and looking at enemy buildings
 
 **Files:**
 - Modify: `src/game/unitPick.ts`, `src/game/SelectionController.ts`, `src/game/BuildingInput.ts`, `src/ui/buildingText.ts`, `src/game/failureText.ts`
@@ -207,7 +249,7 @@ An attack order on a building, one tick. When the building is gone, the soldier 
 - [ ] **Step 4: Run** the same tests and `npx tsc --noEmit`. Expected: PASS, no type errors (the `REASON_TEXT` record is exhaustive).
 - [ ] **Step 5: Commit** `game: right-click attacks any enemy unit or building; an enemy building's panel shows only its health`
 
-### Task 6: Player colours
+### Task 7: Player colours
 
 **Files:**
 - Create: `src/render/playerColors.ts`, `src/render/OwnerBanner.ts`
@@ -227,7 +269,7 @@ An attack order on a building, one tick. When the building is gone, the soldier 
 - [ ] **Step 4: Run** the same tests. Expected: PASS.
 - [ ] **Step 5: Commit** `render: each player's soldiers, buildings, rings and map marks wear their colour`
 
-### Task 7: Victory, defeat and draw
+### Task 8: Victory, defeat and draw
 
 **Files:**
 - Create: `src/ui/outcomeText.ts`
@@ -247,7 +289,7 @@ An attack order on a building, one tick. When the building is gone, the soldier 
 - [ ] **Step 4: Run** the same tests. Expected: PASS.
 - [ ] **Step 5: Commit** `ui: a war match ends with a victory, defeat or draw banner`
 
-### Task 8: Play it and run the gate
+### Task 9: Play it and run the gate
 
 - [ ] **Step 1:** `npm test` and `npm run build`. Expected: both pass.
 - [ ] **Step 2:** Start the preview (`.claude/launch.json`) and open `?seed=1&mode=computer`. Build the opening and a Barracks, train soldiers, walk them to slot 1's castle, and right-click its Keep. Expect: red banners on slot 1's buildings, the attack, the Keep falling, and the "Victory" banner, after which commands report `the game is over`. Take a screenshot for the PR.
