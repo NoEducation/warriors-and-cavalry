@@ -1,8 +1,6 @@
 // Commands that change a World, and what they report back. All plain serialisable data.
-import type { Facing } from './Facing';
+import type { PlayerCommandSchema, WorldCommandSchema } from './commandSchema';
 import type { MapObject } from './MapObject';
-import type { ObjectKind } from './ObjectKind';
-import type { UnitKind } from './UnitKind';
 
 /** Why an object cannot be placed at a position. */
 export type PlacementFailure =
@@ -30,33 +28,8 @@ export interface OutcomeView {
 
 export type PlacementCheck = { readonly ok: true } | { readonly ok: false; readonly reason: PlacementFailure };
 
-export type WorldCommand =
-  | {
-      readonly type: 'placeBuilding';
-      readonly kind: ObjectKind;
-      readonly tx: number;
-      readonly ty: number;
-      /** Which way a turnable building faces; the automatic facing when left out; ignored for other kinds. */
-      readonly facing?: Facing;
-    }
-  | { readonly type: 'demolish'; readonly objectId: number }
-  | {
-      readonly type: 'placeWallLine';
-      readonly fromTx: number;
-      readonly fromTy: number;
-      readonly toTx: number;
-      readonly toTy: number;
-    }
-  | { readonly type: 'trainUnit'; readonly barracksId: number; readonly unitKind: UnitKind }
-  | { readonly type: 'orderMove'; readonly unitIds: readonly number[]; readonly tx: number; readonly ty: number }
-  | {
-      readonly type: 'orderAttack';
-      readonly unitIds: readonly number[];
-      /** The enemy unit to attack; give exactly one of this and `targetObjectId`. */
-      readonly targetUnitId?: number;
-      /** The enemy building to attack (another player slot's); give exactly one of this and `targetUnitId`. */
-      readonly targetObjectId?: number;
-    };
+/** A command that changes a World; its shape is `WorldCommandSchema` (see `commandSchema.ts`). */
+export type WorldCommand = typeof WorldCommandSchema.Type;
 
 /** The command that pays for a soldier and queues it at a Barracks. */
 export type TrainUnitCommand = Extract<WorldCommand, { type: 'trainUnit' }>;
@@ -111,7 +84,6 @@ export interface CommandFailure {
     | 'KeepDuringOpening'
     | 'UnknownCommand'
     | 'NotABarracks'
-    | 'UnknownUnitKind'
     | 'QueueFull'
     | 'NoSoldierRoom'
     | 'NoUnits'
@@ -124,8 +96,8 @@ export type ObjectCommandResult = ObjectCommandSuccess | CommandFailure;
 
 /**
  * What a command reports. `NotEnoughResources` means the placement fits but its cost cannot be paid;
- * `UnknownCommand` means the command's `type` is not recognised, its fields are malformed (a wall line whose
- * coordinates are not safe integers), or the slot it was applied as is not a playing player slot.
+ * `UnknownCommand` means the command does not match `WorldCommandSchema` (an unknown `type` or kind, a missing field,
+ * a coordinate or id that is not a safe integer, an attack not naming exactly one target), or the slot it was applied as is not a playing player slot.
  */
 export type CommandResult = ObjectCommandSuccess | WallLineSuccess | TrainUnitSuccess | OrderSuccess | CommandFailure;
 
@@ -139,14 +111,5 @@ export interface WorldChange {
   readonly object: MapObject;
 }
 
-/** Whether all four tile coordinates of a `placeWallLine` command are safe integers (not NaN, missing or huge). */
-export function hasWholeTileCoordinates(command: PlaceWallLineCommand): boolean {
-  const { fromTx, fromTy, toTx, toTy } = command;
-  return [fromTx, fromTy, toTx, toTy].every((n) => Number.isSafeInteger(n));
-}
-
-/** A command and the player slot that issued it. */
-export interface PlayerCommand {
-  readonly slot: number;
-  readonly command: WorldCommand;
-}
+/** A command and the player slot that issued it; its shape is `PlayerCommandSchema`. */
+export type PlayerCommand = typeof PlayerCommandSchema.Type;

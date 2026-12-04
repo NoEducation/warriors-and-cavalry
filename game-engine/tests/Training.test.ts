@@ -57,7 +57,7 @@ describe('Barracks training', () => {
     const hovel = place(world, ObjectKind.Hovel, 20, 20);
     expect(train(world, hovel.id)).toEqual({ ok: false, reason: 'NotABarracks' });
     expect(train(world, 999)).toEqual({ ok: false, reason: 'UnknownObject' });
-    expect(train(world, barracks.id, 7)).toEqual({ ok: false, reason: 'UnknownUnitKind' });
+    expect(train(world, barracks.id, 7)).toEqual({ ok: false, reason: 'UnknownCommand' });
     expect(world.economy.amount(ResourceKind.Food)).toBe(food - 30);
   });
 

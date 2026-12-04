@@ -3,6 +3,7 @@ import { ObjectKind } from '../src/sim/ObjectKind';
 import { UnitKind } from '../src/sim/UnitKind';
 import type { World } from '../src/sim/World';
 import { worldChecksum } from '../src/sim/worldChecksum';
+import type { WorldCommand } from '../src/sim/WorldCommand';
 import { run, runUntil } from './combatWorld';
 import { warWorld } from './matchWorld';
 
@@ -83,9 +84,9 @@ describe('attacking an enemy building', () => {
     const world = warWorld();
     const ids = spearmen(world, 1);
     const enemy = world.spawnUnit(1, UnitKind.Spearman, 60, 60).id;
-    const both = { type: 'orderAttack', unitIds: ids, targetUnitId: enemy, targetObjectId: granaryOf(world) } as const;
+    const both = { type: 'orderAttack', unitIds: ids, targetUnitId: enemy, targetObjectId: granaryOf(world) } as unknown as WorldCommand;
     expect(world.apply(both, 0)).toEqual({ ok: false, reason: 'UnknownCommand' });
-    expect(world.apply({ type: 'orderAttack', unitIds: ids }, 0)).toEqual({ ok: false, reason: 'UnknownCommand' });
+    expect(world.apply({ type: 'orderAttack', unitIds: ids } as unknown as WorldCommand, 0)).toEqual({ ok: false, reason: 'UnknownCommand' });
   });
 
   it('breaks through an enemy wall in the way', () => {

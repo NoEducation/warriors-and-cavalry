@@ -17,7 +17,7 @@ import { ObjectLifecycle } from './ObjectLifecycle';
 import type { PeasantView } from './PeasantView';
 import type { PopulationSummary } from './Population';
 import type { ProductionState } from './Production';
-import { isFacing } from './Facing';
+import { isWorldCommand } from './commandSchema';
 import type { RaidView } from './RaidSchedule';
 import { Realms } from './Realms';
 import { type HitPoints, Structures } from './Structures';
@@ -347,12 +347,12 @@ export class World {
 
   /** `apply` before the match settles. */
   private run(command: WorldCommand, slot: number): CommandResult {
+    if (!isWorldCommand(command)) return { ok: false, reason: 'UnknownCommand' };
     if (!isPlayerSlot(slot) || !this.match.isPlaying(slot)) return { ok: false, reason: 'UnknownCommand' };
     const refused = this.match.commandFailure(command.type, slot);
     if (refused) return refused;
     switch (command.type) {
       case 'placeBuilding':
-        if (command.facing !== undefined && !isFacing(command.facing)) return { ok: false, reason: 'UnknownCommand' };
         return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing, slot);
       case 'demolish': return this.lifecycle.demolish(command.objectId, slot);
       case 'placeWallLine': return this.walls.build(command, slot);

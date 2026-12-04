@@ -48,8 +48,3 @@ export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freez
     sight: 16,
   }),
 });
-
-/** True when `value` names a unit kind (a command's field may be anything). */
-export function isUnitKind(value: unknown): value is UnitKind {
-  return value === UnitKind.Spearman || value === UnitKind.Archer;
-}
