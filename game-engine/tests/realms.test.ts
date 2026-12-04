@@ -80,21 +80,22 @@ describe('Realms', () => {
 
   it("a tree claimed by one slot's woodcutter is not claimed by another's", () => {
     const world = twoSlotWorld();
-    world.spawn(ObjectKind.Tree, 65, 65);
+    const tree = world.spawn(ObjectKind.Tree, 65, 65);
     const hut0 = place(world, ObjectKind.WoodcutterHut, 61, 64, 0);
     const hut1 = place(world, ObjectKind.WoodcutterHut, 67, 64, 1);
     const claimed = (): boolean =>
       woodcutterOf(world, hut0.id)?.treeId != null || woodcutterOf(world, hut1.id)?.treeId != null;
     tickUntil(world, claimed);
     expect(claimed()).toBe(true);
-    const a = woodcutterOf(world, hut0.id);
-    const b = woodcutterOf(world, hut1.id);
-    expect(a).toBeDefined();
-    expect(b).toBeDefined();
-    expect(a!.owner).toBe(0);
-    expect(b!.owner).toBe(1);
-    const [holder, other] = a!.treeId != null ? [a!, b!] : [b!, a!];
-    expect(other.treeId).not.toBe(holder.treeId);
+    const a = woodcutterOf(world, hut0.id)!;
+    const b = woodcutterOf(world, hut1.id)!;
+    expect([a.owner, b.owner]).toEqual([0, 1]);
+    const [holder, other] = a.treeId != null ? [a, b] : [b, a];
+    // The other woodcutter has tried to pick once it has reached its hut (no longer walking to work).
+    tickUntil(world, () => other.state !== 'toWork');
+    expect(other.state).not.toBe('toWork');
+    expect(holder.treeId).toBe(tree.id);
+    expect(other.treeId).toBeNull();
   });
 
   it('slot 1 wall line pays from slot 1', () => {

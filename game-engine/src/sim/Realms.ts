@@ -57,7 +57,8 @@ export class Realms {
 
   /**
    * Call for every object added, after capacity and hit points: an owned building goes to its realm's production,
-   * then population; an object without an owner (a tree) goes to every realm's production, for its tree checks.
+   * then population; an object without an owner (a tree) goes to every realm's production, for its tree checks. An
+   * owned building whose owner has no realm gets no realm step (unreachable through `apply` and the match setup).
    */
   public added(object: MapObject): void {
     const owner = this.ownerOf(object);
@@ -69,7 +70,10 @@ export class Realms {
     }
   }
 
-  /** Call for every object removed, after capacity and hit points; the counterpart of `added`. */
+  /**
+   * Call for every object removed, after capacity and hit points; the counterpart of `added`. An owned building whose
+   * owner has no realm gets no realm step (unreachable through `apply` and the match setup).
+   */
   public removed(object: MapObject): void {
     const owner = this.ownerOf(object);
     if (owner) {
