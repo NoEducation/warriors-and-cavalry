@@ -1,7 +1,7 @@
 # Players, a computer opponent and the game-type menu
 
 Date: 2026-12-04
-Status: approved 2026-12-04 by the owner; walls, gates, stairs and capturing revised 2026-12-04 by the owner.
+Status: approved 2026-12-04 by the owner; walls, gates, stairs and capturing revised 2026-12-04 by the owner. Step 1 (owners and per-slot state) and step 2 (war between players) have landed; step 3 (the computer player) is next.
 Builds on: `2026-12-02-home-areas-and-opening-design.md` (home areas, slots, the opening),
 `2026-11-27-combat-design.md` (units, raids), `2026-12-03-backend-server-scaffold-design.md` (the server, SignalR).
 
