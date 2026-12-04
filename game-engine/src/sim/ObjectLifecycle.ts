@@ -70,6 +70,8 @@ export class ObjectLifecycle implements WallSite {
     if (!object) return { ok: false, reason: 'UnknownObject' };
     if (!OBJECT_KINDS[object.kind].buildable) return { ok: false, reason: 'NotDemolishable' };
     if (object.owner !== slot) return { ok: false, reason: 'NotYours' };
+    const refused = this.parts.match.demolishFailure(object);
+    if (refused) return refused;
     this.detach(object, this.parts.match.refunds(object));
     return { ok: true, object };
   }

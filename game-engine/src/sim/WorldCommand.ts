@@ -18,7 +18,15 @@ export type PlacementFailure =
   | 'InOtherHomeArea'
   | 'NotDuringOpening'
   | 'AlreadyPlaced'
+  | 'OneKeepOnly'
   | 'GameOver';
+
+/** How a war match stands: playing, or ended with a winner (null for a draw); `out` lists the slots out, ascending. */
+export interface OutcomeView {
+  readonly phase: 'playing' | 'ended';
+  readonly winner: number | null;
+  readonly out: readonly number[];
+}
 
 export type PlacementCheck = { readonly ok: true } | { readonly ok: false; readonly reason: PlacementFailure };
 
@@ -100,6 +108,7 @@ export interface CommandFailure {
     | 'NotEnoughResources'
     | 'UnknownObject'
     | 'NotDemolishable'
+    | 'KeepDuringOpening'
     | 'UnknownCommand'
     | 'NotABarracks'
     | 'UnknownUnitKind'

@@ -1,0 +1,61 @@
+// The rules only a war match has: one Keep per slot, the Keep kept through the opening, and a slot out once its Keep
+// falls or its opening runs out, until one slot is left.
+import type { MapObject } from './MapObject';
+import { MatchOutcome } from './MatchOutcome';
+import { ObjectKind } from './ObjectKind';
+import type { OpeningPhase } from './Opening';
+import type { CommandFailure, OutcomeView, PlacementFailure } from './WorldCommand';
+
+export class WarRules {
+  private readonly outcome: MatchOutcome;
+  /** Each slot's standing Keep id. */
+  private readonly keeps = new Map<number, number>();
+
+  /** The rules of a war between `players` (ascending). Create once per war match. */
+  public constructor(private readonly players: readonly number[]) {
+    this.outcome = new MatchOutcome(players);
+  }
+
+  /** How the match stands. */
+  public get view(): OutcomeView {
+    return this.outcome.view;
+  }
+
+  /** True when `slot` may do nothing more: it is out, or the match has ended. */
+  public isOver(slot: number): boolean {
+    return this.outcome.isEnded || this.outcome.isOut(slot);
+  }
+
+  /** Why `slot` may not place a building of `kind`: the game is over for it, or a second Keep; else null. */
+  public placeFailure(kind: ObjectKind, slot: number): PlacementFailure | null {
+    if (this.isOver(slot)) return 'GameOver';
+    return kind === ObjectKind.Keep && this.keeps.has(slot) ? 'OneKeepOnly' : null;
+  }
+
+  /** Why `object` may not be demolished now: a Keep while its owner's opening (`phase`) runs; else null. */
+  public demolishFailure(object: MapObject, phase: OpeningPhase | undefined): CommandFailure | null {
+    return object.kind === ObjectKind.Keep && phase === 'opening' ? { ok: false, reason: 'KeepDuringOpening' } : null;
+  }
+
+  /** Puts out every slot whose opening `phaseOf` says is lost. Call every tick after the openings count down. */
+  public tick(phaseOf: (slot: number) => OpeningPhase | undefined): void {
+    for (const slot of this.players) if (phaseOf(slot) === 'lost') this.outcome.markOut(slot);
+  }
+
+  /** Call for every object added: notes a slot's Keep. */
+  public added(object: MapObject): void {
+    if (object.kind === ObjectKind.Keep && object.owner !== undefined) this.keeps.set(object.owner, object.id);
+  }
+
+  /** Call for every object removed: a slot whose Keep it was is out. */
+  public removed(object: MapObject): void {
+    if (object.owner === undefined || this.keeps.get(object.owner) !== object.id) return;
+    this.keeps.delete(object.owner);
+    this.outcome.markOut(object.owner);
+  }
+
+  /** Ends the match once at most one slot is left; see `MatchOutcome.settle`. */
+  public settle(): void {
+    this.outcome.settle();
+  }
+}
