@@ -1,4 +1,5 @@
 // What Game is given from outside: the page elements it uses and where its worlds come from.
+import type * as Effect from 'effect/Effect';
 import type { LoadedWorld } from './WorldAssembler';
 
 /** The page elements the game draws into and builds its widgets in. */
@@ -10,7 +11,7 @@ export interface GameElements {
 }
 
 /**
- * Loads the world for `seed` (showing progress meanwhile) and passes it to `show`; resolves once the load is over,
- * whether it worked or not.
+ * Loads the world for `seed` (showing progress meanwhile) and passes it to `show`; ends once the load is over,
+ * whether it worked or not (a failure is shown to the player, so it never fails).
  */
-export type WorldSource = (seed: number, show: (loaded: LoadedWorld) => void) => Promise<void>;
+export type WorldSource = (seed: number, show: (loaded: LoadedWorld) => void) => Effect.Effect<void>;

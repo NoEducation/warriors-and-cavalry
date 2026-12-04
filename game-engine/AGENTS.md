@@ -7,7 +7,7 @@ The repository-wide rules (commits, authorship, pull requests, design documents)
 
 ## Project
 
-A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, three.js, Vitest. Run it with `npm run dev` (from `game-engine/`) and open http://localhost:5180. Multiplayer is planned and will be served by `../backend-server/`, so the simulation is kept deterministic and separate from rendering. The backend's Aspire AppHost also runs this same `npm run dev` (port 5180) and passes it the server's address, and `vite.config.ts` then proxies `/hubs` to the server. Run on its own, `npm run dev` works exactly as before, without a server.
+A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, three.js, Effect, Vitest. Run it with `npm run dev` (from `game-engine/`) and open http://localhost:5180. Multiplayer is planned and will be served by `../backend-server/`, so the simulation is kept deterministic and separate from rendering. The backend's Aspire AppHost also runs this same `npm run dev` (port 5180) and passes it the server's address, and `vite.config.ts` then proxies `/hubs` to the server. Run on its own, `npm run dev` works exactly as before, without a server.
 
 ## Code conventions
 
@@ -41,6 +41,37 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 - **CSS colours live in `src/ui/colors.css`.** Every colour in CSS (`ui.css`, the `<style>` in `index.html`) is a `var(--name)` defined there; never write a hex, `rgb()` or `hsl()` value anywhere else. Add a new colour as a variable in `colors.css`, and derive translucent shades of an existing colour with `color-mix(in srgb, var(--base) N%, transparent)`. Colours drawn from code stay in code: icon colours in `iconShapes.ts`, scene colours in `src/render/`.
 - No image, model or audio asset files yet: shapes are built in code.
 - No new dependencies without asking the owner.
+
+### Effect
+
+The game uses [Effect](https://effect.website/) (`effect` 4.x) where it pays: describing and checking data that
+enters the simulation, and everything asynchronous or with a lifetime at the edge of the game. Design:
+`docs/superpowers/specs/2026-12-04-effect-adoption-design.md`. `tests/effectRules.test.ts` and
+`tests/simPurity.test.ts` enforce the rules marked (enforced).
+
+- **Where.** Commands are described by schemas (`src/sim/commandSchema.ts`): add a command or a field there, and its
+  TypeScript type follows; `World.apply` rejects what does not match with `UnknownCommand`. World loading, workers,
+  timers and listeners in `src/game/` are Effects. Networking (`src/multiplayer/`) is to be built in Effect.
+- **Where not.** `World.tick()` and everything it calls, pathfinding, `src/render/` drawing and the frame loop stay
+  plain TypeScript: they run every tick or frame, and Effect allocates per run. `src/sim/` imports only
+  `import * as Schema from 'effect/Schema'` (enforced), and never Effect's `Clock`, `Random` or timers.
+- **No promises.** No `async`, `await`, `Promise` or `.then` in `src/` (enforced): wrap callbacks with
+  `Effect.callback` (return the clean-up for interruption), wait with `Effect.sleep`, run in the background with
+  `Effect.forkDetach`.
+- **Running.** Only `src/main.ts` and `src/game/` call `Effect.run*` (enforced), and only where an event enters: a
+  click, a menu choice, start-up. Everything below returns an `Effect` instead.
+- **Imports.** Import each module by path as a namespace: `import * as Effect from 'effect/Effect'` (enforced; the
+  `'effect'` barrel loads every module and slows tests).
+- **Services.** A service is a class `X extends Context.Service<X, XShape>()('X')` in `X.ts`, with an exported
+  `XShape` interface (its doc comments say what each member does) and a `static readonly layer` built with
+  `Layer.effect(X, make)`, where `make` is an `Effect.gen` that returns the implementation as an object literal (the
+  "no factory functions returning object literals" rule does not apply to it). Resources a service holds are taken
+  with `Effect.acquireRelease`, so they are released with the layer's scope. Provide layers in `src/main.ts`.
+- **Errors.** Expected failures are `Data.TaggedError` classes, several of one area in one file (`worldGenErrors.ts`),
+  handled with `Effect.catchTag` / `Effect.matchEffect`. Simulation results stay the plain `{ ok, reason }` data the
+  wire format uses; throws that guard invariants stay throws.
+- **Tests.** Effect code is tested with `@effect/vitest` (`it.effect`), providing the real layer; a stand-in only for
+  what Node lacks (a browser `Worker`).
 
 ### Rendering
 
