@@ -42,16 +42,19 @@ export class SoldierBrain {
   }
 
   /**
-   * Fights what comes near: a Spearman goes for the nearest raider in sight it may strike (only within reach for a
+   * Fights what comes near: a Spearman goes for the nearest enemy unit in sight it may strike (only within reach for a
    * while after one was out of every way), an Archer only shoots the nearest in reach and never walks on its own (so
-   * archers stay on the walls). With none it stands.
+   * archers stay on the walls). With no enemy unit, either strikes an enemy peasant in reach but never walks after one.
+   * With none it stands.
    */
   private stand(unit: Unit): void {
     const chases = unit.kind !== UnitKind.Archer && unit.ignoreTicks === 0;
     const sight = UNIT_KINDS[unit.kind].sight;
     const kept = unit.target ? this.field.place(unit.target) : null;
-    const keep = kept && unit.target && (chases ? this.field.canStrike(unit, kept) && distanceOk(unit, kept, sight) : this.field.inReach(unit, kept));
-    if (!keep) unit.setTarget(this.field.nearestEnemy(unit, false, chases ? sight : 'reach'));
+    const walksAfter = chases && unit.target?.type === 'unit';
+    const keep =
+      kept && unit.target && (walksAfter ? this.field.canStrike(unit, kept) && distanceOk(unit, kept, sight) : this.field.inReach(unit, kept));
+    if (!keep || unit.target?.type === 'peasant') unit.setTarget(this.field.nearestEnemy(unit, false, chases ? sight : 'reach') ?? this.field.nearestEnemy(unit, true, 'reach'));
     const target = unit.target;
     const place = target ? this.field.place(target) : null;
     if (!target || !place) return this.walks.halt(unit);
