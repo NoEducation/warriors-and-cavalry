@@ -2,12 +2,13 @@
 import type { ArmyHost } from './ArmyHost';
 import type { TargetPlace } from './Battlefield';
 import type { MapObject } from './MapObject';
+import type { Owner } from './Owner';
 import { OBJECT_KINDS } from './ObjectKind';
 import type { StepWalker } from './StepWalker';
 import type { TileCoord } from './TileCoord';
 import { TileType } from './tiles';
 import type { Unit } from './Unit';
-import { WalkClass, type WalkClassOf, WalkMode } from './walkRules';
+import { isGroundLevel, WalkClass, type WalkClassOf, WalkMode } from './walkRules';
 
 export class Breach {
   /** Every tile but water (and outside the map) counts as ground: the way a raider would go if no building stood. */
@@ -25,15 +26,21 @@ export class Breach {
   }
 
   /**
-   * The id of the first building on the way from `unit` to the building at `goal` if no building stood (water still
-   * stops it), not counting `goalId` itself; null when water cuts it off or no other building is in the way.
+   * The id of the first building on the way from `unit` to the building at `goal` if no building of another owner
+   * stood (water, and `owner`'s own buildings that cannot be walked through, still stop it), not counting `goalId`
+   * itself; null when it is cut off or no other building is in the way. Never one of `owner`'s buildings.
    */
-  public find(unit: Unit, goal: TargetPlace, goalId: number): number | null {
-    const path = this.walker.findPath({ tx: unit.nextTx, ty: unit.nextTy }, footprintTiles(goal), this.throughBuildings, WalkMode.Ground);
+  public find(unit: Unit, goal: TargetPlace, goalId: number, owner: Owner): number | null {
+    const classes: WalkClassOf = (tx, ty) => {
+      const c = this.throughBuildings(tx, ty);
+      if (c === WalkClass.Blocked || this.world.objectAt(tx, ty)?.owner !== owner) return c;
+      return isGroundLevel(this.world.walkClass(tx, ty)) ? c : WalkClass.Blocked;
+    };
+    const path = this.walker.findPath({ tx: unit.nextTx, ty: unit.nextTy }, footprintTiles(goal), classes, WalkMode.Ground);
     if (!path) return null;
     for (const { tx, ty } of path) {
       const object = this.world.objectAt(tx, ty);
-      if (!object || !this.world.isAttackable(object.id)) continue;
+      if (!object || object.owner === owner || !this.world.isAttackable(object.id)) continue;
       return object.id === goalId ? null : object.id;
     }
     return null;

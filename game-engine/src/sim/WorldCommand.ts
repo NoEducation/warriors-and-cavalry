@@ -41,7 +41,14 @@ export type WorldCommand =
     }
   | { readonly type: 'trainUnit'; readonly barracksId: number; readonly unitKind: UnitKind }
   | { readonly type: 'orderMove'; readonly unitIds: readonly number[]; readonly tx: number; readonly ty: number }
-  | { readonly type: 'orderAttack'; readonly unitIds: readonly number[]; readonly targetUnitId: number };
+  | {
+      readonly type: 'orderAttack';
+      readonly unitIds: readonly number[];
+      /** The enemy unit to attack; give exactly one of this and `targetObjectId`. */
+      readonly targetUnitId?: number;
+      /** The enemy building to attack (another player slot's); give exactly one of this and `targetUnitId`. */
+      readonly targetObjectId?: number;
+    };
 
 /** The command that pays for a soldier and queues it at a Barracks. */
 export type TrainUnitCommand = Extract<WorldCommand, { type: 'trainUnit' }>;

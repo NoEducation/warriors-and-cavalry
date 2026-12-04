@@ -2,8 +2,9 @@
 import type { ArmyHost } from './ArmyHost';
 import type { TileCoord } from './TileCoord';
 import type { Unit } from './Unit';
-import { type Owner, RAIDERS } from './Owner';
+import { isPlayerSlot, type Owner, RAIDERS } from './Owner';
 import { spreadTiles } from './spreadTiles';
+import type { UnitTarget } from './UnitView';
 import type { CommandFailure, OrderCommand, OrderSuccess } from './WorldCommand';
 
 export class ArmyOrders {
@@ -15,31 +16,49 @@ export class ArmyOrders {
 
   /**
    * Gives the listed living units of `slot` a `move` or `attack` order. Fails, changing nothing, when the command is
-   * malformed (`UnknownCommand`), the move tile is off the map (`OutOfBounds`), the attack target is not a living unit
-   * of another owner (`UnknownUnit`), a listed id is a living unit of another owner (`NotYours`), or no listed id is a
+   * malformed (`UnknownCommand`; an attack names exactly one of a unit and a building), the move tile is off the map
+   * (`OutOfBounds`), the attack target is not a living unit of another owner (`UnknownUnit`) or not an attackable
+   * building of another player slot (`UnknownObject`), a listed id is a living unit of another owner (`NotYours`), or no listed id is a
    * living unit of `slot` (`NoUnits`). Repeated ids count once.
    */
   public apply(command: OrderCommand, slot: Owner): OrderSuccess | CommandFailure {
     const { unitIds } = command;
     if (!Array.isArray(unitIds) || !unitIds.every((id) => Number.isSafeInteger(id))) return { ok: false, reason: 'UnknownCommand' };
+    let target: UnitTarget | null = null;
     if (command.type === 'orderMove') {
       const { tx, ty } = command;
       if (!Number.isSafeInteger(tx) || !Number.isSafeInteger(ty)) return { ok: false, reason: 'UnknownCommand' };
       if (!this.world.map.inBounds(tx, ty)) return { ok: false, reason: 'OutOfBounds' };
     } else {
-      const target = this.units.get(command.targetUnitId);
-      if (!target || !target.alive || target.owner === slot) return { ok: false, reason: 'UnknownUnit' };
+      const checked = this.attackTarget(command, slot);
+      if ('ok' in checked) return checked;
+      target = checked;
     }
     if (unitIds.some((id) => this.isOthers(id, slot))) return { ok: false, reason: 'NotYours' };
     const soldiers = this.soldiers(unitIds, slot);
     if (soldiers.length === 0) return { ok: false, reason: 'NoUnits' };
     if (command.type === 'orderAttack') {
-      for (const unit of soldiers) unit.setOrder('attack', { type: 'unit', id: command.targetUnitId });
+      for (const unit of soldiers) unit.setOrder('attack', target);
     } else {
       const tiles = this.spread(soldiers, command.tx, command.ty);
       soldiers.forEach((unit, i) => unit.setOrder('move', null, tiles[i].tx, tiles[i].ty));
     }
     return { ok: true, ordered: soldiers.length };
+  }
+
+  /** What an attack order goes for: a living unit of another owner, or an attackable building of another slot. */
+  private attackTarget(command: Extract<OrderCommand, { type: 'orderAttack' }>, slot: Owner): UnitTarget | CommandFailure {
+    const { targetUnitId: unitId, targetObjectId: objectId } = command;
+    const hasUnit = Number.isSafeInteger(unitId);
+    if (hasUnit === Number.isSafeInteger(objectId)) return { ok: false, reason: 'UnknownCommand' };
+    if (hasUnit) {
+      const target = this.units.get(unitId!);
+      if (!target || !target.alive || target.owner === slot) return { ok: false, reason: 'UnknownUnit' };
+      return { type: 'unit', id: unitId! };
+    }
+    const owner = this.world.objectById(objectId!)?.owner;
+    if (!this.world.isAttackable(objectId!) || !isPlayerSlot(owner) || owner === slot) return { ok: false, reason: 'UnknownObject' };
+    return { type: 'building', id: objectId! };
   }
 
   /** True when `id` is a living unit owned by someone other than `slot` (another slot or the raiders). */

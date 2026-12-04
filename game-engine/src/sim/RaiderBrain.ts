@@ -114,6 +114,6 @@ export class RaiderBrain {
       const near = Math.max(Math.abs(other.tx - unit.tx), Math.abs(other.ty - unit.ty)) <= sight;
       if (near && this.field.place(other.target)) return other.target.id;
     }
-    return this.breach.find(unit, goal, goalId);
+    return this.breach.find(unit, goal, goalId, RAIDERS);
   }
 }

@@ -8,7 +8,7 @@ export const UNIT_ORDERS = Object.freeze(['idle', 'move', 'attack'] as const);
 
 /**
  * A player soldier's order: standing and fighting what comes into sight, walking to a tile (ignoring enemies), or
- * attacking a named raider.
+ * attacking a named enemy unit or building.
  */
 export type UnitOrder = (typeof UNIT_ORDERS)[number];
 
@@ -45,4 +45,6 @@ export interface UnitView extends WalkerView {
   /** A unit or peasant it gave up chasing (out of reach), skipped until `ignoreTicks` run out; 0 for none. */
   readonly ignoreId: number;
   readonly ignoreTicks: number;
+  /** The building it breaks through on the way to the building it was ordered to attack; 0 for none. */
+  readonly breachId: number;
 }
