@@ -3,6 +3,7 @@ import type { ArmyHost } from './ArmyHost';
 import type { Economy } from './Economy';
 import type { HomeArea } from './homeArea';
 import type { MapObject } from './MapObject';
+import type { Owner } from './Owner';
 import type { PeasantView } from './PeasantView';
 import type { Realms } from './Realms';
 import type { Structures } from './Structures';
@@ -12,8 +13,6 @@ import type { World } from './World';
 
 /** The parts of a world the army's damage goes to. */
 export interface ArmyTargets {
-  /** The home slot's economy, which training pays from. */
-  readonly economy: Economy;
   readonly structures: Structures;
   readonly realms: Realms;
   /** Removes a building without a refund (see `ObjectLifecycle.remove`). */
@@ -21,12 +20,8 @@ export interface ArmyTargets {
 }
 
 export class WorldArmyHost implements ArmyHost {
-  public readonly economy: Economy;
-
   /** The army's view of `world`, dealing damage to `targets`. Create once per world. */
-  public constructor(private readonly world: World, private readonly targets: ArmyTargets) {
-    this.economy = targets.economy;
-  }
+  public constructor(private readonly world: World, private readonly targets: ArmyTargets) {}
 
   public get map(): World['map'] { return this.world.map; }
   public get tickCount(): number { return this.world.tickCount; }
@@ -34,6 +29,8 @@ export class WorldArmyHost implements ArmyHost {
     return this.world.homeAreas.find((area) => area.slot === this.world.homeSlot) ?? null;
   }
 
+  /** Slot `owner`'s economy (from its realm); null for an owner that is not a playing slot. */
+  public economyOf(owner: Owner): Economy | null { return this.targets.realms.of(owner)?.economy ?? null; }
   /** See `World.isWalkable`. */
   public isWalkable(tx: number, ty: number): boolean { return this.world.isWalkable(tx, ty); }
   /** See `World.walkClass`. */

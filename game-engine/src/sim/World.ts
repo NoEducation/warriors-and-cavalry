@@ -72,7 +72,7 @@ export class World {
     this.realms = new Realms(this, map, players, homeSlot, economyState, otherStart, isTreeAt);
     const { index, structures, realms, stumps, listeners, match } = this;
     const destroy = (object: MapObject): void => this.lifecycle.remove(object);
-    this.army = new Army(new WorldArmyHost(this, { economy: economyState, structures, realms, destroy }));
+    this.army = new Army(new WorldArmyHost(this, { structures, realms, destroy }));
     const followers = { index, realms, structures, army: this.army, stumps, listeners, match };
     this.lifecycle = new ObjectLifecycle(map, followers);
     this.walls = new WallBuilder(this.lifecycle, realms);
@@ -157,9 +157,14 @@ export class World {
     return this.army.unitById(id);
   }
 
-  /** Living player soldiers, and the room the Barracks give (trained plus queued soldiers may not exceed it). */
+  /** Slot 0's living soldiers, and the room its Barracks give (trained plus queued soldiers may not exceed it). */
   public get soldiers(): SoldierSummary {
     return this.army.soldiers;
+  }
+
+  /** Slot `slot`'s living soldiers, and the room its Barracks give (trained plus queued soldiers may not exceed it). */
+  public soldiersOf(slot: number): SoldierSummary {
+    return this.army.soldiersOf(slot);
   }
 
   /** What Barracks `objectId` is training; null when it is not a standing Barracks. */
@@ -318,12 +323,12 @@ export class World {
       case 'placeBuilding':
         if (command.facing !== undefined && !isFacing(command.facing)) return { ok: false, reason: 'UnknownCommand' };
         return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing, slot);
-      case 'demolish': return this.lifecycle.demolish(command.objectId);
+      case 'demolish': return this.lifecycle.demolish(command.objectId, slot);
       case 'placeWallLine': return this.walls.build(command, slot);
-      case 'trainUnit': return this.army.train(command);
+      case 'trainUnit': return this.army.train(command, slot);
       case 'orderMove':
       case 'orderAttack':
-        return this.army.order(command);
+        return this.army.order(command, slot);
       default: return { ok: false, reason: 'UnknownCommand' };
     }
   }

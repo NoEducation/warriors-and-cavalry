@@ -61,11 +61,15 @@ export class ObjectLifecycle implements WallSite {
     return { ok: true, object: this.add(kind, tx, ty, facing, owner) };
   }
 
-  /** Removes a building, then refunds part of its cost into the capacity that remains. Call for `demolish`. */
-  public demolish(objectId: number): ObjectCommandResult {
+  /**
+   * Removes a building of `slot`, then refunds part of its cost into its owner's capacity that remains. A building of
+   * another slot is `NotYours` and stays. Call for `demolish`.
+   */
+  public demolish(objectId: number, slot: Owner): ObjectCommandResult {
     const object = this.parts.index.objectById(objectId);
     if (!object) return { ok: false, reason: 'UnknownObject' };
     if (!OBJECT_KINDS[object.kind].buildable) return { ok: false, reason: 'NotDemolishable' };
+    if (object.owner !== slot) return { ok: false, reason: 'NotYours' };
     this.detach(object, this.parts.match.refunds(object));
     return { ok: true, object };
   }

@@ -99,7 +99,8 @@ export interface CommandFailure {
     | 'QueueFull'
     | 'NoSoldierRoom'
     | 'NoUnits'
-    | 'UnknownUnit';
+    | 'UnknownUnit'
+    | 'NotYours';
 }
 
 /** What `placeBuilding` and `demolish` report. */

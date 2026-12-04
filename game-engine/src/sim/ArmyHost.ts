@@ -2,12 +2,14 @@
 import type { HomeArea } from './homeArea';
 import type { Economy } from './Economy';
 import type { MapObject } from './MapObject';
+import type { Owner } from './Owner';
 import type { PeasantView } from './PeasantView';
 import type { PopulationHost } from './PopulationHost';
 
 /** The world as `Army` and its helpers see it. `World` builds one. */
 export interface ArmyHost extends PopulationHost {
-  readonly economy: Economy;
+  /** Slot `owner`'s economy, which its training pays from; null for an owner that is not a playing slot. */
+  economyOf(owner: Owner): Economy | null;
   /** Ticks run so far (the tick being run, while the army ticks). */
   readonly tickCount: number;
   /** All peasants in ascending id order. */

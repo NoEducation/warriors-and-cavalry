@@ -89,13 +89,15 @@ describe('orders', () => {
     runUntil(world, () => unit(world, raider) === undefined || unit(world, spearman) === undefined, 800);
   });
 
-  it('skips duplicate, dead and raider ids, and fails when no living player unit is left', () => {
+  it('skips duplicate and dead ids, refuses raider ids, and fails when no living player unit is left', () => {
     const world = combatWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 2, 2).id;
     const r = world.spawnUnit(RAIDERS, UnitKind.Spearman, 30, 30).id;
-    expect(world.apply({ type: 'orderMove', unitIds: [a, a, r, 99], tx: 8, ty: 8 })).toEqual({ ok: true, ordered: 1 });
+    expect(world.apply({ type: 'orderMove', unitIds: [a, a, 99], tx: 8, ty: 8 })).toEqual({ ok: true, ordered: 1 });
+    expect(world.apply({ type: 'orderMove', unitIds: [a, r], tx: 9, ty: 9 })).toEqual({ ok: false, reason: 'NotYours' });
     expect(unit(world, r)).toMatchObject({ order: 'idle', moveTx: 30 });
-    expect(world.apply({ type: 'orderMove', unitIds: [r, 99], tx: 8, ty: 8 })).toEqual({ ok: false, reason: 'NoUnits' });
+    expect(unit(world, a)).toMatchObject({ order: 'move', moveTx: 8 });
+    expect(world.apply({ type: 'orderMove', unitIds: [99], tx: 8, ty: 8 })).toEqual({ ok: false, reason: 'NoUnits' });
     expect(world.apply({ type: 'orderAttack', unitIds: [a], targetUnitId: a })).toEqual({ ok: false, reason: 'UnknownUnit' });
     expect(world.apply({ type: 'orderMove', unitIds: [a], tx: 1.5, ty: 8 })).toEqual({ ok: false, reason: 'UnknownCommand' });
     expect(world.apply({ type: 'orderMove', unitIds: 'x' as unknown as number[], tx: 1, ty: 8 })).toEqual({
