@@ -1,7 +1,9 @@
 // The wall line command: which tiles of a dragged line get a wall piece, what they cost, and building them.
 import type { Economy } from './Economy';
+import type { Facing } from './Facing';
 import type { MapObject } from './MapObject';
 import { OBJECT_KINDS, ObjectKind } from './ObjectKind';
+import type { Owner } from './Owner';
 import { RESOURCE_KINDS, type ResourceAmounts, ResourceKind, resources } from './ResourceKind';
 import type { TileCoord } from './TileCoord';
 import { wallLineTiles } from './wallLine';
@@ -42,7 +44,7 @@ export interface WallSite {
    * Adds an object and tells the listeners. Skips the building rules and the cost on purpose: `plan()` already
    * checked every piece with `canPlace`, and `build` pays for each piece itself.
    */
-  add(kind: ObjectKind, tx: number, ty: number): MapObject;
+  add(kind: ObjectKind, tx: number, ty: number, facing: Facing | undefined, owner: Owner): MapObject;
 }
 
 const WALL_COST = OBJECT_KINDS[ObjectKind.Wall].cost;
@@ -61,9 +63,9 @@ export class WallBuilder {
    * Builds and pays for the pieces `preview` marks placeable, one `added` change each in tile order. When none is
    * placeable, fails with `NotEnoughResources` if a tile was valid, else with the first tile's rule failure; a command
    * whose coordinates are not safe integers fails with `UnknownCommand`. A failure changes nothing. Call from
-   * `World.apply` for a `placeWallLine` command.
+   * `World.apply` for a `placeWallLine` command; the pieces belong to `owner`.
    */
-  public build(command: PlaceWallLineCommand): WallLineSuccess | CommandFailure {
+  public build(command: PlaceWallLineCommand, owner: Owner): WallLineSuccess | CommandFailure {
     if (!hasWholeTileCoordinates(command)) return { ok: false, reason: 'UnknownCommand' };
     const plan = this.plan({ tx: command.fromTx, ty: command.fromTy }, { tx: command.toTx, ty: command.toTy });
     if (plan.placedCount === 0) {
@@ -72,7 +74,7 @@ export class WallBuilder {
     plan.tiles.forEach((tile, i) => {
       if (!plan.placeable[i]) return;
       this.economy.spend(WALL_COST); // always succeeds: the plan counted only affordable pieces
-      this.site.add(ObjectKind.Wall, tile.tx, tile.ty);
+      this.site.add(ObjectKind.Wall, tile.tx, tile.ty, undefined, owner);
     });
     return { ok: true, placed: plan.placedCount, skipped: plan.skipped, unpaid: plan.unpaid };
   }

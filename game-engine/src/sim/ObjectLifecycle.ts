@@ -6,6 +6,7 @@ import { autoFacing, type Facing, isTurnable } from './Facing';
 import { Footprint } from './Footprint';
 import type { GameMap } from './GameMap';
 import type { Listeners } from './Listeners';
+import type { Owner } from './Owner';
 import type { MapObject } from './MapObject';
 import { OBJECT_KINDS, type ObjectKind } from './ObjectKind';
 import type { MatchRules } from './MatchRules';
@@ -51,12 +52,12 @@ export class ObjectLifecycle implements WallSite {
     return checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint));
   }
 
-  /** Checks the building rules, pays the cost and adds the building. Call for a `placeBuilding` command. */
-  public placeBuilding(kind: ObjectKind, tx: number, ty: number, facing?: Facing): ObjectCommandResult {
+  /** Checks the building rules, pays the cost and adds the building for `owner`. Call for a `placeBuilding` command. */
+  public placeBuilding(kind: ObjectKind, tx: number, ty: number, facing: Facing | undefined, owner: Owner): ObjectCommandResult {
     const check = this.canPlace(kind, tx, ty);
     if (!check.ok) return check;
     if (!this.parts.economy.spend(this.parts.match.costOf(kind))) return { ok: false, reason: 'NotEnoughResources' };
-    return { ok: true, object: this.add(kind, tx, ty, facing) };
+    return { ok: true, object: this.add(kind, tx, ty, facing, owner) };
   }
 
   /** Removes a building, then refunds part of its cost into the capacity that remains. Call for `demolish`. */
@@ -73,22 +74,23 @@ export class ObjectLifecycle implements WallSite {
     this.detach(object, false);
   }
 
-  /** Adds an object without building rules or cost; see `World.spawn`. Throws a RangeError where it cannot stand. */
+  /** Adds an object without building rules or cost; see `World.spawn`. A buildable kind belongs to slot 0. Throws a RangeError where it cannot stand. */
   public spawn(kind: ObjectKind, tx: number, ty: number): MapObject {
     const footprint = Footprint.of(kind, tx, ty);
     if (!footprint.inBounds(this.map)) throw new RangeError(`footprint at (${tx}, ${ty}) out of bounds`);
     if (!this.parts.index.isFree(footprint)) throw new RangeError(`footprint at (${tx}, ${ty}) occupied`);
-    return this.add(kind, tx, ty);
+    return this.add(kind, tx, ty, undefined, 0);
   }
 
   /**
    * Adds the object, its storage capacity, production and housing, then tells the listeners. Checks no building rule
    * and pays nothing: the callers have done both, or (the map generator) skip them on purpose. A turnable kind faces
-   * `facing`, or its automatic facing without one; other kinds carry no facing.
+   * `facing`, or its automatic facing without one; other kinds carry no facing. A buildable kind carries `owner` (slot 0
+   * without one); other kinds carry none.
    */
-  public add(kind: ObjectKind, tx: number, ty: number, facing?: Facing): MapObject {
+  public add(kind: ObjectKind, tx: number, ty: number, facing?: Facing, owner?: Owner): MapObject {
     const { index, economy, structures, production, population, army, stumps, listeners, match } = this.parts;
-    const object: MapObject = Object.freeze(this.describe(kind, tx, ty, facing));
+    const object: MapObject = Object.freeze(this.describe(kind, tx, ty, facing, owner));
     // Fixed order: occupancy -> capacity -> hit points -> production -> population -> army -> match (which may end
     // the opening and let the raids start) -> stumps -> listeners (who see the end state).
     index.insert(object);
@@ -122,11 +124,12 @@ export class ObjectLifecycle implements WallSite {
     listeners.notify({ type: 'removed', object });
   }
 
-  /** The plain data of a new object; `facing` only on turnable kinds. */
-  private describe(kind: ObjectKind, tx: number, ty: number, facing: Facing | undefined): MapObject {
+  /** The plain data of a new object; `facing` only on turnable kinds, `owner` only on buildable ones. */
+  private describe(kind: ObjectKind, tx: number, ty: number, facing: Facing | undefined, owner: Owner | undefined): MapObject {
     const id = this.nextId++;
-    if (!isTurnable(kind)) return { id, kind, tx, ty };
+    const owned = OBJECT_KINDS[kind].buildable ? { owner: owner ?? 0 } : {};
+    if (!isTurnable(kind)) return { id, kind, tx, ty, ...owned };
     const kindAt = (x: number, y: number): ObjectKind | undefined => this.parts.index.objectAt(x, y)?.kind;
-    return { id, kind, tx, ty, facing: facing ?? autoFacing(kind, tx, ty, kindAt) };
+    return { id, kind, tx, ty, facing: facing ?? autoFacing(kind, tx, ty, kindAt), ...owned };
   }
 }

@@ -288,9 +288,9 @@ export class World {
     switch (command.type) {
       case 'placeBuilding':
         if (command.facing !== undefined && !isFacing(command.facing)) return { ok: false, reason: 'UnknownCommand' };
-        return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing);
+        return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing, 0);
       case 'demolish': return this.lifecycle.demolish(command.objectId);
-      case 'placeWallLine': return this.walls.build(command);
+      case 'placeWallLine': return this.walls.build(command, 0);
       case 'trainUnit': return this.army.train(command);
       case 'orderMove':
       case 'orderAttack':
