@@ -5,6 +5,7 @@ import type { TileCoord } from '../sim/TileCoord';
 import type { UnitKind } from '../sim/UnitKind';
 import type { World } from '../sim/World';
 import { BuildingPanel } from '../ui/BuildingPanel';
+import type { CommandSender } from './CommandSender';
 
 /** Why `trainUnit` failed, as the player reads it. */
 const TRAIN_FAILURE_TEXT: Record<string, string> = {
@@ -18,11 +19,12 @@ export class BuildingInput {
   /** The building the panel shows; null while closed. */
   private buildingId: number | null = null;
 
-  /** Builds the panel in `parent`; `currentWorld` gives the world shown, `onMessage` tells the player of failures. */
+  /** Builds the panel in `parent`; `currentWorld` gives the world shown, `onMessage` tells the player of failures, `send` carries training commands. */
   public constructor(
     parent: HTMLElement,
     private readonly currentWorld: () => World,
     private readonly onMessage: (text: string) => void,
+    private readonly send: CommandSender,
   ) {
     this.panel = new BuildingPanel(parent, (kind) => this.train(kind), () => this.close());
   }
@@ -68,7 +70,7 @@ export class BuildingInput {
 
   private train(kind: UnitKind): void {
     if (this.buildingId === null) return;
-    const result = this.currentWorld().apply({ type: 'trainUnit', barracksId: this.buildingId, unitKind: kind });
+    const result = this.send(this.currentWorld(), { type: 'trainUnit', barracksId: this.buildingId, unitKind: kind });
     if (!result.ok) this.onMessage(`Cannot train: ${TRAIN_FAILURE_TEXT[result.reason] ?? result.reason}`);
   }
 }

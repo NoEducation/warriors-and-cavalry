@@ -125,3 +125,9 @@ export function hasWholeTileCoordinates(command: PlaceWallLineCommand): boolean 
   const { fromTx, fromTy, toTx, toTy } = command;
   return [fromTx, fromTy, toTx, toTy].every((n) => Number.isSafeInteger(n));
 }
+
+/** A command and the player slot that issued it. */
+export interface PlayerCommand {
+  readonly slot: number;
+  readonly command: WorldCommand;
+}

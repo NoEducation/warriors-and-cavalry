@@ -3,11 +3,15 @@ import type { TileCoord } from '../sim/TileCoord';
 import { RAIDERS } from '../sim/Owner';
 import type { World } from '../sim/World';
 import type { CommandResult } from '../sim/WorldCommand';
+import type { CommandSender } from './CommandSender';
 import { nearestUnit } from './unitPick';
 
 export class SelectionController {
   /** Selected unit ids; render and UI read them, only the player's clicks change them. */
   private readonly ids = new Set<number>();
+
+  /** `send` carries the orders to the world. */
+  public constructor(private readonly send: CommandSender) {}
 
   /** The selected unit ids in ascending order. */
   public get selected(): number[] {
@@ -52,8 +56,8 @@ export class SelectionController {
     if (this.ids.size === 0) return null;
     const unitIds = this.selected;
     const raider = nearestUnit(world, tile, RAIDERS);
-    if (raider) return world.apply({ type: 'orderAttack', unitIds, targetUnitId: raider.id });
-    return world.apply({ type: 'orderMove', unitIds, tx: tile.tx, ty: tile.ty });
+    if (raider) return this.send(world, { type: 'orderAttack', unitIds, targetUnitId: raider.id });
+    return this.send(world, { type: 'orderMove', unitIds, tx: tile.tx, ty: tile.ty });
   }
 
   /** Forgets selected units that are dead or gone. Call once per frame. */

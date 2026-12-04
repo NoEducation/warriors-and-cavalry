@@ -6,10 +6,12 @@ const SRC_DIR = join(__dirname, '..', 'src');
 
 /** Layers (top-level folders of `src`) that each layer must not import from; see the layer table in AGENTS.md. */
 const FORBIDDEN: Readonly<Record<string, readonly string[]>> = {
-  sim: ['render', 'game', 'ui', 'input'],
-  render: ['game', 'ui', 'input'],
-  ui: ['game', 'render', 'input'],
-  input: ['game', 'render', 'ui', 'sim'],
+  sim: ['render', 'game', 'ui', 'input', 'multiplayer', 'ai'],
+  render: ['game', 'ui', 'input', 'multiplayer', 'ai'],
+  ui: ['game', 'render', 'input', 'multiplayer', 'ai'],
+  input: ['game', 'render', 'ui', 'sim', 'multiplayer', 'ai'],
+  multiplayer: ['render', 'game', 'ui', 'input', 'ai'],
+  ai: ['render', 'game', 'ui', 'input', 'multiplayer'],
 };
 
 /** Every `.ts` file under `dir`, recursively. */
@@ -48,5 +50,12 @@ describe('layer boundaries', () => {
 
   it('keeps sim and input on their own, render on sim only, and ui on sim only', () => {
     expect(violations()).toEqual([]);
+  });
+
+  it('keeps src/game from applying commands to a world directly; they go through the command inbox', () => {
+    const direct = sourceFiles(join(SRC_DIR, 'game')).filter((file) =>
+      /\bworld\(\)?\.apply\(|currentWorld\(\)\.apply\(/.test(readFileSync(file, 'utf8')),
+    );
+    expect(direct).toEqual([]);
   });
 });

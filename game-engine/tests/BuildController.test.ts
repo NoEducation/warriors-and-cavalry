@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BuildController } from '../src/game/BuildController';
 import { BUILD_TOOLS, type BuildTool, keyLabel } from '../src/ui/BuildTool';
+import { senderFor } from '../src/game/CommandSender';
+import { CommandInbox } from '../src/multiplayer/CommandInbox';
 import { Economy } from '../src/sim/Economy';
 import { GameMap } from '../src/sim/GameMap';
 import { ObjectKind } from '../src/sim/ObjectKind';
@@ -24,7 +26,7 @@ function flatWorld(start?: ResourceAmounts): World {
 
 function setup(world: World = flatWorld()): { world: World; controller: BuildController; messages: string[] } {
   const messages: string[] = [];
-  const controller = new BuildController((text) => messages.push(text));
+  const controller = new BuildController((text) => messages.push(text), senderFor(new CommandInbox()));
   return { world, controller, messages };
 }
 

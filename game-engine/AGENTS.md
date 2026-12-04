@@ -20,6 +20,8 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 | `src/input/` | Keyboard and pointer state, click-versus-drag | — |
 | `src/ui/` | HTML widgets: `Hud`, `BuildBar`, `ResourceBar`; the build tool table (`BuildTool`) | `src/sim/` types and read-only data |
 | `src/game/` | The frame loop and the wiring between the layers: `Game`, `SimulationRunner`, `BuildController`, `TileHover` | all of the above |
+| `src/multiplayer/` | Connecting players: `CommandInbox`, the one entry point for every player's commands; networking later | `src/sim/` |
+| `src/ai/` | The computer player (from PR 3) | `src/sim/` |
 
 - **Simulation purity.** Nothing under `src/sim/` may import `three`, touch `document`/`window`, use `Date`, `performance`, `crypto`, or any `Math` member other than `floor`, `sqrt`, `abs`, `min`, `max`, `imul`. `tests/simPurity.test.ts` enforces this, and `tests/layers.test.ts` enforces the layer table. Randomness comes only from the seed (`rng.ts`, `noise.ts`).
 - **One way to change the world.** After generation, the world changes only through `World.apply(command)` and `World.tick()`. All simulation time is whole ticks (10 per second); per-tick loops run in ascending object id order. Commands and results are plain serialisable data. Render, UI and game code never mutate a `GameMap` or `World` directly; `World.spawn` is for the map generator only.

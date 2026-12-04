@@ -1,3 +1,5 @@
+import { senderFor } from '../src/game/CommandSender';
+import { CommandInbox } from '../src/multiplayer/CommandInbox';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { SelectionController } from '../src/game/SelectionController';
@@ -39,7 +41,7 @@ describe('SelectionController', () => {
     const world = combatWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 5, 5).id;
     const b = world.spawnUnit(0, UnitKind.Archer, 12, 5).id;
-    const selection = new SelectionController();
+    const selection = new SelectionController(senderFor(new CommandInbox()));
     expect(selection.clickAt(world, { tx: 5, ty: 5 }, false)).toBe(true);
     expect(selection.selected).toEqual([a]);
     selection.clickAt(world, { tx: 12, ty: 6 }, true);
@@ -51,7 +53,7 @@ describe('SelectionController', () => {
   it('never selects raiders, by click or by box', () => {
     const world = combatWorld();
     const r = world.spawnUnit(RAIDERS, UnitKind.Spearman, 5, 5).id;
-    const selection = new SelectionController();
+    const selection = new SelectionController(senderFor(new CommandInbox()));
     selection.clickAt(world, { tx: 5, ty: 5 }, false);
     selection.select(world, [r], false);
     expect(selection.selected).toEqual([]);
@@ -61,13 +63,13 @@ describe('SelectionController', () => {
     const world = combatWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 5, 5).id;
     const r = world.spawnUnit(RAIDERS, UnitKind.Spearman, 20, 20).id;
-    const selection = new SelectionController();
+    const selection = new SelectionController(senderFor(new CommandInbox()));
     selection.select(world, [a], false);
     expect(selection.orderAt(world, { tx: 21, ty: 20 })).toEqual({ ok: true, ordered: 1 });
     expect(world.unitById(a)).toMatchObject({ order: 'attack', target: { type: 'unit', id: r } });
     selection.orderAt(world, { tx: 8, ty: 8 });
     expect(world.unitById(a)).toMatchObject({ order: 'move', moveTx: 8, moveTy: 8 });
-    expect(new SelectionController().orderAt(world, { tx: 8, ty: 8 })).toBeNull();
+    expect(new SelectionController(senderFor(new CommandInbox())).orderAt(world, { tx: 8, ty: 8 })).toBeNull();
   });
 
   it('drops dead soldiers from the selection, and everything on clear', () => {
@@ -76,7 +78,7 @@ describe('SelectionController', () => {
     const a = world.spawnUnit(0, UnitKind.Archer, 5, 5).id;
     const b = world.spawnUnit(0, UnitKind.Spearman, 2, 2).id;
     for (let i = 0; i < 3; i++) world.spawnUnit(RAIDERS, UnitKind.Spearman, 7, 5);
-    const selection = new SelectionController();
+    const selection = new SelectionController(senderFor(new CommandInbox()));
     selection.select(world, [a, b], false);
     runUntil(world, () => world.unitById(a) === undefined, 400);
     selection.prune(world);

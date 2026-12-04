@@ -15,6 +15,7 @@ import { BuildingInput } from './BuildingInput';
 import { BuildController } from './BuildController';
 import { BuildInput, type MapClickTarget } from './BuildInput';
 import { CameraDragInput } from './CameraDragInput';
+import type { CommandSender } from './CommandSender';
 import { GAME_CONFIG } from './GameConfig';
 import { SelectionController } from './SelectionController';
 import { SelectionInput } from './SelectionInput';
@@ -33,6 +34,8 @@ export interface GameInputTargets {
   readonly rig: CameraRig;
   readonly runner: SimulationRunner;
   readonly currentWorld: () => World;
+  /** Sends the player's commands to the world through the command inbox. */
+  readonly send: CommandSender;
   /** Where `unit` is drawn this frame, into `out`; false while no unit layer is shown. */
   readonly placeOf: (world: World, unit: UnitView, out: THREE.Vector3) => boolean;
 }
@@ -47,7 +50,7 @@ export class GameInput {
   /** The build bar and build keys; shows which buildings can be paid. */
   public readonly buildInput: BuildInput;
   /** The selected soldiers; the selection rings read it every frame. */
-  public readonly selection = new SelectionController();
+  public readonly selection: SelectionController;
   /** The building panel (with a Barracks' training buttons); refresh it every frame. */
   public readonly buildings: BuildingInput;
   private readonly selectionInput: SelectionInput;
@@ -63,12 +66,13 @@ export class GameInput {
     const pointer = new Pointer(canvas);
     const { hud, highlight, ghost, wallGhost, rig, runner } = targets;
     const message = (text: string): void => hud.showMessage(text, GAME_CONFIG.messageSeconds);
-    const builder = new BuildController(message);
+    this.selection = new SelectionController(targets.send);
+    const builder = new BuildController(message, targets.send);
     const picker = new TilePicker();
     this.tileHover = new TileHover(pointer, picker, highlight, ghost, wallGhost, hud, builder);
     const commanding = (): boolean => !this.selection.isEmpty && builder.tool === null;
     this.wallTargetHover = new WallTargetHover(pointer, picker, targets.wallTarget, highlight, commanding);
-    this.buildings = new BuildingInput(canvas.parentElement ?? document.body, targets.currentWorld, message);
+    this.buildings = new BuildingInput(canvas.parentElement ?? document.body, targets.currentWorld, message, targets.send);
     // Before BuildInput, so a right press that drops a build tool is seen with the tool still chosen.
     this.selectionInput = new SelectionInput(canvas, pointer, window, {
       selection: this.selection,
