@@ -121,6 +121,8 @@ describe('Realms', () => {
     expect(result.ok).toBe(true);
     if (!result.ok || !('placed' in result)) throw new Error('wall line failed');
     expect(result.placed).toBeGreaterThan(0);
+    expect(world.objectAt(88, 100)?.owner).toBe(1);
+    expect(world.objectAt(92, 100)?.owner).toBe(1);
     expect(world.economyOf(1)!.amount(Stone)).toBeLessThan(own);
     expect(world.economy.amount(Stone)).toBe(home);
   });
