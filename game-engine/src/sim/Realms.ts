@@ -13,6 +13,7 @@ import { TreeClaims } from './TreeClaims';
 export class Realms {
   /** The realms in ascending slot order. */
   private readonly realms: readonly Realm[];
+  private readonly ids: IdCounter;
 
   /**
    * One realm per slot of `players` in `world` on `map`: the home slot holds `homeEconomy`, every other slot a new
@@ -28,10 +29,14 @@ export class Realms {
     otherStart: ResourceAmounts,
     isTreeAt: (tx: number, ty: number) => boolean,
   ) {
-    const shared = { world, map, isTreeAt, ids: new IdCounter(), claims: new TreeClaims() };
+    this.ids = new IdCounter();
+    const shared = { world, map, isTreeAt, ids: this.ids, claims: new TreeClaims() };
     const slots = [...players].sort((a, b) => a - b);
     this.realms = slots.map((slot) => new Realm(slot, slot === homeSlot ? homeEconomy : new Economy(otherStart), shared));
   }
+
+  /** The id the next peasant of any realm will get. */
+  public get nextPeasantId(): number { return this.ids.peek; }
 
   /** The realm of `slot`; undefined for a slot that is not playing. */
   public of(slot: number): Realm | undefined {

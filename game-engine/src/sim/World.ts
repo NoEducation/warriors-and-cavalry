@@ -117,6 +117,9 @@ export class World {
     return this.match.players;
   }
 
+  /** The id the next peasant of any slot will get; for the checksum. */
+  public get nextPeasantId(): number { return this.realms.nextPeasantId; }
+
   /** The ids of the buildings placed free in every slot's opening, merged ascending; for the checksum. */
   public openingFreeIds(): readonly number[] {
     return this.match.freeIds();

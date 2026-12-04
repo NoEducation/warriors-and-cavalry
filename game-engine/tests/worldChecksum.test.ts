@@ -9,7 +9,9 @@ import { RESOURCE_KINDS, ResourceKind, resources } from '../src/sim/ResourceKind
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/World';
 import type { ObjectCommandResult } from '../src/sim/WorldCommand';
-import { worldChecksum } from '../src/sim/worldChecksum';
+import { feedObject, worldChecksum } from '../src/sim/worldChecksum';
+import { FNV_OFFSET_BASIS } from '../src/sim/checksumFeed';
+import { matchWorld, openSlot } from './matchWorld';
 
 const generator = new MapGenerator();
 
@@ -116,9 +118,9 @@ describe('worldChecksum', () => {
     // and animals (was 1718736017 before that), and again when it started covering the match (was 406315136
     // before that), and again when home areas grew to radius 48 (was 238872348 before that), and again when iron
     // joined the resources and iron ore the map (was 1775720726 before that), and again when it started covering
-    // building facings (was 3472612332 before that).
+    // building facings (was 3472612332 before that), and again when it started covering owners and every player slot (was 3135353968 before that).
     // Tree looks are render-only, so changing them must not change this value.
-    expect(worldChecksum(generator.generate({ seed: 1, width: 512, height: 512 }))).toBe(3135353968);
+    expect(worldChecksum(generator.generate({ seed: 1, width: 512, height: 512 }))).toBe(3187731773);
   });
 
   it('differs for different seeds', () => {
@@ -283,6 +285,37 @@ describe('worldChecksum', () => {
     const b = run(true);
     expect(a.tickCount).toBe(b.tickCount);
     expectOnlyPeasantFieldDiffers(a, b, 'path');
+    expect(worldChecksum(a)).not.toBe(worldChecksum(b));
+  });
+
+  it('feeds a different hash for objects that differ only by owner', () => {
+    const base = { id: 1, kind: ObjectKind.Hovel, tx: 3, ty: 4 };
+    const feed = (object: MapObject): number => feedObject(FNV_OFFSET_BASIS, Object.freeze(object));
+    const [none, zero, one] = [feed({ ...base }), feed({ ...base, owner: 0 }), feed({ ...base, owner: 1 })];
+    expect(new Set([none, zero, one]).size).toBe(3);
+    expect(feed({ ...base, owner: 1 })).toBe(one);
+  });
+
+  it('is equal for two identical command sequences in a match', () => {
+    const run = (): World => {
+      const world = matchWorld();
+      openSlot(world, 1);
+      world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 22, ty: 22 });
+      for (let i = 0; i < 20; i++) world.tick();
+      return world;
+    };
+    expect(worldChecksum(run())).toBe(worldChecksum(run()));
+  });
+
+  it("differs when only slot 1's stores differ", () => {
+    const run = (hovel: boolean): World => {
+      const world = matchWorld();
+      openSlot(world, 1);
+      if (hovel) world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 88, ty: 88 }, 1);
+      return world;
+    };
+    const [a, b] = [run(false), run(true)];
+    expect(a.economyOf(0)!.amount(ResourceKind.Wood)).toBe(b.economyOf(0)!.amount(ResourceKind.Wood));
     expect(worldChecksum(a)).not.toBe(worldChecksum(b));
   });
 });

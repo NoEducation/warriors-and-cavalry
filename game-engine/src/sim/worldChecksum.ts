@@ -3,6 +3,7 @@ import { feedAnimals } from './animalChecksum';
 import { feedArmy } from './armyChecksum';
 import { FACINGS } from './Facing';
 import { feedInt32, feedTiles } from './checksumFeed';
+import type { MapObject } from './MapObject';
 import { feedMatch } from './matchChecksum';
 import { PEASANT_STATES, type PeasantView } from './PeasantView';
 import { RESOURCE_KINDS } from './ResourceKind';
@@ -12,10 +13,11 @@ import { FNV_OFFSET_BASIS, feedBytes } from './checksumFeed';
 
 /**
  * 32-bit FNV-1a over the bytes of the map's `heights` and `tiles`, then (as little-endian int32) the tick count,
- * each resource's amount and capacity in `RESOURCE_KINDS` order, each object's id, kind, tx, ty and facing (its index in `FACINGS`, -1 without one) in id order,
+ * for each player slot in slot order the slot, then its resources' amounts and capacities in `RESOURCE_KINDS` order,
+ * each object in id order (see `feedObject`),
  * each producing building's cycle progress in id order, the id and remaining skip ticks of each building skipped by
  * worker spawning in id order, the id and ticks left of each stump in id order, the id and rounds taken of each
- * chopped tree in id order, each peasant in id order (see `feedPeasant`), then the army (see `feedArmy`), then the animals (see
+ * chopped tree in id order, each peasant (realms in slot order, ids ascending; see `feedPeasant`), the id the next peasant will get, then the army (see `feedArmy`), then the animals (see
  * `feedAnimals`), then the match (see `feedMatch`).
  * Use to compare worlds cheaply, e.g. between peers.
  */
@@ -24,17 +26,15 @@ export function worldChecksum(world: World): number {
   let hash = feedBytes(FNV_OFFSET_BASIS, new Uint8Array(heights.buffer, heights.byteOffset, heights.byteLength));
   hash = feedBytes(hash, tiles);
   hash = feedInt32(hash, world.tickCount);
-  for (const kind of RESOURCE_KINDS) {
-    hash = feedInt32(hash, world.economy.amount(kind));
-    hash = feedInt32(hash, world.economy.capacity(kind));
+  for (const slot of world.players) {
+    const economy = world.economyOf(slot)!;
+    hash = feedInt32(hash, slot);
+    for (const kind of RESOURCE_KINDS) {
+      hash = feedInt32(hash, economy.amount(kind));
+      hash = feedInt32(hash, economy.capacity(kind));
+    }
   }
-  for (const object of world.objects()) {
-    hash = feedInt32(hash, object.id);
-    hash = feedInt32(hash, object.kind);
-    hash = feedInt32(hash, object.tx);
-    hash = feedInt32(hash, object.ty);
-    hash = feedInt32(hash, object.facing === undefined ? -1 : FACINGS.indexOf(object.facing));
-  }
+  for (const object of world.objects()) hash = feedObject(hash, object);
   for (const object of world.objects()) {
     const production = world.productionState(object.id);
     if (production) hash = feedInt32(hash, production.progress);
@@ -52,16 +52,27 @@ export function worldChecksum(world: World): number {
     if (chops > 0) hash = feedInt32(feedInt32(hash, object.id), chops);
   }
   for (const p of world.peasants()) hash = feedPeasant(hash, p);
+  hash = feedInt32(hash, world.nextPeasantId);
   return feedMatch(feedAnimals(feedArmy(hash, world), world), world) >>> 0;
 }
 
+/** Feeds `object`'s id, kind, tx, ty, facing (its index in `FACINGS`, -1 without one) and owner (-1 without one). */
+export function feedObject(hash: number, object: MapObject): number {
+  hash = feedInt32(hash, object.id);
+  hash = feedInt32(hash, object.kind);
+  hash = feedInt32(hash, object.tx);
+  hash = feedInt32(hash, object.ty);
+  hash = feedInt32(hash, object.facing === undefined ? -1 : FACINGS.indexOf(object.facing));
+  return feedInt32(hash, object.owner ?? -1);
+}
+
 /**
- * Everything a later tick reads of peasant `p`: id, state index, tx, ty, nextTx, nextTy, step progress, step ticks,
+ * Everything a later tick reads of peasant `p`: id, owner, state index, tx, ty, nextTx, nextTy, step progress, step ticks,
  * load resource (-1 for none) and amount, workplace id, delivery target id (0 for none), tree id (0 for none), wait
  * ticks, path index, the tiles still ahead on its path (count, then each tx and ty), its walk mode and hit points.
  */
 function feedPeasant(hash: number, p: PeasantView): number {
-  hash = feedInt32(hash, p.id);
+  hash = feedInt32(feedInt32(hash, p.id), p.owner);
   hash = feedInt32(hash, PEASANT_STATES.indexOf(p.state));
   hash = feedInt32(hash, p.tx);
   hash = feedInt32(hash, p.ty);
