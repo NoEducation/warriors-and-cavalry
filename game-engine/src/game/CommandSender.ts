@@ -11,6 +11,7 @@ export interface CommandSender {
 
 /** A sender that submits every command to `inbox` as the slot `world` is played from (`world.homeSlot`). */
 export function senderFor(inbox: CommandInbox): CommandSender {
+  // The cast: an arrow function cannot be checked against both overloads.
   return ((world: World, command: WorldCommand): CommandResult =>
     inbox.submit(world, world.homeSlot, command)) as CommandSender;
 }

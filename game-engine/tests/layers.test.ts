@@ -53,9 +53,10 @@ describe('layer boundaries', () => {
   });
 
   it('keeps src/game from applying commands to a world directly; they go through the command inbox', () => {
-    const direct = sourceFiles(join(SRC_DIR, 'game')).filter((file) =>
-      /\bworld\(\)?\.apply\(|currentWorld\(\)\.apply\(/.test(readFileSync(file, 'utf8')),
-    );
-    expect(direct).toEqual([]);
+    const direct = /\b(?:world|currentWorld\(\))\.apply\(/;
+    expect(direct.test('world.apply(x)')).toBe(true);
+    expect(direct.test('this.currentWorld().apply(x)')).toBe(true);
+    const offenders = sourceFiles(join(SRC_DIR, 'game')).filter((file) => direct.test(readFileSync(file, 'utf8')));
+    expect(offenders).toEqual([]);
   });
 });
