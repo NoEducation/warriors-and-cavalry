@@ -1,10 +1,10 @@
 // Cursor position over the canvas in normalised device coordinates, plus presses, clicks, drags and lost presses on it.
-import { ButtonTracker } from './ButtonTracker';
-import { DragTracker } from './DragTracker';
+import { ButtonTracker } from './button-tracker';
+import { DragTracker } from './drag-tracker';
 import { type NdcPoint, ndcInBox } from './ndc';
-import { PointerListeners } from './PointerListeners';
+import { PointerListeners } from './pointer-listeners';
 
-export type { PointerDrag } from './DragTracker';
+export type { PointerDrag } from './drag-tracker';
 export type { NdcPoint } from './ndc';
 
 const MIDDLE_BUTTON = 1;

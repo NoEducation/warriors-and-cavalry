@@ -1,8 +1,8 @@
 // The opening stage of a match: a countdown in which the player must raise a Keep, a Granary and a Stockpile (free,
 // one of each). All three standing ends it; the time running out first loses the game.
-import type { MapObject } from './MapObject';
-import { ObjectKind } from './ObjectKind';
-import type { PlacementFailure } from './WorldCommand';
+import type { MapObject } from './map-object';
+import { ObjectKind } from './object-kind';
+import type { PlacementFailure } from './world-command';
 
 /** The buildings of the opening, in the order the player is asked for them. */
 export const OPENING_KINDS: readonly ObjectKind[] = Object.freeze([ObjectKind.Keep, ObjectKind.Granary, ObjectKind.Stockpile]);

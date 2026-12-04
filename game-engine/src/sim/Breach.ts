@@ -1,14 +1,14 @@
 // Breaching: when buildings wall raiders off from what they march on, the building in their way.
-import type { ArmyHost } from './ArmyHost';
-import type { TargetPlace } from './Battlefield';
-import type { MapObject } from './MapObject';
-import type { Owner } from './Owner';
-import { OBJECT_KINDS } from './ObjectKind';
-import type { StepWalker } from './StepWalker';
-import type { TileCoord } from './TileCoord';
+import type { ArmyHost } from './army-host';
+import type { TargetPlace } from './battlefield';
+import type { MapObject } from './map-object';
+import type { Owner } from './owner';
+import { OBJECT_KINDS } from './object-kind';
+import type { StepWalker } from './step-walker';
+import type { TileCoord } from './tile-coord';
 import { TileType } from './tiles';
-import type { Unit } from './Unit';
-import { isGroundLevel, WalkClass, type WalkClassOf, WalkMode } from './walkRules';
+import type { Unit } from './unit';
+import { isGroundLevel, WalkClass, type WalkClassOf, WalkMode } from './walk-rules';
 
 export class Breach {
   /** Every tile but water (and outside the map) counts as ground: the way a raider would go if no building stood. */

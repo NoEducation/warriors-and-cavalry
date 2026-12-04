@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { Economy } from '../src/sim/Economy';
-import { GameMap } from '../src/sim/GameMap';
-import { MapGenerator } from '../src/sim/MapGenerator';
-import type { MapObject } from '../src/sim/MapObject';
-import { ObjectKind } from '../src/sim/ObjectKind';
-import type { PeasantView } from '../src/sim/PeasantView';
-import { RESOURCE_KINDS, ResourceKind, resources } from '../src/sim/ResourceKind';
+import { Economy } from '../src/sim/economy';
+import { GameMap } from '../src/sim/game-map';
+import { MapGenerator } from '../src/sim/map-generator';
+import type { MapObject } from '../src/sim/map-object';
+import { ObjectKind } from '../src/sim/object-kind';
+import type { PeasantView } from '../src/sim/peasant-view';
+import { RESOURCE_KINDS, ResourceKind, resources } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
-import { World } from '../src/sim/World';
-import type { WorldCommand } from '../src/sim/WorldCommand';
-import { worldChecksum } from '../src/sim/worldChecksum';
+import { World } from '../src/sim/world';
+import type { WorldCommand } from '../src/sim/world-command';
+import { worldChecksum } from '../src/sim/world-checksum';
 
 const SIZE = 32;
 const WOOD = ResourceKind.Wood;

@@ -1,21 +1,21 @@
 // The workers: one spawned at the Keep for each production building while the housing has room, their trips, and
 // their deaths with their building or when the housing drops below them. Nobody waits idle; nobody eats.
-import type { Economy } from './Economy';
-import { Housing } from './Housing';
-import type { IdCounter } from './IdCounter';
-import { Jobs } from './Jobs';
-import type { MapObject } from './MapObject';
-import type { Owner } from './Owner';
-import { Peasant } from './Peasant';
-import type { PeasantView } from './PeasantView';
-import { StepWalker } from './StepWalker';
-import type { PopulationHost } from './PopulationHost';
-import type { ProductionOutput, ProductionState } from './Production';
-import { StoragePlaces } from './StoragePlaces';
-import type { TreeClaims } from './TreeClaims';
-import { WoodcutterTrips } from './WoodcutterTrips';
-import type { WalkClass } from './walkRules';
-import { WorkerTrips } from './WorkerTrips';
+import type { Economy } from './economy';
+import { Housing } from './housing';
+import type { IdCounter } from './id-counter';
+import { Jobs } from './jobs';
+import type { MapObject } from './map-object';
+import type { Owner } from './owner';
+import { Peasant } from './peasant';
+import type { PeasantView } from './peasant-view';
+import { StepWalker } from './step-walker';
+import type { PopulationHost } from './population-host';
+import type { ProductionOutput, ProductionState } from './production';
+import { StoragePlaces } from './storage-places';
+import type { TreeClaims } from './tree-claims';
+import { WoodcutterTrips } from './woodcutter-trips';
+import type { WalkClass } from './walk-rules';
+import { WorkerTrips } from './worker-trips';
 
 /** Population totals for the UI: workers, and the worker limit the homes give. */
 export interface PopulationSummary {

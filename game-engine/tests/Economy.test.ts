@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ECONOMY_CONFIG, Economy } from '../src/sim/Economy';
-import { NO_RESOURCES, RESOURCE_KINDS, RESOURCE_NAMES, ResourceKind, resources } from '../src/sim/ResourceKind';
+import { ECONOMY_CONFIG, Economy } from '../src/sim/economy';
+import { NO_RESOURCES, RESOURCE_KINDS, RESOURCE_NAMES, ResourceKind, resources } from '../src/sim/resource-kind';
 
 function expectSane(economy: Economy): void {
   for (const kind of RESOURCE_KINDS) {

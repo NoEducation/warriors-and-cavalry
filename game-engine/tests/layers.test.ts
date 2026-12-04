@@ -23,7 +23,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** The top-level `src` folder a path lies in, e.g. `render` for `src/render/buildings/KeepShape.ts`. */
+/** The top-level `src` folder a path lies in, e.g. `render` for `src/render/buildings/keep-shape.ts`. */
 function layerOf(path: string): string {
   return relative(SRC_DIR, path).split(sep)[0];
 }

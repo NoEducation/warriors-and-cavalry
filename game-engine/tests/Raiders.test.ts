@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ObjectKind } from '../src/sim/ObjectKind';
-import { RAIDERS } from '../src/sim/Owner';
-import { UnitKind } from '../src/sim/UnitKind';
-import type { World } from '../src/sim/World';
-import type { WorldChange } from '../src/sim/WorldCommand';
-import { combatWorld, place, run, runUntil } from './combatWorld';
+import { ObjectKind } from '../src/sim/object-kind';
+import { RAIDERS } from '../src/sim/owner';
+import { UnitKind } from '../src/sim/unit-kind';
+import type { World } from '../src/sim/world';
+import type { WorldChange } from '../src/sim/world-command';
+import { combatWorld, place, run, runUntil } from './combat-world';
 
 const hp = (world: World, id: number): number | undefined => world.buildingHitPoints(id)?.current;
 

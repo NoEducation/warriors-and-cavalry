@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Economy } from '../src/sim/Economy';
-import { GameMap } from '../src/sim/GameMap';
-import type { MapObject } from '../src/sim/MapObject';
-import { OBJECT_KINDS, ObjectKind } from '../src/sim/ObjectKind';
-import { Production, type ProductionOutput } from '../src/sim/Production';
-import { NO_RESOURCES, ResourceKind, resources } from '../src/sim/ResourceKind';
+import { Economy } from '../src/sim/economy';
+import { GameMap } from '../src/sim/game-map';
+import type { MapObject } from '../src/sim/map-object';
+import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
+import { Production, type ProductionOutput } from '../src/sim/production';
+import { NO_RESOURCES, ResourceKind, resources } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
-import { World } from '../src/sim/World';
+import { World } from '../src/sim/world';
 
 const SIZE = 64;
 const WOOD = ResourceKind.Wood;

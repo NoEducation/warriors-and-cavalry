@@ -1,10 +1,10 @@
 // The minimap in the top-right corner: the ground, the buildings, soldiers and raiders, and where the camera looks;
 // + and − zoom in and out round the camera, and a click moves the camera there.
-import { OBJECT_KINDS, ObjectKind } from '../sim/ObjectKind';
-import type { World } from '../sim/World';
-import { markColor, MINIMAP_MARKS } from './minimapColors';
-import { type MinimapWindow, minimapWindow, nextZoom } from './minimapMath';
-import { MinimapTerrain } from './MinimapTerrain';
+import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import type { World } from '../sim/world';
+import { markColor, MINIMAP_MARKS } from './minimap-colors';
+import { type MinimapWindow, minimapWindow, nextZoom } from './minimap-math';
+import { MinimapTerrain } from './minimap-terrain';
 
 /** Where the camera looks, as the minimap shows it. */
 export interface MinimapCamera {

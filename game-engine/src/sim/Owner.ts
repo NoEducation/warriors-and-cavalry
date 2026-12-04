@@ -1,4 +1,4 @@
-import { HOME_AREA_CONFIG } from './homeAreaConfig';
+import { HOME_AREA_CONFIG } from './home-area-config';
 
 /** Who something belongs to: a player slot 0–3, or the raiders. */
 export type Owner = number;

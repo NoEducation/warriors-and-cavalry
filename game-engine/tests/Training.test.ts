@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ObjectKind } from '../src/sim/ObjectKind';
-import { ResourceKind, resources } from '../src/sim/ResourceKind';
-import { UnitKind } from '../src/sim/UnitKind';
-import { combatWorld, place, run } from './combatWorld';
+import { ObjectKind } from '../src/sim/object-kind';
+import { ResourceKind, resources } from '../src/sim/resource-kind';
+import { UnitKind } from '../src/sim/unit-kind';
+import { combatWorld, place, run } from './combat-world';
 
 const train = (world: ReturnType<typeof combatWorld>, barracksId: number, unitKind: number = UnitKind.Spearman) =>
   world.apply({ type: 'trainUnit', barracksId, unitKind: unitKind as UnitKind });

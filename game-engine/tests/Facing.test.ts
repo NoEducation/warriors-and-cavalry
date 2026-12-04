@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { autoFacing, FACINGS, isFacing, isTurnable, turnFacing } from '../src/sim/Facing';
-import { Economy } from '../src/sim/Economy';
-import { GameMap } from '../src/sim/GameMap';
-import { ObjectKind } from '../src/sim/ObjectKind';
-import { resources } from '../src/sim/ResourceKind';
+import { autoFacing, FACINGS, isFacing, isTurnable, turnFacing } from '../src/sim/facing';
+import { Economy } from '../src/sim/economy';
+import { GameMap } from '../src/sim/game-map';
+import { ObjectKind } from '../src/sim/object-kind';
+import { resources } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
-import { World } from '../src/sim/World';
-import { worldChecksum } from '../src/sim/worldChecksum';
+import { World } from '../src/sim/world';
+import { worldChecksum } from '../src/sim/world-checksum';
 
 function flatWorld(): World {
   const map = new GameMap(12, 12, 1, new Float32Array(13 * 13), new Uint8Array(12 * 12).fill(TileType.Grass));

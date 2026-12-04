@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Footprint } from '../src/sim/Footprint';
-import { GameMap } from '../src/sim/GameMap';
-import { ObjectKind } from '../src/sim/ObjectKind';
+import { Footprint } from '../src/sim/footprint';
+import { GameMap } from '../src/sim/game-map';
+import { ObjectKind } from '../src/sim/object-kind';
 import { TileType } from '../src/sim/tiles';
 
 const SIZE = 8;

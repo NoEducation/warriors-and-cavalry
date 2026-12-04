@@ -1,37 +1,37 @@
 // The simulation state: a map, the objects standing on it and the camp's economy, changed only through commands.
-import type { AnimalKind } from './AnimalKind';
-import type { AnimalView } from './AnimalView';
-import { Army, type SoldierSummary } from './Army';
-import { Economy, ECONOMY_CONFIG, type EconomyView } from './Economy';
-import type { GameMap } from './GameMap';
-import type { MapObject } from './MapObject';
-import { ObjectKind } from './ObjectKind';
-import type { HomeArea } from './homeArea';
-import { Listeners } from './Listeners';
-import { MatchRules } from './MatchRules';
-import type { MatchSetup } from './MatchSetup';
-import type { OpeningView } from './Opening';
-import { type CaptureHold, Captures } from './Captures';
-import { ObjectIndex } from './ObjectIndex';
-import { ObjectLifecycle } from './ObjectLifecycle';
-import type { PeasantView } from './PeasantView';
-import type { PopulationSummary } from './Population';
-import type { ProductionState } from './Production';
-import { isWorldCommand } from './commandSchema';
-import type { RaidView } from './RaidSchedule';
-import { Realms } from './Realms';
-import { type HitPoints, Structures } from './Structures';
-import { Stumps } from './Stumps';
-import { TreeFelling } from './TreeFelling';
-import type { TileCoord } from './TileCoord';
-import type { TrainingQueueView } from './Training';
-import { isPlayerSlot, type Owner } from './Owner';
-import type { UnitKind } from './UnitKind';
-import type { UnitView } from './UnitView';
-import type { WalkClass } from './walkRules';
-import { WallBuilder, type WallLinePreview } from './WallBuilder';
-import { Wildlife } from './Wildlife';
-import { WorldArmyHost } from './WorldArmyHost';
+import type { AnimalKind } from './animal-kind';
+import type { AnimalView } from './animal-view';
+import { Army, type SoldierSummary } from './army';
+import { Economy, ECONOMY_CONFIG, type EconomyView } from './economy';
+import type { GameMap } from './game-map';
+import type { MapObject } from './map-object';
+import { ObjectKind } from './object-kind';
+import type { HomeArea } from './home-area';
+import { Listeners } from './listeners';
+import { MatchRules } from './match-rules';
+import type { MatchSetup } from './match-setup';
+import type { OpeningView } from './opening';
+import { type CaptureHold, Captures } from './captures';
+import { ObjectIndex } from './object-index';
+import { ObjectLifecycle } from './object-lifecycle';
+import type { PeasantView } from './peasant-view';
+import type { PopulationSummary } from './population';
+import type { ProductionState } from './production';
+import { isWorldCommand } from './command-schema';
+import type { RaidView } from './raid-schedule';
+import { Realms } from './realms';
+import { type HitPoints, Structures } from './structures';
+import { Stumps } from './stumps';
+import { TreeFelling } from './tree-felling';
+import type { TileCoord } from './tile-coord';
+import type { TrainingQueueView } from './training';
+import { isPlayerSlot, type Owner } from './owner';
+import type { UnitKind } from './unit-kind';
+import type { UnitView } from './unit-view';
+import type { WalkClass } from './walk-rules';
+import { WallBuilder, type WallLinePreview } from './wall-builder';
+import { Wildlife } from './wildlife';
+import { WorldArmyHost } from './world-army-host';
 import {
   type CommandResult,
   type ObjectCommand,
@@ -40,7 +40,7 @@ import {
   type WorldChange,
   type OutcomeView,
   type WorldCommand,
-} from './WorldCommand';
+} from './world-command';
 
 export class World {
   private readonly index: ObjectIndex;

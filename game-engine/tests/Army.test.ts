@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ObjectKind } from '../src/sim/ObjectKind';
-import { RAIDERS } from '../src/sim/Owner';
-import { UnitKind } from '../src/sim/UnitKind';
-import type { UnitView } from '../src/sim/UnitView';
-import { WalkClass } from '../src/sim/walkRules';
-import type { World } from '../src/sim/World';
-import { combatWorld, place, run, runUntil } from './combatWorld';
+import { ObjectKind } from '../src/sim/object-kind';
+import { RAIDERS } from '../src/sim/owner';
+import { UnitKind } from '../src/sim/unit-kind';
+import type { UnitView } from '../src/sim/unit-view';
+import { WalkClass } from '../src/sim/walk-rules';
+import type { World } from '../src/sim/world';
+import { combatWorld, place, run, runUntil } from './combat-world';
 
 const unit = (world: World, id: number): UnitView | undefined => world.unitById(id);
 const settled = (u: UnitView | undefined): boolean => !!u && u.stepTicks === 0 && u.pathIndex >= u.path.length;

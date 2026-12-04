@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FALLING_TREE_CONFIG } from '../src/render/FallingTrees';
-import { StumpLayer } from '../src/render/StumpLayer';
-import { TreeLayer } from '../src/render/TreeLayer';
-import { TreeShadowLayer } from '../src/render/TreeShadowLayer';
-import { Economy } from '../src/sim/Economy';
-import { GameMap } from '../src/sim/GameMap';
-import { ObjectKind } from '../src/sim/ObjectKind';
-import { POPULATION_CONFIG } from '../src/sim/populationConfig';
-import { resources } from '../src/sim/ResourceKind';
+import { FALLING_TREE_CONFIG } from '../src/render/falling-trees';
+import { StumpLayer } from '../src/render/stump-layer';
+import { TreeLayer } from '../src/render/tree-layer';
+import { TreeShadowLayer } from '../src/render/tree-shadow-layer';
+import { Economy } from '../src/sim/economy';
+import { GameMap } from '../src/sim/game-map';
+import { ObjectKind } from '../src/sim/object-kind';
+import { POPULATION_CONFIG } from '../src/sim/population-config';
+import { resources } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
-import { World } from '../src/sim/World';
-import { TICKS_PER_SECOND } from '../src/sim/gameTime';
+import { World } from '../src/sim/world';
+import { TICKS_PER_SECOND } from '../src/sim/game-time';
 
 /** A flat camp whose woodcutter fells its only tree, at (24, 7), plus a far tree at (2, 30) that stays. */
 function camp(): World {

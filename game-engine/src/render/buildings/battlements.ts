@@ -1,9 +1,9 @@
 // The battlements of every walk on the castle: a breastwork along the edge and capped merlons, two to a tile's length,
 // so a run of wall tiles reads as one even crenellated parapet and a tower top or keep roof matches it. All of it stays
 // inside the walk's area.
-import type { Facing } from '../../sim/Facing';
-import type { ShapeBuilder } from './ShapeBuilder';
-import { type BoxSpec, SHAPE_COLORS } from './shapeParts';
+import type { Facing } from '../../sim/facing';
+import type { ShapeBuilder } from './shape-builder';
+import { type BoxSpec, SHAPE_COLORS } from './shape-parts';
 
 /** Battlement sizes, in world units; frozen, tune by editing the source. */
 export const BATTLEMENT_SIZES = Object.freeze({

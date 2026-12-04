@@ -1,14 +1,14 @@
 // What units fight over: where a target stands, who is in reach or in sight, who may strike whom, and the strike.
-import type { ArmyHost } from './ArmyHost';
-import { COMBAT_CONFIG } from './combatConfig';
-import { Footprint } from './Footprint';
-import type { Owner } from './Owner';
-import type { TileCoord } from './TileCoord';
-import type { Unit } from './Unit';
-import { UnitKind, UNIT_KINDS } from './UnitKind';
-import type { UnitTarget } from './UnitView';
-import { standHeight } from './standHeight';
-import { isTopLevel } from './walkRules';
+import type { ArmyHost } from './army-host';
+import { COMBAT_CONFIG } from './combat-config';
+import { Footprint } from './footprint';
+import type { Owner } from './owner';
+import type { TileCoord } from './tile-coord';
+import type { Unit } from './unit';
+import { UnitKind, UNIT_KINDS } from './unit-kind';
+import type { UnitTarget } from './unit-view';
+import { standHeight } from './stand-height';
+import { isTopLevel } from './walk-rules';
 
 /** Where a living target stands: its tile, or a building's footprint. */
 export interface TargetPlace {

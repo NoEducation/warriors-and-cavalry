@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Keyboard } from '../src/input/Keyboard';
+import { Keyboard } from '../src/input/keyboard';
 
 function key(type: 'keydown' | 'keyup', code: string): Event {
   return Object.assign(new Event(type), { code });

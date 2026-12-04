@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { GameMap } from '../src/sim/GameMap';
-import type { MapObject } from '../src/sim/MapObject';
-import { OBJECT_KINDS, ObjectKind } from '../src/sim/ObjectKind';
-import { POPULATION_CONFIG } from '../src/sim/populationConfig';
-import { ResourceKind } from '../src/sim/ResourceKind';
+import { GameMap } from '../src/sim/game-map';
+import type { MapObject } from '../src/sim/map-object';
+import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
+import { POPULATION_CONFIG } from '../src/sim/population-config';
+import { ResourceKind } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
-import { World } from '../src/sim/World';
-import type { ObjectCommandResult } from '../src/sim/WorldCommand';
+import { World } from '../src/sim/world';
+import type { ObjectCommandResult } from '../src/sim/world-command';
 
 const SIZE = 16;
 

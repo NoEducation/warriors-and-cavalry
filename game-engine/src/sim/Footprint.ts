@@ -1,7 +1,7 @@
 // The rectangle of tiles an object covers, and the questions every footprint user asks about it.
-import type { GameMap } from './GameMap';
-import { OBJECT_KINDS, type ObjectKind } from './ObjectKind';
-import type { TileCoord } from './TileCoord';
+import type { GameMap } from './game-map';
+import { OBJECT_KINDS, type ObjectKind } from './object-kind';
+import type { TileCoord } from './tile-coord';
 
 /** Lowest and highest corner height in an area. */
 export interface HeightRange {

@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AnimalGoals } from '../src/sim/AnimalGoals';
-import { AnimalKind, ANIMAL_KINDS } from '../src/sim/AnimalKind';
-import type { AnimalView } from '../src/sim/AnimalView';
-import { ObjectKind } from '../src/sim/ObjectKind';
-import { PathFinder } from '../src/sim/PathFinder';
-import { resources } from '../src/sim/ResourceKind';
-import { canStep, WalkClass, type WalkClassOf } from '../src/sim/walkRules';
-import { WILDLIFE_CONFIG } from '../src/sim/wildlifeConfig';
-import type { World } from '../src/sim/World';
-import { combatWorld, place, run, runUntil } from './combatWorld';
+import { AnimalGoals } from '../src/sim/animal-goals';
+import { AnimalKind, ANIMAL_KINDS } from '../src/sim/animal-kind';
+import type { AnimalView } from '../src/sim/animal-view';
+import { ObjectKind } from '../src/sim/object-kind';
+import { PathFinder } from '../src/sim/path-finder';
+import { resources } from '../src/sim/resource-kind';
+import { canStep, WalkClass, type WalkClassOf } from '../src/sim/walk-rules';
+import { WILDLIFE_CONFIG } from '../src/sim/wildlife-config';
+import type { World } from '../src/sim/world';
+import { combatWorld, place, run, runUntil } from './combat-world';
 
 const DEER = ANIMAL_KINDS[AnimalKind.Deer];
 const PLENTY = resources(1000, 1000, 1000);

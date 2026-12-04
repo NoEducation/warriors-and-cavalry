@@ -1,24 +1,24 @@
 // Every soldier and raider: training at the Barracks, their orders, and one tick of fighting.
-import { firstAccessTile } from './accessOrder';
-import { livingUnitsOf } from './livingUnitsOf';
-import type { ArmyHost } from './ArmyHost';
-import { ArmyOrders } from './ArmyOrders';
-import { Battlefield } from './Battlefield';
-import { Breach } from './Breach';
-import type { MapObject } from './MapObject';
-import { OBJECT_KINDS, ObjectKind } from './ObjectKind';
-import { RaidSchedule, type RaidView, waveArchers, waveSize } from './RaidSchedule';
-import { RaidSpawner } from './RaidSpawner';
-import { RaiderBrain } from './RaiderBrain';
-import { SoldierBrain } from './SoldierBrain';
-import { StepWalker } from './StepWalker';
-import { Training, type TrainingQueueView } from './Training';
-import { Unit } from './Unit';
-import { type Owner, RAIDERS } from './Owner';
-import { UnitKind, UNIT_KINDS } from './UnitKind';
-import type { UnitView } from './UnitView';
-import { UnitWalks } from './UnitWalks';
-import type { CommandFailure, OrderCommand, OrderSuccess, TrainUnitCommand, TrainUnitSuccess } from './WorldCommand';
+import { firstAccessTile } from './access-order';
+import { livingUnitsOf } from './living-units-of';
+import type { ArmyHost } from './army-host';
+import { ArmyOrders } from './army-orders';
+import { Battlefield } from './battlefield';
+import { Breach } from './breach';
+import type { MapObject } from './map-object';
+import { OBJECT_KINDS, ObjectKind } from './object-kind';
+import { RaidSchedule, type RaidView, waveArchers, waveSize } from './raid-schedule';
+import { RaidSpawner } from './raid-spawner';
+import { RaiderBrain } from './raider-brain';
+import { SoldierBrain } from './soldier-brain';
+import { StepWalker } from './step-walker';
+import { Training, type TrainingQueueView } from './training';
+import { Unit } from './unit';
+import { type Owner, RAIDERS } from './owner';
+import { UnitKind, UNIT_KINDS } from './unit-kind';
+import type { UnitView } from './unit-view';
+import { UnitWalks } from './unit-walks';
+import type { CommandFailure, OrderCommand, OrderSuccess, TrainUnitCommand, TrainUnitSuccess } from './world-command';
 
 /** Soldier totals for the UI: one slot's living soldiers, and the room its Barracks give. */
 export interface SoldierSummary {

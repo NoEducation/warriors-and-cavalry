@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { GameMap } from '../src/sim/GameMap';
-import { OBJECT_KINDS, ObjectKind } from '../src/sim/ObjectKind';
-import { POPULATION_CONFIG } from '../src/sim/populationConfig';
+import { GameMap } from '../src/sim/game-map';
+import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
+import { POPULATION_CONFIG } from '../src/sim/population-config';
 import { TileType } from '../src/sim/tiles';
-import { World } from '../src/sim/World';
-import type { WorldChange } from '../src/sim/WorldCommand';
+import { World } from '../src/sim/world';
+import type { WorldChange } from '../src/sim/world-command';
 
 function flatWorld(): World {
   const size = 8;

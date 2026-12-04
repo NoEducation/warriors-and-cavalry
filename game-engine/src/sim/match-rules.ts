@@ -1,0 +1,163 @@
+// The match's rules on top of the building rules: home buildings stay in the slot's own home area, gathering
+// buildings keep out of other players' areas, and each slot's opening stage limits, frees and times its first
+// buildings. Without a match setup, only slot 0 plays and nothing is restricted.
+import { checkMatchSetup } from './check-match-setup';
+import type { Footprint } from './footprint';
+import { footprintInside, footprintTouches, type HomeArea } from './home-area';
+import type { MapObject } from './map-object';
+import type { MatchSetup } from './match-setup';
+import { OBJECT_KINDS, type ObjectKind, type ObjectKindInfo } from './object-kind';
+import type { Opening, OpeningView } from './opening';
+import { NO_RESOURCES, type ResourceAmounts } from './resource-kind';
+import { SlotOpenings } from './slot-openings';
+import { WarRules } from './war-rules';
+import type { CommandFailure, OutcomeView, PlacementFailure, WorldCommand } from './world-command';
+
+/** The outcome outside a war match: always playing. */
+const NO_OUTCOME: OutcomeView = Object.freeze({ phase: 'playing', winner: null, out: Object.freeze([]) });
+
+/** Commands the opening refuses: everything but building and demolishing. */
+const NOT_IN_OPENING: readonly WorldCommand['type'][] = ['trainUnit', 'orderMove', 'orderAttack'];
+
+export class MatchRules {
+  private readonly openings: SlotOpenings | null;
+  /** The war rules; null outside a war match. */
+  private readonly war: WarRules | null;
+
+  /**
+   * Rules for `setup`; null for a world without a match (tests, tools), where nothing is restricted. Throws a
+   * RangeError for an unsound setup; see `checkMatchSetup`.
+   */
+  public constructor(private readonly setup: MatchSetup | null) {
+    if (setup) checkMatchSetup(setup);
+    this.openings = setup ? new SlotOpenings(setup.players, setup.openingTicks) : null;
+    this.war = setup && !setup.raids && setup.players.length >= 2 ? new WarRules(setup.players) : null;
+  }
+
+  /** True for a war match: no raids, two or more players fighting each other until one is left. */
+  public get isWar(): boolean {
+    return this.war !== null;
+  }
+
+  /** How a war match stands; always playing outside one. */
+  public get outcome(): OutcomeView {
+    return this.war?.view ?? NO_OUTCOME;
+  }
+
+  /** Ends a war match once at most one slot is left. Call after every command and at the end of every tick. */
+  public settle(): void {
+    this.war?.settle();
+  }
+
+  /** Why `object` may not be demolished now by its owner (a war match's Keep during its opening); else null. */
+  public demolishFailure(object: MapObject): CommandFailure | null {
+    return this.war?.demolishFailure(object, this.ownerStage(object)?.phase) ?? null;
+  }
+
+  /** Every slot's home area in slot order; [] without a match. */
+  public get homeAreas(): readonly HomeArea[] {
+    return this.setup?.homeAreas ?? [];
+  }
+
+  /** The slot this world's player holds. */
+  public get homeSlot(): number {
+    return this.setup?.homeSlot ?? 0;
+  }
+
+  /** The slots taking part, ascending; [0] without a match. */
+  public get players(): readonly number[] {
+    return this.setup?.players ?? [0];
+  }
+
+  /** The home slot's opening: its phase, time left and placed buildings; null without a match. */
+  public get opening(): OpeningView | null {
+    return this.openingOf(this.homeSlot);
+  }
+
+  /** Slot `slot`'s opening; null without a match or when the slot is not playing. */
+  public openingOf(slot: number): OpeningView | null {
+    return this.openings?.of(slot)?.view ?? null;
+  }
+
+  /** Whether `slot` takes part: one of the setup's players, or slot 0 without a match. */
+  public isPlaying(slot: number): boolean {
+    return this.openings ? this.openings.has(slot) : slot === 0;
+  }
+
+  /** The ids of the buildings placed free in every slot's opening, merged ascending; [] without a match. */
+  public freeIds(): readonly number[] {
+    return this.openings?.freeIds() ?? [];
+  }
+
+  /** Counts every slot's opening down, in slot order (in a war, a lost opening puts its slot out). Call first in every world tick. */
+  public tick(): void {
+    this.openings?.tick();
+    this.war?.tick((slot) => this.stage(slot)?.phase);
+  }
+
+  /**
+   * Why a command of `type` by `slot` is refused outright: every command once lost (or, in a war, once out or once
+   * the match has ended), orders and training in the opening.
+   */
+  public commandFailure(type: WorldCommand['type'], slot: number): CommandFailure | null {
+    if (this.war?.isOver(slot)) return { ok: false, reason: 'GameOver' };
+    const phase = this.stage(slot)?.phase;
+    if (phase === 'lost') return { ok: false, reason: 'GameOver' };
+    if (phase === 'opening' && NOT_IN_OPENING.includes(type)) return { ok: false, reason: 'NotDuringOpening' };
+    return null;
+  }
+
+  /** Why `slot` may not place a building of `kind` now because of its opening, a war's rules (or a lost game), or null. */
+  public placeFailure(kind: ObjectKind, slot: number): PlacementFailure | null {
+    return this.war?.placeFailure(kind, slot) ?? this.stage(slot)?.kindFailure(kind) ?? null;
+  }
+
+  /** What placing `kind` costs `slot` now: nothing for an opening building during its opening, else its cost. */
+  public costOf(kind: ObjectKind, slot: number): ResourceAmounts {
+    return this.stage(slot)?.isFree(kind) ? NO_RESOURCES : OBJECT_KINDS[kind].cost;
+  }
+
+  /** True when demolishing `object` refunds part of its cost: not for a building its owner placed free in the opening. */
+  public refunds(object: MapObject): boolean {
+    return !this.ownerStage(object)?.isFreeId(object.id);
+  }
+
+  /** Call for every object added; returns true when it ended the home slot's opening and the match has raids. */
+  public added(object: MapObject): boolean {
+    this.war?.added(object);
+    const ended = this.ownerStage(object)?.added(object) ?? false;
+    return ended && object.owner === this.homeSlot && this.setup?.raids === true;
+  }
+
+  /** Call for every object removed. */
+  public removed(object: MapObject): void {
+    this.ownerStage(object)?.removed(object);
+    this.war?.removed(object);
+  }
+
+  /**
+   * Why `slot` may not cover `footprint` with a building of kind `info` because of the home areas: a home building
+   * not wholly in the slot's own area (`OutsideHomeArea`), a gathering building touching another slot's area
+   * (`InOtherHomeArea`); else null.
+   */
+  public areaFailure(info: ObjectKindInfo, footprint: Footprint, slot: number): PlacementFailure | null {
+    if (!this.setup) return null;
+    const { homeAreas } = this.setup;
+    if (!info.gathering) {
+      const own = homeAreas.find((area) => area.slot === slot);
+      return own && footprintInside(own, footprint) ? null : 'OutsideHomeArea';
+    }
+    const other = homeAreas.some((area) => area.slot !== slot && footprintTouches(area, footprint));
+    return other ? 'InOtherHomeArea' : null;
+  }
+
+  /** Slot `slot`'s opening, or null. */
+  private stage(slot: number): Opening | null {
+    return this.openings?.of(slot) ?? null;
+  }
+
+  /** The opening of `object`'s owner; null for an object without an owner. */
+  private ownerStage(object: MapObject): Opening | null {
+    return object.owner === undefined ? null : this.stage(object.owner);
+  }
+}

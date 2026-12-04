@@ -1,0 +1,30 @@
+// Which sides of a Wall are open, so its battlements stand there and not across the walk where the wall goes on.
+import type { Facing } from '../sim/facing';
+import type { MapObject } from '../sim/map-object';
+import { ObjectKind } from '../sim/object-kind';
+import type { World } from '../sim/world';
+
+/** Each side of a tile with the neighbour tile it means. */
+const SIDES: ReadonlyArray<readonly [Facing, number, number]> = [
+  ['north', 0, -1],
+  ['east', 1, 0],
+  ['south', 0, 1],
+  ['west', -1, 0],
+];
+
+/** Kinds the wall walk goes on into: a Wall beside one of these has no battlements on that side. */
+export const WALK_KINDS: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower, ObjectKind.Stairs];
+
+/**
+ * The sides of Wall `object` in `world` that face no other castle piece the walk goes on into, in north, east, south,
+ * west order; [] for other kinds. Call when a Wall mesh is made.
+ */
+export function wallParapets(world: World, object: MapObject): Facing[] {
+  if (object.kind !== ObjectKind.Wall) return [];
+  const open: Facing[] = [];
+  for (const [side, dx, dy] of SIDES) {
+    const kind = world.objectAt(object.tx + dx, object.ty + dy)?.kind;
+    if (kind === undefined || !WALK_KINDS.includes(kind)) open.push(side);
+  }
+  return open;
+}

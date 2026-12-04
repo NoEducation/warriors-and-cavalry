@@ -1,11 +1,11 @@
 // One player slot's own part of the world: its stores, its production buildings and its workers.
-import type { Economy } from './Economy';
-import type { GameMap } from './GameMap';
-import type { IdCounter } from './IdCounter';
-import { Population } from './Population';
-import type { PopulationHost } from './PopulationHost';
-import { Production } from './Production';
-import type { TreeClaims } from './TreeClaims';
+import type { Economy } from './economy';
+import type { GameMap } from './game-map';
+import type { IdCounter } from './id-counter';
+import { Population } from './population';
+import type { PopulationHost } from './population-host';
+import { Production } from './production';
+import type { TreeClaims } from './tree-claims';
 
 /** What every realm of a world shares: the world, its map, the tree test, the peasant ids and the tree claims. */
 export interface RealmShared {

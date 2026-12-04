@@ -1,11 +1,11 @@
 // Capturing by holding: another player's soldiers standing on an enemy Tower's top, or beside an enemy Gate, with none
 // of its owner's soldiers guarding it, make it theirs after `COMBAT_CONFIG.captureTicks`.
-import { COMBAT_CONFIG } from './combatConfig';
-import { Footprint } from './Footprint';
-import type { MapObject } from './MapObject';
-import { ObjectKind } from './ObjectKind';
-import { isPlayerSlot, type Owner } from './Owner';
-import type { UnitView } from './UnitView';
+import { COMBAT_CONFIG } from './combat-config';
+import { Footprint } from './footprint';
+import type { MapObject } from './map-object';
+import { ObjectKind } from './object-kind';
+import { isPlayerSlot, type Owner } from './owner';
+import type { UnitView } from './unit-view';
 
 /** What `Captures` reads of the world. `World` satisfies it. */
 export interface CaptureHost {

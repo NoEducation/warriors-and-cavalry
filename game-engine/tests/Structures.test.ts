@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Economy } from '../src/sim/Economy';
-import { GameMap } from '../src/sim/GameMap';
-import { OBJECT_KINDS, ObjectKind } from '../src/sim/ObjectKind';
-import { resources } from '../src/sim/ResourceKind';
+import { Economy } from '../src/sim/economy';
+import { GameMap } from '../src/sim/game-map';
+import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
+import { resources } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
-import { World } from '../src/sim/World';
+import { World } from '../src/sim/world';
 
 const SIZE = 16;
 

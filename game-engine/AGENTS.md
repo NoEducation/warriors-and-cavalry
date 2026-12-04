@@ -23,7 +23,7 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 | `src/multiplayer/` | Connecting players: `CommandInbox`, the one entry point for every player's commands; networking later | `src/sim/` |
 | `src/ai/` | The computer player (from PR 3) | `src/sim/` |
 
-- **Simulation purity.** Nothing under `src/sim/` may import `three`, touch `document`/`window`, use `Date`, `performance`, `crypto`, or any `Math` member other than `floor`, `sqrt`, `abs`, `min`, `max`, `imul`. `tests/simPurity.test.ts` enforces this, and `tests/layers.test.ts` enforces the layer table. Randomness comes only from the seed (`rng.ts`, `noise.ts`).
+- **Simulation purity.** Nothing under `src/sim/` may import `three`, touch `document`/`window`, use `Date`, `performance`, `crypto`, or any `Math` member other than `floor`, `sqrt`, `abs`, `min`, `max`, `imul`. `tests/sim-purity.test.ts` enforces this, and `tests/layers.test.ts` enforces the layer table. Randomness comes only from the seed (`rng.ts`, `noise.ts`).
 - **One way to change the world.** After generation, the world changes only through `World.apply(command, slot)` (the slot whose command it is; by default the home slot) and `World.tick()`. Game code never calls `apply` itself: it sends commands through a `CommandSender` into the `CommandInbox` (`src/multiplayer/`), which applies every player's commands to the world. All simulation time is whole ticks (10 per second); per-tick loops run in ascending object id order. Commands and results are plain serialisable data. Render, UI and game code never mutate a `GameMap` or `World` directly; `World.spawn` is for the map generator only.
 - **A map is its seed.** A world must be fully reproducible from `{ seed, width, height }`. Generator settings (`MAPGEN_CONFIG`, `TREE_CONFIG`) are frozen; tune them by editing the source.
 - **One owner of the current world.** `Game` owns the current `World` and passes it to whoever needs it on each call; other classes do not keep their own reference.
@@ -31,14 +31,15 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 
 ### Style
 
-- One class per file, the file named after the class (`Game.ts`). Stateless math stays as exported functions in camelCase files (`cameraMath.ts`, `noise.ts`).
+- **File names are kebab-case.** Every TypeScript file is named in lowercase words joined by hyphens, and so is each dot-separated part of the name: `world-loader.ts`, `world-gen.worker.ts`, `felling.render.test.ts`. Never PascalCase or camelCase. Folder names follow the same rule. `tests/file-names.test.ts` enforces this for `src/` and `tests/`.
+- One class per file, the file named after the class in kebab-case (`WorldLoader` in `world-loader.ts`). Stateless math stays as exported functions in files named after what they compute (`camera-math.ts`, `noise.ts`). A test is named after the unit it tests (`world-loader.test.ts`).
 - Every class member has an explicit `public`, `private` or `readonly` modifier; every method and function has an explicit return type.
 - Data passed between classes is described by a named `interface` or type alias.
 - Every public method has a doc comment: what it does and when to call it.
 - No `enum` keyword (use `as const` objects); no factory functions returning object literals.
 - Keep each source file under about 150 lines; split by responsibility when one grows.
 - Tunable values live in one config object per area (`GAME_CONFIG`, `CAMERA_CONFIG`, `MAPGEN_CONFIG`).
-- **CSS colours live in `src/ui/colors.css`.** Every colour in CSS (`ui.css`, the `<style>` in `index.html`) is a `var(--name)` defined there; never write a hex, `rgb()` or `hsl()` value anywhere else. Add a new colour as a variable in `colors.css`, and derive translucent shades of an existing colour with `color-mix(in srgb, var(--base) N%, transparent)`. Colours drawn from code stay in code: icon colours in `iconShapes.ts`, scene colours in `src/render/`.
+- **CSS colours live in `src/ui/colors.css`.** Every colour in CSS (`ui.css`, the `<style>` in `index.html`) is a `var(--name)` defined there; never write a hex, `rgb()` or `hsl()` value anywhere else. Add a new colour as a variable in `colors.css`, and derive translucent shades of an existing colour with `color-mix(in srgb, var(--base) N%, transparent)`. Colours drawn from code stay in code: icon colours in `icon-shapes.ts`, scene colours in `src/render/`.
 - No image, model or audio asset files yet: shapes are built in code.
 - No new dependencies without asking the owner.
 
@@ -46,10 +47,10 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 
 The game uses [Effect](https://effect.website/) (`effect` 4.x) where it pays: describing and checking data that
 enters the simulation, and everything asynchronous or with a lifetime at the edge of the game. Design:
-`docs/superpowers/specs/2026-12-04-effect-adoption-design.md`. `tests/effectRules.test.ts` and
-`tests/simPurity.test.ts` enforce the rules marked (enforced).
+`docs/superpowers/specs/2026-12-04-effect-adoption-design.md`. `tests/effect-rules.test.ts` and
+`tests/sim-purity.test.ts` enforce the rules marked (enforced).
 
-- **Where.** Commands are described by schemas (`src/sim/commandSchema.ts`): add a command or a field there, and its
+- **Where.** Commands are described by schemas (`src/sim/command-schema.ts`): add a command or a field there, and its
   TypeScript type follows; `World.apply` rejects what does not match with `UnknownCommand`. World loading, workers,
   timers and listeners in `src/game/` are Effects. Networking (`src/multiplayer/`) is to be built in Effect.
 - **Where not.** `World.tick()` and everything it calls, pathfinding, `src/render/` drawing and the frame loop stay
@@ -62,12 +63,12 @@ enters the simulation, and everything asynchronous or with a lifetime at the edg
   click, a menu choice, start-up. Everything below returns an `Effect` instead.
 - **Imports.** Import each module by path as a namespace: `import * as Effect from 'effect/Effect'` (enforced; the
   `'effect'` barrel loads every module and slows tests).
-- **Services.** A service is a class `X extends Context.Service<X, XShape>()('X')` in `X.ts`, with an exported
+- **Services.** A service is a class `X extends Context.Service<X, XShape>()('X')` in `x.ts` (kebab-case of `X`), with an exported
   `XShape` interface (its doc comments say what each member does) and a `static readonly layer` built with
   `Layer.effect(X, make)`, where `make` is an `Effect.gen` that returns the implementation as an object literal (the
   "no factory functions returning object literals" rule does not apply to it). Resources a service holds are taken
   with `Effect.acquireRelease`, so they are released with the layer's scope. Provide layers in `src/main.ts`.
-- **Errors.** Expected failures are `Data.TaggedError` classes, several of one area in one file (`worldGenErrors.ts`),
+- **Errors.** Expected failures are `Data.TaggedError` classes, several of one area in one file (`world-gen-errors.ts`),
   handled with `Effect.catchTag` / `Effect.matchEffect`. Simulation results stay the plain `{ ok, reason }` data the
   wire format uses; throws that guard invariants stay throws.
 - **Tests.** Effect code is tested with `@effect/vitest` (`it.effect`), providing the real layer; a stand-in only for

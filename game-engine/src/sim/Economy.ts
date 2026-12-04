@@ -1,5 +1,5 @@
 // The camp's stock of each resource and how much of it can be stored.
-import { RESOURCE_KINDS, type ResourceAmounts, type ResourceKind, resources } from './ResourceKind';
+import { RESOURCE_KINDS, type ResourceAmounts, type ResourceKind, resources } from './resource-kind';
 
 /** Economy tuning. Frozen so worlds stay reproducible; tune by editing these values here. */
 export const ECONOMY_CONFIG = Object.freeze({

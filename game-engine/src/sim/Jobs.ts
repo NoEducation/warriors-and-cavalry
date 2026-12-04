@@ -1,9 +1,9 @@
 // Production jobs: which worker works at each producing building, and which buildings are skipped for a while.
-import type { MapObject } from './MapObject';
-import { OBJECT_KINDS } from './ObjectKind';
-import type { Peasant } from './Peasant';
-import { POPULATION_CONFIG } from './populationConfig';
-import type { ProductionStatus } from './Production';
+import type { MapObject } from './map-object';
+import { OBJECT_KINDS } from './object-kind';
+import type { Peasant } from './peasant';
+import { POPULATION_CONFIG } from './population-config';
+import type { ProductionStatus } from './production';
 
 export class Jobs {
   /** Producing buildings by id (ascending), each with its worker or null when vacant. */

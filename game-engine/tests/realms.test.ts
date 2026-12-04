@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ECONOMY_CONFIG } from '../src/sim/Economy';
-import type { MapObject } from '../src/sim/MapObject';
-import { OBJECT_KINDS, ObjectKind } from '../src/sim/ObjectKind';
-import type { PeasantView } from '../src/sim/PeasantView';
-import { ResourceKind } from '../src/sim/ResourceKind';
-import type { World } from '../src/sim/World';
-import { matchWorld, openSlot, playingWorld } from './matchWorld';
+import { ECONOMY_CONFIG } from '../src/sim/economy';
+import type { MapObject } from '../src/sim/map-object';
+import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
+import type { PeasantView } from '../src/sim/peasant-view';
+import { ResourceKind } from '../src/sim/resource-kind';
+import type { World } from '../src/sim/world';
+import { matchWorld, openSlot, playingWorld } from './match-world';
 
 const { Wood, Stone } = ResourceKind;
 

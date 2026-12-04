@@ -1,7 +1,7 @@
 // The stumps felled trees leave: each counts down and is cleared away when its time is up.
-import type { MapObject } from './MapObject';
-import { ObjectKind } from './ObjectKind';
-import { POPULATION_CONFIG } from './populationConfig';
+import type { MapObject } from './map-object';
+import { ObjectKind } from './object-kind';
+import { POPULATION_CONFIG } from './population-config';
 
 export class Stumps {
   /** Ticks left per stump id; ids only increase, so insertion order is ascending id order. */

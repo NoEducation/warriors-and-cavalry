@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Pointer } from '../src/input/Pointer';
+import { Pointer } from '../src/input/pointer';
 
 const LEFT = 0;
 const MIDDLE = 1;

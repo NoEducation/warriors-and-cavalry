@@ -1,0 +1,95 @@
+// Meshes for every building in a world, each on its earth bank, kept in step with the world's changes.
+import * as THREE from 'three';
+import type { MapObject } from '../sim/map-object';
+import { Footprint } from '../sim/footprint';
+import { OBJECT_KINDS } from '../sim/object-kind';
+import { isPlayerSlot } from '../sim/owner';
+import type { World } from '../sim/world';
+import type { BuildingMeshFactory } from './building-mesh-factory';
+import { bankMesh } from './building-bank';
+import { disposeObject } from './dispose-object';
+import { floorHeight } from './floor-height';
+import { OwnerBanner } from './owner-banner';
+import { JOINING_KINDS, wallJoins } from './wall-joins';
+import { WALK_KINDS, wallParapets } from './wall-parapets';
+import { WorldChangeQueue } from './world-change-queue';
+import type { WorldLayer } from './world-layer';
+
+export class BuildingLayer implements WorldLayer {
+  /** Add this to the scene; holds one child per building. */
+  public readonly object = new THREE.Group();
+  private readonly meshes = new Map<number, THREE.Object3D>();
+  private readonly changes: WorldChangeQueue;
+
+  /**
+   * Shows the buildings already in `world` and follows its additions and removals, at each `update`, until `dispose`.
+   * Never changes the world.
+   */
+  public constructor(world: World, private readonly factory: BuildingMeshFactory) {
+    for (const object of world.objects()) this.add(world, object);
+    this.changes = new WorldChangeQueue(world);
+  }
+
+  /** Number of buildings currently shown. */
+  public get buildingCount(): number {
+    return this.meshes.size;
+  }
+
+  /** Adds and removes meshes for the buildings placed in or demolished from `world` since the last call. Per frame. */
+  public update(world: World): void {
+    this.changes.drain((change) => {
+      if (change.type === 'added') this.add(world, change.object);
+      else if (change.type === 'removed') this.remove(change.object);
+      else if (change.type === 'captured') {
+        this.remove(change.object);
+        this.add(world, change.object);
+      }
+      if (change.type !== 'chopped' && WALK_KINDS.includes(change.object.kind)) this.rejoinAround(world, change.object);
+    });
+  }
+
+  /** Stops following the world and frees every building mesh. Call after removing `object` from the scene. */
+  public dispose(): void {
+    this.changes.dispose();
+    for (const mesh of this.meshes.values()) {
+      this.object.remove(mesh);
+      disposeObject(mesh);
+    }
+    this.meshes.clear();
+  }
+
+  /** Ignores objects that are not buildings (trees). */
+  private add(world: World, object: MapObject): void {
+    const info = OBJECT_KINDS[object.kind];
+    if (!info.buildable) return;
+    const mesh = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object));
+    if (world.isWar && isPlayerSlot(object.owner)) OwnerBanner.attach(mesh, object.owner, object.kind);
+    const floor = floorHeight(world.map, object.kind, object.tx, object.ty);
+    mesh.position.set(object.tx, floor, object.ty);
+    // The earth bank is a child, so it moves and is disposed with the building.
+    mesh.add(bankMesh(world.map, object.kind, object.tx, object.ty, floor));
+    this.meshes.set(object.id, mesh);
+    this.object.add(mesh);
+  }
+
+  /**
+   * Remakes the Wall and Gate meshes beside the footprint of `piece` (a castle piece the walk goes on into), which was
+   * just added or removed, so they reach across to a Tower and drop or raise their battlements on that side.
+   */
+  private rejoinAround(world: World, piece: MapObject): void {
+    for (const { tx, ty } of Footprint.of(piece.kind, piece.tx, piece.ty).edgeNeighbours()) {
+      const neighbour = world.objectAt(tx, ty);
+      if (!neighbour || !JOINING_KINDS.includes(neighbour.kind) || !this.meshes.has(neighbour.id)) continue;
+      this.remove(neighbour);
+      this.add(world, neighbour);
+    }
+  }
+
+  private remove(object: MapObject): void {
+    const mesh = this.meshes.get(object.id);
+    if (!mesh) return;
+    this.meshes.delete(object.id);
+    this.object.remove(mesh);
+    disposeObject(mesh);
+  }
+}
