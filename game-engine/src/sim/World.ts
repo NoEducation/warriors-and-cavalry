@@ -23,7 +23,7 @@ import { Stumps } from './Stumps';
 import { TreeFelling } from './TreeFelling';
 import type { TileCoord } from './TileCoord';
 import type { TrainingQueueView } from './Training';
-import type { Owner } from './Owner';
+import { isPlayerSlot, type Owner } from './Owner';
 import type { UnitKind } from './UnitKind';
 import type { UnitView } from './UnitView';
 import type { WalkClass } from './walkRules';
@@ -56,7 +56,8 @@ export class World {
 
   /**
    * Creates a world with no objects on `map`, holding `economyState` (by default the usual start amounts), under the
-   * match `setup` (home areas and the opening); without one (null), building is not restricted to areas.
+   * match `setup` (players, home areas, openings and whether raiders come); without one (null), only slot 0 plays
+   * and building is not restricted to areas.
    */
   public constructor(
     public readonly map: GameMap,
@@ -77,7 +78,8 @@ export class World {
     this.walls = new WallBuilder(this.lifecycle, economyState);
     this.felling = new TreeFelling(index, this.lifecycle, stumps, listeners);
     this.wildlife = new Wildlife(this);
-    if (setup) this.army.holdRaids();
+    if (setup?.raids) this.army.holdRaids();
+    else if (setup) this.army.disableRaids();
   }
 
   /** Read-only view of `economyState`: resource amounts and capacities, changed only through `apply` and `tick`. */
@@ -90,17 +92,27 @@ export class World {
     return this.match.homeAreas;
   }
 
-  /** The opening stage's phase, time left and placed buildings; null for a world without a match. */
+  /** The home slot's opening: its phase, time left and placed buildings; null for a world without a match. */
   public get opening(): OpeningView | null {
     return this.match.opening;
   }
 
-  /** The ids of the buildings placed free in the opening, ascending; for the checksum. */
+  /** Slot `slot`'s opening; null for a world without a match or a slot that is not playing. */
+  public openingOf(slot: number): OpeningView | null {
+    return this.match.openingOf(slot);
+  }
+
+  /** The slots taking part in the match, ascending; [0] for a world without a match. */
+  public get players(): readonly number[] {
+    return this.match.players;
+  }
+
+  /** The ids of the buildings placed free in every slot's opening, merged ascending; for the checksum. */
   public openingFreeIds(): readonly number[] {
     return this.match.freeIds();
   }
 
-  /** The player slot whose commands this world applies. */
+  /** The player slot this world's player holds: the slot `apply` and `canPlace` act as by default. */
   public get homeSlot(): number {
     return this.match.homeSlot;
   }
@@ -265,32 +277,38 @@ export class World {
 
   /**
    * Whether a building of `kind` may be placed with its footprint starting at (tx, ty); the first failing rule wins
-   * (see `checkPlacement`). Does not look at resources. An unknown `kind` is reported as NotBuildable.
+   * (see `checkPlacement`), checked as `slot` (the home slot by default). Does not look at resources. An unknown
+   * `kind` is reported as NotBuildable.
    */
-  public canPlace(kind: ObjectKind, tx: number, ty: number): PlacementCheck {
-    return this.lifecycle.canPlace(kind, tx, ty);
+  public canPlace(kind: ObjectKind, tx: number, ty: number, slot: number = this.homeSlot): PlacementCheck {
+    return this.lifecycle.canPlace(kind, tx, ty, slot);
   }
 
   /**
    * What a `placeWallLine` command from `from` to `to` would build now: its tiles, which get a piece, and the cost.
-   * Changes nothing; the command builds exactly these pieces. Call per frame for the drag ghost.
+   * Changes nothing; the command builds exactly these pieces. Checked as `slot` (the home slot by default). Call
+   * per frame for the drag ghost.
    */
-  public previewWallLine(from: TileCoord, to: TileCoord): WallLinePreview {
-    return this.walls.preview(from, to);
+  public previewWallLine(from: TileCoord, to: TileCoord, slot: number = this.homeSlot): WallLinePreview {
+    return this.walls.preview(from, to, slot);
   }
 
-  /** Executes a player command. On failure, including a malformed command, nothing changes and no listener is called. */
-  public apply(command: ObjectCommand): ObjectCommandResult;
-  public apply(command: WorldCommand): CommandResult;
-  public apply(command: WorldCommand): CommandResult {
-    const refused = this.match.commandFailure(command.type);
+  /**
+   * Executes a command of player `slot` (the home slot by default). A slot that is not a playing player slot gets
+   * `UnknownCommand`. On failure, including a malformed command, nothing changes and no listener is called.
+   */
+  public apply(command: ObjectCommand, slot?: number): ObjectCommandResult;
+  public apply(command: WorldCommand, slot?: number): CommandResult;
+  public apply(command: WorldCommand, slot: number = this.homeSlot): CommandResult {
+    if (!isPlayerSlot(slot) || !this.match.isPlaying(slot)) return { ok: false, reason: 'UnknownCommand' };
+    const refused = this.match.commandFailure(command.type, slot);
     if (refused) return refused;
     switch (command.type) {
       case 'placeBuilding':
         if (command.facing !== undefined && !isFacing(command.facing)) return { ok: false, reason: 'UnknownCommand' };
-        return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing, 0);
+        return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing, slot);
       case 'demolish': return this.lifecycle.demolish(command.objectId);
-      case 'placeWallLine': return this.walls.build(command, 0);
+      case 'placeWallLine': return this.walls.build(command, slot);
       case 'trainUnit': return this.army.train(command);
       case 'orderMove':
       case 'orderAttack':

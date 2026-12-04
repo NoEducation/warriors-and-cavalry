@@ -40,6 +40,8 @@ export class Army {
   private wrecking = false;
   /** True while the opening holds the raids back: a Keep being built does not start the raid timer. */
   private raidsHeld = false;
+  /** True when the match has no raids: the raid timer never starts. */
+  private raidsOff = false;
   private nextId = 1;
 
   /** The army of `world`. Create once per world. */
@@ -88,7 +90,7 @@ export class Army {
   /** Call for every object added to the world. */
   public buildingAdded(object: MapObject): void {
     if (OBJECT_KINDS[object.kind].hitPoints > 0) this.buildings.set(object.id, object);
-    if (object.kind === ObjectKind.Keep && !this.raidsHeld) this.raids.keepBuilt();
+    if (object.kind === ObjectKind.Keep && !this.raidsHeld && !this.raidsOff) this.raids.keepBuilt();
     this.training.buildingAdded(object);
   }
 
@@ -97,10 +99,15 @@ export class Army {
     this.raidsHeld = true;
   }
 
+  /** Turns the raids off for good: neither a Keep built nor `releaseRaids` starts the raid timer. Call for a match without raids. */
+  public disableRaids(): void {
+    this.raidsOff = true;
+  }
+
   /** Lets the raids come again; starts the raid timer at once when a Keep stands. Call when the opening ends. */
   public releaseRaids(): void {
     this.raidsHeld = false;
-    if (this.keep()) this.raids.keepBuilt();
+    if (this.keep() && !this.raidsOff) this.raids.keepBuilt();
   }
 
   /** Call for every object removed from the world. */

@@ -107,8 +107,8 @@ export type ObjectCommandResult = ObjectCommandSuccess | CommandFailure;
 
 /**
  * What a command reports. `NotEnoughResources` means the placement fits but its cost cannot be paid;
- * `UnknownCommand` means the command's `type` is not recognised or its fields are malformed (a wall line whose
- * coordinates are not safe integers).
+ * `UnknownCommand` means the command's `type` is not recognised, its fields are malformed (a wall line whose
+ * coordinates are not safe integers), or the slot it was applied as is not a playing player slot.
  */
 export type CommandResult = ObjectCommandSuccess | WallLineSuccess | TrainUnitSuccess | OrderSuccess | CommandFailure;
 

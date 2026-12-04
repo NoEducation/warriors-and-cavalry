@@ -38,8 +38,8 @@ interface WallLinePlan extends WallLinePreview {
 
 /** The world the builder works on; `ObjectLifecycle` is one. */
 export interface WallSite {
-  /** Whether a building of `kind` may stand at (tx, ty), as `World.canPlace`. */
-  canPlace(kind: ObjectKind, tx: number, ty: number): PlacementCheck;
+  /** Whether `slot` may place a building of `kind` at (tx, ty), as `World.canPlace`. */
+  canPlace(kind: ObjectKind, tx: number, ty: number, slot: Owner): PlacementCheck;
   /**
    * Adds an object and tells the listeners. Skips the building rules and the cost on purpose: `plan()` already
    * checked every piece with `canPlace`, and `build` pays for each piece itself.
@@ -53,9 +53,9 @@ export class WallBuilder {
   /** Builds wall lines on `site`, paying from `economy`. */
   public constructor(private readonly site: WallSite, private readonly economy: Economy) {}
 
-  /** What a wall line from `from` to `to` would build now; changes nothing. Call per frame for the drag ghost. */
-  public preview(from: TileCoord, to: TileCoord): WallLinePreview {
-    const { tiles, placeable, placedCount, cost } = this.plan(from, to);
+  /** What a wall line from `from` to `to` would build now for `slot`; changes nothing. Call per frame for the drag ghost. */
+  public preview(from: TileCoord, to: TileCoord, slot: Owner): WallLinePreview {
+    const { tiles, placeable, placedCount, cost } = this.plan(from, to, slot);
     return { tiles, placeable, placedCount, cost };
   }
 
@@ -63,11 +63,11 @@ export class WallBuilder {
    * Builds and pays for the pieces `preview` marks placeable, one `added` change each in tile order. When none is
    * placeable, fails with `NotEnoughResources` if a tile was valid, else with the first tile's rule failure; a command
    * whose coordinates are not safe integers fails with `UnknownCommand`. A failure changes nothing. Call from
-   * `World.apply` for a `placeWallLine` command; the pieces belong to `owner`.
+   * `World.apply` for a `placeWallLine` command; the rules are checked as slot `owner`, and the pieces belong to it.
    */
   public build(command: PlaceWallLineCommand, owner: Owner): WallLineSuccess | CommandFailure {
     if (!hasWholeTileCoordinates(command)) return { ok: false, reason: 'UnknownCommand' };
-    const plan = this.plan({ tx: command.fromTx, ty: command.fromTy }, { tx: command.toTx, ty: command.toTy });
+    const plan = this.plan({ tx: command.fromTx, ty: command.fromTy }, { tx: command.toTx, ty: command.toTy }, owner);
     if (plan.placedCount === 0) {
       return { ok: false, reason: plan.unpaid > 0 ? 'NotEnoughResources' : (plan.firstFailure ?? 'NotBuildable') };
     }
@@ -82,9 +82,9 @@ export class WallBuilder {
   /**
    * Walks the tiles from `from`: a tile failing a Wall placement rule is skipped; a valid one is placeable while the
    * stone lasts; from the first valid tile it does not cover on, valid tiles are unpaid. Pieces are one tile each,
-   * so placing one never changes whether another tile of the line is valid.
+   * so placing one never changes whether another tile of the line is valid. The rules are checked as `slot`.
    */
-  private plan(from: TileCoord, to: TileCoord): WallLinePlan {
+  private plan(from: TileCoord, to: TileCoord, slot: Owner): WallLinePlan {
     const tiles = wallLineTiles(from, to);
     const affordable = this.affordablePieces();
     const placeable: boolean[] = [];
@@ -95,7 +95,7 @@ export class WallBuilder {
     let stopped = false;
     let firstFailure: PlacementFailure | null = null;
     for (const tile of tiles) {
-      const check = this.site.canPlace(ObjectKind.Wall, tile.tx, tile.ty);
+      const check = this.site.canPlace(ObjectKind.Wall, tile.tx, tile.ty, slot);
       if (!check.ok) {
         // Skip: the tile fails a rule. Skipped tiles are counted only up to where placing stopped.
         if (placeable.length === 0) firstFailure = check.reason;

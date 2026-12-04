@@ -15,7 +15,8 @@ const AREA = { slot: 0, cx: 110, cy: 110, radius: 48 };
 function edgeKeepWorld(seed: number): World {
   const tiles = new Uint8Array(SIZE * SIZE).fill(TileType.Grass);
   const map = new GameMap(SIZE, SIZE, seed, new Float32Array((SIZE + 1) * (SIZE + 1)), tiles);
-  const world = new World(map, new Economy(resources(100, 100, 100)), { homeAreas: [AREA], homeSlot: 0, openingTicks: 1800 });
+  const setup = { homeAreas: [AREA], homeSlot: 0, openingTicks: 1800, players: [0], raids: true };
+  const world = new World(map, new Economy(resources(100, 100, 100)), setup);
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 150, ty: 108 });
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Granary, tx: 144, ty: 108 });
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 144, ty: 113 });

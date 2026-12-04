@@ -17,14 +17,15 @@ export class WorldAssembler {
   private readonly generator = new MapGenerator();
 
   /**
-   * Wraps `result`'s arrays in a map and makes its world, spawning the planned trees, as a match for slot 0 whose
-   * opening lasts `openingTicks`; a map without home areas gives a world without a match. Takes ownership of the
-   * arrays.
+   * Wraps `result`'s arrays in a map and makes its world, spawning the planned trees, as a match for slot 0 alone,
+   * with raids, whose opening lasts `openingTicks`; a map without home areas gives a world without a match. Takes
+   * ownership of the arrays.
    */
   public assemble(result: WorldGenResult, openingTicks: number = GAME_CONFIG.openingTicks): LoadedWorld {
     const map = new GameMap(result.width, result.height, result.seed, result.heights, result.tiles);
     const { treeTiles, homeAreas } = result;
-    const setup: MatchSetup | null = homeAreas.length > 0 ? { homeAreas, homeSlot: 0, openingTicks } : null;
+    const setup: MatchSetup | null =
+      homeAreas.length > 0 ? { homeAreas, homeSlot: 0, openingTicks, players: [0], raids: true } : null;
     const world = this.generator.buildWorld({ map, treeTiles, homeAreas }, setup);
     return { world, terrain: result.terrain };
   }

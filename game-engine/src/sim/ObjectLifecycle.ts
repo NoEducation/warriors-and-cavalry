@@ -41,22 +41,25 @@ export class ObjectLifecycle implements WallSite {
     private readonly parts: ObjectFollowers,
   ) {}
 
-  /** Whether a building of `kind` may stand at (tx, ty); see `World.canPlace`. Does not look at resources. */
-  public canPlace(kind: ObjectKind, tx: number, ty: number): PlacementCheck {
+  /** Whether `slot` may place a building of `kind` at (tx, ty); see `World.canPlace`. Does not look at resources. */
+  public canPlace(kind: ObjectKind, tx: number, ty: number, slot: Owner): PlacementCheck {
     const { index, match } = this.parts;
     if (!OBJECT_KINDS[kind]?.buildable) return { ok: false, reason: 'NotBuildable' };
-    const matchFailure = match.placeFailure(kind);
+    const matchFailure = match.placeFailure(kind, slot);
     if (matchFailure) return { ok: false, reason: matchFailure };
     const isFree = (footprint: Footprint): boolean => index.isFree(footprint);
     const kindAt = (x: number, y: number): ObjectKind | undefined => index.objectAt(x, y)?.kind;
-    return checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint));
+    return checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint, slot));
   }
 
-  /** Checks the building rules, pays the cost and adds the building for `owner`. Call for a `placeBuilding` command. */
+  /**
+   * Checks the building rules as slot `owner`, pays the cost and adds the building for `owner`. Call for a
+   * `placeBuilding` command.
+   */
   public placeBuilding(kind: ObjectKind, tx: number, ty: number, facing: Facing | undefined, owner: Owner): ObjectCommandResult {
-    const check = this.canPlace(kind, tx, ty);
+    const check = this.canPlace(kind, tx, ty, owner);
     if (!check.ok) return check;
-    if (!this.parts.economy.spend(this.parts.match.costOf(kind))) return { ok: false, reason: 'NotEnoughResources' };
+    if (!this.parts.economy.spend(this.parts.match.costOf(kind, owner))) return { ok: false, reason: 'NotEnoughResources' };
     return { ok: true, object: this.add(kind, tx, ty, facing, owner) };
   }
 
