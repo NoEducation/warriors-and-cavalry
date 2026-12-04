@@ -1,7 +1,7 @@
 // Watches the raids and, when a new wave appears, shows the raid warning pointing from the player's home toward the
 // new raiders for a while.
 import { OBJECT_KINDS, ObjectKind } from '../sim/ObjectKind';
-import { Side } from '../sim/UnitKind';
+import { RAIDERS } from '../sim/Owner';
 import type { World } from '../sim/World';
 import { type CompassName, compassName, screenAngleDeg } from '../ui/compassMath';
 
@@ -47,7 +47,7 @@ export class RaidAlert {
    */
   public update(world: World, heading: number, now: number): void {
     const wave = world.raids.wave;
-    const raiders = [...world.units()].filter((unit) => unit.side === Side.Raider);
+    const raiders = [...world.units()].filter((unit) => unit.owner === RAIDERS);
     if (wave > this.lastWave) {
       const fresh = raiders.filter((unit) => !this.known.has(unit.id));
       this.warn(world, fresh.length > 0 ? fresh : raiders, now);

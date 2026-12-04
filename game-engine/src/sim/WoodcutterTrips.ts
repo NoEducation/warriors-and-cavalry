@@ -7,18 +7,17 @@ import type { Peasant } from './Peasant';
 import type { StepWalker } from './StepWalker';
 import { type PathTarget, targetAtWalkEnd, targetTiles } from './pathTargets';
 import type { PopulationHost } from './PopulationHost';
-import { TreeClaims } from './TreeClaims';
+import type { TreeClaims } from './TreeClaims';
 
 /** What picking a tree came to: heading for one, none free in reach, or free ones none of which it can reach. */
 type PickResult = 'heading' | 'none' | 'unreachable';
 
 export class WoodcutterTrips {
-  private readonly claims = new TreeClaims();
-
-  /** Woodcutters of `world`, walked by `walker`. */
+  /** Woodcutters of `world`, walked by `walker`, claiming trees in `claims` (shared with every other slot's woodcutters). */
   public constructor(
     private readonly world: PopulationHost,
     private readonly walker: StepWalker,
+    private readonly claims: TreeClaims,
   ) {}
 
   /** True when `p` works at a building that needs trees (a woodcutter's hut). */

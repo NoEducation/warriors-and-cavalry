@@ -1,4 +1,5 @@
 // Owns every game object and the current world, and runs the frame loop.
+import { CommandInbox } from '../multiplayer/CommandInbox';
 import { BuildingMeshFactory } from '../render/BuildingMeshFactory';
 import { OpeningPanel } from '../ui/OpeningPanel';
 import { CameraRig } from '../render/CameraRig';
@@ -21,6 +22,7 @@ import { ResourceBar } from '../ui/ResourceBar';
 import { BackgroundClock } from './BackgroundClock';
 import { FpsDisplay } from './FpsDisplay';
 import type { GameElements, WorldSource } from './GameElements';
+import { senderFor } from './CommandSender';
 import { GAME_CONFIG } from './GameConfig';
 import { GameInput } from './GameInput';
 import { MapWidgets } from './MapWidgets';
@@ -55,6 +57,8 @@ export class Game {
   private readonly widgets: GameWidgets;
   /** The world currently shown. Game is its only owner and passes it to whoever needs it; `loadMap` replaces it. */
   private world: World;
+  /** Every command of every player goes through it; cleared with each new map. */
+  private readonly inbox = new CommandInbox();
   private lastFrameTime: number | null = null;
   /** True while a new map is being loaded; "New map" is ignored meanwhile. */
   private loading = false;
@@ -101,6 +105,7 @@ export class Game {
     try {
       await this.loadWorld(seed, (loaded) => {
         this.world = loaded.world;
+        this.inbox.clear();
         this.input.resetForNewMap();
         this.runner.reset();
         this.showWorld(loaded);
@@ -119,7 +124,7 @@ export class Game {
       if (units) units.placeOf(world, unit, this.runner.tickFraction, out);
       return units !== null;
     };
-    return new GameInput(canvas, buildBarRoot, { hud, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, placeOf });
+    return new GameInput(canvas, buildBarRoot, { hud, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, send: senderFor(this.inbox), placeOf });
   }
 
   /** Creates the FPS reading, the clock, resource bar and affordability display, the minimap and raid warning. Call after `createInput`. */

@@ -7,6 +7,7 @@ import type { TileCoord } from '../sim/TileCoord';
 import type { WallLinePreview } from '../sim/WallBuilder';
 import type { World } from '../sim/World';
 import type { CommandResult } from '../sim/WorldCommand';
+import type { CommandSender } from './CommandSender';
 import { type FailureReason, REASON_TEXT } from './failureText';
 import type { BuildTool } from '../ui/BuildTool';
 import { WallDrag } from './WallDrag';
@@ -20,9 +21,12 @@ export class BuildController {
 
   /**
    * Holds no world: `preview` and `click` get the world to act on with every call.
-   * `onMessage` receives a player-facing text for every rejected click.
+   * `onMessage` receives a player-facing text for every rejected click; `send` carries the commands to the world.
    */
-  public constructor(private readonly onMessage: (text: string) => void) {}
+  public constructor(
+    private readonly onMessage: (text: string) => void,
+    private readonly send: CommandSender,
+  ) {}
 
   /** The selected tool, or null when none is selected. */
   public get tool(): BuildTool {
@@ -96,7 +100,7 @@ export class BuildController {
     const { start } = drag;
     const end = tile ?? drag.end;
     this.cancelWallDrag();
-    const result = world.apply({ type: 'placeWallLine', fromTx: start.tx, fromTy: start.ty, toTx: end.tx, toTy: end.ty });
+    const result = this.send(world, { type: 'placeWallLine', fromTx: start.tx, fromTy: start.ty, toTx: end.tx, toTy: end.ty });
     this.reportWallLine(world, result);
     return result;
   }
@@ -133,13 +137,13 @@ export class BuildController {
     if (!tile || !tool || this.isWallTool()) return null;
     if (tool.type === 'build') {
       const facing = isTurnable(tool.kind) ? (this.chosenFacing ?? undefined) : undefined;
-      const result = world.apply({ type: 'placeBuilding', kind: tool.kind, tx: tile.tx, ty: tile.ty, facing });
+      const result = this.send(world, { type: 'placeBuilding', kind: tool.kind, tx: tile.tx, ty: tile.ty, facing });
       if (!result.ok) this.onMessage(`Cannot build: ${this.buildFailureText(world, tool.kind, result.reason)}`);
       return result;
     }
     const target = world.objectAt(tile.tx, tile.ty);
     const result: CommandResult = target
-      ? world.apply({ type: 'demolish', objectId: target.id })
+      ? this.send(world, { type: 'demolish', objectId: target.id })
       : { ok: false, reason: 'UnknownObject' };
     if (!result.ok) this.onMessage(`Cannot demolish: ${REASON_TEXT[result.reason]}`);
     return result;

@@ -2,7 +2,8 @@
 // sinking slowly out of sight. Drawing only: the simulation removes the dead at once.
 import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/gameTime';
-import type { Side, UnitKind } from '../sim/UnitKind';
+import type { Owner } from '../sim/Owner';
+import type { UnitKind } from '../sim/UnitKind';
 
 /** How long the dead lie; frozen, tune by editing the source. */
 export const CORPSE_CONFIG = Object.freeze({
@@ -19,7 +20,7 @@ export const CORPSE_CONFIG = Object.freeze({
 /** A unit as last drawn, or a body lying where it fell. */
 export interface Fallen {
   readonly kind: UnitKind;
-  readonly side: Side;
+  readonly owner: Owner;
   /** Feet position when last drawn standing. */
   readonly position: THREE.Vector3;
   heading: number;
@@ -42,11 +43,11 @@ export class UnitCorpses {
    * Records that unit `id` is alive this frame; with `position` (null while it is out of sight), where it stands
    * and faces. Allocates only for a unit seen for the first time.
    */
-  public see(id: number, kind: UnitKind, side: Side, position: THREE.Vector3 | null, heading: number): void {
+  public see(id: number, kind: UnitKind, owner: Owner, position: THREE.Vector3 | null, heading: number): void {
     let entry = this.living.get(id);
     if (!entry) {
       if (!position) return;
-      entry = { kind, side, position: position.clone(), heading, seenFrame: this.frame, deathTick: -1 };
+      entry = { kind, owner, position: position.clone(), heading, seenFrame: this.frame, deathTick: -1 };
       this.living.set(id, entry);
     }
     entry.seenFrame = this.frame;

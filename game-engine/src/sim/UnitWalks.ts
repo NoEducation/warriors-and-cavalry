@@ -7,7 +7,8 @@ import { PATH_CONFIG } from './pathConfig';
 import type { StepWalker } from './StepWalker';
 import type { TileCoord } from './TileCoord';
 import type { Unit } from './Unit';
-import { Side, UnitKind } from './UnitKind';
+import { RAIDERS } from './Owner';
+import { UnitKind } from './UnitKind';
 import type { UnitTarget } from './UnitView';
 import { WalkClass, type WalkClassOf, WalkMode } from './walkRules';
 
@@ -32,9 +33,9 @@ export class UnitWalks {
     };
   }
 
-  /** The walk classes `unit`'s side walks over. */
+  /** The walk classes `unit`'s owner walks over: raiders' own, else the world's. */
   public classesFor(unit: Unit): WalkClassOf {
-    return unit.side === Side.Raider ? this.raiderWalkClass : this.world.walkClass.bind(this.world);
+    return unit.owner === RAIDERS ? this.raiderWalkClass : this.world.walkClass.bind(this.world);
   }
 
   /**
@@ -42,7 +43,7 @@ export class UnitWalks {
    * stranded on a wall top, straight down). False, and no walk, when none is reachable within `maxExpanded`.
    */
   public plan(unit: Unit, goals: readonly TileCoord[], maxExpanded: number = PATH_CONFIG.maxExpanded): boolean {
-    if (unit.side === Side.Raider) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, this.raiderWalkClass);
+    if (unit.owner === RAIDERS) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, this.raiderWalkClass);
     if (this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Climb)) return true;
     return this.field.isTop(unit.nextTx, unit.nextTy) && this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Down);
   }

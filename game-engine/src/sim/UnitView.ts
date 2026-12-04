@@ -1,5 +1,6 @@
 // What render, UI and game code may read of a soldier or raider, and the values it is described by.
-import type { Side, UnitKind } from './UnitKind';
+import type { Owner } from './Owner';
+import type { UnitKind } from './UnitKind';
 import type { WalkerView } from './Walker';
 
 /** Every order, in checksum order. Raiders are always `idle` (they pick their own targets). */
@@ -22,7 +23,7 @@ export interface UnitTarget {
 
 /** Read-only view of a unit. */
 export interface UnitView extends WalkerView {
-  readonly side: Side;
+  readonly owner: Owner;
   readonly kind: UnitKind;
   /** At 0 or below it is dead (it is removed at the end of the tick). */
   readonly hitPoints: number;

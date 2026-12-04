@@ -55,7 +55,7 @@ describe('the wall walk', () => {
     for (const tx of [5, 6, 7]) world.spawn(ObjectKind.Wall, tx, 5);
     world.spawn(ObjectKind.Stairs, 8, 5);
     const walker = new StepWalker(32, 32, world.walkClass.bind(world));
-    const p = new Peasant(1, 5, 5, 0);
+    const p = new Peasant(1, 0, 5, 5, 0);
     expect(walker.walkTo(p, [{ tx: 10, ty: 5 }])).toBe(true);
     expect(p.walkMode).toBe(WalkMode.Ground);
     expect(p.path).toContainEqual({ tx: 8, ty: 5 });
@@ -67,7 +67,7 @@ describe('the wall walk', () => {
     const world = flatWorld();
     world.spawn(ObjectKind.Wall, 5, 5);
     const walker = new StepWalker(32, 32, world.walkClass.bind(world));
-    const p = new Peasant(1, 5, 5, 0);
+    const p = new Peasant(1, 0, 5, 5, 0);
     expect(walker.walkTo(p, [{ tx: 10, ty: 5 }])).toBe(true);
     expect(p.walkMode).toBe(WalkMode.Down);
     for (let n = 0; n < 200 && (p.tx !== 10 || p.ty !== 5); n++) walker.tick(p);

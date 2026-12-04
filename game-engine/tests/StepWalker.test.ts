@@ -11,7 +11,7 @@ function setup(): { walker: StepWalker; blocked: Set<number>; peasant: Peasant }
   const blocked = new Set<number>();
   const walkClass = (tx: number, ty: number): WalkClass =>
     tx >= 0 && ty >= 0 && tx < SIZE && ty < SIZE && !blocked.has(ty * SIZE + tx) ? WalkClass.Ground : WalkClass.Blocked;
-  return { walker: new StepWalker(SIZE, SIZE, walkClass), blocked, peasant: new Peasant(1, 0, 4, 0) };
+  return { walker: new StepWalker(SIZE, SIZE, walkClass), blocked, peasant: new Peasant(1, 0, 0, 4, 0) };
 }
 
 function ticks(walker: StepWalker, peasant: Peasant, n: number): void {
@@ -37,13 +37,13 @@ describe('StepWalker', () => {
   it('takes the pace it was given', () => {
     const walkClass = (): WalkClass => WalkClass.Ground;
     const walker = new StepWalker(SIZE, SIZE, walkClass, { straightStepTicks: 7, diagonalStepTicks: 10 });
-    const straight = new Peasant(1, 0, 4, 0);
+    const straight = new Peasant(1, 0, 0, 4, 0);
     expect(walker.walkTo(straight, [{ tx: 1, ty: 4 }])).toBe(true);
     ticks(walker, straight, 6);
     expect(straight).toMatchObject({ tx: 0, ty: 4 });
     walker.tick(straight);
     expect(straight).toMatchObject({ tx: 1, ty: 4 });
-    const diagonal = new Peasant(2, 0, 4, 0);
+    const diagonal = new Peasant(2, 0, 0, 4, 0);
     expect(walker.walkTo(diagonal, [{ tx: 1, ty: 5 }])).toBe(true);
     ticks(walker, diagonal, 9);
     expect(diagonal).toMatchObject({ tx: 0, ty: 4 });

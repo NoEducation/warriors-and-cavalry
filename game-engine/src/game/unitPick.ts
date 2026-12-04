@@ -2,7 +2,7 @@
 import type * as THREE from 'three';
 import type { NdcPoint } from '../input/Pointer';
 import type { TileCoord } from '../sim/TileCoord';
-import type { Side } from '../sim/UnitKind';
+import type { Owner } from '../sim/Owner';
 import type { UnitView } from '../sim/UnitView';
 import type { World } from '../sim/World';
 
@@ -12,12 +12,12 @@ export interface DrawnUnit {
   readonly at: THREE.Vector3;
 }
 
-/** The living unit of `side` on `tile` or a tile next to it, nearest to it first (ties to the lowest id); else null. */
-export function nearestUnit(world: World, tile: TileCoord, side: Side): UnitView | null {
+/** The living unit of `owner` on `tile` or a tile next to it, nearest to it first (ties to the lowest id); else null. */
+export function nearestUnit(world: World, tile: TileCoord, owner: Owner): UnitView | null {
   let best: UnitView | null = null;
   let bestDistance = 2;
   for (const unit of world.units()) {
-    if (unit.side !== side || unit.hitPoints <= 0) continue;
+    if (unit.owner !== owner || unit.hitPoints <= 0) continue;
     const d = Math.max(Math.abs(unit.tx - tile.tx), Math.abs(unit.ty - tile.ty));
     if (d < bestDistance) [best, bestDistance] = [unit, d];
   }

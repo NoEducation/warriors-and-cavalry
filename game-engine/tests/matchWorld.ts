@@ -9,7 +9,7 @@ import { World } from '../src/sim/World';
 
 export const MATCH_SIZE = 128;
 
-/** The two-slot setup the match tests use, with an opening of `openingTicks`. */
+/** The two-slot setup the match tests use (both playing, with raids), with an opening of `openingTicks`. */
 export function matchSetup(openingTicks = 1800): MatchSetup {
   return {
     homeAreas: [
@@ -18,6 +18,9 @@ export function matchSetup(openingTicks = 1800): MatchSetup {
     ],
     homeSlot: 0,
     openingTicks,
+    players: [0, 1],
+    raids: true,
+    startAmounts: resources(100, 100, 100),
   };
 }
 
@@ -39,6 +42,17 @@ export function playingWorld(): World {
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 22, ty: 27 });
   if (world.opening?.phase !== 'playing') throw new Error('opening not ended');
   return world;
+}
+
+/**
+ * Ends slot 1's opening in `world`: places its Keep at (92, 92), Granary at (97, 92) and Stockpile at (92, 97) as
+ * slot 1. Throws unless slot 1 is then playing.
+ */
+export function openSlot(world: World, slot: 1): void {
+  world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 92, ty: 92 }, slot);
+  world.apply({ type: 'placeBuilding', kind: ObjectKind.Granary, tx: 97, ty: 92 }, slot);
+  world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 92, ty: 97 }, slot);
+  if (world.openingOf(slot)?.phase !== 'playing') throw new Error(`slot ${slot} opening not ended`);
 }
 
 /** A world on a flat map with full stores (100 of each) and `setup` (null: no match rules). */

@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import type { Keyboard } from '../input/Keyboard';
 import type { NdcPoint, Pointer, PointerDrag } from '../input/Pointer';
 import type { TileCoord } from '../sim/TileCoord';
-import { Side } from '../sim/UnitKind';
 import type { UnitView } from '../sim/UnitView';
 import type { World } from '../sim/World';
 import type { BuildingInput } from './BuildingInput';
@@ -120,11 +119,11 @@ export class SelectionInput {
     this.targets.buildings.close();
   };
 
-  /** The player's living units and where they are drawn now. */
+  /** The home slot's living units and where they are drawn now. */
   private drawnSoldiers(world: World): DrawnUnit[] {
     const drawn: DrawnUnit[] = [];
     for (const unit of world.units()) {
-      if (unit.side !== Side.Player || unit.hitPoints <= 0) continue;
+      if (unit.owner !== world.homeSlot || unit.hitPoints <= 0) continue;
       const at = new THREE.Vector3();
       if (this.targets.placeOf(world, unit, at)) drawn.push({ id: unit.id, at });
     }

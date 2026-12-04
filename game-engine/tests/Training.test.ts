@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ObjectKind } from '../src/sim/ObjectKind';
 import { ResourceKind, resources } from '../src/sim/ResourceKind';
-import { Side, UnitKind } from '../src/sim/UnitKind';
+import { UnitKind } from '../src/sim/UnitKind';
 import { combatWorld, place, run } from './combatWorld';
 
 const train = (world: ReturnType<typeof combatWorld>, barracksId: number, unitKind: number = UnitKind.Spearman) =>
@@ -28,7 +28,7 @@ describe('Barracks training', () => {
     run(world, 1);
     const units = [...world.units()];
     expect(units).toHaveLength(1);
-    expect(units[0]).toMatchObject({ side: Side.Player, kind: UnitKind.Spearman, hitPoints: 60, order: 'idle', tx: 4, ty: 7 });
+    expect(units[0]).toMatchObject({ owner: 0, kind: UnitKind.Spearman, hitPoints: 60, order: 'idle', tx: 4, ty: 7 });
     expect(world.trainingQueue(barracks.id)).toEqual({ kinds: [], progress: 0 });
     expect(world.soldiers).toEqual({ count: 1, room: 8 });
     expect(world.population.count).toBe(0);

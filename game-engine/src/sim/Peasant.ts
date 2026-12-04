@@ -2,6 +2,7 @@
 import { COMBAT_CONFIG } from './combatConfig';
 import { POPULATION_CONFIG } from './populationConfig';
 import type { TileCoord } from './TileCoord';
+import type { Owner } from './Owner';
 import type { Load, PeasantState, PeasantView } from './PeasantView';
 import type { Walker } from './Walker';
 import { WalkMode } from './walkRules';
@@ -29,9 +30,10 @@ export class Peasant implements PeasantView, Walker {
   private _walkMode: WalkMode = WalkMode.Ground;
   private _hitPoints: number = COMBAT_CONFIG.peasantHitPoints;
 
-  /** A new worker standing on tile (tx, ty), heading for its workplace, building `workplaceId`. */
+  /** A new worker of player slot `owner` standing on tile (tx, ty), heading for its workplace, building `workplaceId`. */
   public constructor(
     public readonly id: number,
+    public readonly owner: Owner,
     tx: number,
     ty: number,
     private readonly _workplaceId: number,

@@ -12,7 +12,8 @@ describe('the world checksum of a match', () => {
   });
 
   it('covers the home areas', () => {
-    const moved = { ...matchSetup(100), homeAreas: [{ slot: 0, cx: 31, cy: 30, radius: 24 }] };
+    const [, slot1] = matchSetup(100).homeAreas;
+    const moved = { ...matchSetup(100), homeAreas: [{ slot: 0, cx: 31, cy: 30, radius: 24 }, slot1] };
     expect(worldChecksum(matchWorld(matchSetup(100)))).not.toBe(worldChecksum(matchWorld(moved)));
   });
 

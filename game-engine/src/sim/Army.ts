@@ -1,5 +1,6 @@
 // Every soldier and raider: training at the Barracks, their orders, and one tick of fighting.
 import { firstAccessTile } from './accessOrder';
+import { livingUnitsOf } from './livingUnitsOf';
 import type { ArmyHost } from './ArmyHost';
 import { ArmyOrders } from './ArmyOrders';
 import { Battlefield } from './Battlefield';
@@ -13,12 +14,13 @@ import { SoldierBrain } from './SoldierBrain';
 import { StepWalker } from './StepWalker';
 import { Training, type TrainingQueueView } from './Training';
 import { Unit } from './Unit';
-import { isUnitKind, Side, UnitKind, UNIT_KINDS } from './UnitKind';
+import { type Owner, RAIDERS } from './Owner';
+import { isUnitKind, UnitKind, UNIT_KINDS } from './UnitKind';
 import type { UnitView } from './UnitView';
 import { UnitWalks } from './UnitWalks';
 import type { CommandFailure, OrderCommand, OrderSuccess, TrainUnitCommand, TrainUnitSuccess } from './WorldCommand';
 
-/** Soldier totals for the UI: living player soldiers, and the room the Barracks give. */
+/** Soldier totals for the UI: one slot's living soldiers, and the room its Barracks give. */
 export interface SoldierSummary {
   readonly count: number;
   readonly room: number;
@@ -39,6 +41,8 @@ export class Army {
   private wrecking = false;
   /** True while the opening holds the raids back: a Keep being built does not start the raid timer. */
   private raidsHeld = false;
+  /** True when the match has no raids: the raid timer never starts. */
+  private raidsOff = false;
   private nextId = 1;
 
   /** The army of `world`. Create once per world. */
@@ -69,9 +73,9 @@ export class Army {
     return this.nextId;
   }
 
-  /** Living player soldiers and the room the Barracks give. */
-  public get soldiers(): SoldierSummary {
-    return { count: this.playerSoldiers(), room: this.training.room };
+  /** `owner`'s living soldiers and the room its Barracks give. */
+  public soldiersOf(owner: Owner): SoldierSummary {
+    return { count: livingUnitsOf(this.byId.values(), owner), room: this.training.roomOf(owner) };
   }
 
   /** The queue of Barracks `objectId`; null when it is not a standing Barracks. */
@@ -87,7 +91,7 @@ export class Army {
   /** Call for every object added to the world. */
   public buildingAdded(object: MapObject): void {
     if (OBJECT_KINDS[object.kind].hitPoints > 0) this.buildings.set(object.id, object);
-    if (object.kind === ObjectKind.Keep && !this.raidsHeld) this.raids.keepBuilt();
+    if (object.kind === ObjectKind.Keep && !this.raidsHeld && !this.raidsOff) this.raids.keepBuilt();
     this.training.buildingAdded(object);
   }
 
@@ -96,10 +100,15 @@ export class Army {
     this.raidsHeld = true;
   }
 
+  /** Turns the raids off for good: neither a Keep built nor `releaseRaids` starts the raid timer. Call for a match without raids. */
+  public disableRaids(): void {
+    this.raidsOff = true;
+  }
+
   /** Lets the raids come again; starts the raid timer at once when a Keep stands. Call when the opening ends. */
   public releaseRaids(): void {
     this.raidsHeld = false;
-    if (this.keep()) this.raids.keepBuilt();
+    if (this.keep() && !this.raidsOff) this.raids.keepBuilt();
   }
 
   /** Call for every object removed from the world. */
@@ -110,35 +119,39 @@ export class Army {
   }
 
   /** Adds a unit without any rule or cost; for setting up worlds (tests, scenarios). */
-  public spawn(side: Side, kind: UnitKind, tx: number, ty: number): Unit {
-    const unit = new Unit(this.nextId++, side, kind, tx, ty);
+  public spawn(owner: Owner, kind: UnitKind, tx: number, ty: number): Unit {
+    const unit = new Unit(this.nextId++, owner, kind, tx, ty);
     this.byId.set(unit.id, unit);
     return unit;
   }
 
-  /** Pays for a soldier and queues it at a Barracks; see `WorldCommand` `trainUnit` for the failures. */
-  public train(command: TrainUnitCommand): TrainUnitSuccess | CommandFailure {
+  /**
+   * Pays for a soldier from `slot`'s stores and queues it at a Barracks of `slot`; see `WorldCommand` `trainUnit` for
+   * the failures. A Barracks of another slot is `NotYours`; the soldier room counts only `slot`'s soldiers and queues.
+   */
+  public train(command: TrainUnitCommand, slot: Owner): TrainUnitSuccess | CommandFailure {
     const { barracksId, unitKind } = command;
+    const { training } = this;
     if (!this.world.objectById(barracksId)) return { ok: false, reason: 'UnknownObject' };
-    if (!this.training.isBarracks(barracksId)) return { ok: false, reason: 'NotABarracks' };
+    if (!training.isBarracks(barracksId)) return { ok: false, reason: 'NotABarracks' };
+    if (training.ownerOf(barracksId) !== slot) return { ok: false, reason: 'NotYours' };
     if (!isUnitKind(unitKind)) return { ok: false, reason: 'UnknownUnitKind' };
-    if (!this.training.hasQueueRoom(barracksId)) return { ok: false, reason: 'QueueFull' };
-    if (this.playerSoldiers() + this.training.queued >= this.training.room) return { ok: false, reason: 'NoSoldierRoom' };
-    if (!this.world.economy.spend(UNIT_KINDS[unitKind].cost)) return { ok: false, reason: 'NotEnoughResources' };
+    if (!training.hasQueueRoom(barracksId)) return { ok: false, reason: 'QueueFull' };
+    const soldiers = livingUnitsOf(this.byId.values(), slot) + training.queuedOf(slot);
+    if (soldiers >= training.roomOf(slot)) return { ok: false, reason: 'NoSoldierRoom' };
+    if (!this.world.economyOf(slot)?.spend(UNIT_KINDS[unitKind].cost)) return { ok: false, reason: 'NotEnoughResources' };
     return { ok: true, queued: this.training.enqueue(barracksId, unitKind) };
   }
 
-  /** Gives player soldiers a `move` or `attack` order; see `ArmyOrders.apply`. */
-  public order(command: OrderCommand): OrderSuccess | CommandFailure {
-    return this.orders.apply(command);
+  /** Gives `slot`'s soldiers a `move` or `attack` order; see `ArmyOrders.apply`. */
+  public order(command: OrderCommand, slot: Owner): OrderSuccess | CommandFailure {
+    return this.orders.apply(command, slot);
   }
 
   /** The raid timer, the Keep's fall and the raiders alive. */
   public get raidView(): RaidView {
-    let raidersAlive = 0;
-    for (const unit of this.byId.values()) if (unit.side === Side.Raider && unit.alive) raidersAlive++;
     const { wave, ticksToNextWave, keepFallen } = this.raids;
-    return { wave, ticksToNextWave, keepFallen, raidersAlive };
+    return { wave, ticksToNextWave, keepFallen, raidersAlive: livingUnitsOf(this.byId.values(), RAIDERS) };
   }
 
   /**
@@ -146,13 +159,13 @@ export class Army {
    * then the dead are removed.
    */
   public tick(): void {
-    this.training.tick((barracks, kind) => this.stepOut(barracks, kind));
+    this.training.tick((barracks, kind, owner) => this.stepOut(barracks, kind, owner));
     const wave = this.raids.tick();
     if (wave > 0) this.sendWave(wave);
     for (const unit of this.byId.values()) {
       if (!unit.alive) continue;
       unit.countDown();
-      if (unit.side === Side.Player) this.soldierBrain.tick(unit);
+      if (unit.owner !== RAIDERS) this.soldierBrain.tick(unit);
       else this.raiderBrain.tick(unit);
     }
     this.removeDead();
@@ -165,7 +178,7 @@ export class Army {
     if (!tile) return;
     const archers = waveArchers(wave);
     const size = waveSize(wave);
-    for (let i = 0; i < size; i++) this.spawn(Side.Raider, i < size - archers ? UnitKind.Spearman : UnitKind.Archer, tile.tx, tile.ty);
+    for (let i = 0; i < size; i++) this.spawn(RAIDERS, i < size - archers ? UnitKind.Spearman : UnitKind.Archer, tile.tx, tile.ty);
   }
 
   /** The lowest-id standing Keep, or null. */
@@ -184,11 +197,11 @@ export class Army {
     }
   }
 
-  /** A finished soldier steps out on the Barracks' first free access tile; false when there is none. */
-  private stepOut(barracks: MapObject, kind: UnitKind): boolean {
+  /** A finished soldier of `owner` steps out on the Barracks' first free access tile; false when there is none. */
+  private stepOut(barracks: MapObject, kind: UnitKind, owner: Owner): boolean {
     const tile = firstAccessTile(this.world, barracks);
     if (!tile) return false;
-    this.spawn(Side.Player, kind, tile.tx, tile.ty);
+    this.spawn(owner, kind, tile.tx, tile.ty);
     return true;
   }
 
@@ -196,11 +209,5 @@ export class Army {
   private removeDead(): void {
     for (const unit of this.byId.values()) if (!unit.alive) this.byId.delete(unit.id);
     this.world.removeDeadPeasants();
-  }
-
-  private playerSoldiers(): number {
-    let count = 0;
-    for (const unit of this.byId.values()) if (unit.side === Side.Player && unit.alive) count++;
-    return count;
   }
 }

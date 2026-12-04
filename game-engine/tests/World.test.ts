@@ -218,7 +218,7 @@ describe('World.apply', () => {
     const world = new World(flatMap());
     const changes = recordChanges(world);
     const result = world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 3, ty: 3 });
-    const expected = { id: 1, kind: ObjectKind.Hovel, tx: 3, ty: 3 };
+    const expected = { id: 1, kind: ObjectKind.Hovel, tx: 3, ty: 3, owner: 0 };
     expect(result).toEqual({ ok: true, object: expected });
     for (const [tx, ty] of [
       [3, 3],
@@ -286,7 +286,7 @@ describe('World.apply', () => {
       expect(world.objectAt(tx, ty)).toBeUndefined();
     }
     const again = world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 3, ty: 3 });
-    expect(again).toEqual({ ok: true, object: { id: 2, kind: ObjectKind.Hovel, tx: 3, ty: 3 } });
+    expect(again).toEqual({ ok: true, object: { id: 2, kind: ObjectKind.Hovel, tx: 3, ty: 3, owner: 0 } });
   });
 
   it('rejects demolishing unknown objects, trees and already demolished buildings', () => {

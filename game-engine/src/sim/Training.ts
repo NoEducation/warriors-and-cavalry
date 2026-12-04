@@ -1,7 +1,8 @@
-// The Barracks: their training queues and the soldier room they give.
+// The Barracks: their training queues and the soldier room they give their owners.
 import { COMBAT_CONFIG } from './combatConfig';
 import type { MapObject } from './MapObject';
 import { OBJECT_KINDS } from './ObjectKind';
+import type { Owner } from './Owner';
 import { type UnitKind, UNIT_KINDS } from './UnitKind';
 
 /** What a Barracks is training: the queued kinds, front first, and the ticks done on the front one. */
@@ -10,31 +11,38 @@ export interface TrainingQueueView {
   readonly progress: number;
 }
 
-/** One Barracks' queue. */
+/** One Barracks' queue, and the slot that owns the Barracks. */
 interface Queue {
   readonly barracks: MapObject;
+  readonly owner: Owner;
   readonly kinds: UnitKind[];
   progress: number;
 }
 
-/** Steps a finished soldier of `kind` out of `barracks`; false when it cannot (no free access tile). */
-export type SoldierExit = (barracks: MapObject, kind: UnitKind) => boolean;
+/** Steps a finished soldier of `kind`, owned by `owner`, out of `barracks`; false when it cannot (no free access tile). */
+export type SoldierExit = (barracks: MapObject, kind: UnitKind, owner: Owner) => boolean;
 
 export class Training {
   /** Queues by Barracks id; ids only increase, so insertion order is ascending id order. */
   private readonly queues = new Map<number, Queue>();
-  private totalRoom = 0;
+  /** The room each owner's standing Barracks give, by owner. */
+  private readonly rooms = new Map<Owner, number>();
 
-  /** Soldiers the player may have, trained and queued: the room the standing Barracks give. */
-  public get room(): number {
-    return this.totalRoom;
+  /** Soldiers `owner` may have, trained and queued: the room its standing Barracks give. */
+  public roomOf(owner: Owner): number {
+    return this.rooms.get(owner) ?? 0;
   }
 
-  /** Soldiers waiting in every queue. */
-  public get queued(): number {
+  /** Soldiers waiting in the queues of `owner`'s Barracks. */
+  public queuedOf(owner: Owner): number {
     let count = 0;
-    for (const queue of this.queues.values()) count += queue.kinds.length;
+    for (const queue of this.queues.values()) if (queue.owner === owner) count += queue.kinds.length;
     return count;
+  }
+
+  /** The slot that owns Barracks `objectId`; undefined when it is not a standing Barracks. */
+  public ownerOf(objectId: number): Owner | undefined {
+    return this.queues.get(objectId)?.owner;
   }
 
   /** True when `objectId` is a standing Barracks. */
@@ -53,17 +61,21 @@ export class Training {
     for (const [id, queue] of this.queues) yield [id, queue];
   }
 
-  /** Call for every object added to the world: a Barracks gets an empty queue and adds its room. */
+  /** Call for every object added to the world: a Barracks gets an empty queue and adds its room to its owner's. */
   public buildingAdded(object: MapObject): void {
     const { soldierRoom } = OBJECT_KINDS[object.kind];
     if (soldierRoom === 0) return;
-    this.queues.set(object.id, { barracks: object, kinds: [], progress: 0 });
-    this.totalRoom += soldierRoom;
+    const owner = object.owner ?? 0;
+    this.queues.set(object.id, { barracks: object, owner, kinds: [], progress: 0 });
+    this.rooms.set(owner, this.roomOf(owner) + soldierRoom);
   }
 
   /** Call for every object removed from the world: a Barracks' queue is lost (nothing is refunded). */
   public buildingRemoved(object: MapObject): void {
-    if (this.queues.delete(object.id)) this.totalRoom -= OBJECT_KINDS[object.kind].soldierRoom;
+    const queue = this.queues.get(object.id);
+    if (!queue) return;
+    this.queues.delete(object.id);
+    this.rooms.set(queue.owner, this.roomOf(queue.owner) - OBJECT_KINDS[object.kind].soldierRoom);
   }
 
   /** True when Barracks `objectId` has room for one more in its queue. */
@@ -90,7 +102,7 @@ export class Training {
       if (front === undefined) continue;
       const needed = UNIT_KINDS[front].trainTicks;
       if (queue.progress < needed) queue.progress++;
-      if (queue.progress < needed || !exit(queue.barracks, front)) continue;
+      if (queue.progress < needed || !exit(queue.barracks, front, queue.owner)) continue;
       queue.kinds.shift();
       queue.progress = 0;
     }

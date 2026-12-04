@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/gameTime';
 import { hash2 } from '../sim/rng';
-import { Side, UnitKind } from '../sim/UnitKind';
+import { type Owner, RAIDERS } from '../sim/Owner';
+import { UnitKind } from '../sim/UnitKind';
 import type { UnitView } from '../sim/UnitView';
 import type { World } from '../sim/World';
 import { PeasantMeshes, UNIT_PARTS } from './PeasantMeshes';
@@ -23,13 +24,13 @@ export const UNIT_RENDER_CONFIG = Object.freeze({
   strikePoseTicks: 6,
   /** Most a unit is drawn off its tile's centre, so units sharing a tile stand apart. */
   spread: 0.22,
-  /** Tunic and helmet colours (sRGB) of each side. */
-  tunic: Object.freeze({ [Side.Player]: 0x34508e, [Side.Raider]: 0x9c2a22 }),
-  helmet: Object.freeze({ [Side.Player]: 0x8e949a, [Side.Raider]: 0x3e2a1e }),
+  /** Tunic and helmet colours (sRGB) of the player soldiers and of the raiders. */
+  tunic: Object.freeze({ player: 0x34508e, raiders: 0x9c2a22 }),
+  helmet: Object.freeze({ player: 0x8e949a, raiders: 0x3e2a1e }),
   /** An Archer's hood (sRGB): forest green for the player, dark leather for raiders. */
-  hood: Object.freeze({ [Side.Player]: 0x3f7a2c, [Side.Raider]: 0x4e3320 }),
+  hood: Object.freeze({ player: 0x3f7a2c, raiders: 0x4e3320 }),
   /** A Spearman's shield (sRGB). */
-  shield: Object.freeze({ [Side.Player]: 0x2c5cb0, [Side.Raider]: 0xb8382c }),
+  shield: Object.freeze({ player: 0x2c5cb0, raiders: 0xb8382c }),
 });
 
 const PHASE_SEED = 0x50d1;
@@ -71,7 +72,7 @@ export class UnitLayer implements WorldLayer {
       count++;
       const hidden = this.tracks.isHidden(unit.id);
       const heading = this.tracks.place(world, unit, tickFraction, this.position);
-      this.corpses.see(unit.id, unit.kind, unit.side, hidden ? null : this.position, heading);
+      this.corpses.see(unit.id, unit.kind, unit.owner, hidden ? null : this.position, heading);
     }
     this.corpses.end(world.tickCount);
     this.meshes.ensure(count + this.corpses.bodies().length);
@@ -116,7 +117,7 @@ export class UnitLayer implements WorldLayer {
     peasantPose({ activity, distance: this.tracks.distance(unit.id, tickFraction), time: strikeTime, phase: striking ? 0 : hash2(PHASE_SEED, unit.id, 0) }, this.pose);
     this.position.y += this.pose.bob;
     this.body.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);
-    this.pushFigure(unit.kind, unit.side);
+    this.pushFigure(unit.kind, unit.owner);
   }
 
   /** Draws `body` lying on its back where it fell, sunk as far as it has at world time `time` (in ticks). */
@@ -126,26 +127,27 @@ export class UnitLayer implements WorldLayer {
     this.position.y += CORPSE_CONFIG.lift - this.corpses.sunk(body, time);
     this.turn.setFromAxisAngle(UP, body.heading).multiply(this.fall.setFromAxisAngle(ACROSS, -Math.PI / 2));
     this.body.compose(this.position, this.turn, ONE);
-    this.pushFigure(body.kind, body.side);
+    this.pushFigure(body.kind, body.owner);
   }
 
-  /** Poses the rig on `this.body` and pushes every part of a unit of `kind` fighting for `side`. */
-  private pushFigure(kind: UnitKind, side: Side): void {
+  /** Poses the rig on `this.body` and pushes every part of a unit of `kind` owned by `owner`. */
+  private pushFigure(kind: UnitKind, owner: Owner): void {
+    const palette = owner === RAIDERS ? 'raiders' : 'player';
     this.rig.pose(this.body, this.pose, this.parts);
     const m = this.meshes;
     m.push(PeasantPart.Leg, this.parts.leftLeg);
     m.push(PeasantPart.Leg, this.parts.rightLeg);
     m.push(PeasantPart.Arm, this.parts.leftArm);
     m.push(PeasantPart.Arm, this.parts.rightArm);
-    m.push(PeasantPart.Torso, this.parts.torso, this.tint.set(UNIT_RENDER_CONFIG.tunic[side]));
+    m.push(PeasantPart.Torso, this.parts.torso, this.tint.set(UNIT_RENDER_CONFIG.tunic[palette]));
     m.push(PeasantPart.Head, this.parts.head);
     if (kind === UnitKind.Archer) {
-      m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.hood[side]));
+      m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.hood[palette]));
       m.push(PeasantPart.Quiver, this.parts.torso);
       m.push(PeasantPart.Bow, this.parts.tool);
     } else {
-      m.push(PeasantPart.Helmet, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.helmet[side]));
-      m.push(PeasantPart.Shield, this.parts.leftArm, this.tint.set(UNIT_RENDER_CONFIG.shield[side]));
+      m.push(PeasantPart.Helmet, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.helmet[palette]));
+      m.push(PeasantPart.Shield, this.parts.leftArm, this.tint.set(UNIT_RENDER_CONFIG.shield[palette]));
       m.push(PeasantPart.Spear, this.parts.tool);
     }
   }

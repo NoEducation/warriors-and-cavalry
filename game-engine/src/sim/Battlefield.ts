@@ -94,7 +94,7 @@ export class Battlefield {
 
   /**
    * The nearest enemy `unit` may strike within `range` tiles (by default its sight; `'reach'` for only those in its
-   * reach from where it stands): units of the other side, then (with `peasants`) workers; ties go to units, then to the
+   * reach from where it stands): units of any other owner, then (with `peasants`) workers; ties go to units, then to the
    * lowest id. Its ignored target is skipped.
    */
   public nearestEnemy(unit: Unit, peasants: boolean, range: number | 'reach' = UNIT_KINDS[unit.kind].sight): UnitTarget | null {
@@ -102,7 +102,7 @@ export class Battlefield {
     let best: UnitTarget | null = null;
     let bestDistance = (inReach ? maxReach(unit.kind) : range) + 1;
     for (const other of this.units.values()) {
-      if (other.side === unit.side || !other.alive || other.id === unit.ignoreId) continue;
+      if (other.owner === unit.owner || !other.alive || other.id === unit.ignoreId) continue;
       const d = this.closer(unit, other, bestDistance, inReach);
       if (d < bestDistance) [best, bestDistance] = [{ type: 'unit', id: other.id }, d];
     }

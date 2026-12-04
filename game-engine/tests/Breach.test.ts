@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PathFinder } from '../src/sim/PathFinder';
 import { ObjectKind } from '../src/sim/ObjectKind';
-import { Side, UnitKind } from '../src/sim/UnitKind';
+import { RAIDERS } from '../src/sim/Owner';
+import { UnitKind } from '../src/sim/UnitKind';
 import type { World } from '../src/sim/World';
 import { combatWorld, place, run, runUntil } from './combatWorld';
 
@@ -20,7 +21,7 @@ describe('gates and breaching', () => {
   it('keeps raiders off the gate; they break the piece in their way, walk in and strike the Keep', () => {
     const world = combatWorld(32, () => false, 1);
     const { keepId, gateId } = walledKeep(world);
-    const raiders = [12, 13, 14].map((tx) => world.spawnUnit(Side.Raider, UnitKind.Spearman, tx, 3).id);
+    const raiders = [12, 13, 14].map((tx) => world.spawnUnit(RAIDERS, UnitKind.Spearman, tx, 3).id);
     let onGate = false;
     const breached = new Set<number>();
     runUntil(world, () => {
@@ -43,7 +44,7 @@ describe('gates and breaching', () => {
     world.spawn(ObjectKind.WoodcutterHut, 10, 10);
     world.spawn(ObjectKind.WoodcutterHut, 16, 10);
     runUntil(world, () => world.population.count === 2 && [...world.peasants()].every((p) => p.state === 'working'), 300);
-    for (const tx of [12, 13, 14]) world.spawnUnit(Side.Raider, UnitKind.Spearman, tx, 4);
+    for (const tx of [12, 13, 14]) world.spawnUnit(RAIDERS, UnitKind.Spearman, tx, 4);
     runUntil(world, () => (world.buildingHitPoints(keepId)?.current ?? 0) < 600 || world.population.count < 2, 3000);
   });
 
@@ -52,7 +53,7 @@ describe('gates and breaching', () => {
     const corners: [number, number, number, number][] = [[9, 9, 18, 9], [18, 9, 18, 18], [18, 18, 9, 18], [9, 18, 9, 9]];
     for (const [fromTx, fromTy, toTx, toTy] of corners) world.apply({ type: 'placeWallLine', fromTx, fromTy, toTx, toTy });
     world.spawn(ObjectKind.Keep, 12, 12);
-    for (let i = 0; i < 6; i++) world.spawnUnit(Side.Raider, UnitKind.Spearman, 40, 40);
+    for (let i = 0; i < 6; i++) world.spawnUnit(RAIDERS, UnitKind.Spearman, 40, 40);
     const searches = vi.spyOn(PathFinder.prototype, 'findWith');
     world.tick();
     // One failed search to the Keep, one breach search, then each raider's short walk to the hole.
@@ -64,7 +65,7 @@ describe('gates and breaching', () => {
     const island = (tx: number, ty: number): boolean => tx >= 8 && tx <= 20 && ty >= 8 && ty <= 20 && !(tx >= 10 && tx <= 18 && ty >= 10 && ty <= 18);
     const world = combatWorld(32, island, 1);
     place(world, ObjectKind.Keep, 12, 12);
-    const raider = world.spawnUnit(Side.Raider, UnitKind.Spearman, 3, 3).id;
+    const raider = world.spawnUnit(RAIDERS, UnitKind.Spearman, 3, 3).id;
     run(world, 5);
     let waiting = 0;
     for (let i = 0; i < 200; i++) {

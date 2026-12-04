@@ -5,7 +5,8 @@ import { GameMap } from '../src/sim/GameMap';
 import { ObjectKind } from '../src/sim/ObjectKind';
 import { STAND_HEIGHTS } from '../src/sim/standHeight';
 import { TileType } from '../src/sim/tiles';
-import { Side, UnitKind } from '../src/sim/UnitKind';
+import { RAIDERS } from '../src/sim/Owner';
+import { UnitKind } from '../src/sim/UnitKind';
 import { World } from '../src/sim/World';
 import { run } from './combatWorld';
 
@@ -34,16 +35,16 @@ describe('archers on high ground', () => {
 
   it('shoots farther from a hill than on flat ground: 2 up reaches 22', () => {
     const world = plateau(2);
-    const archer = world.spawnUnit(Side.Player, UnitKind.Archer, 5, 20).id;
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 27, 20);
+    const archer = world.spawnUnit(0, UnitKind.Archer, 5, 20).id;
+    world.spawnUnit(RAIDERS, UnitKind.Spearman, 27, 20);
     run(world, 1);
     expect(world.unitById(archer)!.lastStrikeTick).toBeGreaterThanOrEqual(0);
   });
 
   it('does not shoot past its calculated reach', () => {
     const world = plateau(2);
-    const archer = world.spawnUnit(Side.Player, UnitKind.Archer, 5, 20).id;
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 28, 20);
+    const archer = world.spawnUnit(0, UnitKind.Archer, 5, 20).id;
+    world.spawnUnit(RAIDERS, UnitKind.Spearman, 28, 20);
     run(world, 1);
     expect(world.unitById(archer)!.lastStrikeTick).toBe(-1);
   });
@@ -52,8 +53,8 @@ describe('archers on high ground', () => {
     const world = plateau(0);
     world.spawn(ObjectKind.Tower, 4, 4);
     world.spawn(ObjectKind.Wall, 25, 4);
-    const archer = world.spawnUnit(Side.Player, UnitKind.Archer, 4, 4).id;
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 25, 4); // 21 away, 1.35 below: reach 20
+    const archer = world.spawnUnit(0, UnitKind.Archer, 4, 4).id;
+    world.spawnUnit(RAIDERS, UnitKind.Spearman, 25, 4); // 21 away, 1.35 below: reach 20
     run(world, 1);
     expect(world.unitById(archer)!.lastStrikeTick).toBe(-1);
   });

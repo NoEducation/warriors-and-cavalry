@@ -1,7 +1,8 @@
 // A small health bar over every damaged unit and building: a dark back with a coloured fill for what is left.
 import * as THREE from 'three';
 import { OBJECT_KINDS } from '../sim/ObjectKind';
-import { Side, UNIT_KINDS } from '../sim/UnitKind';
+import { RAIDERS } from '../sim/Owner';
+import { UNIT_KINDS } from '../sim/UnitKind';
 import type { World } from '../sim/World';
 import { floorHeight } from './floorHeight';
 import type { UnitLayer } from './UnitLayer';
@@ -50,7 +51,7 @@ export class HealthBars implements WorldLayer {
       if (unit.hitPoints >= max || unit.hitPoints <= 0 || this.units.isHidden(unit.id)) continue;
       this.units.placeOf(world, unit, tickFraction, this.feet);
       this.feet.y += HEALTH_BAR_CONFIG.unitHeight;
-      this.add(this.feet, HEALTH_BAR_CONFIG.unitWidth, unit.hitPoints / max, unit.side === Side.Player);
+      this.add(this.feet, HEALTH_BAR_CONFIG.unitWidth, unit.hitPoints / max, unit.owner !== RAIDERS);
     }
     for (const object of world.objects()) {
       const hp = world.buildingHitPoints(object.id);

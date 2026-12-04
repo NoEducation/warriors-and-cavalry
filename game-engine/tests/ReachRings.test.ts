@@ -6,7 +6,7 @@ import { UnitLayer } from '../src/render/UnitLayer';
 import { GameMap } from '../src/sim/GameMap';
 import { ObjectKind } from '../src/sim/ObjectKind';
 import { TileType } from '../src/sim/tiles';
-import { Side, UnitKind } from '../src/sim/UnitKind';
+import { UnitKind } from '../src/sim/UnitKind';
 import { World } from '../src/sim/World';
 import { combatWorld, place } from './combatWorld';
 
@@ -23,8 +23,8 @@ function radiusOf(rings: ReachRings, x: number, z: number, s = 0): number {
 describe('ReachRings', () => {
   it('bands only selected player Archers', () => {
     const world = combatWorld();
-    const archer = world.spawnUnit(Side.Player, UnitKind.Archer, 5, 5).id;
-    const spear = world.spawnUnit(Side.Player, UnitKind.Spearman, 8, 8).id;
+    const archer = world.spawnUnit(0, UnitKind.Archer, 5, 5).id;
+    const spear = world.spawnUnit(0, UnitKind.Spearman, 8, 8).id;
     const units = new UnitLayer();
     units.update(world, 0);
     const rings = new ReachRings();
@@ -45,8 +45,8 @@ describe('ReachRings', () => {
   it('is wider for an Archer on a tower than on the ground', () => {
     const world = combatWorld(48);
     place(world, ObjectKind.Tower, 20, 20);
-    const onGround = world.spawnUnit(Side.Player, UnitKind.Archer, 20, 4).id;
-    const onTower = world.spawnUnit(Side.Player, UnitKind.Archer, 20, 20).id;
+    const onGround = world.spawnUnit(0, UnitKind.Archer, 20, 4).id;
+    const onTower = world.spawnUnit(0, UnitKind.Archer, 20, 20).id;
     const units = new UnitLayer();
     units.update(world, 0);
     const rings = new ReachRings();

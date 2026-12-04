@@ -6,12 +6,12 @@ import { ResourceKind } from '../src/sim/ResourceKind';
 
 describe('Peasant', () => {
   it('is born with its workplace, heading there', () => {
-    const p = new Peasant(3, 1, 2, 9);
+    const p = new Peasant(3, 0, 1, 2, 9);
     expect(p).toMatchObject({ id: 3, tx: 1, ty: 2, state: 'toWork', workplaceId: 9, load: null, waitTicks: 0 });
   });
 
   it('heads to a tree, chops it, and forgets it when it picks up the wood', () => {
-    const p = new Peasant(3, 1, 1, 9);
+    const p = new Peasant(3, 0, 1, 1, 9);
     p.headToTree(7);
     expect(p).toMatchObject({ state: 'toTree', treeId: 7 });
     p.startChopping();
@@ -21,14 +21,14 @@ describe('Peasant', () => {
   });
 
   it('forgets its tree when it drops it', () => {
-    const p = new Peasant(1, 0, 0, 2);
+    const p = new Peasant(1, 0, 0, 0, 2);
     p.headToTree(4);
     p.dropTree();
     expect(p).toMatchObject({ state: 'toTree', treeId: null });
   });
 
   it('waits at work for retryTicks plus its id spread', () => {
-    const p = new Peasant(13, 0, 0, 2);
+    const p = new Peasant(13, 0, 0, 0, 2);
     p.waitAtWork();
     expect(p.state).toBe('working');
     expect(p.waitTicks).toBe(POPULATION_CONFIG.retryTicks + (13 % POPULATION_CONFIG.retrySpread));

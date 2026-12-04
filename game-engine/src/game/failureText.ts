@@ -30,4 +30,5 @@ export const REASON_TEXT: Record<FailureReason, string> = {
   NoSoldierRoom: 'no room for more soldiers: build a barracks',
   NoUnits: 'no soldiers selected',
   UnknownUnit: 'no enemy there',
+  NotYours: 'that belongs to another player',
 };

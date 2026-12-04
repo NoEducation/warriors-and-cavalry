@@ -2,7 +2,7 @@
 import type { AnimalKind } from './AnimalKind';
 import type { AnimalView } from './AnimalView';
 import { Army, type SoldierSummary } from './Army';
-import { Economy, type EconomyView } from './Economy';
+import { Economy, ECONOMY_CONFIG, type EconomyView } from './Economy';
 import type { GameMap } from './GameMap';
 import type { MapObject } from './MapObject';
 import { ObjectKind } from './ObjectKind';
@@ -14,16 +14,18 @@ import type { OpeningView } from './Opening';
 import { ObjectIndex } from './ObjectIndex';
 import { ObjectLifecycle } from './ObjectLifecycle';
 import type { PeasantView } from './PeasantView';
-import { Population, type PopulationSummary } from './Population';
-import { Production, type ProductionState } from './Production';
+import type { PopulationSummary } from './Population';
+import type { ProductionState } from './Production';
 import { isFacing } from './Facing';
 import type { RaidView } from './RaidSchedule';
+import { Realms } from './Realms';
 import { type HitPoints, Structures } from './Structures';
 import { Stumps } from './Stumps';
 import { TreeFelling } from './TreeFelling';
 import type { TileCoord } from './TileCoord';
 import type { TrainingQueueView } from './Training';
-import type { Side, UnitKind } from './UnitKind';
+import { isPlayerSlot, type Owner } from './Owner';
+import type { UnitKind } from './UnitKind';
 import type { UnitView } from './UnitView';
 import type { WalkClass } from './walkRules';
 import { WallBuilder, type WallLinePreview } from './WallBuilder';
@@ -41,8 +43,7 @@ import {
 export class World {
   private readonly index: ObjectIndex;
   private readonly listeners = new Listeners<WorldChange>();
-  private readonly production: Production;
-  private readonly populace: Population;
+  private readonly realms: Realms;
   private readonly lifecycle: ObjectLifecycle;
   private readonly walls: WallBuilder;
   private readonly stumps = new Stumps();
@@ -55,7 +56,8 @@ export class World {
 
   /**
    * Creates a world with no objects on `map`, holding `economyState` (by default the usual start amounts), under the
-   * match `setup` (home areas and the opening); without one (null), building is not restricted to areas.
+   * match `setup` (players, home areas, openings and whether raiders come); without one (null), only slot 0 plays
+   * and building is not restricted to areas. Throws a RangeError for an unsound setup (see `checkMatchSetup`).
    */
   public constructor(
     public readonly map: GameMap,
@@ -64,19 +66,20 @@ export class World {
   ) {
     this.match = new MatchRules(setup);
     this.index = new ObjectIndex(map);
-    this.production = new Production(map, economyState, (tx, ty) => this.objectAt(tx, ty)?.kind === ObjectKind.Tree);
-    this.populace = new Population(this, economyState);
-    const { index, structures, production, populace: population, stumps, listeners } = this;
-    const economy = economyState;
+    const { players, homeSlot } = this.match;
+    const isTreeAt = (tx: number, ty: number): boolean => this.objectAt(tx, ty)?.kind === ObjectKind.Tree;
+    const otherStart = setup?.startAmounts ?? ECONOMY_CONFIG.startAmounts;
+    this.realms = new Realms(this, map, players, homeSlot, economyState, otherStart, isTreeAt);
+    const { index, structures, realms, stumps, listeners, match } = this;
     const destroy = (object: MapObject): void => this.lifecycle.remove(object);
-    this.army = new Army(new WorldArmyHost(this, { economy, structures, population, destroy }));
-    const { match } = this;
-    const followers = { index, economy, structures, production, population, army: this.army, stumps, listeners, match };
+    this.army = new Army(new WorldArmyHost(this, { structures, realms, destroy }));
+    const followers = { index, realms, structures, army: this.army, stumps, listeners, match };
     this.lifecycle = new ObjectLifecycle(map, followers);
-    this.walls = new WallBuilder(this.lifecycle, economyState);
+    this.walls = new WallBuilder(this.lifecycle, realms);
     this.felling = new TreeFelling(index, this.lifecycle, stumps, listeners);
     this.wildlife = new Wildlife(this);
-    if (setup) this.army.holdRaids();
+    if (setup?.raids) this.army.holdRaids();
+    else if (setup) this.army.disableRaids();
   }
 
   /** Read-only view of `economyState`: resource amounts and capacities, changed only through `apply` and `tick`. */
@@ -84,22 +87,45 @@ export class World {
     return this.economyState;
   }
 
+  /** Slot `slot`'s economy; null for a slot that is not playing. */
+  public economyOf(slot: number): EconomyView | null {
+    return this.realms.of(slot)?.economy ?? null;
+  }
+
+  /** Slot `slot`'s workers and worker limit; null for a slot that is not playing. */
+  public populationOf(slot: number): PopulationSummary | null {
+    return this.realms.populationOf(slot);
+  }
+
   /** Every player slot's home area in slot order; [] for a world without a match. */
   public get homeAreas(): readonly HomeArea[] {
     return this.match.homeAreas;
   }
 
-  /** The opening stage's phase, time left and placed buildings; null for a world without a match. */
+  /** The home slot's opening: its phase, time left and placed buildings; null for a world without a match. */
   public get opening(): OpeningView | null {
     return this.match.opening;
   }
 
-  /** The ids of the buildings placed free in the opening, ascending; for the checksum. */
+  /** Slot `slot`'s opening; null for a world without a match or a slot that is not playing. */
+  public openingOf(slot: number): OpeningView | null {
+    return this.match.openingOf(slot);
+  }
+
+  /** The slots taking part in the match, ascending; [0] for a world without a match. */
+  public get players(): readonly number[] {
+    return this.match.players;
+  }
+
+  /** The id the next peasant of any slot will get; for the checksum. */
+  public get nextPeasantId(): number { return this.realms.nextPeasantId; }
+
+  /** The ids of the buildings placed free in every slot's opening, merged ascending; for the checksum. */
   public openingFreeIds(): readonly number[] {
     return this.match.freeIds();
   }
 
-  /** The player slot whose commands this world applies. */
+  /** The player slot this world's player holds: the slot `apply` and `canPlace` act as by default. */
   public get homeSlot(): number {
     return this.match.homeSlot;
   }
@@ -110,15 +136,15 @@ export class World {
   }
 
   /**
-   * Advances the world by one simulation tick: the opening's countdown, then peasants, then production, whose batches the workers pick up (the
-   * trees woodcutters finished a round on give it up, the last round fells them into stumps), then stumps whose time
-   * is up are cleared away, then the army: training, raids and every unit's fighting, then the wild animals.
+   * Advances the world by one simulation tick: the openings' countdowns, then realm by realm in slot order its
+   * peasants, then its production, whose batches the workers pick up (the trees woodcutters finished a round on give
+   * it up, the last round fells them into stumps), then stumps whose time is up are cleared away, then the army:
+   * training, raids and every unit's fighting, then the wild animals.
    */
   public tick(): void {
     this.ticks++;
     this.match.tick();
-    this.populace.tick();
-    this.felling.chop(this.populace.collect(this.production.tick((id) => this.populace.isWorking(id))));
+    this.realms.tick((felled) => this.felling.chop(felled));
     this.felling.tick();
     this.army.tick();
     this.wildlife.tick();
@@ -134,9 +160,14 @@ export class World {
     return this.army.unitById(id);
   }
 
-  /** Living player soldiers, and the room the Barracks give (trained plus queued soldiers may not exceed it). */
+  /** The home slot's living soldiers, and the room its Barracks give (trained plus queued soldiers may not exceed it). */
   public get soldiers(): SoldierSummary {
-    return this.army.soldiers;
+    return this.army.soldiersOf(this.homeSlot);
+  }
+
+  /** Slot `slot`'s living soldiers, and the room its Barracks give (trained plus queued soldiers may not exceed it). */
+  public soldiersOf(slot: number): SoldierSummary {
+    return this.army.soldiersOf(slot);
   }
 
   /** What Barracks `objectId` is training; null when it is not a standing Barracks. */
@@ -160,11 +191,11 @@ export class World {
   }
 
   /**
-   * Adds a unit of `kind` for `side` on tile (tx, ty) without any rule or cost. For setting worlds up (tests,
+   * Adds a unit of `kind` for `owner` on tile (tx, ty) without any rule or cost. For setting worlds up (tests,
    * scenarios) only, like `spawn`.
    */
-  public spawnUnit(side: Side, kind: UnitKind, tx: number, ty: number): UnitView {
-    return this.army.spawn(side, kind, tx, ty);
+  public spawnUnit(owner: Owner, kind: UnitKind, tx: number, ty: number): UnitView {
+    return this.army.spawn(owner, kind, tx, ty);
   }
 
   /** All wild animals in ascending id order. */
@@ -199,32 +230,33 @@ export class World {
 
   /** The peasant `id`, or undefined when there is none. */
   public peasantById(id: number): PeasantView | undefined {
-    return this.populace.peasantById(id);
+    return this.realms.peasantById(id);
   }
 
-  /** All peasants in ascending id order. */
+  /** All peasants of every slot in ascending id order. */
   public peasants(): Iterable<PeasantView> {
-    return this.populace.peasants();
+    return this.realms.peasants();
   }
 
-  /** How many workers there are and the worker limit the homes give. */
+  /** How many of the home slot's workers there are and the worker limit its homes give. */
   public get population(): PopulationSummary {
-    return { count: this.populace.count, housing: this.populace.housing };
+    return this.populationOf(this.homeSlot) ?? { count: 0, housing: 0 };
   }
 
   /** What the production building `objectId` and its worker are doing; null for non-producers and unknown ids. */
   public productionState(objectId: number): ProductionState | null {
-    return this.populace.withJobStatus(objectId, this.production.state(objectId));
+    const realm = this.realms.ownerOf(this.objectById(objectId));
+    return realm ? realm.population.withJobStatus(objectId, realm.production.state(objectId)) : null;
   }
 
   /** Ticks the production building `objectId` is still skipped by job assignment (its worker could not reach it). */
   public jobSkipTicks(objectId: number): number {
-    return this.populace.jobSkipTicks(objectId);
+    return this.realms.ownerOf(this.objectById(objectId))?.population.jobSkipTicks(objectId) ?? 0;
   }
 
   /** Ticks done in the current cycle of production building `objectId`, else null. Allocation-free, for per-frame use. */
   public productionProgress(objectId: number): number | null {
-    return this.production.progress(objectId);
+    return this.realms.ownerOf(this.objectById(objectId))?.production.progress(objectId) ?? null;
   }
 
   /** Number of objects currently in the world. */
@@ -264,36 +296,42 @@ export class World {
 
   /**
    * Whether a building of `kind` may be placed with its footprint starting at (tx, ty); the first failing rule wins
-   * (see `checkPlacement`). Does not look at resources. An unknown `kind` is reported as NotBuildable.
+   * (see `checkPlacement`), checked as `slot` (the home slot by default). Does not look at resources. An unknown
+   * `kind` is reported as NotBuildable.
    */
-  public canPlace(kind: ObjectKind, tx: number, ty: number): PlacementCheck {
-    return this.lifecycle.canPlace(kind, tx, ty);
+  public canPlace(kind: ObjectKind, tx: number, ty: number, slot: number = this.homeSlot): PlacementCheck {
+    return this.lifecycle.canPlace(kind, tx, ty, slot);
   }
 
   /**
    * What a `placeWallLine` command from `from` to `to` would build now: its tiles, which get a piece, and the cost.
-   * Changes nothing; the command builds exactly these pieces. Call per frame for the drag ghost.
+   * Changes nothing; the command builds exactly these pieces. Checked as `slot` (the home slot by default). Call
+   * per frame for the drag ghost.
    */
-  public previewWallLine(from: TileCoord, to: TileCoord): WallLinePreview {
-    return this.walls.preview(from, to);
+  public previewWallLine(from: TileCoord, to: TileCoord, slot: number = this.homeSlot): WallLinePreview {
+    return this.walls.preview(from, to, slot);
   }
 
-  /** Executes a player command. On failure, including a malformed command, nothing changes and no listener is called. */
-  public apply(command: ObjectCommand): ObjectCommandResult;
-  public apply(command: WorldCommand): CommandResult;
-  public apply(command: WorldCommand): CommandResult {
-    const refused = this.match.commandFailure(command.type);
+  /**
+   * Executes a command of player `slot` (the home slot by default). A slot that is not a playing player slot gets
+   * `UnknownCommand`. On failure, including a malformed command, nothing changes and no listener is called.
+   */
+  public apply(command: ObjectCommand, slot?: number): ObjectCommandResult;
+  public apply(command: WorldCommand, slot?: number): CommandResult;
+  public apply(command: WorldCommand, slot: number = this.homeSlot): CommandResult {
+    if (!isPlayerSlot(slot) || !this.match.isPlaying(slot)) return { ok: false, reason: 'UnknownCommand' };
+    const refused = this.match.commandFailure(command.type, slot);
     if (refused) return refused;
     switch (command.type) {
       case 'placeBuilding':
         if (command.facing !== undefined && !isFacing(command.facing)) return { ok: false, reason: 'UnknownCommand' };
-        return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing);
-      case 'demolish': return this.lifecycle.demolish(command.objectId);
-      case 'placeWallLine': return this.walls.build(command);
-      case 'trainUnit': return this.army.train(command);
+        return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing, slot);
+      case 'demolish': return this.lifecycle.demolish(command.objectId, slot);
+      case 'placeWallLine': return this.walls.build(command, slot);
+      case 'trainUnit': return this.army.train(command, slot);
       case 'orderMove':
       case 'orderAttack':
-        return this.army.order(command);
+        return this.army.order(command, slot);
       default: return { ok: false, reason: 'UnknownCommand' };
     }
   }

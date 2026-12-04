@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ObjectKind } from '../src/sim/ObjectKind';
 import { waveArchers, waveSize } from '../src/sim/RaidSchedule';
-import { Side, UnitKind } from '../src/sim/UnitKind';
+import { RAIDERS } from '../src/sim/Owner';
+import { UnitKind } from '../src/sim/UnitKind';
 import type { World } from '../src/sim/World';
 import { combatWorld, place, run, runUntil } from './combatWorld';
 
-const raiders = (world: World) => [...world.units()].filter((u) => u.side === Side.Raider);
+const raiders = (world: World) => [...world.units()].filter((u) => u.owner === RAIDERS);
 
 describe('raid schedule', () => {
   it('sizes wave n at n + 1 raiders, floor(n / 2) of them Archers', () => {
@@ -33,7 +34,7 @@ describe('raid schedule', () => {
     const d = Math.max(Math.abs(first[0].tx - 98), Math.abs(first[0].ty - 98));
     expect(d).toBeGreaterThanOrEqual(64);
     expect(d).toBeLessThanOrEqual(80);
-    for (let i = 0; i < 4; i++) world.spawnUnit(Side.Player, UnitKind.Spearman, 95 + i, 101); // defenders, so the Keep stands
+    for (let i = 0; i < 4; i++) world.spawnUnit(0, UnitKind.Spearman, 95 + i, 101); // defenders, so the Keep stands
     run(world, 1800);
     expect(raiders(world).filter((u) => u.id > first[1].id + 4).map((u) => u.kind)).toEqual([
       UnitKind.Spearman,
@@ -45,7 +46,7 @@ describe('raid schedule', () => {
   it('marks the Keep fallen when raiders wreck it, stops the timer, and starts over when a Keep is built again', () => {
     const world = combatWorld(64);
     const keep = place(world, ObjectKind.Keep, 20, 20);
-    for (let i = 0; i < 8; i++) world.spawnUnit(Side.Raider, UnitKind.Spearman, 30, 18 + i);
+    for (let i = 0; i < 8; i++) world.spawnUnit(RAIDERS, UnitKind.Spearman, 30, 18 + i);
     runUntil(world, () => world.objectById(keep.id) === undefined, 2000);
     expect(world.raids).toMatchObject({ ticksToNextWave: null, keepFallen: true });
     place(world, ObjectKind.Keep, 4, 40);

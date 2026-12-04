@@ -1,24 +1,30 @@
-// The match's rules on top of the building rules: home buildings stay in the player's own home area, gathering
-// buildings keep out of other players' areas, and the opening stage limits, frees and times the first buildings.
-// Without a match setup, nothing is restricted.
+// The match's rules on top of the building rules: home buildings stay in the slot's own home area, gathering
+// buildings keep out of other players' areas, and each slot's opening stage limits, frees and times its first
+// buildings. Without a match setup, only slot 0 plays and nothing is restricted.
+import { checkMatchSetup } from './checkMatchSetup';
 import type { Footprint } from './Footprint';
 import { footprintInside, footprintTouches, type HomeArea } from './homeArea';
 import type { MapObject } from './MapObject';
 import type { MatchSetup } from './MatchSetup';
 import { OBJECT_KINDS, type ObjectKind, type ObjectKindInfo } from './ObjectKind';
-import { Opening, type OpeningView } from './Opening';
+import type { Opening, OpeningView } from './Opening';
 import { NO_RESOURCES, type ResourceAmounts } from './ResourceKind';
+import { SlotOpenings } from './SlotOpenings';
 import type { CommandFailure, PlacementFailure, WorldCommand } from './WorldCommand';
 
 /** Commands the opening refuses: everything but building and demolishing. */
 const NOT_IN_OPENING: readonly WorldCommand['type'][] = ['trainUnit', 'orderMove', 'orderAttack'];
 
 export class MatchRules {
-  private readonly openingStage: Opening | null;
+  private readonly openings: SlotOpenings | null;
 
-  /** Rules for `setup`; null for a world without a match (tests, tools), where nothing is restricted. */
+  /**
+   * Rules for `setup`; null for a world without a match (tests, tools), where nothing is restricted. Throws a
+   * RangeError for an unsound setup; see `checkMatchSetup`.
+   */
   public constructor(private readonly setup: MatchSetup | null) {
-    this.openingStage = setup ? new Opening(setup.openingTicks) : null;
+    if (setup) checkMatchSetup(setup);
+    this.openings = setup ? new SlotOpenings(setup.players, setup.openingTicks) : null;
   }
 
   /** Every slot's home area in slot order; [] without a match. */
@@ -26,71 +32,98 @@ export class MatchRules {
     return this.setup?.homeAreas ?? [];
   }
 
-  /** The slot the player holds. */
+  /** The slot this world's player holds. */
   public get homeSlot(): number {
     return this.setup?.homeSlot ?? 0;
   }
 
-  /** The opening's phase, time left and placed buildings; null without a match. */
+  /** The slots taking part, ascending; [0] without a match. */
+  public get players(): readonly number[] {
+    return this.setup?.players ?? [0];
+  }
+
+  /** The home slot's opening: its phase, time left and placed buildings; null without a match. */
   public get opening(): OpeningView | null {
-    return this.openingStage?.view ?? null;
+    return this.openingOf(this.homeSlot);
   }
 
-  /** The ids of the buildings placed free in the opening, ascending; [] without a match. */
+  /** Slot `slot`'s opening; null without a match or when the slot is not playing. */
+  public openingOf(slot: number): OpeningView | null {
+    return this.openings?.of(slot)?.view ?? null;
+  }
+
+  /** Whether `slot` takes part: one of the setup's players, or slot 0 without a match. */
+  public isPlaying(slot: number): boolean {
+    return this.openings ? this.openings.has(slot) : slot === 0;
+  }
+
+  /** The ids of the buildings placed free in every slot's opening, merged ascending; [] without a match. */
   public freeIds(): readonly number[] {
-    return this.openingStage?.freeIds() ?? [];
+    return this.openings?.freeIds() ?? [];
   }
 
-  /** Counts the opening down. Call first in every world tick. */
+  /** Counts every slot's opening down, in slot order. Call first in every world tick. */
   public tick(): void {
-    this.openingStage?.tick();
+    this.openings?.tick();
   }
 
-  /** Why a command of `type` is refused outright: every command once lost, orders and training in the opening. */
-  public commandFailure(type: WorldCommand['type']): CommandFailure | null {
-    const phase = this.openingStage?.phase;
+  /** Why a command of `type` by `slot` is refused outright: every command once lost, orders and training in the opening. */
+  public commandFailure(type: WorldCommand['type'], slot: number): CommandFailure | null {
+    const phase = this.stage(slot)?.phase;
     if (phase === 'lost') return { ok: false, reason: 'GameOver' };
     if (phase === 'opening' && NOT_IN_OPENING.includes(type)) return { ok: false, reason: 'NotDuringOpening' };
     return null;
   }
 
-  /** Why a building of `kind` may not be placed now because of the opening (or a lost game), or null. */
-  public placeFailure(kind: ObjectKind): PlacementFailure | null {
-    return this.openingStage?.kindFailure(kind) ?? null;
+  /** Why `slot` may not place a building of `kind` now because of its opening (or a lost game), or null. */
+  public placeFailure(kind: ObjectKind, slot: number): PlacementFailure | null {
+    return this.stage(slot)?.kindFailure(kind) ?? null;
   }
 
-  /** What placing `kind` costs now: nothing for an opening building during the opening, else its cost. */
-  public costOf(kind: ObjectKind): ResourceAmounts {
-    return this.openingStage?.isFree(kind) ? NO_RESOURCES : OBJECT_KINDS[kind].cost;
+  /** What placing `kind` costs `slot` now: nothing for an opening building during its opening, else its cost. */
+  public costOf(kind: ObjectKind, slot: number): ResourceAmounts {
+    return this.stage(slot)?.isFree(kind) ? NO_RESOURCES : OBJECT_KINDS[kind].cost;
   }
 
-  /** True when demolishing `object` refunds part of its cost: not for a building placed free in the opening. */
+  /** True when demolishing `object` refunds part of its cost: not for a building its owner placed free in the opening. */
   public refunds(object: MapObject): boolean {
-    return !this.openingStage?.isFreeId(object.id);
+    return !this.ownerStage(object)?.isFreeId(object.id);
   }
 
-  /** Call for every object added; returns true when it ended the opening (raids may start). */
+  /** Call for every object added; returns true when it ended the home slot's opening and the match has raids. */
   public added(object: MapObject): boolean {
-    return this.openingStage?.added(object) ?? false;
+    const ended = this.ownerStage(object)?.added(object) ?? false;
+    return ended && object.owner === this.homeSlot && this.setup?.raids === true;
   }
 
   /** Call for every object removed. */
   public removed(object: MapObject): void {
-    this.openingStage?.removed(object);
+    this.ownerStage(object)?.removed(object);
   }
 
   /**
-   * Why a building of kind `info` may not cover `footprint` because of the home areas: a home building not wholly in
-   * the own area (`OutsideHomeArea`), a gathering building touching another slot's area (`InOtherHomeArea`); else null.
+   * Why `slot` may not cover `footprint` with a building of kind `info` because of the home areas: a home building
+   * not wholly in the slot's own area (`OutsideHomeArea`), a gathering building touching another slot's area
+   * (`InOtherHomeArea`); else null.
    */
-  public areaFailure(info: ObjectKindInfo, footprint: Footprint): PlacementFailure | null {
+  public areaFailure(info: ObjectKindInfo, footprint: Footprint, slot: number): PlacementFailure | null {
     if (!this.setup) return null;
-    const { homeAreas, homeSlot } = this.setup;
+    const { homeAreas } = this.setup;
     if (!info.gathering) {
-      const own = homeAreas.find((area) => area.slot === homeSlot);
+      const own = homeAreas.find((area) => area.slot === slot);
       return own && footprintInside(own, footprint) ? null : 'OutsideHomeArea';
     }
-    const other = homeAreas.some((area) => area.slot !== homeSlot && footprintTouches(area, footprint));
+    const other = homeAreas.some((area) => area.slot !== slot && footprintTouches(area, footprint));
     return other ? 'InOtherHomeArea' : null;
+  }
+
+  /** Slot `slot`'s opening, or null. */
+  private stage(slot: number): Opening | null {
+    return this.openings?.of(slot) ?? null;
+  }
+
+  /** The opening of `object`'s owner; null for an object without an owner. */
+  private ownerStage(object: MapObject): Opening | null {
+    return object.owner === undefined ? null : this.stage(object.owner);
   }
 }

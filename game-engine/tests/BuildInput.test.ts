@@ -1,3 +1,5 @@
+import { senderFor } from '../src/game/CommandSender';
+import { CommandInbox } from '../src/multiplayer/CommandInbox';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BuildController } from '../src/game/BuildController';
 import { BuildInput } from '../src/game/BuildInput';
@@ -77,7 +79,7 @@ function setup(): Setup {
   const world = new World(map, new Economy(resources(0, 100, 0)));
   const canvas = new FakeCanvas();
   const keys = new EventTarget();
-  const builder = new BuildController(() => {});
+  const builder = new BuildController(() => {}, senderFor(new CommandInbox()));
   const pointer = new Pointer(canvas as unknown as HTMLCanvasElement);
   const bar = new FakeElement() as unknown as HTMLElement;
   const cursor: { tile: TileCoord | null } = { tile: START };

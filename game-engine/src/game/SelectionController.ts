@@ -1,13 +1,17 @@
 // The player's selected soldiers: picking them by click or box, and turning a right-click into an order command.
 import type { TileCoord } from '../sim/TileCoord';
-import { Side } from '../sim/UnitKind';
+import { RAIDERS } from '../sim/Owner';
 import type { World } from '../sim/World';
 import type { CommandResult } from '../sim/WorldCommand';
+import type { CommandSender } from './CommandSender';
 import { nearestUnit } from './unitPick';
 
 export class SelectionController {
   /** Selected unit ids; render and UI read them, only the player's clicks change them. */
   private readonly ids = new Set<number>();
+
+  /** `send` carries the orders to the world. */
+  public constructor(private readonly send: CommandSender) {}
 
   /** The selected unit ids in ascending order. */
   public get selected(): number[] {
@@ -20,11 +24,11 @@ export class SelectionController {
   }
 
   /**
-   * A left click on `tile`: selects the player soldier on or next to it (with `additive`, toggles it into the
+   * A left click on `tile`: selects the home slot's soldier on or next to it (with `additive`, toggles it into the
    * selection); clicking nothing clears the selection unless `additive`. True when it hit a soldier.
    */
   public clickAt(world: World, tile: TileCoord, additive: boolean): boolean {
-    const unit = nearestUnit(world, tile, Side.Player);
+    const unit = nearestUnit(world, tile, world.homeSlot);
     if (!unit) {
       if (!additive) this.ids.clear();
       return false;
@@ -35,12 +39,12 @@ export class SelectionController {
     return true;
   }
 
-  /** Selects the living player units among `ids` (a box), replacing the selection unless `additive`. */
+  /** Selects the home slot's living units among `ids` (a box), replacing the selection unless `additive`. */
   public select(world: World, ids: readonly number[], additive: boolean): void {
     if (!additive) this.ids.clear();
     for (const id of ids) {
       const unit = world.unitById(id);
-      if (unit && unit.side === Side.Player && unit.hitPoints > 0) this.ids.add(id);
+      if (unit && unit.owner === world.homeSlot && unit.hitPoints > 0) this.ids.add(id);
     }
   }
 
@@ -51,9 +55,9 @@ export class SelectionController {
   public orderAt(world: World, tile: TileCoord): CommandResult | null {
     if (this.ids.size === 0) return null;
     const unitIds = this.selected;
-    const raider = nearestUnit(world, tile, Side.Raider);
-    if (raider) return world.apply({ type: 'orderAttack', unitIds, targetUnitId: raider.id });
-    return world.apply({ type: 'orderMove', unitIds, tx: tile.tx, ty: tile.ty });
+    const raider = nearestUnit(world, tile, RAIDERS);
+    if (raider) return this.send(world, { type: 'orderAttack', unitIds, targetUnitId: raider.id });
+    return this.send(world, { type: 'orderMove', unitIds, tx: tile.tx, ty: tile.ty });
   }
 
   /** Forgets selected units that are dead or gone. Call once per frame. */

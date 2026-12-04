@@ -1,6 +1,7 @@
 // Makes worlds off the main thread: posts each request to the world-generation worker and assembles its result, or
 // runs the job on the main thread where no worker can be started (tests, a failed worker).
 import type { MapParams } from '../sim/MapGenerator';
+import type { GameType } from './gameType';
 import { type LoadedWorld, WorldAssembler } from './WorldAssembler';
 import { type WorldGenReply, type WorldGenResult, type WorldGenStage, WorldGenJob } from './WorldGenJob';
 
@@ -28,13 +29,14 @@ export class WorldLoader {
 
   /**
    * Makes the world for `params`, calling `onStage` as each step starts. Resolves once the slow work is done (off the
-   * main thread when the worker runs) and the world is assembled; the same params always give the same world.
+   * main thread when the worker runs) and the world is assembled as a game of `type`; the same params and type always
+   * give the same world.
    */
-  public async load(params: MapParams, onStage: StageListener): Promise<LoadedWorld> {
+  public async load(params: MapParams, onStage: StageListener, type: GameType = 'raiders'): Promise<LoadedWorld> {
     const result = await this.generate(params, onStage);
     onStage('assembling');
     await nextPaint();
-    return this.assembler.assemble(result);
+    return this.assembler.assemble(result, undefined, type);
   }
 
   /** Stops the worker. Loads still waiting are rejected. */
