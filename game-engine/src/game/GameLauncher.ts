@@ -1,5 +1,7 @@
 // Runs the way into the game: the start menu, then the loader while the first map is made, then the Game. Also the
 // world source the Game loads later maps from, behind the same loader.
+import * as Duration from 'effect/Duration';
+import * as Effect from 'effect/Effect';
 import { LoadingOverlay } from '../ui/LoadingOverlay';
 import { StartMenu } from '../ui/StartMenu';
 import { Game } from './Game';
@@ -9,7 +11,8 @@ import { GAME_TYPE_CHOICES, type GameType, parseGameType, writeGameTypeToUrl } f
 import { parseSeed, parseSeedText, randomSeed, writeSeedToUrl } from './seed';
 import type { LoadedWorld } from './WorldAssembler';
 import { WORLD_GEN_STAGES, type WorldGenStage } from './WorldGenJob';
-import { WorldLoader } from './WorldLoader';
+import type { WorldLoaderShape } from './WorldLoader';
+import type { WorldGenFailed } from './worldGenErrors';
 
 /** The page elements the launcher needs: the game's own, plus the menu, loader and error roots. */
 export interface LauncherElements extends GameElements {
@@ -20,17 +23,19 @@ export interface LauncherElements extends GameElements {
 }
 
 /** Seconds a failed "New map" message stays up before the loader gives the old map back. */
-const FAILED_LOAD_SECONDS = 3;
+const FAILED_LOAD_TIME = Duration.seconds(3);
 
 export class GameLauncher {
-  private readonly loader = new WorldLoader();
   private readonly overlay: LoadingOverlay;
   private game: Game | null = null;
   /** The game type chosen in the start menu; "New map" keeps it. */
   private gameType: GameType = 'raiders';
 
-  /** Prepares the loader inside `elements.loadingRoot`; nothing shows until `start`. */
-  public constructor(private readonly elements: LauncherElements) {
+  /** Prepares the loading overlay inside `elements.loadingRoot`, making worlds with `loader`; nothing shows until `start`. */
+  public constructor(
+    private readonly elements: LauncherElements,
+    private readonly loader: WorldLoaderShape,
+  ) {
     this.overlay = new LoadingOverlay(elements.loadingRoot);
   }
 
@@ -43,43 +48,60 @@ export class GameLauncher {
       randomSeed,
       gameTypes: GAME_TYPE_CHOICES,
       initialGameType: parseGameType(location.search),
-      onStart: (seed, type) => void this.begin(seed, type),
+      onStart: (seed, type) => void Effect.runFork(this.begin(seed, type)),
     });
   }
 
   /** Loads the first map for `seed` as a game of `type` behind the loader, then creates and starts the game on it. */
-  private async begin(seed: number, type: GameType): Promise<void> {
-    this.gameType = type;
-    writeSeedToUrl(seed);
-    writeGameTypeToUrl(type);
-    await this.loadWorld(seed, (loaded) => {
-      document.body.classList.remove('in-menu');
-      this.game = new Game(this.elements, loaded, this.loadWorld);
-      this.game.start();
+  private begin(seed: number, type: GameType): Effect.Effect<void> {
+    return Effect.suspend(() => {
+      this.gameType = type;
+      writeSeedToUrl(seed);
+      writeGameTypeToUrl(type);
+      return this.loadWorld(seed, (loaded) => {
+        document.body.classList.remove('in-menu');
+        this.game = new Game(this.elements, loaded, this.loadWorld);
+        this.game.start();
+      });
     });
   }
 
   /** The world source: shows the loader, makes the world off the main thread, hands it to `show`, hides the loader. */
-  private readonly loadWorld = async (seed: number, show: (loaded: LoadedWorld) => void): Promise<void> => {
-    this.overlay.show(`Making map ${seed}`);
-    let loaded: LoadedWorld;
-    try {
+  private readonly loadWorld = (seed: number, show: (loaded: LoadedWorld) => void): Effect.Effect<void> =>
+    Effect.suspend(() => {
+      this.overlay.show(`Making map ${seed}`);
       const params = { seed, width: GAME_CONFIG.mapSize, height: GAME_CONFIG.mapSize };
       const onStage = (stage: WorldGenStage): void => this.overlay.setStage(WORLD_GEN_STAGES[stage]);
-      loaded = await this.loader.load(params, onStage, this.gameType);
-    } catch (err) {
-      console.error(err);
+      return this.loader.load(params, onStage, this.gameType).pipe(
+        Effect.matchEffect({
+          onFailure: (error) => this.loadFailed(error),
+          onSuccess: (loaded) => this.showLoaded(loaded, show),
+        }),
+      );
+    });
+
+  /** Tells the player the map could not be made; with a game running, its old map comes back after a while. */
+  private loadFailed(error: WorldGenFailed): Effect.Effect<void> {
+    return Effect.suspend(() => {
+      console.error(error);
       this.overlay.showError('The map could not be made.');
-      // With a game running, its old map comes back; before the first map, the error stays.
-      if (this.game) setTimeout(() => this.overlay.hide(), FAILED_LOAD_SECONDS * 1000);
-      return;
-    }
-    try {
-      show(loaded);
-    } catch (err) {
-      console.error(err);
-      this.elements.showError('WebGL is not available in this browser.');
-    }
-    this.overlay.hide();
-  };
+      // Before the first map the error stays up.
+      if (!this.game) return Effect.void;
+      const hideLater = Effect.andThen(Effect.sleep(FAILED_LOAD_TIME), Effect.sync(() => this.overlay.hide()));
+      return Effect.asVoid(Effect.forkDetach(hideLater));
+    });
+  }
+
+  /** Hands `loaded` to `show` and hides the loader; `show` throws only without WebGL, which is shown as a fatal error. */
+  private showLoaded(loaded: LoadedWorld, show: (loaded: LoadedWorld) => void): Effect.Effect<void> {
+    return Effect.try({ try: () => show(loaded), catch: (error) => error }).pipe(
+      Effect.catch((error) =>
+        Effect.sync(() => {
+          console.error(error);
+          this.elements.showError('WebGL is not available in this browser.');
+        }),
+      ),
+      Effect.andThen(Effect.sync(() => this.overlay.hide())),
+    );
+  }
 }

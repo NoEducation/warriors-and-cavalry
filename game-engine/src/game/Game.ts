@@ -1,4 +1,5 @@
 // Owns every game object and the current world, and runs the frame loop.
+import * as Effect from 'effect/Effect';
 import { CommandInbox } from '../multiplayer/CommandInbox';
 import { BuildingMeshFactory } from '../render/BuildingMeshFactory';
 import { OpeningPanel } from '../ui/OpeningPanel';
@@ -24,6 +25,7 @@ import { FpsDisplay } from './FpsDisplay';
 import type { GameElements, WorldSource } from './GameElements';
 import { senderFor } from './CommandSender';
 import { IdleRival } from './IdleRival';
+import { listen } from './listen';
 import { GAME_CONFIG } from './GameConfig';
 import { GameInput } from './GameInput';
 import { MapWidgets } from './MapWidgets';
@@ -92,22 +94,27 @@ export class Game {
    * simulation running while the tab is hidden. Call once after construction.
    */
   public start(): void {
-    window.addEventListener('resize', this.onResize);
     this.onResize();
     if (import.meta.env.DEV) this.exposeDebugHandles();
-    this.backgroundClock.start();
+    Effect.runFork(this.live());
     requestAnimationFrame(this.onFrame);
+  }
+
+  /** Follows window resizes and the page's visibility for as long as it runs: for the game's whole life. */
+  private live(): Effect.Effect<never> {
+    const following = Effect.all([listen(window, 'resize', this.onResize), this.backgroundClock.follow()]);
+    return Effect.scoped(Effect.andThen(following, Effect.never));
   }
 
   /**
    * Loads the world for `seed` through the world source and shows it, replacing the current one, which keeps running
    * until then. Build tool, pause and speed are kept; a wall drag in progress is dropped. Ignored while a load runs.
    */
-  public async loadMap(seed: number): Promise<void> {
-    if (this.loading) return;
-    this.loading = true;
-    try {
-      await this.loadWorld(seed, (loaded) => {
+  public loadMap(seed: number): Effect.Effect<void> {
+    return Effect.suspend(() => {
+      if (this.loading) return Effect.void;
+      this.loading = true;
+      const load = this.loadWorld(seed, (loaded) => {
         this.world = loaded.world;
         this.inbox.clear();
         this.rival.build(this.world, this.inbox);
@@ -115,9 +122,8 @@ export class Game {
         this.runner.reset();
         this.showWorld(loaded);
       });
-    } finally {
-      this.loading = false;
-    }
+      return Effect.ensuring(load, Effect.sync(() => (this.loading = false)));
+    });
   }
 
   /** Creates the keyboard, pointer and canvas input, acting on the HUD, hover outline, ghosts, camera and runner. */
@@ -177,7 +183,7 @@ export class Game {
     if (this.loading) return;
     const seed = randomSeed();
     writeSeedToUrl(seed);
-    void this.loadMap(seed);
+    Effect.runFork(this.loadMap(seed));
   }
 
   private readonly onFrame = (time: number): void => {

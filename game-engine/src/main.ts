@@ -1,6 +1,9 @@
-// Entry point: finds the page elements and starts the launcher (start menu, loader, then the game).
+// Entry point: finds the page elements and runs the launcher (start menu, loader, then the game) with the app's
+// services: the world loader and its world-generation worker live as long as the page.
 import './ui/ui.css';
-import { GameLauncher } from './game/GameLauncher';
+import * as Effect from 'effect/Effect';
+import { GameLauncher, type LauncherElements } from './game/GameLauncher';
+import { WorldLoader } from './game/WorldLoader';
 
 function showError(message: string): void {
   const el = document.getElementById('error');
@@ -9,7 +12,8 @@ function showError(message: string): void {
   el.hidden = false;
 }
 
-function main(): void {
+/** The page elements the launcher needs; throws when index.html lacks one. */
+function findElements(): LauncherElements {
   const canvas = document.getElementById('game');
   const hudRoot = document.getElementById('hud');
   const resourceRoot = document.getElementById('resources');
@@ -22,7 +26,14 @@ function main(): void {
         '<div id="menu"> and <div id="loading">',
     );
   }
-  new GameLauncher({ canvas, hudRoot, resourceRoot, buildBarRoot, menuRoot, loadingRoot, showError }).start();
+  return { canvas, hudRoot, resourceRoot, buildBarRoot, menuRoot, loadingRoot, showError };
 }
 
-main();
+/** Starts the launcher with the world loader and keeps the loader's services for the life of the page. */
+const app: Effect.Effect<never, never, WorldLoader> = Effect.gen(function* () {
+  const loader = yield* WorldLoader;
+  new GameLauncher(findElements(), loader).start();
+  return yield* Effect.never;
+});
+
+Effect.runFork(app.pipe(Effect.provide(WorldLoader.layer)));

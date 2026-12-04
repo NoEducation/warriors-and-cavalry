@@ -9,7 +9,6 @@ import type { TileCoord } from './TileCoord';
 import { wallLineTiles } from './wallLine';
 import {
   type CommandFailure,
-  hasWholeTileCoordinates,
   type PlaceWallLineCommand,
   type PlacementCheck,
   type PlacementFailure,
@@ -61,13 +60,11 @@ export class WallBuilder {
 
   /**
    * Builds and pays for the pieces `preview` marks placeable, one `added` change each in tile order. When none is
-   * placeable, fails with `NotEnoughResources` if a tile was valid, else with the first tile's rule failure; a command
-   * whose coordinates are not safe integers fails with `UnknownCommand`. A failure changes nothing. Call from
-   * `World.apply` for a `placeWallLine` command; the rules are checked as slot `owner`, the pieces belong to it and
+   * placeable, fails with `NotEnoughResources` if a tile was valid, else with the first tile's rule failure. A failure
+   * changes nothing. Call from `World.apply` for a well-formed `placeWallLine` command; the rules are checked as slot `owner`, the pieces belong to it and
    * it pays for them.
    */
   public build(command: PlaceWallLineCommand, owner: Owner): WallLineSuccess | CommandFailure {
-    if (!hasWholeTileCoordinates(command)) return { ok: false, reason: 'UnknownCommand' };
     const plan = this.plan({ tx: command.fromTx, ty: command.fromTy }, { tx: command.toTx, ty: command.toTy }, owner);
     if (plan.placedCount === 0) {
       return { ok: false, reason: plan.unpaid > 0 ? 'NotEnoughResources' : (plan.firstFailure ?? 'NotBuildable') };

@@ -251,7 +251,7 @@ describe('World.apply', () => {
     const command = { type: 'placeBuilding', kind: 99 as ObjectKind, tx: 1, ty: 1 } as WorldCommand;
     let result: CommandResult | undefined;
     expect(() => (result = world.apply(command))).not.toThrow();
-    expect(result).toEqual({ ok: false, reason: 'NotBuildable' });
+    expect(result).toEqual({ ok: false, reason: 'UnknownCommand' });
     expect(world.objectCount).toBe(0);
     expect(world.objectAt(1, 1)).toBeUndefined();
     expect(changes).toEqual([]);

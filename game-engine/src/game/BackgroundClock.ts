@@ -1,7 +1,10 @@
 // Keeps the game going in a hidden tab: browsers stop animation frames there, so while the page is hidden a worker's
 // timer calls back every `GAME_CONFIG.backgroundTickMs` instead (a main-thread timer when workers are unavailable).
+import * as Effect from 'effect/Effect';
+import type * as Scope from 'effect/Scope';
 import type { BackgroundClockRequest } from './backgroundClock.worker';
 import { GAME_CONFIG } from './GameConfig';
+import { listen } from './listen';
 
 export class BackgroundClock {
   private worker: Worker | null = null;
@@ -10,10 +13,19 @@ export class BackgroundClock {
   /** `onBeat` runs on every beat while the page is hidden. */
   public constructor(private readonly onBeat: () => void) {}
 
-  /** Starts following the page's visibility. Call once, when the frame loop starts. */
-  public start(): void {
-    document.addEventListener('visibilitychange', this.onVisibilityChange);
-    this.onVisibilityChange();
+  /**
+   * Follows the page's visibility until the surrounding scope closes, which stops the beats and the clock worker.
+   * Run once, when the frame loop starts.
+   */
+  public follow(): Effect.Effect<void, never, Scope.Scope> {
+    const stop = Effect.sync(() => {
+      this.halt();
+      this.worker?.terminate();
+      this.worker = null;
+    });
+    return Effect.andThen(Effect.addFinalizer(() => stop), listen(document, 'visibilitychange', this.onVisibilityChange)).pipe(
+      Effect.andThen(Effect.sync(this.onVisibilityChange)),
+    );
   }
 
   private readonly onVisibilityChange = (): void => {

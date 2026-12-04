@@ -10,7 +10,10 @@ const BANNED: { pattern: RegExp; reason: string }[] = [
   { pattern: /\bimport\s*\(\s*['"]three(\/[^'"]*)?['"]\s*\)/, reason: "dynamic import of 'three'" },
   { pattern: /\b(document|window)\s*\./, reason: 'touches the DOM' },
   { pattern: /\b(Date|performance|crypto)\b/, reason: 'uses a clock or random source' },
+  { pattern: /\bimport\s*\(\s*['"]effect(\/[^'"]*)?['"]\s*\)/, reason: "dynamic import of 'effect'" },
 ];
+/** The only import from 'effect' the simulation may have: its Schema module, to describe and check commands. */
+const ALLOWED_EFFECT_IMPORT = /^import\s+(type\s+)?\*\s+as\s+Schema\s+from\s*['"]effect\/Schema['"]$/;
 
 function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, '');
@@ -22,6 +25,9 @@ function simViolations(source: string): string[] {
   const violations: string[] = [];
   for (const match of code.matchAll(/\bMath\s*\.\s*([A-Za-z_$][\w$]*)/g)) {
     if (!ALLOWED_MATH.has(match[1])) violations.push(`Math.${match[1]} is not allowed`);
+  }
+  for (const match of code.matchAll(/^\s*import\b[^;]*?\bfrom\s*['"]effect(\/[^'"]*)?['"]/gm)) {
+    if (!ALLOWED_EFFECT_IMPORT.test(match[0].trim())) violations.push(`only effect/Schema may be imported from 'effect': ${match[0].trim()}`);
   }
   for (const { pattern, reason } of BANNED) {
     if (pattern.test(code)) violations.push(reason);
@@ -50,6 +56,12 @@ describe('simViolations', () => {
     'new Date()',
     'performance.now()',
     'crypto.getRandomValues(a)',
+    "import { Effect } from 'effect'",
+    "import { Schema, Random } from 'effect'",
+    "import * as Clock from 'effect/Clock'",
+    "import { Schema } from 'effect'",
+    "import * as Effect from 'effect/Effect'",
+    "await import('effect')",
   ];
   for (const snippet of offending) {
     it(`flags ${snippet}`, () => {
@@ -62,6 +74,8 @@ describe('simViolations', () => {
     'Math.imul(a,b)',
     'Math.sqrt(x) + Math.abs(y) + Math.min(a, b) + Math.max(a, b)',
     "import { fbm2 } from './noise'",
+    "import * as Schema from 'effect/Schema'",
+    "import type * as Schema from 'effect/Schema'",
     '// Math.random and Date.now are banned here',
     '/* uses no window. or performance */ const x = 1;',
   ];

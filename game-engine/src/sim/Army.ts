@@ -15,7 +15,7 @@ import { StepWalker } from './StepWalker';
 import { Training, type TrainingQueueView } from './Training';
 import { Unit } from './Unit';
 import { type Owner, RAIDERS } from './Owner';
-import { isUnitKind, UnitKind, UNIT_KINDS } from './UnitKind';
+import { UnitKind, UNIT_KINDS } from './UnitKind';
 import type { UnitView } from './UnitView';
 import { UnitWalks } from './UnitWalks';
 import type { CommandFailure, OrderCommand, OrderSuccess, TrainUnitCommand, TrainUnitSuccess } from './WorldCommand';
@@ -135,7 +135,6 @@ export class Army {
     if (!this.world.objectById(barracksId)) return { ok: false, reason: 'UnknownObject' };
     if (!training.isBarracks(barracksId)) return { ok: false, reason: 'NotABarracks' };
     if (training.ownerOf(barracksId) !== slot) return { ok: false, reason: 'NotYours' };
-    if (!isUnitKind(unitKind)) return { ok: false, reason: 'UnknownUnitKind' };
     if (!training.hasQueueRoom(barracksId)) return { ok: false, reason: 'QueueFull' };
     const soldiers = livingUnitsOf(this.byId.values(), slot) + training.queuedOf(slot);
     if (soldiers >= training.roomOf(slot)) return { ok: false, reason: 'NoSoldierRoom' };
