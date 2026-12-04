@@ -11,7 +11,7 @@ import { World } from '../src/sim/World';
 import type { ObjectCommandResult } from '../src/sim/WorldCommand';
 import { feedObject, worldChecksum } from '../src/sim/worldChecksum';
 import { FNV_OFFSET_BASIS } from '../src/sim/checksumFeed';
-import { matchWorld, openSlot } from './matchWorld';
+import { matchSetup, matchWorld, openSlot } from './matchWorld';
 
 const generator = new MapGenerator();
 
@@ -307,7 +307,7 @@ describe('worldChecksum', () => {
     expect(worldChecksum(run())).toBe(worldChecksum(run()));
   });
 
-  it("differs when only slot 1's stores differ", () => {
+  it('differs when slot 1 builds a hovel', () => {
     const run = (hovel: boolean): World => {
       const world = matchWorld();
       openSlot(world, 1);
@@ -316,6 +316,15 @@ describe('worldChecksum', () => {
     };
     const [a, b] = [run(false), run(true)];
     expect(a.economyOf(0)!.amount(ResourceKind.Wood)).toBe(b.economyOf(0)!.amount(ResourceKind.Wood));
+    expect(worldChecksum(a)).not.toBe(worldChecksum(b));
+  });
+
+  it("differs when only slot 1's start amounts differ", () => {
+    const run = (stone: number): World => matchWorld({ ...matchSetup(), startAmounts: resources(100, stone, 100) });
+    const [a, b] = [run(100), run(99)];
+    expect(a.economyOf(1)!.amount(ResourceKind.Stone)).not.toBe(b.economyOf(1)!.amount(ResourceKind.Stone));
+    for (const kind of RESOURCE_KINDS) expect(a.economyOf(0)!.amount(kind)).toBe(b.economyOf(0)!.amount(kind));
+    expect([...a.objects()]).toEqual([...b.objects()]);
     expect(worldChecksum(a)).not.toBe(worldChecksum(b));
   });
 });
