@@ -8,9 +8,11 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "effect": "4.2.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@effect/vitest": "4.2.0",
     "@types/node": "^26.6.6",
     "@types/three": "^0.187.0",
     "typescript": "^7.0.2",
