@@ -94,7 +94,7 @@ export class Battlefield {
 
   /**
    * The nearest enemy `unit` may strike within `range` tiles (by default its sight; `'reach'` for only those in its
-   * reach from where it stands): units of the other side, then (with `peasants`) workers; ties go to units, then to the
+   * reach from where it stands): units of any other owner, then (with `peasants`) workers; ties go to units, then to the
    * lowest id. Its ignored target is skipped.
    */
   public nearestEnemy(unit: Unit, peasants: boolean, range: number | 'reach' = UNIT_KINDS[unit.kind].sight): UnitTarget | null {

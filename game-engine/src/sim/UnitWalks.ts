@@ -33,7 +33,7 @@ export class UnitWalks {
     };
   }
 
-  /** The walk classes `unit`'s side walks over. */
+  /** The walk classes `unit`'s owner walks over: raiders' own, else the world's. */
   public classesFor(unit: Unit): WalkClassOf {
     return unit.owner === RAIDERS ? this.raiderWalkClass : this.world.walkClass.bind(this.world);
   }

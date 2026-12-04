@@ -1,4 +1,4 @@
-// Kinds of soldiers, the two sides that fight, and what each kind costs and can do.
+// Kinds of soldiers, and what each kind costs and can do.
 import { type ResourceAmounts, resources } from './ResourceKind';
 
 export const UnitKind = { Spearman: 1, Archer: 2 } as const;
