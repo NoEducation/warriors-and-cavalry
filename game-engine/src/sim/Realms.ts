@@ -100,9 +100,20 @@ export class Realms {
     }
   }
 
-  /** All peasants: realms in slot order, each in ascending id order. */
+  /** All peasants of every realm in ascending id order: the realms' own ascending lists, merged. */
   public *peasants(): Iterable<PeasantView> {
-    for (const realm of this.realms) yield* realm.population.peasants();
+    const lists = this.realms.map((realm) => realm.population.peasants()[Symbol.iterator]());
+    const heads = lists.map((list) => list.next().value as PeasantView | undefined);
+    for (;;) {
+      let lowest = -1;
+      for (let i = 0; i < heads.length; i++) {
+        const head = heads[i];
+        if (head && (lowest < 0 || head.id < heads[lowest]!.id)) lowest = i;
+      }
+      if (lowest < 0) return;
+      yield heads[lowest]!;
+      heads[lowest] = lists[lowest].next().value as PeasantView | undefined;
+    }
   }
 
   /** The peasant `id` of any realm, or undefined. */

@@ -233,7 +233,7 @@ export class World {
     return this.realms.peasantById(id);
   }
 
-  /** All peasants: slot by slot in ascending slot order, each slot's in ascending id order. */
+  /** All peasants of every slot in ascending id order. */
   public peasants(): Iterable<PeasantView> {
     return this.realms.peasants();
   }

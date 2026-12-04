@@ -78,6 +78,21 @@ describe('Realms', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it('peasants are listed in ascending id across every slot', () => {
+    const world = twoSlotWorld();
+    place(world, ObjectKind.WoodcutterHut, 30, 34, 0);
+    world.tick();
+    place(world, ObjectKind.WoodcutterHut, 100, 102, 1);
+    world.tick();
+    place(world, ObjectKind.WoodcutterHut, 34, 34, 0);
+    world.tick();
+    const peasants = [...world.peasants()];
+    const ids = peasants.map((p) => p.id);
+    expect(ids.length).toBe(3);
+    expect(ids).toEqual([...ids].sort((a, b) => a - b));
+    expect(peasants.map((p) => p.owner)).toEqual([0, 1, 0]);
+  });
+
   it("a tree claimed by one slot's woodcutter is not claimed by another's", () => {
     const world = twoSlotWorld();
     const tree = world.spawn(ObjectKind.Tree, 65, 65);

@@ -17,7 +17,7 @@ import { FNV_OFFSET_BASIS, feedBytes } from './checksumFeed';
  * each object in id order (see `feedObject`),
  * each producing building's cycle progress in id order, the id and remaining skip ticks of each building skipped by
  * worker spawning in id order, the id and ticks left of each stump in id order, the id and rounds taken of each
- * chopped tree in id order, each peasant (realms in slot order, ids ascending; see `feedPeasant`), the id the next peasant will get, then the army (see `feedArmy`), then the animals (see
+ * chopped tree in id order, each peasant in ascending id order (see `feedPeasant`), the id the next peasant will get, then the army (see `feedArmy`), then the animals (see
  * `feedAnimals`), then the match (see `feedMatch`).
  * Use to compare worlds cheaply, e.g. between peers.
  */
