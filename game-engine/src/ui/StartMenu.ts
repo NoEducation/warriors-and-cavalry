@@ -1,24 +1,38 @@
-// The enter menu shown before the game starts: title, a seed field, "Random" and "Start".
+// The enter menu shown before the game starts: title, a seed field, "Random", the game type switch and "Start".
 
-/** What the start menu needs from the game: its first seed, how to read and roll seeds, and what Start does. */
-export interface StartMenuOptions {
+/** One game type the menu offers: its value, its name on the switch and a line saying what it is. */
+export interface GameTypeChoice<T extends string> {
+  readonly value: T;
+  readonly label: string;
+  readonly description: string;
+}
+
+/**
+ * What the start menu needs from the game: its first seed, how to read and roll seeds, the game types with the one
+ * chosen first, and what Start does.
+ */
+export interface StartMenuOptions<T extends string> {
   readonly initialSeed: number;
   /** The seed typed as `text`, or null when it is not a valid seed. */
   readonly parseSeed: (text: string) => number | null;
   readonly randomSeed: () => number;
-  /** Runs when the player starts with a valid seed; the menu has hidden itself by then. */
-  readonly onStart: (seed: number) => void;
+  readonly gameTypes: readonly GameTypeChoice<T>[];
+  readonly initialGameType: T;
+  /** Runs when the player starts with a valid seed and a game type; the menu has hidden itself by then. */
+  readonly onStart: (seed: number, gameType: T) => void;
 }
 
-export class StartMenu {
+export class StartMenu<T extends string> {
   private readonly input: HTMLInputElement;
   private readonly hint: HTMLDivElement;
+  private gameType: T;
 
   /** Builds the menu inside `root` and shows it, with the seed field focused. `root` should cover the window. */
   public constructor(
     private readonly root: HTMLElement,
-    private readonly options: StartMenuOptions,
+    private readonly options: StartMenuOptions<T>,
   ) {
+    this.gameType = options.initialGameType;
     const form = root.appendChild(document.createElement('form'));
     form.className = 'panel menu-panel';
     form.addEventListener('submit', (event) => {
@@ -40,6 +54,7 @@ export class StartMenu {
     const random = label.appendChild(this.button('Random', 'button'));
     random.addEventListener('click', () => this.rollSeed());
 
+    form.appendChild(this.gameTypeSwitch());
     this.hint = form.appendChild(document.createElement('div'));
     this.hint.className = 'hint';
     form.appendChild(this.button('Start game', 'submit')).classList.add('primary');
@@ -63,7 +78,35 @@ export class StartMenu {
       return;
     }
     this.hide();
-    this.options.onStart(seed);
+    this.options.onStart(seed, this.gameType);
+  }
+
+  /** The "Opponent" switch: one radio button per game type, the chosen type's line shown below them. */
+  private gameTypeSwitch(): HTMLFieldSetElement {
+    const fieldset = document.createElement('fieldset');
+    fieldset.className = 'game-type';
+    fieldset.appendChild(document.createElement('legend')).textContent = 'Opponent';
+    const choices = fieldset.appendChild(document.createElement('div'));
+    choices.className = 'choices';
+    const description = document.createElement('div');
+    description.className = 'description';
+    const show = (choice: GameTypeChoice<T>): void => {
+      this.gameType = choice.value;
+      description.textContent = choice.description;
+    };
+    for (const choice of this.options.gameTypes) {
+      const label = choices.appendChild(document.createElement('label'));
+      const radio = label.appendChild(document.createElement('input'));
+      radio.type = 'radio';
+      radio.name = 'game-type';
+      radio.value = choice.value;
+      radio.checked = choice.value === this.gameType;
+      radio.addEventListener('change', () => show(choice));
+      label.appendChild(document.createElement('span')).textContent = choice.label;
+      if (radio.checked) show(choice);
+    }
+    fieldset.appendChild(description);
+    return fieldset;
   }
 
   private rollSeed(): void {

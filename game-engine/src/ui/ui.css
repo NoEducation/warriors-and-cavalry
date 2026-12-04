@@ -430,6 +430,56 @@ body.in-menu .defeat-banner {
 .menu-panel input.invalid {
   border-color: var(--danger);
 }
+/* The game type switch: a row of plaques, the chosen one lit gold, with a line saying what it is below. */
+.menu-panel .game-type {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.menu-panel .game-type legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+.menu-panel .game-type .choices {
+  display: flex;
+  gap: 8px;
+}
+.menu-panel .game-type label {
+  position: relative;
+  flex: 1;
+}
+.menu-panel .game-type input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.menu-panel .game-type span {
+  display: block;
+  padding: 6px 14px;
+  font-size: 15px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bottom));
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 var(--plaque-sheen);
+}
+.menu-panel .game-type label:hover span,
+.menu-panel .game-type input:focus-visible + span {
+  border-color: var(--gold);
+}
+.menu-panel .game-type input:checked + span {
+  color: var(--gold);
+  background: linear-gradient(180deg, var(--plaque-active-top), var(--plaque-active-bottom));
+}
+.menu-panel .game-type .description {
+  margin-top: 6px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--parchment-dim);
+}
 .menu-panel .hint {
   min-height: 1.2em;
   font-size: 13px;

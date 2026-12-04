@@ -5,6 +5,7 @@ import { MapGenerator } from '../sim/MapGenerator';
 import type { MatchSetup } from '../sim/MatchSetup';
 import type { World } from '../sim/World';
 import { GAME_CONFIG } from './GameConfig';
+import { type GameType, matchPlayers } from './gameType';
 import type { WorldGenResult } from './WorldGenJob';
 
 /** A world ready to show: the simulation state and its terrain chunk data for `WorldView.showWorld`. */
@@ -17,15 +18,19 @@ export class WorldAssembler {
   private readonly generator = new MapGenerator();
 
   /**
-   * Wraps `result`'s arrays in a map and makes its world, spawning the planned trees, as a match for slot 0 alone,
-   * with raids, whose opening lasts `openingTicks`; a map without home areas gives a world without a match. Takes
+   * Wraps `result`'s arrays in a map and makes its world, spawning the planned trees, as a match of game `type` (see
+   * `matchPlayers`) whose opening lasts `openingTicks`; a map without home areas gives a world without a match. Takes
    * ownership of the arrays.
    */
-  public assemble(result: WorldGenResult, openingTicks: number = GAME_CONFIG.openingTicks): LoadedWorld {
+  public assemble(
+    result: WorldGenResult,
+    openingTicks: number = GAME_CONFIG.openingTicks,
+    type: GameType = 'raiders',
+  ): LoadedWorld {
     const map = new GameMap(result.width, result.height, result.seed, result.heights, result.tiles);
     const { treeTiles, homeAreas } = result;
     const setup: MatchSetup | null =
-      homeAreas.length > 0 ? { homeAreas, homeSlot: 0, openingTicks, players: [0], raids: true } : null;
+      homeAreas.length > 0 ? { homeAreas, homeSlot: 0, openingTicks, ...matchPlayers(type, homeAreas.length) } : null;
     const world = this.generator.buildWorld({ map, treeTiles, homeAreas }, setup);
     return { world, terrain: result.terrain };
   }
