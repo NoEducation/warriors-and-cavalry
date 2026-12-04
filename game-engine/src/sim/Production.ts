@@ -1,9 +1,9 @@
 // Production buildings: per-building cycle progress, whether each can work, and the batches finished every tick.
-import type { Economy } from './Economy';
-import type { GameMap } from './GameMap';
-import type { MapObject } from './MapObject';
-import { OBJECT_KINDS, ObjectKind, type ProductionInfo } from './ObjectKind';
-import type { ResourceKind } from './ResourceKind';
+import type { Economy } from './economy';
+import type { GameMap } from './game-map';
+import type { MapObject } from './map-object';
+import { OBJECT_KINDS, ObjectKind, type ProductionInfo } from './object-kind';
+import type { ResourceKind } from './resource-kind';
 
 /**
  * Why a production building is or is not advancing. `Production` itself reports only `working`, `noTrees` and

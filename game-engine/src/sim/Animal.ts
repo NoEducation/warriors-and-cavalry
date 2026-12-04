@@ -1,9 +1,9 @@
 // One wild animal: its state and every change to its walk, each a named transition.
-import type { AnimalKind } from './AnimalKind';
-import type { AnimalView } from './AnimalView';
-import type { TileCoord } from './TileCoord';
-import type { Walker } from './Walker';
-import { WalkMode } from './walkRules';
+import type { AnimalKind } from './animal-kind';
+import type { AnimalView } from './animal-view';
+import type { TileCoord } from './tile-coord';
+import type { Walker } from './walker';
+import { WalkMode } from './walk-rules';
 
 const NO_TILES: readonly TileCoord[] = Object.freeze([]);
 

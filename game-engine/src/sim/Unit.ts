@@ -1,11 +1,11 @@
 // One soldier or raider: its state and every change to it, each a named transition.
-import { POPULATION_CONFIG } from './populationConfig';
-import type { TileCoord } from './TileCoord';
-import type { Owner } from './Owner';
-import { type UnitKind, UNIT_KINDS } from './UnitKind';
-import type { UnitOrder, UnitTarget, UnitView } from './UnitView';
-import type { Walker } from './Walker';
-import { WalkMode } from './walkRules';
+import { POPULATION_CONFIG } from './population-config';
+import type { TileCoord } from './tile-coord';
+import type { Owner } from './owner';
+import { type UnitKind, UNIT_KINDS } from './unit-kind';
+import type { UnitOrder, UnitTarget, UnitView } from './unit-view';
+import type { Walker } from './walker';
+import { WalkMode } from './walk-rules';
 
 const NO_TILES: readonly TileCoord[] = Object.freeze([]);
 

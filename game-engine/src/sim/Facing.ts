@@ -1,5 +1,5 @@
 // Which way a turnable building faces: a Gate's passage, the side Stairs climb toward, a Tower's door.
-import { ObjectKind } from './ObjectKind';
+import { ObjectKind } from './object-kind';
 
 /** The four compass sides, clockwise from north (north is -y, east is +x). */
 export const FACINGS = ['north', 'east', 'south', 'west'] as const;

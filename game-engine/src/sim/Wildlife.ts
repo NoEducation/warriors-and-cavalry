@@ -1,12 +1,12 @@
 // Every wild animal: herds and packs that rest, pick a goal near their leader or home, walk there, and retry when blocked.
-import { Animal } from './Animal';
-import { AnimalGoals, REST_DRAW } from './AnimalGoals';
-import { type AnimalKind, ANIMAL_KIND_LIST, ANIMAL_KINDS } from './AnimalKind';
-import type { AnimalView } from './AnimalView';
-import { StepWalker } from './StepWalker';
-import { WalkMode } from './walkRules';
-import { WILDLIFE_CONFIG } from './wildlifeConfig';
-import type { World } from './World';
+import { Animal } from './animal';
+import { AnimalGoals, REST_DRAW } from './animal-goals';
+import { type AnimalKind, ANIMAL_KIND_LIST, ANIMAL_KINDS } from './animal-kind';
+import type { AnimalView } from './animal-view';
+import { StepWalker } from './step-walker';
+import { WalkMode } from './walk-rules';
+import { WILDLIFE_CONFIG } from './wildlife-config';
+import type { World } from './world';
 
 /** Doublings of the retry wait after which it is surely at `retryMaxTicks`; keeps the shift from overflowing. */
 const MAX_RETRY_SHIFT = 20;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_CONFIG } from '../src/game/GameConfig';
+import { GAME_CONFIG } from '../src/game/game-config';
 import { parseSeed, parseSeedText, randomSeed } from '../src/game/seed';
 
 describe('parseSeed', () => {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ObjectKind } from '../src/sim/ObjectKind';
-import { RESOURCE_KINDS, ResourceKind } from '../src/sim/ResourceKind';
-import type { World } from '../src/sim/World';
-import { matchSetup, matchWorld } from './matchWorld';
+import { ObjectKind } from '../src/sim/object-kind';
+import { RESOURCE_KINDS, ResourceKind } from '../src/sim/resource-kind';
+import type { World } from '../src/sim/world';
+import { matchSetup, matchWorld } from './match-world';
 
 const KEEP = { type: 'placeBuilding', kind: ObjectKind.Keep, tx: 22, ty: 22 } as const;
 const GRANARY = { type: 'placeBuilding', kind: ObjectKind.Granary, tx: 27, ty: 22 } as const;

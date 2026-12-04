@@ -1,14 +1,14 @@
 // Every playing slot's realm, in slot order, and the per-realm steps the world runs over all of them.
-import { Economy } from './Economy';
-import type { GameMap } from './GameMap';
-import { IdCounter } from './IdCounter';
-import type { MapObject } from './MapObject';
-import type { PeasantView } from './PeasantView';
-import type { PopulationSummary } from './Population';
-import type { PopulationHost } from './PopulationHost';
-import { Realm } from './Realm';
-import type { ResourceAmounts } from './ResourceKind';
-import { TreeClaims } from './TreeClaims';
+import { Economy } from './economy';
+import type { GameMap } from './game-map';
+import { IdCounter } from './id-counter';
+import type { MapObject } from './map-object';
+import type { PeasantView } from './peasant-view';
+import type { PopulationSummary } from './population';
+import type { PopulationHost } from './population-host';
+import { Realm } from './realm';
+import type { ResourceAmounts } from './resource-kind';
+import { TreeClaims } from './tree-claims';
 
 export class Realms {
   /** The realms in ascending slot order. */

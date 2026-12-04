@@ -1,9 +1,9 @@
 // Housing: how many workers the homes allow (the worker limit), and where at the Keep a new worker appears.
-import type { MapObject } from './MapObject';
-import { firstAccessTile } from './accessOrder';
-import { OBJECT_KINDS, ObjectKind } from './ObjectKind';
-import type { PopulationHost } from './PopulationHost';
-import type { TileCoord } from './TileCoord';
+import type { MapObject } from './map-object';
+import { firstAccessTile } from './access-order';
+import { OBJECT_KINDS, ObjectKind } from './object-kind';
+import type { PopulationHost } from './population-host';
+import type { TileCoord } from './tile-coord';
 
 export class Housing {
   /** Standing buildings that house peasants, by id (ascending). */

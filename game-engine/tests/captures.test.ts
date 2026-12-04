@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { FNV_OFFSET_BASIS } from '../src/sim/checksumFeed';
-import { ObjectKind } from '../src/sim/ObjectKind';
-import { RAIDERS } from '../src/sim/Owner';
-import { ownerWalkClass } from '../src/sim/ownerWalkClass';
-import { UnitKind } from '../src/sim/UnitKind';
-import { WalkClass } from '../src/sim/walkRules';
-import type { World } from '../src/sim/World';
-import type { WorldChange } from '../src/sim/WorldCommand';
-import { feedCaptures } from '../src/sim/worldChecksum';
-import { combatWorld, place, run, runUntil } from './combatWorld';
-import { warWorld } from './matchWorld';
+import { FNV_OFFSET_BASIS } from '../src/sim/checksum-feed';
+import { ObjectKind } from '../src/sim/object-kind';
+import { RAIDERS } from '../src/sim/owner';
+import { ownerWalkClass } from '../src/sim/owner-walk-class';
+import { UnitKind } from '../src/sim/unit-kind';
+import { WalkClass } from '../src/sim/walk-rules';
+import type { World } from '../src/sim/world';
+import type { WorldChange } from '../src/sim/world-command';
+import { feedCaptures } from '../src/sim/world-checksum';
+import { combatWorld, place, run, runUntil } from './combat-world';
+import { warWorld } from './match-world';
 
-/** Slot 1's wall run of `ownerWalkClass.test.ts`: walls (105..107, 108) and (109..110, 108), Gate (108, 108), Tower (111, 108), Stairs (109, 109). */
+/** Slot 1's wall run of `owner-walk-class.test.ts`: walls (105..107, 108) and (109..110, 108), Gate (108, 108), Tower (111, 108), Stairs (109, 109). */
 function castle(world: World): { gate: number; tower: number } {
   for (const [from, to] of [[105, 107], [109, 110]]) world.apply({ type: 'placeWallLine', fromTx: from, fromTy: 108, toTx: to, toTy: 108 }, 1);
   const at = (kind: ObjectKind, tx: number, ty: number): number => {

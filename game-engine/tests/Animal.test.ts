@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Animal } from '../src/sim/Animal';
-import { ANIMAL_KIND_LIST, ANIMAL_KINDS, AnimalKind } from '../src/sim/AnimalKind';
+import { Animal } from '../src/sim/animal';
+import { ANIMAL_KIND_LIST, ANIMAL_KINDS, AnimalKind } from '../src/sim/animal-kind';
 
 describe('Animal', () => {
   it('ANIMAL_KINDS is frozen, and wolves roam wider and are shyer than deer', () => {

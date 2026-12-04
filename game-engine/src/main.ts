@@ -2,8 +2,8 @@
 // services: the world loader and its world-generation worker live as long as the page.
 import './ui/ui.css';
 import * as Effect from 'effect/Effect';
-import { GameLauncher, type LauncherElements } from './game/GameLauncher';
-import { WorldLoader } from './game/WorldLoader';
+import { GameLauncher, type LauncherElements } from './game/game-launcher';
+import { WorldLoader } from './game/world-loader';
 
 function showError(message: string): void {
   const el = document.getElementById('error');

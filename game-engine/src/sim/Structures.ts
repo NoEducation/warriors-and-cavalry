@@ -1,6 +1,6 @@
 // The hit points of every standing building that can be attacked.
-import type { MapObject } from './MapObject';
-import { OBJECT_KINDS } from './ObjectKind';
+import type { MapObject } from './map-object';
+import { OBJECT_KINDS } from './object-kind';
 
 /** A building's current and full hit points. */
 export interface HitPoints {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ICONS, type IconName, RESOURCE_ICONS, UNIT_ICONS, iconSvg } from '../src/ui/icons';
-import { UNIT_KIND_LIST } from '../src/sim/UnitKind';
-import { BUILD_CATEGORIES, BUILD_TOOLS } from '../src/ui/BuildTool';
-import { RESOURCE_KINDS } from '../src/sim/ResourceKind';
+import { UNIT_KIND_LIST } from '../src/sim/unit-kind';
+import { BUILD_CATEGORIES, BUILD_TOOLS } from '../src/ui/build-tool';
+import { RESOURCE_KINDS } from '../src/sim/resource-kind';
 
 describe('ICONS', () => {
   it('draws every icon with some markup', () => {

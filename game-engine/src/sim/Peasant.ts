@@ -1,11 +1,11 @@
 // One peasant: its state and every change to it, each a named transition.
-import { COMBAT_CONFIG } from './combatConfig';
-import { POPULATION_CONFIG } from './populationConfig';
-import type { TileCoord } from './TileCoord';
-import type { Owner } from './Owner';
-import type { Load, PeasantState, PeasantView } from './PeasantView';
-import type { Walker } from './Walker';
-import { WalkMode } from './walkRules';
+import { COMBAT_CONFIG } from './combat-config';
+import { POPULATION_CONFIG } from './population-config';
+import type { TileCoord } from './tile-coord';
+import type { Owner } from './owner';
+import type { Load, PeasantState, PeasantView } from './peasant-view';
+import type { Walker } from './walker';
+import { WalkMode } from './walk-rules';
 
 const NO_TILES: readonly TileCoord[] = Object.freeze([]);
 

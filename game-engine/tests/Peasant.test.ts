@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Peasant } from '../src/sim/Peasant';
-import { PEASANT_STATES } from '../src/sim/PeasantView';
-import { POPULATION_CONFIG } from '../src/sim/populationConfig';
-import { ResourceKind } from '../src/sim/ResourceKind';
+import { Peasant } from '../src/sim/peasant';
+import { PEASANT_STATES } from '../src/sim/peasant-view';
+import { POPULATION_CONFIG } from '../src/sim/population-config';
+import { ResourceKind } from '../src/sim/resource-kind';
 
 describe('Peasant', () => {
   it('is born with its workplace, heading there', () => {

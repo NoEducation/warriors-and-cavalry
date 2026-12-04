@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { Economy } from '../src/sim/Economy';
-import { GameMap } from '../src/sim/GameMap';
-import type { MapObject } from '../src/sim/MapObject';
-import { ObjectKind } from '../src/sim/ObjectKind';
-import { PATH_CONFIG } from '../src/sim/pathConfig';
-import type { PeasantView } from '../src/sim/PeasantView';
-import { ResourceKind, resources } from '../src/sim/ResourceKind';
+import { Economy } from '../src/sim/economy';
+import { GameMap } from '../src/sim/game-map';
+import type { MapObject } from '../src/sim/map-object';
+import { ObjectKind } from '../src/sim/object-kind';
+import { PATH_CONFIG } from '../src/sim/path-config';
+import type { PeasantView } from '../src/sim/peasant-view';
+import { ResourceKind, resources } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
-import type { WalkClass } from '../src/sim/walkRules';
-import { World } from '../src/sim/World';
+import type { WalkClass } from '../src/sim/walk-rules';
+import { World } from '../src/sim/world';
 
 /** Ticks until `done` holds (at most `max` ticks); throws when it never does. */
 function tickUntil(world: World, done: () => boolean, max = 3000): void {

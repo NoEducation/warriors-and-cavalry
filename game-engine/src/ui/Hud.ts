@@ -1,7 +1,7 @@
 // HTML overlay: game clock, raid line, seed, hovered tile, FPS, a message line and a "New map" button; and the
 // defeat banner across the screen.
-import { formatGameTime, type GameTime } from '../sim/gameTime';
-import type { TileCoord } from '../sim/TileCoord';
+import { formatGameTime, type GameTime } from '../sim/game-time';
+import type { TileCoord } from '../sim/tile-coord';
 
 /** What the HUD shows about the hovered tile. */
 export interface HudTileInfo extends TileCoord {

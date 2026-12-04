@@ -1,9 +1,9 @@
 import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { addParapet, BATTLEMENT_SIZES } from '../src/render/buildings/battlements';
-import { KeepShape, keepRoofAt } from '../src/render/buildings/KeepShape';
-import { ShapeBuilder } from '../src/render/buildings/ShapeBuilder';
-import { TOWER_TOP, TowerShape } from '../src/render/buildings/TowerShape';
+import { KeepShape, keepRoofAt } from '../src/render/buildings/keep-shape';
+import { ShapeBuilder } from '../src/render/buildings/shape-builder';
+import { TOWER_TOP, TowerShape } from '../src/render/buildings/tower-shape';
 
 const { breastwork, merlonHeight, cap } = BATTLEMENT_SIZES;
 /** How far above its walk the battlements of any walk rise: the same for walls, towers and the keep. */

@@ -1,9 +1,9 @@
 // The Barracks: their training queues and the soldier room they give their owners.
-import { COMBAT_CONFIG } from './combatConfig';
-import type { MapObject } from './MapObject';
-import { OBJECT_KINDS } from './ObjectKind';
-import type { Owner } from './Owner';
-import { type UnitKind, UNIT_KINDS } from './UnitKind';
+import { COMBAT_CONFIG } from './combat-config';
+import type { MapObject } from './map-object';
+import { OBJECT_KINDS } from './object-kind';
+import type { Owner } from './owner';
+import { type UnitKind, UNIT_KINDS } from './unit-kind';
 
 /** What a Barracks is training: the queued kinds, front first, and the ticks done on the front one. */
 export interface TrainingQueueView {

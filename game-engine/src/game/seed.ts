@@ -1,5 +1,5 @@
 // Map seed from the URL query string or typed text, or a fresh random one. No three.js here (unit-tested in Node).
-import { GAME_CONFIG } from './GameConfig';
+import { GAME_CONFIG } from './game-config';
 
 const MAX_SEED = 4294967295;
 

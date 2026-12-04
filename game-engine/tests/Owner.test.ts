@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isPlayerSlot, RAIDERS } from '../src/sim/Owner';
-import { UnitKind } from '../src/sim/UnitKind';
-import { matchWorld } from './matchWorld';
+import { isPlayerSlot, RAIDERS } from '../src/sim/owner';
+import { UnitKind } from '../src/sim/unit-kind';
+import { matchWorld } from './match-world';
 
 describe('Owner', () => {
   it('accepts the player slots 0 to 3', () => {

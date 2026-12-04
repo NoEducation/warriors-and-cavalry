@@ -1,8 +1,8 @@
 // Inline SVG icons for the build and resource bars and the building panel, drawn in code on a 16 by 16 grid (no image assets).
-import { ResourceKind } from '../sim/ResourceKind';
-import { UnitKind } from '../sim/UnitKind';
-import { C, HAMMER, log, SHEAF, crenels, line, path, rect } from './iconShapes';
-import { ARCHER, SPEARMAN } from './soldierIcons';
+import { ResourceKind } from '../sim/resource-kind';
+import { UnitKind } from '../sim/unit-kind';
+import { C, HAMMER, log, SHEAF, crenels, line, path, rect } from './icon-shapes';
+import { ARCHER, SPEARMAN } from './soldier-icons';
 
 /** Every icon's name. */
 export type IconName =

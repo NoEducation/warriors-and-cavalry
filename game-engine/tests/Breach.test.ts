@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PathFinder } from '../src/sim/PathFinder';
-import { ObjectKind } from '../src/sim/ObjectKind';
-import { RAIDERS } from '../src/sim/Owner';
-import { UnitKind } from '../src/sim/UnitKind';
-import type { World } from '../src/sim/World';
-import { combatWorld, place, run, runUntil } from './combatWorld';
+import { PathFinder } from '../src/sim/path-finder';
+import { ObjectKind } from '../src/sim/object-kind';
+import { RAIDERS } from '../src/sim/owner';
+import { UnitKind } from '../src/sim/unit-kind';
+import type { World } from '../src/sim/world';
+import { combatWorld, place, run, runUntil } from './combat-world';
 
 /** A closed square of wall from (9, 9) to (18, 18) with a gate at (13, 9), and a Keep inside at (12, 12). */
 function walledKeep(world: World): { keepId: number; gateId: number } {

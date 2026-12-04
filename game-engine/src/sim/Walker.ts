@@ -1,6 +1,6 @@
 // What anything that walks the tile grid has: where it stands, its current step and walk, and the step transitions.
-import type { TileCoord } from './TileCoord';
-import type { WalkMode } from './walkRules';
+import type { TileCoord } from './tile-coord';
+import type { WalkMode } from './walk-rules';
 
 /** The walking fields a walker shows to everyone. Peasants and units both have them. */
 export interface WalkerView {
