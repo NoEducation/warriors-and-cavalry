@@ -2,15 +2,15 @@
 import type { ArmyHost } from './ArmyHost';
 import { type Battlefield, distanceTo, maxReach, type TargetPlace } from './Battlefield';
 import { COMBAT_CONFIG } from './combatConfig';
-import { ObjectKind } from './ObjectKind';
 import { PATH_CONFIG } from './pathConfig';
 import type { StepWalker } from './StepWalker';
 import type { TileCoord } from './TileCoord';
 import type { Unit } from './Unit';
-import { RAIDERS } from './Owner';
+import { type Owner, RAIDERS } from './Owner';
+import { ownerWalkClass } from './ownerWalkClass';
 import { UnitKind } from './UnitKind';
 import type { UnitTarget } from './UnitView';
-import { WalkClass, type WalkClassOf, WalkMode } from './walkRules';
+import { type WalkClassOf, WalkMode } from './walkRules';
 
 const NO_TILES: readonly TileCoord[] = Object.freeze([]);
 
@@ -21,31 +21,38 @@ export class UnitWalks {
   /** Raiders see gates as walls: a gate lets only the player's people through. */
   public readonly raiderWalkClass: WalkClassOf;
 
+  /** Each owner's walk classes (see `ownerWalkClass`), made on first use. */
+  private readonly byOwner = new Map<Owner, WalkClassOf>();
+
   /** Walks units over `world` with `walker`, fighting on `field`. Create once per world. */
   public constructor(
     private readonly world: ArmyHost,
     private readonly walker: StepWalker,
     private readonly field: Battlefield,
   ) {
-    this.raiderWalkClass = (tx, ty) => {
-      const c = world.walkClass(tx, ty);
-      return c === WalkClass.Stairs && this.world.objectAt(tx, ty)?.kind === ObjectKind.Gate ? WalkClass.Blocked : c;
-    };
+    this.raiderWalkClass = ownerWalkClass(world, RAIDERS);
+    this.byOwner.set(RAIDERS, this.raiderWalkClass);
   }
 
-  /** The walk classes `unit`'s owner walks over: raiders' own, else the world's. */
+  /** The walk classes `unit`'s owner walks over (see `ownerWalkClass`). */
   public classesFor(unit: Unit): WalkClassOf {
-    return unit.owner === RAIDERS ? this.raiderWalkClass : this.world.walkClass.bind(this.world);
+    let classes = this.byOwner.get(unit.owner);
+    if (classes === undefined) {
+      classes = ownerWalkClass(this.world, unit.owner);
+      this.byOwner.set(unit.owner, classes);
+    }
+    return classes;
   }
 
   /**
-   * Plans `unit`'s walk to the nearest of `goals`: raiders on the ground only, player soldiers also up stairs (and,
-   * stranded on a wall top, straight down). False, and no walk, when none is reachable within `maxExpanded`.
+   * Plans `unit`'s walk to the nearest of `goals` over its owner's walk classes: raiders on the ground only, player
+   * soldiers also up stairs (and, stranded on a wall top, straight down). False, and no walk, when none is reachable within `maxExpanded`.
    */
   public plan(unit: Unit, goals: readonly TileCoord[], maxExpanded: number = PATH_CONFIG.maxExpanded): boolean {
     if (unit.owner === RAIDERS) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, this.raiderWalkClass);
-    if (this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Climb)) return true;
-    return this.field.isTop(unit.nextTx, unit.nextTy) && this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Down);
+    const classes = this.classesFor(unit);
+    if (this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Climb, classes)) return true;
+    return this.field.isTop(unit.nextTx, unit.nextTy) && this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Down, classes);
   }
 
   /** Advances `unit`'s current walk by one tick. */

@@ -24,4 +24,8 @@ export const COMBAT_CONFIG = Object.freeze({
   spawnDistance: 72,
   /** In a match, tiles past the edge of the player's home area where a wave appears (aimed from the area's centre). */
   homeAreaSpawnMargin: 24,
+  /** Ticks another player's soldiers must hold an enemy Gate or Tower, unguarded, before it becomes theirs. */
+  captureTicks: 100,
+  /** Tiles (max(|dx|, |dy|)) from a Gate within which one of its owner's soldiers guards it against capture. */
+  captureGuardRange: 3,
 });

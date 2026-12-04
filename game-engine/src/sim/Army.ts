@@ -51,9 +51,9 @@ export class Army {
     const field = new Battlefield(world, this.byId, (id, amount) => this.wreck(id, amount));
     const walks = new UnitWalks(world, walker, field);
     this.orders = new ArmyOrders(world, this.byId);
-    this.soldierBrain = new SoldierBrain(field, walks);
-    const ground = { units: this.byId, buildings: this.buildings };
     const breach = new Breach(world, walker);
+    this.soldierBrain = new SoldierBrain(field, walks, breach);
+    const ground = { units: this.byId, buildings: this.buildings };
     this.raiderBrain = new RaiderBrain(field, walks, breach, ground);
     this.spawner = new RaidSpawner(world, walks.raiderWalkClass, breach);
   }

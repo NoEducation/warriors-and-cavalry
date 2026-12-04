@@ -16,6 +16,8 @@ export interface BuildingInfoView {
   readonly production: ProductionState | null;
   readonly population: PopulationSummary;
   readonly soldiers: SoldierSummary;
+  /** True for another slot's building: the panel shows only its health. */
+  readonly enemy: boolean;
 }
 
 /** Why a building has no worker, as the player reads it. */
@@ -24,11 +26,12 @@ const NO_WORKER_HINT: Partial<Record<ProductionState['status'], string>> = Objec
   workerCannotReach: 'No peasant can reach it from the Keep',
 });
 
-/** The panel's lines for `view`, top to bottom. */
+/** The panel's lines for `view`, top to bottom; for an enemy building only its health. */
 export function buildingInfoLines(view: BuildingInfoView): string[] {
   const info = OBJECT_KINDS[view.kind];
   const lines: string[] = [];
   if (view.hitPoints) lines.push(`Health ${view.hitPoints.current}/${view.hitPoints.max}`);
+  if (view.enemy) return lines;
   if (info.production) {
     const { resource, yield: amount, cycleTicks } = info.production;
     lines.push(`Makes ${amount} ${RESOURCE_NAMES[resource]} every ${cycleTicks / TICKS_PER_SECOND} s`);

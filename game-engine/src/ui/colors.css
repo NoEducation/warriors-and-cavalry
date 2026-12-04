@@ -36,6 +36,7 @@
   /* Translucent shades. */
   --gold-sheen: color-mix(in srgb, var(--gold) 35%, transparent);
   --gold-glow: color-mix(in srgb, var(--gold) 60%, transparent);
+  --gold-veil: color-mix(in srgb, var(--gold) 80%, transparent);
   --bronze-faint: color-mix(in srgb, var(--bronze) 50%, transparent);
   --sky-haze: rgba(40, 26, 20, 0.55);
   --shadow-25: color-mix(in srgb, var(--black) 25%, transparent);

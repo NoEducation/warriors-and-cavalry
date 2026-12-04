@@ -36,7 +36,23 @@ export function flatMatchMap(): GameMap {
  * (placed free), so every building may be placed.
  */
 export function playingWorld(): World {
-  const world = matchWorld();
+  return openSlotZero(matchWorld());
+}
+
+/** The war setup: `matchSetup(openingTicks)` without raids, so the two slots fight each other. */
+export function warSetup(openingTicks = 1800): MatchSetup {
+  return { ...matchSetup(openingTicks), raids: false };
+}
+
+/** A war match with both openings done: slot 0's buildings as in `playingWorld`, slot 1's as `openSlot` places them. */
+export function warWorld(): World {
+  const world = openSlotZero(matchWorld(warSetup()));
+  openSlot(world, 1);
+  return world;
+}
+
+/** Ends slot 0's opening in `world` with the Keep, Granary and Stockpile `playingWorld` describes, and returns it. */
+function openSlotZero(world: World): World {
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 22, ty: 22 });
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Granary, tx: 27, ty: 22 });
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 22, ty: 27 });

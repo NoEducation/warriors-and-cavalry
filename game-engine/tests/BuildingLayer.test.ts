@@ -6,6 +6,7 @@ import { GameMap } from '../src/sim/GameMap';
 import { ObjectKind } from '../src/sim/ObjectKind';
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/World';
+import { playingWorld, warWorld } from './matchWorld';
 
 const SIZE = 16;
 
@@ -15,7 +16,26 @@ function flatWorld(): World {
   return new World(new GameMap(SIZE, SIZE, 1, heights, tiles));
 }
 
+/** The banners drawn in `layer`. */
+function banners(layer: BuildingLayer): THREE.Object3D[] {
+  const found: THREE.Object3D[] = [];
+  layer.object.traverse((o) => o.name === 'owner-banner' && found.push(o));
+  return found;
+}
+
 describe('BuildingLayer', () => {
+  it('buildings carry a banner in a war match only', () => {
+    const war = warWorld();
+    war.apply({ type: 'placeWallLine', fromTx: 34, fromTy: 34, toTx: 36, toTy: 34 });
+    const layer = new BuildingLayer(war, new BuildingMeshFactory());
+    expect(banners(layer)).toHaveLength(6); // Keep, Granary and Stockpile of each slot; no wall
+    const raids = new BuildingLayer(playingWorld(), new BuildingMeshFactory());
+    expect(banners(raids)).toHaveLength(0);
+    layer.dispose();
+    expect(banners(layer)).toHaveLength(0);
+    raids.dispose();
+  });
+
   it('sets each building on an earth bank of its own', () => {
     const world = flatWorld();
     world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 4, ty: 4 });

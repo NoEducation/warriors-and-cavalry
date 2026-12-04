@@ -351,6 +351,10 @@
   white-space: nowrap;
   pointer-events: none;
 }
+.defeat-banner.victory-banner {
+  background: var(--gold-veil);
+}
+
 .defeat-banner[hidden] {
   display: none;
 }

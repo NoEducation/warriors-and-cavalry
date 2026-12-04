@@ -34,7 +34,7 @@ describe('UnitLayer', () => {
     expect(mesh(layer.object, 'unit-spear').count).toBe(2);
     expect(mesh(layer.object, 'unit-bow').count).toBe(1);
     const tunics = [0, 1, 2].map((i) => colorOf(torso, i));
-    const blue = new THREE.Color(UNIT_RENDER_CONFIG.tunic.player).getHex();
+    const blue = new THREE.Color(UNIT_RENDER_CONFIG.tunic.slots[0]).getHex();
     const red = new THREE.Color(UNIT_RENDER_CONFIG.tunic.raiders).getHex();
     expect(tunics).toEqual([blue, blue, red]);
   });
@@ -51,8 +51,21 @@ describe('UnitLayer', () => {
     expect(mesh(layer.object, 'unit-archerhood').count).toBe(2);
     expect(mesh(layer.object, 'unit-quiver').count).toBe(2);
     const hood = colorOf(mesh(layer.object, 'unit-archerhood'), 0);
-    expect(hood).toBe(new THREE.Color(UNIT_RENDER_CONFIG.hood.player).getHex());
-    expect(hood).not.toBe(new THREE.Color(UNIT_RENDER_CONFIG.helmet.player).getHex());
+    expect(hood).toBe(new THREE.Color(UNIT_RENDER_CONFIG.hood.slots[0]).getHex());
+    expect(hood).not.toBe(new THREE.Color(UNIT_RENDER_CONFIG.helmet.slots[0]).getHex());
+  });
+
+  it("a slot 1 soldier wears slot 1's tunic", () => {
+    const world = combatWorld();
+    world.spawnUnit(0, UnitKind.Spearman, 2, 2);
+    world.spawnUnit(1, UnitKind.Spearman, 4, 2);
+    world.spawnUnit(RAIDERS, UnitKind.Spearman, 6, 2);
+    const layer = new UnitLayer();
+    layer.update(world, 0);
+    const torso = mesh(layer.object, 'unit-torso');
+    const [blue, crimson, raider] = [0, 1, 2].map((i) => colorOf(torso, i));
+    expect(crimson).toBe(new THREE.Color(UNIT_RENDER_CONFIG.tunic.slots[1]).getHex());
+    expect(new Set([blue, crimson, raider]).size).toBe(3);
   });
 
   it('frees everything on dispose', () => {

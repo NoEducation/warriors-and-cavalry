@@ -1,7 +1,7 @@
 # Players, a computer opponent and the game-type menu
 
 Date: 2026-12-04
-Status: approved 2026-12-04 by the owner.
+Status: approved 2026-12-04 by the owner; walls, gates, stairs and capturing revised 2026-12-04 by the owner. Step 1 (owners and per-slot state) and step 2 (war between players) have landed; step 3 (the computer player) is next.
 Builds on: `2026-12-02-home-areas-and-opening-design.md` (home areas, slots, the opening),
 `2026-11-27-combat-design.md` (units, raids), `2026-12-03-backend-server-scaffold-design.md` (the server, SignalR).
 
@@ -45,6 +45,8 @@ sending the same commands. A future network player then differs only in where it
   match simply ends.
 - Raiders inside Multiplayer matches.
 - Saving and loading matches.
+- The Effect library (effect.website) for the business rules. The owner wants it later, as its own design;
+  this stage keeps the simulation in plain TypeScript.
 
 ## Anti-goals
 
@@ -65,7 +67,7 @@ sending the same commands. A future network player then differs only in where it
 | How long and how hard is a match? | About 20 minutes; a beginner can win. |
 | Menu | The start menu picks the game type: Raiders or Multiplayer (for now against the computer). |
 | Folders | Connection and networking code goes in `src/multiplayer/`; the computer player goes in `src/ai/`. |
-| Enemy gates and stairs | A Gate opens only for its owner's soldiers. No enemy soldier may use another player's Stairs. |
+| Enemy gates, stairs and towers | Stairs serve every player. A Gate opens only for its owner's soldiers, and only its owner climbs a Tower from inside. Gates and Towers can be captured by holding them (option B), and then serve their new owner. |
 | Keeps in Multiplayer | One Keep per player; a second is refused. Losing it puts the player out. Before it stands, the opening timer decides. Raiders mode keeps today's rules. |
 | Do soldiers kill enemy peasants? | Yes, peasants who come within reach; soldiers do not hunt them. |
 
@@ -130,9 +132,26 @@ choice was how the computer thinks:
   below.
 - **Enemy peasants**: player soldiers now strike enemy peasants that come within reach (as raiders already do,
   `nearestEnemy(unit, true)`), but never set out after them. Units still prefer enemy soldiers over peasants.
-- **Walls, gates and stairs between players**: walking rules become per owner. A Gate is passable only for its
-  owner's units (today only raiders are kept out; now every non-owner is). Stairs can be climbed only by their
-  owner's units. Raiders keep today's rules, which already keep them out of both.
+- **Walls, gates, stairs and towers between players**: walking rules become per owner.
+  - **Stairs serve every player**: any player's soldiers may climb any Stairs onto the wall walk and walk along it.
+  - A **Gate** is passable only for its owner's units (today only raiders are kept out; now every non-owner is).
+  - A **Tower** (and the Keep) is climbed from the ground, by the way up inside, only by its owner's units. Other
+    players' soldiers can still reach a Tower's top along the wall walk. Nobody but the Keep's owner gets onto its
+    roof.
+  - Raiders keep today's rules: they walk only on the ground and gates stop them.
+- **Capturing Gates and Towers (by holding them, option B)**:
+  - A **Tower** changes owner when soldiers of one other player have stood on its top for
+    `COMBAT_CONFIG.captureTicks` (10 seconds) without a break, while none of its owner's soldiers stood on it.
+  - A **Gate** changes owner when soldiers of one other player have stood beside it (on a tile touching its footprint)
+    for `captureTicks` without a break, while none of its owner's soldiers stood within `captureGuardRange` (3 tiles)
+    of it.
+  - The count starts again when the holders leave, an owner's soldier comes back, or soldiers of two other players
+    hold it at once. Raiders never capture.
+  - A captured building keeps its hit points and takes its new owner's colour. From then on its walking rules serve
+    the new owner. It does not count toward the new owner's storage, housing or soldier room, as neither kind has any.
+  - A Gate can still be broken down by attacking it, like a wall. The Keep and walls are never captured.
+  - Each capture is a world change (`type: 'captured'`) that listeners and render see, and the counts feed the
+    checksum.
 - **Breaking through** (our call, so walls can't stall the computer): a soldier whose target can't be reached because
   of enemy buildings attacks the enemy building in the way, using the raiders' `Breach` rule, which moves into shared
   code for both. This holds for the human's soldiers and the computer's alike.

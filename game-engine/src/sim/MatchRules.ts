@@ -10,13 +10,19 @@ import { OBJECT_KINDS, type ObjectKind, type ObjectKindInfo } from './ObjectKind
 import type { Opening, OpeningView } from './Opening';
 import { NO_RESOURCES, type ResourceAmounts } from './ResourceKind';
 import { SlotOpenings } from './SlotOpenings';
-import type { CommandFailure, PlacementFailure, WorldCommand } from './WorldCommand';
+import { WarRules } from './WarRules';
+import type { CommandFailure, OutcomeView, PlacementFailure, WorldCommand } from './WorldCommand';
+
+/** The outcome outside a war match: always playing. */
+const NO_OUTCOME: OutcomeView = Object.freeze({ phase: 'playing', winner: null, out: Object.freeze([]) });
 
 /** Commands the opening refuses: everything but building and demolishing. */
 const NOT_IN_OPENING: readonly WorldCommand['type'][] = ['trainUnit', 'orderMove', 'orderAttack'];
 
 export class MatchRules {
   private readonly openings: SlotOpenings | null;
+  /** The war rules; null outside a war match. */
+  private readonly war: WarRules | null;
 
   /**
    * Rules for `setup`; null for a world without a match (tests, tools), where nothing is restricted. Throws a
@@ -25,6 +31,27 @@ export class MatchRules {
   public constructor(private readonly setup: MatchSetup | null) {
     if (setup) checkMatchSetup(setup);
     this.openings = setup ? new SlotOpenings(setup.players, setup.openingTicks) : null;
+    this.war = setup && !setup.raids && setup.players.length >= 2 ? new WarRules(setup.players) : null;
+  }
+
+  /** True for a war match: no raids, two or more players fighting each other until one is left. */
+  public get isWar(): boolean {
+    return this.war !== null;
+  }
+
+  /** How a war match stands; always playing outside one. */
+  public get outcome(): OutcomeView {
+    return this.war?.view ?? NO_OUTCOME;
+  }
+
+  /** Ends a war match once at most one slot is left. Call after every command and at the end of every tick. */
+  public settle(): void {
+    this.war?.settle();
+  }
+
+  /** Why `object` may not be demolished now by its owner (a war match's Keep during its opening); else null. */
+  public demolishFailure(object: MapObject): CommandFailure | null {
+    return this.war?.demolishFailure(object, this.ownerStage(object)?.phase) ?? null;
   }
 
   /** Every slot's home area in slot order; [] without a match. */
@@ -62,22 +89,27 @@ export class MatchRules {
     return this.openings?.freeIds() ?? [];
   }
 
-  /** Counts every slot's opening down, in slot order. Call first in every world tick. */
+  /** Counts every slot's opening down, in slot order (in a war, a lost opening puts its slot out). Call first in every world tick. */
   public tick(): void {
     this.openings?.tick();
+    this.war?.tick((slot) => this.stage(slot)?.phase);
   }
 
-  /** Why a command of `type` by `slot` is refused outright: every command once lost, orders and training in the opening. */
+  /**
+   * Why a command of `type` by `slot` is refused outright: every command once lost (or, in a war, once out or once
+   * the match has ended), orders and training in the opening.
+   */
   public commandFailure(type: WorldCommand['type'], slot: number): CommandFailure | null {
+    if (this.war?.isOver(slot)) return { ok: false, reason: 'GameOver' };
     const phase = this.stage(slot)?.phase;
     if (phase === 'lost') return { ok: false, reason: 'GameOver' };
     if (phase === 'opening' && NOT_IN_OPENING.includes(type)) return { ok: false, reason: 'NotDuringOpening' };
     return null;
   }
 
-  /** Why `slot` may not place a building of `kind` now because of its opening (or a lost game), or null. */
+  /** Why `slot` may not place a building of `kind` now because of its opening, a war's rules (or a lost game), or null. */
   public placeFailure(kind: ObjectKind, slot: number): PlacementFailure | null {
-    return this.stage(slot)?.kindFailure(kind) ?? null;
+    return this.war?.placeFailure(kind, slot) ?? this.stage(slot)?.kindFailure(kind) ?? null;
   }
 
   /** What placing `kind` costs `slot` now: nothing for an opening building during its opening, else its cost. */
@@ -92,6 +124,7 @@ export class MatchRules {
 
   /** Call for every object added; returns true when it ended the home slot's opening and the match has raids. */
   public added(object: MapObject): boolean {
+    this.war?.added(object);
     const ended = this.ownerStage(object)?.added(object) ?? false;
     return ended && object.owner === this.homeSlot && this.setup?.raids === true;
   }
@@ -99,6 +132,7 @@ export class MatchRules {
   /** Call for every object removed. */
   public removed(object: MapObject): void {
     this.ownerStage(object)?.removed(object);
+    this.war?.removed(object);
   }
 
   /**

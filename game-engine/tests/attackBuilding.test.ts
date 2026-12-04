@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import { ObjectKind } from '../src/sim/ObjectKind';
+import { UnitKind } from '../src/sim/UnitKind';
+import type { World } from '../src/sim/World';
+import { worldChecksum } from '../src/sim/worldChecksum';
+import { run, runUntil } from './combatWorld';
+import { warWorld } from './matchWorld';
+
+/** Slot 1's Granary, placed by `openSlot` at (97, 92). */
+function granaryOf(world: World): number {
+  const granary = world.objectAt(97, 92);
+  if (granary?.kind !== ObjectKind.Granary || granary.owner !== 1) throw new Error('no slot 1 granary');
+  return granary.id;
+}
+
+/** Slot-0 Spearmen at (96 + i, 85), `n` of them. */
+function spearmen(world: World, n: number): number[] {
+  return Array.from({ length: n }, (_, i) => world.spawnUnit(0, UnitKind.Spearman, 96 + i, 85).id);
+}
+
+function attack(world: World, ids: readonly number[], objectId: number): void {
+  const r = world.apply({ type: 'orderAttack', unitIds: ids, targetObjectId: objectId }, 0);
+  if (!r.ok) throw new Error(`order failed: ${r.reason}`);
+}
+
+/** A closed ring of slot-1 wall from (96, 91) to (100, 95) around its Granary, with no gate. */
+function ring(world: World): void {
+  for (const [fx, fy, tx, ty] of [[96, 91, 100, 91], [100, 92, 100, 95], [96, 95, 99, 95], [96, 92, 96, 94]]) {
+    const r = world.apply({ type: 'placeWallLine', fromTx: fx, fromTy: fy, toTx: tx, toTy: ty }, 1);
+    if (!r.ok) throw new Error(`wall failed: ${r.reason}`);
+  }
+}
+
+/** `ring`, but with a slot-1 Gate at (98, 91) in its north side instead of a wall piece. */
+function ringWithGate(world: World): number {
+  for (const [fx, fy, tx, ty] of [[96, 91, 97, 91], [99, 91, 100, 91], [100, 92, 100, 95], [96, 95, 99, 95], [96, 92, 96, 94]]) {
+    const r = world.apply({ type: 'placeWallLine', fromTx: fx, fromTy: fy, toTx: tx, toTy: ty }, 1);
+    if (!r.ok) throw new Error(`wall failed: ${r.reason}`);
+  }
+  const gate = world.apply({ type: 'placeBuilding', kind: ObjectKind.Gate, tx: 98, ty: 91 }, 1);
+  if (!gate.ok || !('object' in gate)) throw new Error('gate failed');
+  return gate.object.id;
+}
+
+describe('attacking an enemy building', () => {
+  it('stops breaking a gate in the way once its side has captured it', () => {
+    const world = warWorld();
+    const gate = ringWithGate(world);
+    const granary = granaryOf(world);
+    const ids = [world.spawnUnit(0, UnitKind.Spearman, 98, 85).id];
+    attack(world, ids, granary);
+    runUntil(world, () => world.objectById(gate)?.owner === 0, 1000);
+    const hp = world.buildingHitPoints(gate)!.current;
+    run(world, 150);
+    expect(world.buildingHitPoints(gate)?.current).toBe(hp);
+  });
+
+  it('soldiers ordered at an enemy building strike it until it falls', () => {
+    const world = warWorld();
+    const granary = granaryOf(world);
+    const ids = spearmen(world, 4);
+    attack(world, ids, granary);
+    runUntil(world, () => world.objectById(granary) === undefined, 2000);
+    run(world, 2);
+    for (const id of ids) expect(world.unitById(id)?.order).toBe('idle');
+  });
+
+  it('cannot attack an own building', () => {
+    const world = warWorld();
+    const own = world.objectAt(27, 22)!;
+    const ids = spearmen(world, 1);
+    expect(world.apply({ type: 'orderAttack', unitIds: ids, targetObjectId: own.id }, 0)).toEqual({ ok: false, reason: 'UnknownObject' });
+  });
+
+  it('cannot attack a tree', () => {
+    const world = warWorld();
+    const tree = world.spawn(ObjectKind.Tree, 60, 60);
+    const ids = spearmen(world, 1);
+    expect(world.apply({ type: 'orderAttack', unitIds: ids, targetObjectId: tree.id }, 0)).toEqual({ ok: false, reason: 'UnknownObject' });
+  });
+
+  it('a command with both targets or neither is malformed', () => {
+    const world = warWorld();
+    const ids = spearmen(world, 1);
+    const enemy = world.spawnUnit(1, UnitKind.Spearman, 60, 60).id;
+    const both = { type: 'orderAttack', unitIds: ids, targetUnitId: enemy, targetObjectId: granaryOf(world) } as const;
+    expect(world.apply(both, 0)).toEqual({ ok: false, reason: 'UnknownCommand' });
+    expect(world.apply({ type: 'orderAttack', unitIds: ids }, 0)).toEqual({ ok: false, reason: 'UnknownCommand' });
+  });
+
+  it('breaks through an enemy wall in the way', () => {
+    const world = warWorld();
+    ring(world);
+    const granary = granaryOf(world);
+    const ids = spearmen(world, 4);
+    attack(world, ids, granary);
+    let hole = 0;
+    runUntil(world, () => {
+      for (const id of ids) hole ||= world.unitById(id)?.breachId ?? 0;
+      return world.objectById(granary) === undefined;
+    }, 4000);
+    expect(hole).not.toBe(0);
+    expect(world.objectById(hole)).toBeUndefined();
+  });
+
+  it('never breaks through its own buildings', () => {
+    const world = warWorld();
+    ring(world);
+    const own = [];
+    for (let tx = 90; tx <= 104; tx++) own.push(world.spawn(ObjectKind.Wall, tx, 88).id); // slot 0's
+    const granary = granaryOf(world);
+    attack(world, spearmen(world, 4), granary);
+    runUntil(world, () => world.objectById(granary) === undefined, 4000);
+    for (const id of own) expect(world.buildingHitPoints(id)?.current).toBe(150);
+  });
+
+  it('fights an enemy soldier that attacks it on the way', () => {
+    const world = warWorld();
+    const granary = granaryOf(world);
+    const enemy = world.spawnUnit(1, UnitKind.Spearman, 98, 89);
+    attack(world, spearmen(world, 4), granary);
+    runUntil(world, () => enemy.hitPoints < 60 || world.objectById(granary) === undefined, 2000);
+    expect(enemy.hitPoints).toBeLessThan(60);
+  });
+
+  it('goes back to its building after beating an enemy on the way', () => {
+    const world = warWorld();
+    const granary = granaryOf(world);
+    const ids = spearmen(world, 2);
+    const enemy = world.spawnUnit(1, UnitKind.Spearman, 97, 88);
+    attack(world, ids, granary);
+    runUntil(world, () => enemy.hitPoints <= 0, 1000);
+    expect(ids.map((id) => world.unitById(id)?.order)).toContain('attack');
+    runUntil(world, () => world.objectById(granary) === undefined, 3000);
+  });
+
+  it('same seed, same result', () => {
+    const play = (): number => {
+      const world = warWorld();
+      ring(world);
+      attack(world, spearmen(world, 4), granaryOf(world));
+      world.spawnUnit(1, UnitKind.Spearman, 98, 89);
+      run(world, 1500);
+      return worldChecksum(world);
+    };
+    expect(play()).toBe(play());
+  });
+});

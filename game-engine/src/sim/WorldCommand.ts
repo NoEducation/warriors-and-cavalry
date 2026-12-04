@@ -18,7 +18,15 @@ export type PlacementFailure =
   | 'InOtherHomeArea'
   | 'NotDuringOpening'
   | 'AlreadyPlaced'
+  | 'OneKeepOnly'
   | 'GameOver';
+
+/** How a war match stands: playing, or ended with a winner (null for a draw); `out` lists the slots out, ascending. */
+export interface OutcomeView {
+  readonly phase: 'playing' | 'ended';
+  readonly winner: number | null;
+  readonly out: readonly number[];
+}
 
 export type PlacementCheck = { readonly ok: true } | { readonly ok: false; readonly reason: PlacementFailure };
 
@@ -41,7 +49,14 @@ export type WorldCommand =
     }
   | { readonly type: 'trainUnit'; readonly barracksId: number; readonly unitKind: UnitKind }
   | { readonly type: 'orderMove'; readonly unitIds: readonly number[]; readonly tx: number; readonly ty: number }
-  | { readonly type: 'orderAttack'; readonly unitIds: readonly number[]; readonly targetUnitId: number };
+  | {
+      readonly type: 'orderAttack';
+      readonly unitIds: readonly number[];
+      /** The enemy unit to attack; give exactly one of this and `targetObjectId`. */
+      readonly targetUnitId?: number;
+      /** The enemy building to attack (another player slot's); give exactly one of this and `targetUnitId`. */
+      readonly targetObjectId?: number;
+    };
 
 /** The command that pays for a soldier and queues it at a Barracks. */
 export type TrainUnitCommand = Extract<WorldCommand, { type: 'trainUnit' }>;
@@ -93,6 +108,7 @@ export interface CommandFailure {
     | 'NotEnoughResources'
     | 'UnknownObject'
     | 'NotDemolishable'
+    | 'KeepDuringOpening'
     | 'UnknownCommand'
     | 'NotABarracks'
     | 'UnknownUnitKind'
@@ -115,8 +131,11 @@ export type CommandResult = ObjectCommandSuccess | WallLineSuccess | TrainUnitSu
 
 /** Delivered to World listeners for every object added or removed. */
 export interface WorldChange {
-  /** `chopped`: a round of wood was taken from the tree `object`, which still stands. */
-  readonly type: 'added' | 'removed' | 'chopped';
+  /**
+   * `chopped`: a round of wood was taken from the tree `object`, which still stands. `captured`: the building
+   * `object` (same id and place) now belongs to `object.owner`.
+   */
+  readonly type: 'added' | 'removed' | 'chopped' | 'captured';
   readonly object: MapObject;
 }
 

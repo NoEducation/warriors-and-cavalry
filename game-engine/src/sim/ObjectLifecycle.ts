@@ -70,8 +70,28 @@ export class ObjectLifecycle implements WallSite {
     if (!object) return { ok: false, reason: 'UnknownObject' };
     if (!OBJECT_KINDS[object.kind].buildable) return { ok: false, reason: 'NotDemolishable' };
     if (object.owner !== slot) return { ok: false, reason: 'NotYours' };
+    const refused = this.parts.match.demolishFailure(object);
+    if (refused) return refused;
     this.detach(object, this.parts.match.refunds(object));
     return { ok: true, object };
+  }
+
+  /**
+   * Hands the building `object` to `owner`, keeping its id, place and hit points, and returns it as it now stands.
+   * Fixed order: occupancy -> realms -> army -> match -> listeners (`captured`). Call from `World.tick` only.
+   */
+  public transfer(object: MapObject, owner: Owner): MapObject {
+    const { index, realms, army, listeners, match } = this.parts;
+    const next: MapObject = Object.freeze({ ...object, owner });
+    index.replace(next);
+    realms.removed(object);
+    realms.added(next);
+    army.buildingRemoved(object);
+    army.buildingAdded(next);
+    match.removed(object);
+    match.added(next);
+    listeners.notify({ type: 'captured', object: next });
+    return next;
   }
 
   /** Removes `object` without any rule or refund: a felled tree, a cleared stump, a wrecked building. Call from `World.tick` only. */

@@ -18,11 +18,13 @@ export const REASON_TEXT: Record<FailureReason, string> = {
   InOtherHomeArea: "too close to another lord's castle",
   NotDuringOpening: 'raise your castle first',
   AlreadyPlaced: 'already placed',
+  OneKeepOnly: 'you already have a keep',
   GameOver: 'the game is over',
   // Used only if the economy cannot name the missing resource; `click` normally says `not enough wood` etc.
   NotEnoughResources: 'not enough resources',
   UnknownObject: 'nothing here',
   NotDemolishable: 'trees cannot be removed',
+  KeepDuringOpening: 'the keep stays during the opening',
   UnknownCommand: 'unknown command',
   NotABarracks: 'not a barracks',
   UnknownUnitKind: 'unknown soldier',

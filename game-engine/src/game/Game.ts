@@ -23,6 +23,7 @@ import { BackgroundClock } from './BackgroundClock';
 import { FpsDisplay } from './FpsDisplay';
 import type { GameElements, WorldSource } from './GameElements';
 import { senderFor } from './CommandSender';
+import { IdleRival } from './IdleRival';
 import { GAME_CONFIG } from './GameConfig';
 import { GameInput } from './GameInput';
 import { MapWidgets } from './MapWidgets';
@@ -59,6 +60,8 @@ export class Game {
   private world: World;
   /** Every command of every player goes through it; cleared with each new map. */
   private readonly inbox = new CommandInbox();
+  /** Builds the rival's castle in a war match until the computer player plays it. */
+  private readonly rival = new IdleRival();
   private lastFrameTime: number | null = null;
   /** True while a new map is being loaded; "New map" is ignored meanwhile. */
   private loading = false;
@@ -75,6 +78,7 @@ export class Game {
     const { canvas, hudRoot, resourceRoot, buildBarRoot } = elements;
     this.pixelRenderer = new PixelRenderer(canvas, GAME_CONFIG.pixelScale);
     this.world = first.world;
+    this.rival.build(this.world, this.inbox);
     this.hud = new Hud(hudRoot, () => this.onNewMap());
     this.input = this.createInput(canvas, buildBarRoot);
     this.widgets = this.createWidgets(resourceRoot, hudRoot.parentElement ?? hudRoot);
@@ -106,6 +110,7 @@ export class Game {
       await this.loadWorld(seed, (loaded) => {
         this.world = loaded.world;
         this.inbox.clear();
+        this.rival.build(this.world, this.inbox);
         this.input.resetForNewMap();
         this.runner.reset();
         this.showWorld(loaded);

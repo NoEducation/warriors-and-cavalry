@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ObjectKind } from '../src/sim/ObjectKind';
+import { OBJECT_KINDS, ObjectKind } from '../src/sim/ObjectKind';
 import { buildingInfoLines, type BuildingInfoView } from '../src/ui/buildingText';
 
 const base: Omit<BuildingInfoView, 'kind'> = {
@@ -7,9 +7,16 @@ const base: Omit<BuildingInfoView, 'kind'> = {
   production: null,
   population: { count: 3, housing: 8 },
   soldiers: { count: 1, room: 5 },
+  enemy: false,
 };
 
 describe('buildingInfoLines', () => {
+  it('an enemy building shows only its health', () => {
+    const max = OBJECT_KINDS[ObjectKind.Barracks].hitPoints;
+    const lines = buildingInfoLines({ ...base, kind: ObjectKind.Barracks, enemy: true, hitPoints: { current: max, max } });
+    expect(lines).toEqual([`Health ${max}/${max}`]);
+  });
+
   it('shows a working woodcutter: health, output, worker and progress', () => {
     const lines = buildingInfoLines({
       ...base,

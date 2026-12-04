@@ -32,6 +32,7 @@ export class Unit implements UnitView, Walker {
   public chaseTy = -1;
   public ignoreId = 0;
   public ignoreTicks = 0;
+  public breachId = 0;
 
   /** A new, idle unit of `kind` for `owner` at full hit points, standing on tile (tx, ty). */
   public constructor(
@@ -82,7 +83,7 @@ export class Unit implements UnitView, Walker {
     return this.stepTicks === 0 && this.pathIndex >= this.path.length;
   }
 
-  /** Gives it a new order (and target), dropping its walk, any wait and its chase tile. */
+  /** Gives it a new order (and target), dropping its walk, any wait, its chase tile and its breach. */
   public setOrder(order: UnitOrder, target: UnitTarget | null, moveTx = this.moveTx, moveTy = this.moveTy): void {
     this.order = order;
     this.target = target;
@@ -90,7 +91,20 @@ export class Unit implements UnitView, Walker {
     this.moveTy = moveTy;
     this.waitTicks = 0;
     this.chaseTx = this.chaseTy = -1;
+    this.breachId = 0;
     this.startWalk(NO_TILES, this.walkMode);
+  }
+
+  /** Forgets the chase tile, so its next pursuit searches its way again (after it stopped to fight something else). */
+  public forgetChase(): void {
+    this.chaseTx = this.chaseTy = -1;
+  }
+
+  /** Sets the building it breaks through on the way to its order's building (0 for none), forgetting the chase tile. */
+  public setBreach(id: number): void {
+    if (id === this.breachId) return;
+    this.breachId = id;
+    this.forgetChase();
   }
 
   /** Sets what it goes for (null for nothing), keeping its order. A new target forgets the chase tile. */

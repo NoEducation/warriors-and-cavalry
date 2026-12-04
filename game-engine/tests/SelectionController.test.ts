@@ -1,4 +1,4 @@
-import { senderFor } from '../src/game/CommandSender';
+import { type CommandSender, senderFor } from '../src/game/CommandSender';
 import { CommandInbox } from '../src/multiplayer/CommandInbox';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
@@ -8,7 +8,7 @@ import { ObjectKind } from '../src/sim/ObjectKind';
 import { RAIDERS } from '../src/sim/Owner';
 import { UnitKind } from '../src/sim/UnitKind';
 import { combatWorld, place, run, runUntil } from './combatWorld';
-import { matchSetup, matchWorld } from './matchWorld';
+import { matchSetup, matchWorld, warWorld } from './matchWorld';
 
 describe('nearestUnit', () => {
   it('finds the unit of a side on or next to the tile, nearest first, and nothing farther', () => {
@@ -109,5 +109,52 @@ describe('SelectionController', () => {
     selection.clear();
     expect(selection.selected).toEqual([]);
     run(world, 1);
+  });
+
+  it('a right click on a slot 1 soldier attacks it', () => {
+    const world = warWorld();
+    const a = world.spawnUnit(0, UnitKind.Spearman, 40, 40).id;
+    const enemy = world.spawnUnit(1, UnitKind.Spearman, 60, 60).id;
+    const selection = new SelectionController(senderFor(new CommandInbox()));
+    selection.select(world, [a], false);
+    expect(selection.orderAt(world, { tx: 60, ty: 61 })).toEqual({ ok: true, ordered: 1 });
+    expect(world.unitById(a)).toMatchObject({ order: 'attack', target: { type: 'unit', id: enemy } });
+  });
+
+  it('a right click on an enemy building attacks it', () => {
+    const world = warWorld();
+    const a = world.spawnUnit(0, UnitKind.Spearman, 40, 40).id;
+    const sent: unknown[] = [];
+    const inbox = new CommandInbox();
+    const send = senderFor(inbox);
+    const recording = ((w, command) => {
+      sent.push(command);
+      return send(w, command);
+    }) as CommandSender;
+    const selection = new SelectionController(recording);
+    selection.select(world, [a], false);
+    const granary = world.objectAt(97, 92)!;
+    expect(selection.orderAt(world, { tx: 98, ty: 93 })).toEqual({ ok: true, ordered: 1 });
+    expect(sent).toEqual([{ type: 'orderAttack', unitIds: [a], targetObjectId: granary.id }]);
+    expect(world.unitById(a)).toMatchObject({ order: 'attack', target: { type: 'building', id: granary.id } });
+  });
+
+  it('a right click on an own building moves there', () => {
+    const world = warWorld();
+    const a = world.spawnUnit(0, UnitKind.Spearman, 40, 40).id;
+    const selection = new SelectionController(senderFor(new CommandInbox()));
+    selection.select(world, [a], false);
+    expect(selection.orderAt(world, { tx: 28, ty: 23 })?.ok).toBe(true);
+    expect(world.unitById(a)?.order).toBe('move');
+  });
+
+  it('a right click on a raider still attacks it', () => {
+    const world = warWorld();
+    const a = world.spawnUnit(0, UnitKind.Spearman, 40, 40).id;
+    const r = world.spawnUnit(RAIDERS, UnitKind.Spearman, 60, 60).id;
+    const selection = new SelectionController(senderFor(new CommandInbox()));
+    selection.select(world, [a], false);
+    selection.orderAt(world, { tx: 60, ty: 60 });
+    expect(world.unitById(a)).toMatchObject({ order: 'attack', target: { type: 'unit', id: r } });
   });
 });

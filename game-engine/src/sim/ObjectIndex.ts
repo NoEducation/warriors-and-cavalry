@@ -35,6 +35,12 @@ export class ObjectIndex {
     return id === 0 ? undefined : this.byId.get(id);
   }
 
+  /** Swaps the stored object with `next`'s id for `next` (same footprint; a capture changes only its owner). */
+  public replace(next: MapObject): void {
+    if (!this.byId.has(next.id)) throw new RangeError(`no object ${next.id}`);
+    this.byId.set(next.id, next);
+  }
+
   /** All objects in ascending id order. Do not add or remove objects while iterating. */
   public objects(): Iterable<MapObject> {
     return this.byId.values();

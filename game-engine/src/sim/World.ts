@@ -11,6 +11,7 @@ import { Listeners } from './Listeners';
 import { MatchRules } from './MatchRules';
 import type { MatchSetup } from './MatchSetup';
 import type { OpeningView } from './Opening';
+import { type CaptureHold, Captures } from './Captures';
 import { ObjectIndex } from './ObjectIndex';
 import { ObjectLifecycle } from './ObjectLifecycle';
 import type { PeasantView } from './PeasantView';
@@ -37,6 +38,7 @@ import {
   type ObjectCommandResult,
   type PlacementCheck,
   type WorldChange,
+  type OutcomeView,
   type WorldCommand,
 } from './WorldCommand';
 
@@ -52,6 +54,7 @@ export class World {
   private readonly army: Army;
   private readonly wildlife: Wildlife;
   private readonly match: MatchRules;
+  private readonly captures = new Captures(this);
   private ticks = 0;
 
   /**
@@ -139,7 +142,8 @@ export class World {
    * Advances the world by one simulation tick: the openings' countdowns, then realm by realm in slot order its
    * peasants, then its production, whose batches the workers pick up (the trees woodcutters finished a round on give
    * it up, the last round fells them into stumps), then stumps whose time is up are cleared away, then the army:
-   * training, raids and every unit's fighting, then the wild animals.
+   * training, raids and every unit's fighting, then the holds on Gates and Towers (a held one changes owner), then
+   * the wild animals; last, a war match settles (so slots going out on one tick settle together).
    */
   public tick(): void {
     this.ticks++;
@@ -147,7 +151,24 @@ export class World {
     this.realms.tick((felled) => this.felling.chop(felled));
     this.felling.tick();
     this.army.tick();
+    this.captures.tick(this.army.units(), (object, owner) => this.lifecycle.transfer(object, owner));
     this.wildlife.tick();
+    this.match.settle();
+  }
+
+  /** True for a war match: no raids, the slots fight each other until one is left. Render, UI and game read it. */
+  public get isWar(): boolean {
+    return this.match.isWar;
+  }
+
+  /** How a war match stands; always playing outside one. */
+  public get outcome(): OutcomeView {
+    return this.match.outcome;
+  }
+
+  /** Every hold on a Gate or Tower under way, in ascending building id order: id, holding slot, ticks held. */
+  public captureHolds(): Iterable<CaptureHold> {
+    return this.captures.entries();
   }
 
   /** All soldiers and raiders in ascending id order. */
@@ -319,6 +340,13 @@ export class World {
   public apply(command: ObjectCommand, slot?: number): ObjectCommandResult;
   public apply(command: WorldCommand, slot?: number): CommandResult;
   public apply(command: WorldCommand, slot: number = this.homeSlot): CommandResult {
+    const result = this.run(command, slot);
+    this.match.settle();
+    return result;
+  }
+
+  /** `apply` before the match settles. */
+  private run(command: WorldCommand, slot: number): CommandResult {
     if (!isPlayerSlot(slot) || !this.match.isPlaying(slot)) return { ok: false, reason: 'UnknownCommand' };
     const refused = this.match.commandFailure(command.type, slot);
     if (refused) return refused;
