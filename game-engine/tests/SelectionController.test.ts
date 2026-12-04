@@ -8,6 +8,7 @@ import { ObjectKind } from '../src/sim/ObjectKind';
 import { RAIDERS } from '../src/sim/Owner';
 import { UnitKind } from '../src/sim/UnitKind';
 import { combatWorld, place, run, runUntil } from './combatWorld';
+import { matchSetup, matchWorld } from './matchWorld';
 
 describe('nearestUnit', () => {
   it('finds the unit of a side on or next to the tile, nearest first, and nothing farther', () => {
@@ -57,6 +58,28 @@ describe('SelectionController', () => {
     selection.clickAt(world, { tx: 5, ty: 5 }, false);
     selection.select(world, [r], false);
     expect(selection.selected).toEqual([]);
+  });
+
+  it("never selects another slot's soldiers, by click or by box", () => {
+    const world = combatWorld();
+    const other = world.spawnUnit(1, UnitKind.Spearman, 5, 5).id;
+    const selection = new SelectionController(senderFor(new CommandInbox()));
+    expect(selection.clickAt(world, { tx: 5, ty: 5 }, false)).toBe(false);
+    selection.select(world, [other], false);
+    expect(selection.selected).toEqual([]);
+  });
+
+  it("selects the home slot's soldiers when the home slot is not 0", () => {
+    const world = matchWorld({ ...matchSetup(), homeSlot: 1 });
+    const slot0 = world.spawnUnit(0, UnitKind.Spearman, 100, 100).id;
+    const mine = world.spawnUnit(1, UnitKind.Spearman, 103, 100).id;
+    const selection = new SelectionController(senderFor(new CommandInbox()));
+    expect(selection.clickAt(world, { tx: 100, ty: 100 }, false)).toBe(false);
+    expect(selection.clickAt(world, { tx: 103, ty: 100 }, false)).toBe(true);
+    selection.select(world, [slot0, mine], false);
+    expect(selection.selected).toEqual([mine]);
+    expect(world.soldiers.count).toBe(1);
+    expect(world.soldiersOf(0).count).toBe(1);
   });
 
   it('orders an attack when right-clicking next to a raider, else a move', () => {

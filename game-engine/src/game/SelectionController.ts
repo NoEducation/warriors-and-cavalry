@@ -24,11 +24,11 @@ export class SelectionController {
   }
 
   /**
-   * A left click on `tile`: selects the player soldier on or next to it (with `additive`, toggles it into the
+   * A left click on `tile`: selects the home slot's soldier on or next to it (with `additive`, toggles it into the
    * selection); clicking nothing clears the selection unless `additive`. True when it hit a soldier.
    */
   public clickAt(world: World, tile: TileCoord, additive: boolean): boolean {
-    const unit = nearestUnit(world, tile, 0);
+    const unit = nearestUnit(world, tile, world.homeSlot);
     if (!unit) {
       if (!additive) this.ids.clear();
       return false;
@@ -39,12 +39,12 @@ export class SelectionController {
     return true;
   }
 
-  /** Selects the living player units among `ids` (a box), replacing the selection unless `additive`. */
+  /** Selects the home slot's living units among `ids` (a box), replacing the selection unless `additive`. */
   public select(world: World, ids: readonly number[], additive: boolean): void {
     if (!additive) this.ids.clear();
     for (const id of ids) {
       const unit = world.unitById(id);
-      if (unit && unit.owner !== RAIDERS && unit.hitPoints > 0) this.ids.add(id);
+      if (unit && unit.owner === world.homeSlot && unit.hitPoints > 0) this.ids.add(id);
     }
   }
 

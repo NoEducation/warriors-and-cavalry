@@ -160,9 +160,9 @@ export class World {
     return this.army.unitById(id);
   }
 
-  /** Slot 0's living soldiers, and the room its Barracks give (trained plus queued soldiers may not exceed it). */
+  /** The home slot's living soldiers, and the room its Barracks give (trained plus queued soldiers may not exceed it). */
   public get soldiers(): SoldierSummary {
-    return this.army.soldiers;
+    return this.army.soldiersOf(this.homeSlot);
   }
 
   /** Slot `slot`'s living soldiers, and the room its Barracks give (trained plus queued soldiers may not exceed it). */

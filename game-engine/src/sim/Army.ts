@@ -73,11 +73,6 @@ export class Army {
     return this.nextId;
   }
 
-  /** Slot 0's living soldiers and the room its Barracks give; see `soldiersOf`. */
-  public get soldiers(): SoldierSummary {
-    return this.soldiersOf(0);
-  }
-
   /** `owner`'s living soldiers and the room its Barracks give. */
   public soldiersOf(owner: Owner): SoldierSummary {
     return { count: livingUnitsOf(this.byId.values(), owner), room: this.training.roomOf(owner) };
