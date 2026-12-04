@@ -31,7 +31,30 @@ function ring(world: World): void {
   }
 }
 
+/** `ring`, but with a slot-1 Gate at (98, 91) in its north side instead of a wall piece. */
+function ringWithGate(world: World): number {
+  for (const [fx, fy, tx, ty] of [[96, 91, 97, 91], [99, 91, 100, 91], [100, 92, 100, 95], [96, 95, 99, 95], [96, 92, 96, 94]]) {
+    const r = world.apply({ type: 'placeWallLine', fromTx: fx, fromTy: fy, toTx: tx, toTy: ty }, 1);
+    if (!r.ok) throw new Error(`wall failed: ${r.reason}`);
+  }
+  const gate = world.apply({ type: 'placeBuilding', kind: ObjectKind.Gate, tx: 98, ty: 91 }, 1);
+  if (!gate.ok || !('object' in gate)) throw new Error('gate failed');
+  return gate.object.id;
+}
+
 describe('attacking an enemy building', () => {
+  it('stops breaking a gate in the way once its side has captured it', () => {
+    const world = warWorld();
+    const gate = ringWithGate(world);
+    const granary = granaryOf(world);
+    const ids = [world.spawnUnit(0, UnitKind.Spearman, 98, 85).id];
+    attack(world, ids, granary);
+    runUntil(world, () => world.objectById(gate)?.owner === 0, 1000);
+    const hp = world.buildingHitPoints(gate)!.current;
+    run(world, 150);
+    expect(world.buildingHitPoints(gate)?.current).toBe(hp);
+  });
+
   it('soldiers ordered at an enemy building strike it until it falls', () => {
     const world = warWorld();
     const granary = granaryOf(world);
