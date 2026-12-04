@@ -5,6 +5,7 @@ import type { Hud } from '../ui/Hud';
 import { DEFEAT_TEXT, raidLineText } from '../ui/raidText';
 import type { OpeningPanel } from '../ui/OpeningPanel';
 import { OPENING_DEFEAT_TEXT } from '../ui/openingText';
+import { outcomeBanner } from '../ui/outcomeText';
 import type { ResourceBar } from '../ui/ResourceBar';
 import type { BuildInput } from './BuildInput';
 import type { SimulationRunner } from './SimulationRunner';
@@ -25,8 +26,8 @@ export class StatusDisplay {
   ) {}
 
   /**
-   * Shows the clock, resources, population, soldiers, affordable buildings, the opening and the raids of `world`. Call once per
-   * frame, after ticking.
+   * Shows the clock, resources, population, soldiers, affordable buildings, the opening and the raids of `world` (in a
+   * war match, its victory, defeat or draw banner instead of the raids' defeat). Call once per frame, after ticking.
    */
   public update(world: World): void {
     this.updateClock(world.tickCount);
@@ -37,6 +38,10 @@ export class StatusDisplay {
     const { raids, opening } = world;
     this.openingPanel.update(opening);
     this.buildInput.showOpening(opening);
+    if (world.isWar) {
+      const outcome = outcomeBanner(world.outcome, world.homeSlot);
+      return this.hud.setRaid(raidLineText(raids), outcome?.text ?? null, outcome?.kind);
+    }
     const banner = opening?.phase === 'lost' ? OPENING_DEFEAT_TEXT : raids.keepFallen ? DEFEAT_TEXT : null;
     this.hud.setRaid(raidLineText(raids), banner);
   }

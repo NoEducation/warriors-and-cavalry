@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFEAT_TEXT, raidLineText, soldierCountText, trainButtonText } from '../src/ui/raidText';
 import { UnitKind } from '../src/sim/UnitKind';
+import { warWorld } from './matchWorld';
 
 describe('raid text', () => {
   it('counts down to the next wave in minutes and seconds', () => {
@@ -19,5 +20,9 @@ describe('raid text', () => {
     expect(soldierCountText({ count: 3, room: 8 })).toBe('3/8');
     expect(trainButtonText(UnitKind.Spearman)).toBe('Spearman · 10 food, 5 wood');
     expect(trainButtonText(UnitKind.Archer)).toBe('Archer · 12 food, 10 wood');
+  });
+
+  it('no raid line in a match without raids', () => {
+    expect(raidLineText(warWorld().raids)).toBe('');
   });
 });

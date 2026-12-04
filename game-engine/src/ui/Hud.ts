@@ -69,11 +69,12 @@ export class Hud {
    * Shows the raid line (`Raiders in 2:31`, `Raid! 3 raiders`; '' hides it) and, with `banner` text, the defeat banner
    * (null hides it). Cheap to call every frame: the DOM changes only when the text does.
    */
-  public setRaid(line: string, banner: string | null): void {
+  public setRaid(line: string, banner: string | null, kind: 'victory' | 'defeat' = 'defeat'): void {
     if (this.raidLine.textContent !== line) this.raidLine.textContent = line;
     this.raidLine.classList.toggle('active', line.startsWith('Raid!'));
     if (this.banner.textContent !== (banner ?? '')) this.banner.textContent = banner ?? '';
     this.banner.hidden = banner === null;
+    this.banner.classList.toggle('victory-banner', kind === 'victory');
   }
 
   /** Shows the seed of the current map. Call after each map load. */
