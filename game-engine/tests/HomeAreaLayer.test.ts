@@ -5,7 +5,8 @@ import { HOME_RING_CONFIG, HomeAreaLayer } from '../src/render/HomeAreaLayer';
 import { GameMap } from '../src/sim/GameMap';
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/World';
-import { matchSetup, MATCH_SIZE } from './matchWorld';
+import { PLAYER_COLORS } from '../src/render/playerColors';
+import { matchSetup, MATCH_SIZE, warWorld } from './matchWorld';
 
 /** A 128 x 128 grass map rising gently towards +x and +y, so the rings must follow the ground. */
 function slopedWorld(withMatch: boolean): World {
@@ -20,6 +21,13 @@ function rings(layer: HomeAreaLayer): THREE.Mesh[] {
 }
 
 describe('HomeAreaLayer', () => {
+  it("draws each ring in its slot's colour in a war match", () => {
+    const layer = new HomeAreaLayer(warWorld());
+    const colours = rings(layer).map((m) => (m.material as THREE.MeshBasicMaterial).color.getHex());
+    expect(colours).toEqual([0, 1].map((slot) => new THREE.Color(PLAYER_COLORS[slot].banner).getHex()));
+    layer.dispose();
+  });
+
   it('draws one ring per home area, just outside its edge tiles, lying on the ground', () => {
     const world = slopedWorld(true);
     const layer = new HomeAreaLayer(world);

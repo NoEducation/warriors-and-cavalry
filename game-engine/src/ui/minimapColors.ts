@@ -1,4 +1,5 @@
 // The minimap's colours. They are drawn from code on a canvas, so they live here rather than in colors.css.
+import { type Owner, RAIDERS } from '../sim/Owner';
 import { TileType } from '../sim/tiles';
 
 /** Terrain colour of each tile type, as [red, green, blue]. */
@@ -19,4 +20,15 @@ export const MINIMAP_MARKS = {
   view: '#ffffff',
   background: '#000000',
   homeArea: 'rgba(232, 196, 106, 0.45)',
+  /** Each player slot's buildings and soldiers in a war match: blue, crimson, green, gold. */
+  slots: Object.freeze(['#4a7ee0', '#e0404e', '#50b858', '#e8b840']),
 } as const;
+
+/**
+ * The colour of a mark of `owner`'s (a building or a unit): the raiders' red for `RAIDERS`; in a war match, its
+ * slot's colour; else `base`.
+ */
+export function markColor(owner: Owner | undefined, war: boolean, base: string): string {
+  if (owner === RAIDERS) return MINIMAP_MARKS.raider;
+  return (war && owner !== undefined ? MINIMAP_MARKS.slots[owner] : undefined) ?? base;
+}

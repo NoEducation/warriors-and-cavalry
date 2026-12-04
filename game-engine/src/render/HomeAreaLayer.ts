@@ -1,10 +1,12 @@
-// The home areas drawn on the ground: a thin band around each, gold for the player's own, muted red for the others.
+// The home areas drawn on the ground: a thin band around each, gold for the player's own, muted red for the others
+// (in a war match, each in its slot's banner colour).
 // The own ring pulses brightly during the opening and fades to a faint line afterwards.
 import * as THREE from 'three';
 import type { HomeArea } from '../sim/homeArea';
 import type { World } from '../sim/World';
 import { disposeObject } from './disposeObject';
 import { groundHeightAt } from './groundHeightAt';
+import { playerPalette } from './playerColors';
 import type { WorldLayer } from './WorldLayer';
 
 /** Ring tuning, in world units and sRGB hex colours. Tune by editing these values. */
@@ -37,8 +39,9 @@ export class HomeAreaLayer implements WorldLayer {
     const c = HOME_RING_CONFIG;
     for (const area of world.homeAreas) {
       const isOwn = area.slot === world.homeSlot;
+      const color = world.isWar ? playerPalette(area.slot).banner : isOwn ? c.ownColor : c.otherColor;
       const material = new THREE.MeshBasicMaterial({
-        color: isOwn ? c.ownColor : c.otherColor,
+        color,
         transparent: true,
         opacity: isOwn ? c.pulseHigh : c.otherOpacity,
         depthWrite: false,

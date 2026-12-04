@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import type { MapObject } from '../sim/MapObject';
 import { Footprint } from '../sim/Footprint';
 import { OBJECT_KINDS } from '../sim/ObjectKind';
+import { isPlayerSlot } from '../sim/Owner';
 import type { World } from '../sim/World';
 import type { BuildingMeshFactory } from './BuildingMeshFactory';
 import { bankMesh } from './buildingBank';
 import { disposeObject } from './disposeObject';
 import { floorHeight } from './floorHeight';
+import { OwnerBanner } from './OwnerBanner';
 import { JOINING_KINDS, wallJoins } from './wallJoins';
 import { WALK_KINDS, wallParapets } from './wallParapets';
 import { WorldChangeQueue } from './WorldChangeQueue';
@@ -61,6 +63,7 @@ export class BuildingLayer implements WorldLayer {
     const info = OBJECT_KINDS[object.kind];
     if (!info.buildable) return;
     const mesh = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object));
+    if (world.isWar && isPlayerSlot(object.owner)) OwnerBanner.attach(mesh, object.owner, object.kind);
     const floor = floorHeight(world.map, object.kind, object.tx, object.ty);
     mesh.position.set(object.tx, floor, object.ty);
     // The earth bank is a child, so it moves and is disposed with the building.

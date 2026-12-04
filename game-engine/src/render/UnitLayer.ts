@@ -1,14 +1,15 @@
 // Every soldier and raider of a world, drawn each frame one tick behind the simulation from the peasants' body parts:
-// blue tunics for the player, red for raiders; a Spearman in a helmet with a shield and spear, an Archer in a hood
+// each player slot in its colours (see `playerColors`), rust-red raiders; a Spearman in a helmet with a shield and spear, an Archer in a hood
 // with a quiver and a longbow.
 import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/gameTime';
 import { hash2 } from '../sim/rng';
-import { type Owner, RAIDERS } from '../sim/Owner';
+import type { Owner } from '../sim/Owner';
 import { UnitKind } from '../sim/UnitKind';
 import type { UnitView } from '../sim/UnitView';
 import type { World } from '../sim/World';
 import { PeasantMeshes, UNIT_PARTS } from './PeasantMeshes';
+import { PLAYER_COLORS, playerPalette, RAIDER_COLORS, type SoldierPalette } from './playerColors';
 import { PeasantPart } from './peasantParts';
 import { type Pose, peasantPose } from './peasantPose';
 import { PeasantRig } from './PeasantRig';
@@ -24,14 +25,17 @@ export const UNIT_RENDER_CONFIG = Object.freeze({
   strikePoseTicks: 6,
   /** Most a unit is drawn off its tile's centre, so units sharing a tile stand apart. */
   spread: 0.22,
-  /** Tunic and helmet colours (sRGB) of the player soldiers and of the raiders. */
-  tunic: Object.freeze({ player: 0x34508e, raiders: 0x9c2a22 }),
-  helmet: Object.freeze({ player: 0x8e949a, raiders: 0x3e2a1e }),
-  /** An Archer's hood (sRGB): forest green for the player, dark leather for raiders. */
-  hood: Object.freeze({ player: 0x3f7a2c, raiders: 0x4e3320 }),
-  /** A Spearman's shield (sRGB). */
-  shield: Object.freeze({ player: 0x2c5cb0, raiders: 0xb8382c }),
+  /** Tunic, helmet, Archer's hood and Spearman's shield colours (sRGB) per player slot and of the raiders. */
+  tunic: sides('tunic'),
+  helmet: sides('helmet'),
+  hood: sides('hood'),
+  shield: sides('shield'),
 });
+
+/** One colour of every slot's palette and of the raiders'. */
+function sides(part: keyof SoldierPalette): { readonly slots: readonly number[]; readonly raiders: number } {
+  return Object.freeze({ slots: Object.freeze(PLAYER_COLORS.map((p) => p[part])), raiders: RAIDER_COLORS[part] });
+}
 
 const PHASE_SEED = 0x50d1;
 const SPREAD_SEED = 0x5bead;
@@ -132,22 +136,22 @@ export class UnitLayer implements WorldLayer {
 
   /** Poses the rig on `this.body` and pushes every part of a unit of `kind` owned by `owner`. */
   private pushFigure(kind: UnitKind, owner: Owner): void {
-    const palette = owner === RAIDERS ? 'raiders' : 'player';
+    const palette = playerPalette(owner);
     this.rig.pose(this.body, this.pose, this.parts);
     const m = this.meshes;
     m.push(PeasantPart.Leg, this.parts.leftLeg);
     m.push(PeasantPart.Leg, this.parts.rightLeg);
     m.push(PeasantPart.Arm, this.parts.leftArm);
     m.push(PeasantPart.Arm, this.parts.rightArm);
-    m.push(PeasantPart.Torso, this.parts.torso, this.tint.set(UNIT_RENDER_CONFIG.tunic[palette]));
+    m.push(PeasantPart.Torso, this.parts.torso, this.tint.set(palette.tunic));
     m.push(PeasantPart.Head, this.parts.head);
     if (kind === UnitKind.Archer) {
-      m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.hood[palette]));
+      m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(palette.hood));
       m.push(PeasantPart.Quiver, this.parts.torso);
       m.push(PeasantPart.Bow, this.parts.tool);
     } else {
-      m.push(PeasantPart.Helmet, this.parts.head, this.tint.set(UNIT_RENDER_CONFIG.helmet[palette]));
-      m.push(PeasantPart.Shield, this.parts.leftArm, this.tint.set(UNIT_RENDER_CONFIG.shield[palette]));
+      m.push(PeasantPart.Helmet, this.parts.head, this.tint.set(palette.helmet));
+      m.push(PeasantPart.Shield, this.parts.leftArm, this.tint.set(palette.shield));
       m.push(PeasantPart.Spear, this.parts.tool);
     }
   }
