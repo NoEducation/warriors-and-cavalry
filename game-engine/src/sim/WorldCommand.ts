@@ -122,8 +122,11 @@ export type CommandResult = ObjectCommandSuccess | WallLineSuccess | TrainUnitSu
 
 /** Delivered to World listeners for every object added or removed. */
 export interface WorldChange {
-  /** `chopped`: a round of wood was taken from the tree `object`, which still stands. */
-  readonly type: 'added' | 'removed' | 'chopped';
+  /**
+   * `chopped`: a round of wood was taken from the tree `object`, which still stands. `captured`: the building
+   * `object` (same id and place) now belongs to `object.owner`.
+   */
+  readonly type: 'added' | 'removed' | 'chopped' | 'captured';
   readonly object: MapObject;
 }
 

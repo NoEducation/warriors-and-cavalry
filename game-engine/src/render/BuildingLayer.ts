@@ -38,6 +38,10 @@ export class BuildingLayer implements WorldLayer {
     this.changes.drain((change) => {
       if (change.type === 'added') this.add(world, change.object);
       else if (change.type === 'removed') this.remove(change.object);
+      else if (change.type === 'captured') {
+        this.remove(change.object);
+        this.add(world, change.object);
+      }
       if (change.type !== 'chopped' && WALK_KINDS.includes(change.object.kind)) this.rejoinAround(world, change.object);
     });
   }

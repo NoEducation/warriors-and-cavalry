@@ -53,7 +53,7 @@ export class SoldierBrain {
    */
   private attackBuilding(unit: Unit, goalId: number): void {
     const goal = this.field.place({ type: 'building', id: goalId });
-    if (!goal) return this.giveUp(unit);
+    if (!goal || this.field.ownerOf(goalId) === unit.owner) return this.giveUp(unit); // fallen, or captured by its side
     const enemy = this.field.nearestEnemy(unit, true, 'reach');
     const enemyPlace = enemy ? this.field.place(enemy) : null;
     if (enemy && enemyPlace && this.walks.pursue(unit, enemy, enemyPlace) === 'busy') return unit.forgetChase();

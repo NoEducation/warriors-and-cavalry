@@ -11,6 +11,7 @@ import { Listeners } from './Listeners';
 import { MatchRules } from './MatchRules';
 import type { MatchSetup } from './MatchSetup';
 import type { OpeningView } from './Opening';
+import { type CaptureHold, Captures } from './Captures';
 import { ObjectIndex } from './ObjectIndex';
 import { ObjectLifecycle } from './ObjectLifecycle';
 import type { PeasantView } from './PeasantView';
@@ -52,6 +53,7 @@ export class World {
   private readonly army: Army;
   private readonly wildlife: Wildlife;
   private readonly match: MatchRules;
+  private readonly captures = new Captures(this);
   private ticks = 0;
 
   /**
@@ -139,7 +141,8 @@ export class World {
    * Advances the world by one simulation tick: the openings' countdowns, then realm by realm in slot order its
    * peasants, then its production, whose batches the workers pick up (the trees woodcutters finished a round on give
    * it up, the last round fells them into stumps), then stumps whose time is up are cleared away, then the army:
-   * training, raids and every unit's fighting, then the wild animals.
+   * training, raids and every unit's fighting, then the holds on Gates and Towers (a held one changes owner), then
+   * the wild animals.
    */
   public tick(): void {
     this.ticks++;
@@ -147,7 +150,13 @@ export class World {
     this.realms.tick((felled) => this.felling.chop(felled));
     this.felling.tick();
     this.army.tick();
+    this.captures.tick(this.army.units(), (object, owner) => this.lifecycle.transfer(object, owner));
     this.wildlife.tick();
+  }
+
+  /** Every hold on a Gate or Tower under way, in ascending building id order: id, holding slot, ticks held. */
+  public captureHolds(): Iterable<CaptureHold> {
+    return this.captures.entries();
   }
 
   /** All soldiers and raiders in ascending id order. */

@@ -3,6 +3,7 @@ import { feedAnimals } from './animalChecksum';
 import { feedArmy } from './armyChecksum';
 import { FACINGS } from './Facing';
 import { feedInt32, feedTiles } from './checksumFeed';
+import type { CaptureHold } from './Captures';
 import type { MapObject } from './MapObject';
 import { feedMatch } from './matchChecksum';
 import { PEASANT_STATES, type PeasantView } from './PeasantView';
@@ -18,7 +19,7 @@ import { FNV_OFFSET_BASIS, feedBytes } from './checksumFeed';
  * each producing building's cycle progress in id order, the id and remaining skip ticks of each building skipped by
  * worker spawning in id order, the id and ticks left of each stump in id order, the id and rounds taken of each
  * chopped tree in id order, each peasant in ascending id order (see `feedPeasant`), the id the next peasant will get, then the army (see `feedArmy`), then the animals (see
- * `feedAnimals`), then the match (see `feedMatch`).
+ * `feedAnimals`), then the match (see `feedMatch`), then the holds on Gates and Towers (see `feedCaptures`).
  * Use to compare worlds cheaply, e.g. between peers.
  */
 export function worldChecksum(world: World): number {
@@ -53,7 +54,16 @@ export function worldChecksum(world: World): number {
   }
   for (const p of world.peasants()) hash = feedPeasant(hash, p);
   hash = feedInt32(hash, world.nextPeasantId);
-  return feedMatch(feedAnimals(feedArmy(hash, world), world), world) >>> 0;
+  return feedCaptures(feedMatch(feedAnimals(feedArmy(hash, world), world), world), world.captureHolds()) >>> 0;
+}
+
+/** Feeds nothing without holds (so worlds without one hash as before), else their count and each id, holder, ticks. */
+export function feedCaptures(hash: number, holds: Iterable<CaptureHold>): number {
+  const list = [...holds];
+  if (list.length === 0) return hash;
+  hash = feedInt32(hash, list.length);
+  for (const [id, holder, ticks] of list) hash = feedInt32(feedInt32(feedInt32(hash, id), holder), ticks);
+  return hash;
 }
 
 /** Feeds `object`'s id, kind, tx, ty, facing (its index in `FACINGS`, -1 without one) and owner (-1 without one). */

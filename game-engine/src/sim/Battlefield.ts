@@ -2,6 +2,7 @@
 import type { ArmyHost } from './ArmyHost';
 import { COMBAT_CONFIG } from './combatConfig';
 import { Footprint } from './Footprint';
+import type { Owner } from './Owner';
 import type { TileCoord } from './TileCoord';
 import type { Unit } from './Unit';
 import { UnitKind, UNIT_KINDS } from './UnitKind';
@@ -72,6 +73,11 @@ export class Battlefield {
     const walker = target.type === 'unit' ? this.units.get(target.id) : this.world.peasantById(target.id);
     if (!walker || walker.hitPoints <= 0) return null;
     return { tx: walker.tx, ty: walker.ty, width: 1, height: 1, onTop: this.isTop(walker.tx, walker.ty) };
+  }
+
+  /** The owner of the object `id`; undefined when it is gone or has none. */
+  public ownerOf(id: number): Owner | undefined {
+    return this.world.objectById(id)?.owner;
   }
 
   /** How far `unit` strikes at `place` standing on tile (tx, ty): more for an Archer the higher it is above it. */
