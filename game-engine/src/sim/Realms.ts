@@ -1,0 +1,117 @@
+// Every playing slot's realm, in slot order, and the per-realm steps the world runs over all of them.
+import { Economy } from './Economy';
+import type { GameMap } from './GameMap';
+import { IdCounter } from './IdCounter';
+import type { MapObject } from './MapObject';
+import type { PeasantView } from './PeasantView';
+import type { PopulationSummary } from './Population';
+import type { PopulationHost } from './PopulationHost';
+import { Realm } from './Realm';
+import type { ResourceAmounts } from './ResourceKind';
+import { TreeClaims } from './TreeClaims';
+
+export class Realms {
+  /** The realms in ascending slot order. */
+  private readonly realms: readonly Realm[];
+
+  /**
+   * One realm per slot of `players` in `world` on `map`: the home slot holds `homeEconomy`, every other slot a new
+   * economy starting with `otherStart`. `isTreeAt` says whether a tree stands on a tile. One peasant id counter and
+   * one set of tree claims are shared by all realms. Create once per world.
+   */
+  public constructor(
+    world: PopulationHost,
+    map: GameMap,
+    players: readonly number[],
+    homeSlot: number,
+    homeEconomy: Economy,
+    otherStart: ResourceAmounts,
+    isTreeAt: (tx: number, ty: number) => boolean,
+  ) {
+    const shared = { world, map, isTreeAt, ids: new IdCounter(), claims: new TreeClaims() };
+    const slots = [...players].sort((a, b) => a - b);
+    this.realms = slots.map((slot) => new Realm(slot, slot === homeSlot ? homeEconomy : new Economy(otherStart), shared));
+  }
+
+  /** The realm of `slot`; undefined for a slot that is not playing. */
+  public of(slot: number): Realm | undefined {
+    for (const realm of this.realms) if (realm.slot === slot) return realm;
+    return undefined;
+  }
+
+  /** Every realm in ascending slot order. */
+  public all(): readonly Realm[] {
+    return this.realms;
+  }
+
+  /** The realm `object` belongs to; undefined for no object, one without an owner or one whose owner is not playing. */
+  public ownerOf(object: MapObject | undefined): Realm | undefined {
+    return object?.owner === undefined ? undefined : this.of(object.owner);
+  }
+
+  /** Slot `slot`'s workers and worker limit; null for a slot that is not playing. */
+  public populationOf(slot: number): PopulationSummary | null {
+    const population = this.of(slot)?.population;
+    return population ? { count: population.count, housing: population.housing } : null;
+  }
+
+  /**
+   * Call for every object added, after capacity and hit points: an owned building goes to its realm's production,
+   * then population; an object without an owner (a tree) goes to every realm's production, for its tree checks.
+   */
+  public added(object: MapObject): void {
+    const owner = this.ownerOf(object);
+    if (owner) {
+      owner.production.added(object);
+      owner.population.buildingAdded(object);
+    } else if (object.owner === undefined) {
+      for (const realm of this.realms) realm.production.added(object);
+    }
+  }
+
+  /** Call for every object removed, after capacity and hit points; the counterpart of `added`. */
+  public removed(object: MapObject): void {
+    const owner = this.ownerOf(object);
+    if (owner) {
+      owner.production.removed(object);
+      owner.population.buildingRemoved(object);
+    } else if (object.owner === undefined) {
+      for (const realm of this.realms) realm.production.removed(object);
+    }
+  }
+
+  /**
+   * One tick of every realm in slot order: its workers, then its production, whose batches the workers pick up;
+   * `chop` gets the trees its woodcutters finished a round on. Call from `World.tick`.
+   */
+  public tick(chop: (felled: number[]) => void): void {
+    for (const { population, production } of this.realms) {
+      population.tick();
+      chop(population.collect(production.tick((id) => population.isWorking(id))));
+    }
+  }
+
+  /** All peasants: realms in slot order, each in ascending id order. */
+  public *peasants(): Iterable<PeasantView> {
+    for (const realm of this.realms) yield* realm.population.peasants();
+  }
+
+  /** The peasant `id` of any realm, or undefined. */
+  public peasantById(id: number): PeasantView | undefined {
+    for (const realm of this.realms) {
+      const peasant = realm.population.peasantById(id);
+      if (peasant) return peasant;
+    }
+    return undefined;
+  }
+
+  /** Takes `amount` hit points from peasant `id` of whichever realm it is in; unknown ids change nothing. */
+  public damagePeasant(id: number, amount: number): void {
+    for (const realm of this.realms) realm.population.damage(id, amount);
+  }
+
+  /** Removes the peasants killed this tick, realm by realm in slot order. */
+  public removeDeadPeasants(): void {
+    for (const realm of this.realms) realm.population.removeDead();
+  }
+}

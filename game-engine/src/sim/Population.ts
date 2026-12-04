@@ -2,14 +2,17 @@
 // their deaths with their building or when the housing drops below them. Nobody waits idle; nobody eats.
 import type { Economy } from './Economy';
 import { Housing } from './Housing';
+import type { IdCounter } from './IdCounter';
 import { Jobs } from './Jobs';
 import type { MapObject } from './MapObject';
+import type { Owner } from './Owner';
 import { Peasant } from './Peasant';
 import type { PeasantView } from './PeasantView';
 import { StepWalker } from './StepWalker';
 import type { PopulationHost } from './PopulationHost';
 import type { ProductionOutput, ProductionState } from './Production';
 import { StoragePlaces } from './StoragePlaces';
+import type { TreeClaims } from './TreeClaims';
 import { WoodcutterTrips } from './WoodcutterTrips';
 import type { WalkClass } from './walkRules';
 import { WorkerTrips } from './WorkerTrips';
@@ -28,15 +31,23 @@ export class Population {
   private readonly stores: StoragePlaces;
   private readonly trips: WorkerTrips;
   private readonly woodcutters: WoodcutterTrips;
-  private nextId = 1;
 
-  /** Workers living in `world`, delivering their work into `economy`. */
-  public constructor(world: PopulationHost, economy: Economy) {
+  /**
+   * The workers of player slot `owner` living in `world`, delivering their work into `economy`. Their ids come from
+   * `ids` and their trees are claimed in `claims`; both are shared by every slot's population.
+   */
+  public constructor(
+    world: PopulationHost,
+    economy: Economy,
+    private readonly owner: Owner,
+    private readonly ids: IdCounter,
+    claims: TreeClaims,
+  ) {
     const walkClass = (tx: number, ty: number): WalkClass => world.walkClass(tx, ty);
     const walker = new StepWalker(world.map.width, world.map.height, walkClass);
     this.housingOf = new Housing(world);
     this.stores = new StoragePlaces(world);
-    this.woodcutters = new WoodcutterTrips(world, walker);
+    this.woodcutters = new WoodcutterTrips(world, walker, claims);
     this.trips = new WorkerTrips(world, this.stores, economy, this.jobs, walker, this.woodcutters);
   }
 
@@ -147,12 +158,12 @@ export class Population {
       if (this.byId.size >= this.housingOf.housing) return;
       const tile = this.housingOf.spawnTile();
       if (!tile && !this.housingOf.keep) return; // no Keep: buildings wait as `noWorker`
-      const worker = tile ? new Peasant(this.nextId, tile.tx, tile.ty, buildingId) : null;
+      const worker = tile ? new Peasant(this.ids.peek, this.owner, tile.tx, tile.ty, buildingId) : null;
       if (!worker || !this.trips.startWork(worker)) {
         this.jobs.skip(buildingId);
         continue;
       }
-      this.nextId++;
+      this.ids.next();
       this.jobs.take(worker);
       this.byId.set(worker.id, worker);
     }

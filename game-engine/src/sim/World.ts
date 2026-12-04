@@ -2,7 +2,7 @@
 import type { AnimalKind } from './AnimalKind';
 import type { AnimalView } from './AnimalView';
 import { Army, type SoldierSummary } from './Army';
-import { Economy, type EconomyView } from './Economy';
+import { Economy, ECONOMY_CONFIG, type EconomyView } from './Economy';
 import type { GameMap } from './GameMap';
 import type { MapObject } from './MapObject';
 import { ObjectKind } from './ObjectKind';
@@ -14,10 +14,11 @@ import type { OpeningView } from './Opening';
 import { ObjectIndex } from './ObjectIndex';
 import { ObjectLifecycle } from './ObjectLifecycle';
 import type { PeasantView } from './PeasantView';
-import { Population, type PopulationSummary } from './Population';
-import { Production, type ProductionState } from './Production';
+import type { PopulationSummary } from './Population';
+import type { ProductionState } from './Production';
 import { isFacing } from './Facing';
 import type { RaidView } from './RaidSchedule';
+import { Realms } from './Realms';
 import { type HitPoints, Structures } from './Structures';
 import { Stumps } from './Stumps';
 import { TreeFelling } from './TreeFelling';
@@ -42,8 +43,7 @@ import {
 export class World {
   private readonly index: ObjectIndex;
   private readonly listeners = new Listeners<WorldChange>();
-  private readonly production: Production;
-  private readonly populace: Population;
+  private readonly realms: Realms;
   private readonly lifecycle: ObjectLifecycle;
   private readonly walls: WallBuilder;
   private readonly stumps = new Stumps();
@@ -66,16 +66,16 @@ export class World {
   ) {
     this.match = new MatchRules(setup);
     this.index = new ObjectIndex(map);
-    this.production = new Production(map, economyState, (tx, ty) => this.objectAt(tx, ty)?.kind === ObjectKind.Tree);
-    this.populace = new Population(this, economyState);
-    const { index, structures, production, populace: population, stumps, listeners } = this;
-    const economy = economyState;
+    const { players, homeSlot } = this.match;
+    const isTreeAt = (tx: number, ty: number): boolean => this.objectAt(tx, ty)?.kind === ObjectKind.Tree;
+    const otherStart = setup?.startAmounts ?? ECONOMY_CONFIG.startAmounts;
+    this.realms = new Realms(this, map, players, homeSlot, economyState, otherStart, isTreeAt);
+    const { index, structures, realms, stumps, listeners, match } = this;
     const destroy = (object: MapObject): void => this.lifecycle.remove(object);
-    this.army = new Army(new WorldArmyHost(this, { economy, structures, population, destroy }));
-    const { match } = this;
-    const followers = { index, economy, structures, production, population, army: this.army, stumps, listeners, match };
+    this.army = new Army(new WorldArmyHost(this, { economy: economyState, structures, realms, destroy }));
+    const followers = { index, realms, structures, army: this.army, stumps, listeners, match };
     this.lifecycle = new ObjectLifecycle(map, followers);
-    this.walls = new WallBuilder(this.lifecycle, economyState);
+    this.walls = new WallBuilder(this.lifecycle, realms);
     this.felling = new TreeFelling(index, this.lifecycle, stumps, listeners);
     this.wildlife = new Wildlife(this);
     if (setup?.raids) this.army.holdRaids();
@@ -85,6 +85,16 @@ export class World {
   /** Read-only view of `economyState`: resource amounts and capacities, changed only through `apply` and `tick`. */
   public get economy(): EconomyView {
     return this.economyState;
+  }
+
+  /** Slot `slot`'s economy; null for a slot that is not playing. */
+  public economyOf(slot: number): EconomyView | null {
+    return this.realms.of(slot)?.economy ?? null;
+  }
+
+  /** Slot `slot`'s workers and worker limit; null for a slot that is not playing. */
+  public populationOf(slot: number): PopulationSummary | null {
+    return this.realms.populationOf(slot);
   }
 
   /** Every player slot's home area in slot order; [] for a world without a match. */
@@ -123,15 +133,15 @@ export class World {
   }
 
   /**
-   * Advances the world by one simulation tick: the opening's countdown, then peasants, then production, whose batches the workers pick up (the
-   * trees woodcutters finished a round on give it up, the last round fells them into stumps), then stumps whose time
-   * is up are cleared away, then the army: training, raids and every unit's fighting, then the wild animals.
+   * Advances the world by one simulation tick: the openings' countdowns, then realm by realm in slot order its
+   * peasants, then its production, whose batches the workers pick up (the trees woodcutters finished a round on give
+   * it up, the last round fells them into stumps), then stumps whose time is up are cleared away, then the army:
+   * training, raids and every unit's fighting, then the wild animals.
    */
   public tick(): void {
     this.ticks++;
     this.match.tick();
-    this.populace.tick();
-    this.felling.chop(this.populace.collect(this.production.tick((id) => this.populace.isWorking(id))));
+    this.realms.tick((felled) => this.felling.chop(felled));
     this.felling.tick();
     this.army.tick();
     this.wildlife.tick();
@@ -212,32 +222,33 @@ export class World {
 
   /** The peasant `id`, or undefined when there is none. */
   public peasantById(id: number): PeasantView | undefined {
-    return this.populace.peasantById(id);
+    return this.realms.peasantById(id);
   }
 
-  /** All peasants in ascending id order. */
+  /** All peasants: slot by slot in ascending slot order, each slot's in ascending id order. */
   public peasants(): Iterable<PeasantView> {
-    return this.populace.peasants();
+    return this.realms.peasants();
   }
 
-  /** How many workers there are and the worker limit the homes give. */
+  /** How many of the home slot's workers there are and the worker limit its homes give. */
   public get population(): PopulationSummary {
-    return { count: this.populace.count, housing: this.populace.housing };
+    return this.populationOf(this.homeSlot) ?? { count: 0, housing: 0 };
   }
 
   /** What the production building `objectId` and its worker are doing; null for non-producers and unknown ids. */
   public productionState(objectId: number): ProductionState | null {
-    return this.populace.withJobStatus(objectId, this.production.state(objectId));
+    const realm = this.realms.ownerOf(this.objectById(objectId));
+    return realm ? realm.population.withJobStatus(objectId, realm.production.state(objectId)) : null;
   }
 
   /** Ticks the production building `objectId` is still skipped by job assignment (its worker could not reach it). */
   public jobSkipTicks(objectId: number): number {
-    return this.populace.jobSkipTicks(objectId);
+    return this.realms.ownerOf(this.objectById(objectId))?.population.jobSkipTicks(objectId) ?? 0;
   }
 
   /** Ticks done in the current cycle of production building `objectId`, else null. Allocation-free, for per-frame use. */
   public productionProgress(objectId: number): number | null {
-    return this.production.progress(objectId);
+    return this.realms.ownerOf(this.objectById(objectId))?.production.progress(objectId) ?? null;
   }
 
   /** Number of objects currently in the world. */

@@ -77,8 +77,8 @@ const peasantOf = (world: World): PeasantView | undefined => [...world.peasants(
 
 /** Every field of a peasant's view, its path cut to the tiles still ahead. */
 function remaining(p: PeasantView): Record<keyof PeasantView, unknown> {
-  const { id, state, tx, ty, nextTx, nextTy, stepProgress, stepTicks, load, workplaceId, targetId, treeId, waitTicks } = p;
-  const view = { id, state, tx, ty, nextTx, nextTy, stepProgress, stepTicks, load, workplaceId, targetId, treeId, waitTicks };
+  const { id, owner, state, tx, ty, nextTx, nextTy, stepProgress, stepTicks, load, workplaceId, targetId, treeId, waitTicks } = p;
+  const view = { id, owner, state, tx, ty, nextTx, nextTy, stepProgress, stepTicks, load, workplaceId, targetId, treeId, waitTicks };
   return { ...view, path: p.path.slice(p.pathIndex), pathIndex: p.pathIndex, walkMode: p.walkMode, hitPoints: p.hitPoints };
 }
 

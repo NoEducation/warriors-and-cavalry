@@ -1,4 +1,5 @@
 // What render, UI and game code may read of a peasant, and the values it is described by.
+import type { Owner } from './Owner';
 import type { ResourceKind } from './ResourceKind';
 import type { WalkerView } from './Walker';
 
@@ -19,6 +20,8 @@ export interface Load {
 
 /** Read-only view of a peasant, for render, UI and game code. */
 export interface PeasantView extends WalkerView {
+  /** The player slot it works for. */
+  readonly owner: Owner;
   readonly state: PeasantState;
   readonly load: Load | null;
   /** Id of the building it works at; it is born with it and dies with it. */

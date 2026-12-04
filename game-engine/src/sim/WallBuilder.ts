@@ -1,9 +1,9 @@
 // The wall line command: which tiles of a dragged line get a wall piece, what they cost, and building them.
-import type { Economy } from './Economy';
 import type { Facing } from './Facing';
 import type { MapObject } from './MapObject';
 import { OBJECT_KINDS, ObjectKind } from './ObjectKind';
 import type { Owner } from './Owner';
+import type { Realms } from './Realms';
 import { RESOURCE_KINDS, type ResourceAmounts, ResourceKind, resources } from './ResourceKind';
 import type { TileCoord } from './TileCoord';
 import { wallLineTiles } from './wallLine';
@@ -50,8 +50,8 @@ export interface WallSite {
 const WALL_COST = OBJECT_KINDS[ObjectKind.Wall].cost;
 
 export class WallBuilder {
-  /** Builds wall lines on `site`, paying from `economy`. */
-  public constructor(private readonly site: WallSite, private readonly economy: Economy) {}
+  /** Builds wall lines on `site`, paying from the acting slot's economy in `realms`. */
+  public constructor(private readonly site: WallSite, private readonly realms: Realms) {}
 
   /** What a wall line from `from` to `to` would build now for `slot`; changes nothing. Call per frame for the drag ghost. */
   public preview(from: TileCoord, to: TileCoord, slot: Owner): WallLinePreview {
@@ -63,7 +63,8 @@ export class WallBuilder {
    * Builds and pays for the pieces `preview` marks placeable, one `added` change each in tile order. When none is
    * placeable, fails with `NotEnoughResources` if a tile was valid, else with the first tile's rule failure; a command
    * whose coordinates are not safe integers fails with `UnknownCommand`. A failure changes nothing. Call from
-   * `World.apply` for a `placeWallLine` command; the rules are checked as slot `owner`, and the pieces belong to it.
+   * `World.apply` for a `placeWallLine` command; the rules are checked as slot `owner`, the pieces belong to it and
+   * it pays for them.
    */
   public build(command: PlaceWallLineCommand, owner: Owner): WallLineSuccess | CommandFailure {
     if (!hasWholeTileCoordinates(command)) return { ok: false, reason: 'UnknownCommand' };
@@ -73,7 +74,7 @@ export class WallBuilder {
     }
     plan.tiles.forEach((tile, i) => {
       if (!plan.placeable[i]) return;
-      this.economy.spend(WALL_COST); // always succeeds: the plan counted only affordable pieces
+      this.realms.of(owner)?.economy.spend(WALL_COST); // always succeeds: the plan counted only affordable pieces
       this.site.add(ObjectKind.Wall, tile.tx, tile.ty, undefined, owner);
     });
     return { ok: true, placed: plan.placedCount, skipped: plan.skipped, unpaid: plan.unpaid };
@@ -86,7 +87,7 @@ export class WallBuilder {
    */
   private plan(from: TileCoord, to: TileCoord, slot: Owner): WallLinePlan {
     const tiles = wallLineTiles(from, to);
-    const affordable = this.affordablePieces();
+    const affordable = this.affordablePieces(slot);
     const placeable: boolean[] = [];
     let placedCount = 0;
     let skipped = 0;
@@ -115,11 +116,13 @@ export class WallBuilder {
     return { tiles, placeable, placedCount, cost: times(WALL_COST, placedCount), skipped, unpaid, firstFailure };
   }
 
-  /** How many wall pieces the economy can pay for now. */
-  private affordablePieces(): number {
+  /** How many wall pieces `slot`'s economy can pay for now; none for a slot without a realm. */
+  private affordablePieces(slot: Owner): number {
+    const economy = this.realms.of(slot)?.economy;
+    if (!economy) return 0;
     let pieces = Number.MAX_SAFE_INTEGER;
     for (const kind of RESOURCE_KINDS) {
-      if (WALL_COST[kind] > 0) pieces = Math.min(pieces, Math.floor(this.economy.amount(kind) / WALL_COST[kind]));
+      if (WALL_COST[kind] > 0) pieces = Math.min(pieces, Math.floor(economy.amount(kind) / WALL_COST[kind]));
     }
     return pieces;
   }

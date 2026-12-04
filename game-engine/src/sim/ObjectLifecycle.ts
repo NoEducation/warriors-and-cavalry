@@ -1,7 +1,6 @@
 // Adding and removing objects: the building rules and cost, then every part of the world that follows the objects,
 // updated in one fixed order.
 import type { Army } from './Army';
-import type { Economy } from './Economy';
 import { autoFacing, type Facing, isTurnable } from './Facing';
 import { Footprint } from './Footprint';
 import type { GameMap } from './GameMap';
@@ -12,8 +11,7 @@ import { OBJECT_KINDS, type ObjectKind } from './ObjectKind';
 import type { MatchRules } from './MatchRules';
 import type { ObjectIndex } from './ObjectIndex';
 import { checkPlacement } from './placementRules';
-import type { Population } from './Population';
-import type { Production } from './Production';
+import type { Realms } from './Realms';
 import type { Structures } from './Structures';
 import type { Stumps } from './Stumps';
 import type { WallSite } from './WallBuilder';
@@ -22,10 +20,8 @@ import type { ObjectCommandResult, PlacementCheck, WorldChange } from './WorldCo
 /** The parts of a world that follow its objects, in the order they are told about a change. */
 export interface ObjectFollowers {
   readonly index: ObjectIndex;
-  readonly economy: Economy;
+  readonly realms: Realms;
   readonly structures: Structures;
-  readonly production: Production;
-  readonly population: Population;
   readonly army: Army;
   readonly stumps: Stumps;
   readonly listeners: Listeners<WorldChange>;
@@ -59,7 +55,9 @@ export class ObjectLifecycle implements WallSite {
   public placeBuilding(kind: ObjectKind, tx: number, ty: number, facing: Facing | undefined, owner: Owner): ObjectCommandResult {
     const check = this.canPlace(kind, tx, ty, owner);
     if (!check.ok) return check;
-    if (!this.parts.economy.spend(this.parts.match.costOf(kind, owner))) return { ok: false, reason: 'NotEnoughResources' };
+    const realm = this.parts.realms.of(owner);
+    if (!realm) return { ok: false, reason: 'UnknownCommand' };
+    if (!realm.economy.spend(this.parts.match.costOf(kind, owner))) return { ok: false, reason: 'NotEnoughResources' };
     return { ok: true, object: this.add(kind, tx, ty, facing, owner) };
   }
 
@@ -86,21 +84,21 @@ export class ObjectLifecycle implements WallSite {
   }
 
   /**
-   * Adds the object, its storage capacity, production and housing, then tells the listeners. Checks no building rule
+   * Adds the object, its storage capacity, production and housing (in its owner's realm), then tells the listeners. Checks no building rule
    * and pays nothing: the callers have done both, or (the map generator) skip them on purpose. A turnable kind faces
    * `facing`, or its automatic facing without one; other kinds carry no facing. A buildable kind carries `owner` (slot 0
    * without one); other kinds carry none.
    */
   public add(kind: ObjectKind, tx: number, ty: number, facing?: Facing, owner?: Owner): MapObject {
-    const { index, economy, structures, production, population, army, stumps, listeners, match } = this.parts;
+    const { index, realms, structures, army, stumps, listeners, match } = this.parts;
     const object: MapObject = Object.freeze(this.describe(kind, tx, ty, facing, owner));
-    // Fixed order: occupancy -> capacity -> hit points -> production -> population -> army -> match (which may end
-    // the opening and let the raids start) -> stumps -> listeners (who see the end state).
+    // Fixed order: occupancy -> the owner realm's capacity -> hit points -> production -> population (see
+    // `Realms.added`) -> army -> match (which may end the opening and let the raids start) -> stumps -> listeners
+    // (who see the end state).
     index.insert(object);
-    economy.addCapacity(OBJECT_KINDS[kind].storage);
+    realms.ownerOf(object)?.economy.addCapacity(OBJECT_KINDS[kind].storage);
     structures.added(object);
-    production.added(object);
-    population.buildingAdded(object);
+    realms.added(object);
     army.buildingAdded(object);
     if (match.added(object)) army.releaseRaids();
     stumps.added(object);
@@ -109,18 +107,18 @@ export class ObjectLifecycle implements WallSite {
   }
 
   /**
-   * Fixed order: occupancy -> capacity (and, with `refund`, half the cost back) -> hit points -> production ->
-   * population -> army -> match -> stumps -> listeners (who see the end state).
+   * Fixed order: occupancy -> the owner realm's capacity (and, with `refund`, half the cost back) -> hit points ->
+   * production -> population (see `Realms.removed`) -> army -> match -> stumps -> listeners (who see the end state).
    */
   private detach(object: MapObject, refund: boolean): void {
-    const { index, economy, structures, production, population, army, stumps, listeners, match } = this.parts;
+    const { index, realms, structures, army, stumps, listeners, match } = this.parts;
     const info = OBJECT_KINDS[object.kind];
+    const economy = realms.ownerOf(object)?.economy;
     index.remove(object);
-    economy.removeCapacity(info.storage);
-    if (refund) economy.refund(info.cost);
+    economy?.removeCapacity(info.storage);
+    if (refund) economy?.refund(info.cost);
     structures.removed(object);
-    production.removed(object);
-    population.buildingRemoved(object);
+    realms.removed(object);
     army.buildingRemoved(object);
     match.removed(object);
     stumps.removed(object);
