@@ -1,6 +1,7 @@
 // The match's rules on top of the building rules: home buildings stay in the slot's own home area, gathering
 // buildings keep out of other players' areas, and each slot's opening stage limits, frees and times its first
 // buildings. Without a match setup, only slot 0 plays and nothing is restricted.
+import { checkMatchSetup } from './checkMatchSetup';
 import type { Footprint } from './Footprint';
 import { footprintInside, footprintTouches, type HomeArea } from './homeArea';
 import type { MapObject } from './MapObject';
@@ -17,8 +18,12 @@ const NOT_IN_OPENING: readonly WorldCommand['type'][] = ['trainUnit', 'orderMove
 export class MatchRules {
   private readonly openings: SlotOpenings | null;
 
-  /** Rules for `setup`; null for a world without a match (tests, tools), where nothing is restricted. */
+  /**
+   * Rules for `setup`; null for a world without a match (tests, tools), where nothing is restricted. Throws a
+   * RangeError for an unsound setup; see `checkMatchSetup`.
+   */
   public constructor(private readonly setup: MatchSetup | null) {
+    if (setup) checkMatchSetup(setup);
     this.openings = setup ? new SlotOpenings(setup.players, setup.openingTicks) : null;
   }
 

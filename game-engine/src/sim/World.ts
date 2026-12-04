@@ -57,7 +57,7 @@ export class World {
   /**
    * Creates a world with no objects on `map`, holding `economyState` (by default the usual start amounts), under the
    * match `setup` (players, home areas, openings and whether raiders come); without one (null), only slot 0 plays
-   * and building is not restricted to areas.
+   * and building is not restricted to areas. Throws a RangeError for an unsound setup (see `checkMatchSetup`).
    */
   public constructor(
     public readonly map: GameMap,
