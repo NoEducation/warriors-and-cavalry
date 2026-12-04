@@ -1,7 +1,8 @@
 // One soldier or raider: its state and every change to it, each a named transition.
 import { POPULATION_CONFIG } from './populationConfig';
 import type { TileCoord } from './TileCoord';
-import { type Side, type UnitKind, UNIT_KINDS } from './UnitKind';
+import type { Owner } from './Owner';
+import { type UnitKind, UNIT_KINDS } from './UnitKind';
 import type { UnitOrder, UnitTarget, UnitView } from './UnitView';
 import type { Walker } from './Walker';
 import { WalkMode } from './walkRules';
@@ -32,10 +33,10 @@ export class Unit implements UnitView, Walker {
   public ignoreId = 0;
   public ignoreTicks = 0;
 
-  /** A new, idle unit of `kind` for `side` at full hit points, standing on tile (tx, ty). */
+  /** A new, idle unit of `kind` for `owner` at full hit points, standing on tile (tx, ty). */
   public constructor(
     public readonly id: number,
-    public readonly side: Side,
+    public readonly owner: Owner,
     public readonly kind: UnitKind,
     tx: number,
     ty: number,

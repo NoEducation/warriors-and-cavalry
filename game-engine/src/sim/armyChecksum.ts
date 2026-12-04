@@ -25,12 +25,12 @@ export function feedArmy(hash: number, world: World): number {
 }
 
 /**
- * Everything a later tick reads of unit `u`: id, side, kind, hit points, tx, ty, nextTx, nextTy, step progress,
+ * Everything a later tick reads of unit `u`: id, owner, kind, hit points, tx, ty, nextTx, nextTy, step progress,
  * step ticks, path index, the tiles still ahead on its path, walk mode, cooldown, order index, target type index
  * (-1 for none) and id, last strike tick, wait ticks, move tile, chase tile, ignored id and ticks.
  */
 function feedUnit(hash: number, u: UnitView): number {
-  const fields = [u.id, u.side, u.kind, u.hitPoints, u.tx, u.ty, u.nextTx, u.nextTy, u.stepProgress, u.stepTicks, u.pathIndex];
+  const fields = [u.id, u.owner, u.kind, u.hitPoints, u.tx, u.ty, u.nextTx, u.nextTy, u.stepProgress, u.stepTicks, u.pathIndex];
   for (const value of fields) hash = feedInt32(hash, value);
   hash = feedTiles(hash, u.path, u.pathIndex);
   const target = u.target ? TARGET_TYPES.indexOf(u.target.type) : -1;

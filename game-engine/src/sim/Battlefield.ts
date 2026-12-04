@@ -102,7 +102,7 @@ export class Battlefield {
     let best: UnitTarget | null = null;
     let bestDistance = (inReach ? maxReach(unit.kind) : range) + 1;
     for (const other of this.units.values()) {
-      if (other.side === unit.side || !other.alive || other.id === unit.ignoreId) continue;
+      if (other.owner === unit.owner || !other.alive || other.id === unit.ignoreId) continue;
       const d = this.closer(unit, other, bestDistance, inReach);
       if (d < bestDistance) [best, bestDistance] = [{ type: 'unit', id: other.id }, d];
     }

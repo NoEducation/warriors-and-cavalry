@@ -7,10 +7,6 @@ export type UnitKind = (typeof UnitKind)[keyof typeof UnitKind];
 /** Every unit kind, in display and checksum order. */
 export const UNIT_KIND_LIST: readonly UnitKind[] = Object.freeze([UnitKind.Spearman, UnitKind.Archer]);
 
-/** Who a unit fights for: the player, or the raiders who attack the camp. */
-export const Side = { Player: 0, Raider: 1 } as const;
-export type Side = (typeof Side)[keyof typeof Side];
-
 /** Static description of a unit kind. Distances are whole tiles, measured as `max(|dx|, |dy|)`. */
 export interface UnitKindInfo {
   readonly name: string;

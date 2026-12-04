@@ -5,7 +5,8 @@ import type { Breach } from './Breach';
 import type { MapObject } from './MapObject';
 import { ObjectKind } from './ObjectKind';
 import type { Unit } from './Unit';
-import { Side, UNIT_KINDS } from './UnitKind';
+import { RAIDERS } from './Owner';
+import { UNIT_KINDS } from './UnitKind';
 import type { UnitTarget } from './UnitView';
 import type { UnitWalks } from './UnitWalks';
 
@@ -108,7 +109,7 @@ export class RaiderBrain {
   private holeFor(unit: Unit, goalId: number, goal: TargetPlace): number | null {
     const sight = UNIT_KINDS[unit.kind].sight;
     for (const other of this.ground.units.values()) {
-      if (other === unit || other.side !== Side.Raider || !other.alive || other.target?.type !== 'building') continue;
+      if (other === unit || other.owner !== RAIDERS || !other.alive || other.target?.type !== 'building') continue;
       if (other.target.id === goalId) continue;
       const near = Math.max(Math.abs(other.tx - unit.tx), Math.abs(other.ty - unit.ty)) <= sight;
       if (near && this.field.place(other.target)) return other.target.id;

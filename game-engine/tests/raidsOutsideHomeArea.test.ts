@@ -5,7 +5,7 @@ import { tileInArea } from '../src/sim/homeArea';
 import { ObjectKind } from '../src/sim/ObjectKind';
 import { resources } from '../src/sim/ResourceKind';
 import { TileType } from '../src/sim/tiles';
-import { Side } from '../src/sim/UnitKind';
+import { RAIDERS } from '../src/sim/Owner';
 import { World } from '../src/sim/World';
 
 const SIZE = 220;
@@ -28,7 +28,7 @@ describe('raider waves in a match', () => {
     it(`map seed ${seed}: the first wave appears outside the home area, even with the Keep at its edge`, () => {
       const world = edgeKeepWorld(seed);
       for (let i = 0; i < 3000; i++) world.tick();
-      const raiders = Array.from(world.units()).filter((u) => u.side === Side.Raider);
+      const raiders = Array.from(world.units()).filter((u) => u.owner === RAIDERS);
       expect(raiders.length).toBeGreaterThan(0);
       for (const raider of raiders) expect(tileInArea(AREA, raider.tx, raider.ty)).toBe(false);
     });

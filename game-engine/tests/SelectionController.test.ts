@@ -3,19 +3,20 @@ import { describe, expect, it } from 'vitest';
 import { SelectionController } from '../src/game/SelectionController';
 import { nearestUnit, unitsInBox } from '../src/game/unitPick';
 import { ObjectKind } from '../src/sim/ObjectKind';
-import { Side, UnitKind } from '../src/sim/UnitKind';
+import { RAIDERS } from '../src/sim/Owner';
+import { UnitKind } from '../src/sim/UnitKind';
 import { combatWorld, place, run, runUntil } from './combatWorld';
 
 describe('nearestUnit', () => {
   it('finds the unit of a side on or next to the tile, nearest first, and nothing farther', () => {
     const world = combatWorld();
-    const a = world.spawnUnit(Side.Player, UnitKind.Spearman, 5, 5).id;
-    const b = world.spawnUnit(Side.Player, UnitKind.Spearman, 6, 5).id;
-    world.spawnUnit(Side.Raider, UnitKind.Spearman, 6, 6);
-    expect(nearestUnit(world, { tx: 6, ty: 5 }, Side.Player)?.id).toBe(b);
-    expect(nearestUnit(world, { tx: 4, ty: 4 }, Side.Player)?.id).toBe(a);
-    expect(nearestUnit(world, { tx: 9, ty: 9 }, Side.Player)).toBeNull();
-    expect(nearestUnit(world, { tx: 7, ty: 7 }, Side.Raider)?.side).toBe(Side.Raider);
+    const a = world.spawnUnit(0, UnitKind.Spearman, 5, 5).id;
+    const b = world.spawnUnit(0, UnitKind.Spearman, 6, 5).id;
+    world.spawnUnit(RAIDERS, UnitKind.Spearman, 6, 6);
+    expect(nearestUnit(world, { tx: 6, ty: 5 }, 0)?.id).toBe(b);
+    expect(nearestUnit(world, { tx: 4, ty: 4 }, 0)?.id).toBe(a);
+    expect(nearestUnit(world, { tx: 9, ty: 9 }, 0)).toBeNull();
+    expect(nearestUnit(world, { tx: 7, ty: 7 }, RAIDERS)?.owner).toBe(RAIDERS);
   });
 });
 
@@ -36,8 +37,8 @@ describe('unitsInBox', () => {
 describe('SelectionController', () => {
   it('selects a soldier by clicking it, adds with shift, and clears on an empty click', () => {
     const world = combatWorld();
-    const a = world.spawnUnit(Side.Player, UnitKind.Spearman, 5, 5).id;
-    const b = world.spawnUnit(Side.Player, UnitKind.Archer, 12, 5).id;
+    const a = world.spawnUnit(0, UnitKind.Spearman, 5, 5).id;
+    const b = world.spawnUnit(0, UnitKind.Archer, 12, 5).id;
     const selection = new SelectionController();
     expect(selection.clickAt(world, { tx: 5, ty: 5 }, false)).toBe(true);
     expect(selection.selected).toEqual([a]);
@@ -49,7 +50,7 @@ describe('SelectionController', () => {
 
   it('never selects raiders, by click or by box', () => {
     const world = combatWorld();
-    const r = world.spawnUnit(Side.Raider, UnitKind.Spearman, 5, 5).id;
+    const r = world.spawnUnit(RAIDERS, UnitKind.Spearman, 5, 5).id;
     const selection = new SelectionController();
     selection.clickAt(world, { tx: 5, ty: 5 }, false);
     selection.select(world, [r], false);
@@ -58,8 +59,8 @@ describe('SelectionController', () => {
 
   it('orders an attack when right-clicking next to a raider, else a move', () => {
     const world = combatWorld();
-    const a = world.spawnUnit(Side.Player, UnitKind.Spearman, 5, 5).id;
-    const r = world.spawnUnit(Side.Raider, UnitKind.Spearman, 20, 20).id;
+    const a = world.spawnUnit(0, UnitKind.Spearman, 5, 5).id;
+    const r = world.spawnUnit(RAIDERS, UnitKind.Spearman, 20, 20).id;
     const selection = new SelectionController();
     selection.select(world, [a], false);
     expect(selection.orderAt(world, { tx: 21, ty: 20 })).toEqual({ ok: true, ordered: 1 });
@@ -72,9 +73,9 @@ describe('SelectionController', () => {
   it('drops dead soldiers from the selection, and everything on clear', () => {
     const world = combatWorld();
     place(world, ObjectKind.Keep, 20, 20);
-    const a = world.spawnUnit(Side.Player, UnitKind.Archer, 5, 5).id;
-    const b = world.spawnUnit(Side.Player, UnitKind.Spearman, 2, 2).id;
-    for (let i = 0; i < 3; i++) world.spawnUnit(Side.Raider, UnitKind.Spearman, 7, 5);
+    const a = world.spawnUnit(0, UnitKind.Archer, 5, 5).id;
+    const b = world.spawnUnit(0, UnitKind.Spearman, 2, 2).id;
+    for (let i = 0; i < 3; i++) world.spawnUnit(RAIDERS, UnitKind.Spearman, 7, 5);
     const selection = new SelectionController();
     selection.select(world, [a, b], false);
     runUntil(world, () => world.unitById(a) === undefined, 400);

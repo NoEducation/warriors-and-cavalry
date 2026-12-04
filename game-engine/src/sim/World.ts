@@ -23,7 +23,8 @@ import { Stumps } from './Stumps';
 import { TreeFelling } from './TreeFelling';
 import type { TileCoord } from './TileCoord';
 import type { TrainingQueueView } from './Training';
-import type { Side, UnitKind } from './UnitKind';
+import type { Owner } from './Owner';
+import type { UnitKind } from './UnitKind';
 import type { UnitView } from './UnitView';
 import type { WalkClass } from './walkRules';
 import { WallBuilder, type WallLinePreview } from './WallBuilder';
@@ -160,11 +161,11 @@ export class World {
   }
 
   /**
-   * Adds a unit of `kind` for `side` on tile (tx, ty) without any rule or cost. For setting worlds up (tests,
+   * Adds a unit of `kind` for `owner` on tile (tx, ty) without any rule or cost. For setting worlds up (tests,
    * scenarios) only, like `spawn`.
    */
-  public spawnUnit(side: Side, kind: UnitKind, tx: number, ty: number): UnitView {
-    return this.army.spawn(side, kind, tx, ty);
+  public spawnUnit(owner: Owner, kind: UnitKind, tx: number, ty: number): UnitView {
+    return this.army.spawn(owner, kind, tx, ty);
   }
 
   /** All wild animals in ascending id order. */

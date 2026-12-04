@@ -2,7 +2,7 @@
 import type { ArmyHost } from './ArmyHost';
 import type { TileCoord } from './TileCoord';
 import type { Unit } from './Unit';
-import { Side } from './UnitKind';
+import { RAIDERS } from './Owner';
 import { spreadTiles } from './spreadTiles';
 import type { CommandFailure, OrderCommand, OrderSuccess } from './WorldCommand';
 
@@ -27,7 +27,7 @@ export class ArmyOrders {
       if (!this.world.map.inBounds(tx, ty)) return { ok: false, reason: 'OutOfBounds' };
     } else {
       const target = this.units.get(command.targetUnitId);
-      if (!target || !target.alive || target.side !== Side.Raider) return { ok: false, reason: 'UnknownUnit' };
+      if (!target || !target.alive || target.owner !== RAIDERS) return { ok: false, reason: 'UnknownUnit' };
     }
     const soldiers = this.soldiers(unitIds);
     if (soldiers.length === 0) return { ok: false, reason: 'NoUnits' };
@@ -45,7 +45,7 @@ export class ArmyOrders {
     const found: Unit[] = [];
     for (const id of new Set(ids)) {
       const unit = this.units.get(id);
-      if (unit && unit.alive && unit.side === Side.Player) found.push(unit);
+      if (unit && unit.alive && unit.owner !== RAIDERS) found.push(unit);
     }
     return found.sort((a, b) => a.id - b.id);
   }
@@ -58,7 +58,7 @@ export class ArmyOrders {
     const { width, height } = this.world.map;
     const held = new Set<number>();
     for (const unit of this.units.values()) {
-      if (unit.side !== Side.Player || !unit.alive || group.includes(unit)) continue;
+      if (unit.owner === RAIDERS || !unit.alive || group.includes(unit)) continue;
       const [x, y] = unit.order === 'move' ? [unit.moveTx, unit.moveTy] : [unit.tx, unit.ty];
       held.add(y * width + x);
     }

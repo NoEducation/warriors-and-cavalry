@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ObjectKind } from '../src/sim/ObjectKind';
-import { Side, UnitKind } from '../src/sim/UnitKind';
+import { RAIDERS } from '../src/sim/Owner';
+import { UnitKind } from '../src/sim/UnitKind';
 import type { World } from '../src/sim/World';
 import { worldChecksum } from '../src/sim/worldChecksum';
 import { combatWorld, place, run } from './combatWorld';
@@ -45,9 +46,9 @@ describe('the checksum of a fight', () => {
     }
     const sum = (): [number, number] => [worldChecksum(a), worldChecksum(b)];
     expect(sum()[0]).toBe(sum()[1]);
-    b.spawnUnit(Side.Raider, UnitKind.Archer, 20, 20);
+    b.spawnUnit(RAIDERS, UnitKind.Archer, 20, 20);
     expect(sum()[0]).not.toBe(sum()[1]);
-    a.spawnUnit(Side.Raider, UnitKind.Archer, 20, 20);
+    a.spawnUnit(RAIDERS, UnitKind.Archer, 20, 20);
     expect(sum()[0]).toBe(sum()[1]);
     run(a, 300);
     run(b, 300);

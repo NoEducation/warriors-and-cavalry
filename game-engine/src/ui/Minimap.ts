@@ -1,7 +1,7 @@
 // The minimap in the top-right corner: the ground, the buildings, soldiers and raiders, and where the camera looks;
 // + and − zoom in and out round the camera, and a click moves the camera there.
 import { OBJECT_KINDS, ObjectKind } from '../sim/ObjectKind';
-import { Side } from '../sim/UnitKind';
+import { RAIDERS } from '../sim/Owner';
 import type { World } from '../sim/World';
 import { MINIMAP_MARKS } from './minimapColors';
 import { type MinimapWindow, minimapWindow, nextZoom } from './minimapMath';
@@ -98,7 +98,7 @@ export class Minimap {
     }
     const dot = Math.max(1.2, 3.5 / scale);
     for (const unit of world.units()) {
-      context.fillStyle = unit.side === Side.Raider ? MINIMAP_MARKS.raider : MINIMAP_MARKS.soldier;
+      context.fillStyle = unit.owner === RAIDERS ? MINIMAP_MARKS.raider : MINIMAP_MARKS.soldier;
       context.fillRect(unit.tx + 0.5 - dot / 2, unit.ty + 0.5 - dot / 2, dot, dot);
     }
   }

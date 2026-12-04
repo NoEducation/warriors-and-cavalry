@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ObjectKind } from '../src/sim/ObjectKind';
-import { Side, UnitKind } from '../src/sim/UnitKind';
+import { RAIDERS } from '../src/sim/Owner';
+import { UnitKind } from '../src/sim/UnitKind';
 import type { UnitView } from '../src/sim/UnitView';
 import { WalkClass } from '../src/sim/walkRules';
 import type { World } from '../src/sim/World';
@@ -19,7 +20,7 @@ function wallWithStairs(world: World): void {
 describe('orders', () => {
   it('walks a group to distinct tiles round the move target, then stands idle', () => {
     const world = combatWorld();
-    const ids = [2, 3, 4].map((ty) => world.spawnUnit(Side.Player, UnitKind.Spearman, 2, ty).id);
+    const ids = [2, 3, 4].map((ty) => world.spawnUnit(0, UnitKind.Spearman, 2, ty).id);
     expect(world.apply({ type: 'orderMove', unitIds: ids, tx: 20, ty: 20 })).toEqual({ ok: true, ordered: 3 });
     runUntil(world, () => ids.every((id) => unit(world, id)?.order === 'idle' && settled(unit(world, id))), 400);
     const tiles = ids.map((id) => [unit(world, id)!.tx, unit(world, id)!.ty]);
@@ -31,7 +32,7 @@ describe('orders', () => {
   it('spreads a group sent onto a wall top along the wall walk, not onto the ground beside it', () => {
     const world = combatWorld();
     wallWithStairs(world);
-    const ids = [2, 3, 4, 5].map((ty) => world.spawnUnit(Side.Player, UnitKind.Archer, 2, ty).id);
+    const ids = [2, 3, 4, 5].map((ty) => world.spawnUnit(0, UnitKind.Archer, 2, ty).id);
     world.apply({ type: 'orderMove', unitIds: ids, tx: 10, ty: 8 });
     runUntil(world, () => ids.every((id) => unit(world, id)?.order === 'idle' && settled(unit(world, id))), 600);
     const tiles = ids.map((id) => [unit(world, id)!.tx, unit(world, id)!.ty]);
@@ -42,7 +43,7 @@ describe('orders', () => {
   it('sends an Archer up the stairs onto a wall top, where it stays', () => {
     const world = combatWorld();
     wallWithStairs(world);
-    const archer = world.spawnUnit(Side.Player, UnitKind.Archer, 2, 9).id;
+    const archer = world.spawnUnit(0, UnitKind.Archer, 2, 9).id;
     world.apply({ type: 'orderMove', unitIds: [archer], tx: 10, ty: 6 });
     runUntil(world, () => unit(world, archer)?.order === 'idle', 400);
     expect([unit(world, archer)!.tx, unit(world, archer)!.ty]).toEqual([10, 6]);
@@ -53,8 +54,8 @@ describe('orders', () => {
 
   it('has a Spearman ordered to attack walk up to a raider and kill it in 6 strikes, then stand idle', () => {
     const world = combatWorld();
-    const spearman = world.spawnUnit(Side.Player, UnitKind.Spearman, 5, 5).id;
-    const raider = world.spawnUnit(Side.Raider, UnitKind.Spearman, 12, 5).id;
+    const spearman = world.spawnUnit(0, UnitKind.Spearman, 5, 5).id;
+    const raider = world.spawnUnit(RAIDERS, UnitKind.Spearman, 12, 5).id;
     expect(world.apply({ type: 'orderAttack', unitIds: [spearman], targetUnitId: raider })).toEqual({ ok: true, ordered: 1 });
     let strikes = 0;
     let last = -1;
@@ -71,8 +72,8 @@ describe('orders', () => {
   it('has an idle Archer on a wall shoot a raider 8 tiles off without leaving the wall; a raider Spearman cannot reach it', () => {
     const world = combatWorld();
     wallWithStairs(world);
-    const archer = world.spawnUnit(Side.Player, UnitKind.Archer, 10, 8).id;
-    const raider = world.spawnUnit(Side.Raider, UnitKind.Spearman, 18, 8).id;
+    const archer = world.spawnUnit(0, UnitKind.Archer, 10, 8).id;
+    const raider = world.spawnUnit(RAIDERS, UnitKind.Spearman, 18, 8).id;
     runUntil(world, () => unit(world, raider) === undefined, 600);
     expect(unit(world, archer)).toMatchObject({ tx: 10, ty: 8, hitPoints: 35 });
   });
@@ -80,8 +81,8 @@ describe('orders', () => {
   it('has a Spearman on a wall ordered to attack a raider below walk down and fight it', () => {
     const world = combatWorld();
     wallWithStairs(world);
-    const spearman = world.spawnUnit(Side.Player, UnitKind.Spearman, 10, 6).id;
-    const raider = world.spawnUnit(Side.Raider, UnitKind.Spearman, 11, 6).id; // at the foot of the wall
+    const spearman = world.spawnUnit(0, UnitKind.Spearman, 10, 6).id;
+    const raider = world.spawnUnit(RAIDERS, UnitKind.Spearman, 11, 6).id; // at the foot of the wall
     world.apply({ type: 'orderAttack', unitIds: [spearman], targetUnitId: raider });
     run(world, 5);
     expect(unit(world, spearman)?.order).toBe('attack');
@@ -90,8 +91,8 @@ describe('orders', () => {
 
   it('skips duplicate, dead and raider ids, and fails when no living player unit is left', () => {
     const world = combatWorld();
-    const a = world.spawnUnit(Side.Player, UnitKind.Spearman, 2, 2).id;
-    const r = world.spawnUnit(Side.Raider, UnitKind.Spearman, 30, 30).id;
+    const a = world.spawnUnit(0, UnitKind.Spearman, 2, 2).id;
+    const r = world.spawnUnit(RAIDERS, UnitKind.Spearman, 30, 30).id;
     expect(world.apply({ type: 'orderMove', unitIds: [a, a, r, 99], tx: 8, ty: 8 })).toEqual({ ok: true, ordered: 1 });
     expect(unit(world, r)).toMatchObject({ order: 'idle', moveTx: 30 });
     expect(world.apply({ type: 'orderMove', unitIds: [r, 99], tx: 8, ty: 8 })).toEqual({ ok: false, reason: 'NoUnits' });

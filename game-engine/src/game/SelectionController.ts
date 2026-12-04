@@ -1,6 +1,6 @@
 // The player's selected soldiers: picking them by click or box, and turning a right-click into an order command.
 import type { TileCoord } from '../sim/TileCoord';
-import { Side } from '../sim/UnitKind';
+import { RAIDERS } from '../sim/Owner';
 import type { World } from '../sim/World';
 import type { CommandResult } from '../sim/WorldCommand';
 import { nearestUnit } from './unitPick';
@@ -24,7 +24,7 @@ export class SelectionController {
    * selection); clicking nothing clears the selection unless `additive`. True when it hit a soldier.
    */
   public clickAt(world: World, tile: TileCoord, additive: boolean): boolean {
-    const unit = nearestUnit(world, tile, Side.Player);
+    const unit = nearestUnit(world, tile, 0);
     if (!unit) {
       if (!additive) this.ids.clear();
       return false;
@@ -40,7 +40,7 @@ export class SelectionController {
     if (!additive) this.ids.clear();
     for (const id of ids) {
       const unit = world.unitById(id);
-      if (unit && unit.side === Side.Player && unit.hitPoints > 0) this.ids.add(id);
+      if (unit && unit.owner !== RAIDERS && unit.hitPoints > 0) this.ids.add(id);
     }
   }
 
@@ -51,7 +51,7 @@ export class SelectionController {
   public orderAt(world: World, tile: TileCoord): CommandResult | null {
     if (this.ids.size === 0) return null;
     const unitIds = this.selected;
-    const raider = nearestUnit(world, tile, Side.Raider);
+    const raider = nearestUnit(world, tile, RAIDERS);
     if (raider) return world.apply({ type: 'orderAttack', unitIds, targetUnitId: raider.id });
     return world.apply({ type: 'orderMove', unitIds, tx: tile.tx, ty: tile.ty });
   }

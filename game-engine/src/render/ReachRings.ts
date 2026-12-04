@@ -3,7 +3,8 @@
 // hard edge: the band fades in from inside and out past the reach, a hint of the distance rather than a line.
 import * as THREE from 'three';
 import type { GameMap } from '../sim/GameMap';
-import { Side, UnitKind } from '../sim/UnitKind';
+import { RAIDERS } from '../sim/Owner';
+import { UnitKind } from '../sim/UnitKind';
 import type { World } from '../sim/World';
 import { groundAt } from './groundHeightAt';
 import { reachOutline } from './reachOutline';
@@ -95,7 +96,7 @@ export class ReachRings {
     let count = 0;
     for (const id of ids) {
       const unit = world.unitById(id);
-      if (!unit || !units || unit.kind !== UnitKind.Archer || unit.side !== Side.Player) continue;
+      if (!unit || !units || unit.kind !== UnitKind.Archer || unit.owner === RAIDERS) continue;
       if (count >= REACH_RING_CONFIG.capacity) break;
       units.placeOf(world, unit, tickFraction, this.feet);
       this.fill(world.map, count++, this.feet.x, this.feet.z, this.outlineOf(world, id, unit.tx, unit.ty).radii);

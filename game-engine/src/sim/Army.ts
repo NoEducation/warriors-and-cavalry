@@ -13,7 +13,8 @@ import { SoldierBrain } from './SoldierBrain';
 import { StepWalker } from './StepWalker';
 import { Training, type TrainingQueueView } from './Training';
 import { Unit } from './Unit';
-import { isUnitKind, Side, UnitKind, UNIT_KINDS } from './UnitKind';
+import { type Owner, RAIDERS } from './Owner';
+import { isUnitKind, UnitKind, UNIT_KINDS } from './UnitKind';
 import type { UnitView } from './UnitView';
 import { UnitWalks } from './UnitWalks';
 import type { CommandFailure, OrderCommand, OrderSuccess, TrainUnitCommand, TrainUnitSuccess } from './WorldCommand';
@@ -110,8 +111,8 @@ export class Army {
   }
 
   /** Adds a unit without any rule or cost; for setting up worlds (tests, scenarios). */
-  public spawn(side: Side, kind: UnitKind, tx: number, ty: number): Unit {
-    const unit = new Unit(this.nextId++, side, kind, tx, ty);
+  public spawn(owner: Owner, kind: UnitKind, tx: number, ty: number): Unit {
+    const unit = new Unit(this.nextId++, owner, kind, tx, ty);
     this.byId.set(unit.id, unit);
     return unit;
   }
@@ -136,7 +137,7 @@ export class Army {
   /** The raid timer, the Keep's fall and the raiders alive. */
   public get raidView(): RaidView {
     let raidersAlive = 0;
-    for (const unit of this.byId.values()) if (unit.side === Side.Raider && unit.alive) raidersAlive++;
+    for (const unit of this.byId.values()) if (unit.owner === RAIDERS && unit.alive) raidersAlive++;
     const { wave, ticksToNextWave, keepFallen } = this.raids;
     return { wave, ticksToNextWave, keepFallen, raidersAlive };
   }
@@ -152,7 +153,7 @@ export class Army {
     for (const unit of this.byId.values()) {
       if (!unit.alive) continue;
       unit.countDown();
-      if (unit.side === Side.Player) this.soldierBrain.tick(unit);
+      if (unit.owner !== RAIDERS) this.soldierBrain.tick(unit);
       else this.raiderBrain.tick(unit);
     }
     this.removeDead();
@@ -165,7 +166,7 @@ export class Army {
     if (!tile) return;
     const archers = waveArchers(wave);
     const size = waveSize(wave);
-    for (let i = 0; i < size; i++) this.spawn(Side.Raider, i < size - archers ? UnitKind.Spearman : UnitKind.Archer, tile.tx, tile.ty);
+    for (let i = 0; i < size; i++) this.spawn(RAIDERS, i < size - archers ? UnitKind.Spearman : UnitKind.Archer, tile.tx, tile.ty);
   }
 
   /** The lowest-id standing Keep, or null. */
@@ -188,7 +189,7 @@ export class Army {
   private stepOut(barracks: MapObject, kind: UnitKind): boolean {
     const tile = firstAccessTile(this.world, barracks);
     if (!tile) return false;
-    this.spawn(Side.Player, kind, tile.tx, tile.ty);
+    this.spawn(0, kind, tile.tx, tile.ty);
     return true;
   }
 
@@ -200,7 +201,7 @@ export class Army {
 
   private playerSoldiers(): number {
     let count = 0;
-    for (const unit of this.byId.values()) if (unit.side === Side.Player && unit.alive) count++;
+    for (const unit of this.byId.values()) if (unit.owner !== RAIDERS && unit.alive) count++;
     return count;
   }
 }
