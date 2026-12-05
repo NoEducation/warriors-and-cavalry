@@ -46,19 +46,23 @@ function make(open: (path: string) => RawHub): Effect.Effect<HubConnectionShape>
     return {
       connect: (path) =>
         Effect.gen(function* () {
-          // Made first and released whatever happens next, so a start that is interrupted is still stopped. The stop
-          // runs in a detached fiber started at once (so stop is called, and its outcome observed, right away):
-          // SignalR's stop waits for a start still in progress, which can hang (a proxy whose server is down never
-          // answers), and closing the scope must not wait for that.
-          const raw = yield* Effect.acquireRelease(Effect.sync(() => open(path)), (hub) =>
-            Effect.asVoid(
-              Effect.forkDetach(Effect.ignore(Effect.tryPromise(() => hub.stop())), { startImmediately: true }),
-            ),
-          );
+          // Made first and released whatever happens next, so a start that is interrupted is still stopped. Once start
+          // has settled, closing the scope waits for the stop (the socket is closed when the scope is). While a start
+          // is still in progress it cannot: SignalR's stop waits for that start, which can hang (a proxy whose server
+          // is down never answers). Then the stop runs in a detached fiber, started at once so stop is called now.
+          let settled = false;
+          const raw = yield* Effect.acquireRelease(Effect.sync(() => open(path)), (hub) => {
+            const stop = Effect.ignore(Effect.tryPromise(() => hub.stop()));
+            return settled ? stop : Effect.asVoid(Effect.forkDetach(stop, { startImmediately: true }));
+          });
           yield* Effect.tryPromise({
             try: () => raw.start(),
             catch: (error) => new ServerUnreachable({ message: messageOf(error) }),
-          });
+          }).pipe(
+            // Succeeded or failed, not interrupted: an interrupted start is still in progress inside SignalR.
+            Effect.tap(() => Effect.sync(() => (settled = true))),
+            Effect.tapError(() => Effect.sync(() => (settled = true))),
+          );
           return sessionOf(raw);
         }),
     };

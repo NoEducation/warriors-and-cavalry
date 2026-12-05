@@ -26,6 +26,15 @@ describe('HubConnection', () => {
     }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
   });
 
+  it.effect('waits for a started connection to finish stopping before the scope closes', () => {
+    const fake = new FakeHub();
+    fake.reply = pong;
+    return Effect.gen(function* () {
+      yield* pingOnce;
+      expect(fake.stopFinished).toBe(true);
+    }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
+  });
+
   it.effect('fails with ServerUnreachable when start rejects', () => {
     const fake = new FakeHub();
     fake.startMode = 'reject';

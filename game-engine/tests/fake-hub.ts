@@ -13,6 +13,8 @@ export class FakeHub {
   public reply: unknown = null;
   public started = 0;
   public stopped = 0;
+  /** True once a stop has finished; SignalR's stop finishes after the socket closed, a moment after it was called. */
+  public stopFinished = false;
   public readonly invoked: unknown[][] = [];
 
   public start(): Promise<void> {
@@ -26,7 +28,13 @@ export class FakeHub {
     this.stopped++;
     // Like @microsoft/signalr: stop first waits for a start still in progress, so it never settles while start hangs.
     if (this.startMode === 'hang') return new Promise(() => {});
-    return this.stopRejects ? Promise.reject(new Error('stop failed')) : Promise.resolve();
+    if (this.stopRejects) return Promise.reject(new Error('stop failed'));
+    return new Promise((resolve) =>
+      setTimeout(() => {
+        this.stopFinished = true;
+        resolve();
+      }, 0),
+    );
   }
 
   public invoke(method: string, ...args: unknown[]): Promise<unknown> {
