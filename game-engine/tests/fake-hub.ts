@@ -24,6 +24,8 @@ export class FakeHub {
 
   public stop(): Promise<void> {
     this.stopped++;
+    // Like @microsoft/signalr: stop first waits for a start still in progress, so it never settles while start hangs.
+    if (this.startMode === 'hang') return new Promise(() => {});
     return this.stopRejects ? Promise.reject(new Error('stop failed')) : Promise.resolve();
   }
 

@@ -46,9 +46,14 @@ function make(open: (path: string) => RawHub): Effect.Effect<HubConnectionShape>
     return {
       connect: (path) =>
         Effect.gen(function* () {
-          // Made first and released whatever happens next, so a start that is interrupted is still stopped.
+          // Made first and released whatever happens next, so a start that is interrupted is still stopped. The stop
+          // runs in a detached fiber started at once (so stop is called, and its outcome observed, right away):
+          // SignalR's stop waits for a start still in progress, which can hang (a proxy whose server is down never
+          // answers), and closing the scope must not wait for that.
           const raw = yield* Effect.acquireRelease(Effect.sync(() => open(path)), (hub) =>
-            Effect.ignore(Effect.tryPromise(() => hub.stop())),
+            Effect.asVoid(
+              Effect.forkDetach(Effect.ignore(Effect.tryPromise(() => hub.stop())), { startImmediately: true }),
+            ),
           );
           yield* Effect.tryPromise({
             try: () => raw.start(),
