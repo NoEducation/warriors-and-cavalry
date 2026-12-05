@@ -2,7 +2,6 @@
 // message the server sends, as Effect schemas (decoded before the game sees them). Mirrors the records in the
 // server's WarriorsAndCavalry.Contracts (camelCase JSON); the source of truth is docs/multiplayer-protocol.md.
 import * as Schema from 'effect/Schema';
-import { PlayerCommandSchema } from '../sim/command-schema';
 import type { WorldCommand } from '../sim/world-command';
 
 /** The hub's path on the page's own origin: Vite (development) or the game's container (production) forwards it. */
@@ -57,11 +56,14 @@ export const MatchStartSchema = Schema.Struct({
 });
 export type MatchStart = typeof MatchStartSchema.Type;
 
-/** `TurnClosed`: one turn's commands, each a well-formed command stamped with its sender's slot. */
+/**
+ * `TurnClosed`: one turn's commands, each stamped with its sender's slot. The commands are opaque here: each is checked
+ * on its own (`wellFormedTurn`), so one malformed command is skipped by every client instead of ending the match.
+ */
 export const TurnClosedSchema = Schema.Struct({
   matchId: Schema.String,
   number: Count,
-  commands: Schema.Array(PlayerCommandSchema),
+  commands: Schema.Array(Schema.Struct({ slot: Count, command: Schema.Unknown })),
 });
 export type TurnClosed = typeof TurnClosedSchema.Type;
 

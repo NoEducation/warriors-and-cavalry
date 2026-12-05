@@ -1,5 +1,7 @@
 // The handles Game exposes on `window.__debug` in dev builds, for the browser console.
 import type * as THREE from 'three';
+import type { MatchLog } from '../multiplayer/match-log';
+import type { SelfTestResult } from './determinism-self-test';
 import type { World } from '../sim/world';
 import type { Game } from './game';
 import type { SimulationRunner } from './simulation-runner';
@@ -12,6 +14,8 @@ export interface DebugHandles {
   readonly world: World;
   /** Turns frame time into ticks; pause it to step the world by hand with `world.tick()`. */
   readonly runner: SimulationRunner;
+  /** Runs the determinism self-test (seconds); its final checksum must equal Node's. */
+  readonly selfTest: () => SelfTestResult;
   /** The online match being played, when there is one. */
   match?: MatchDebug;
 }
@@ -28,6 +32,18 @@ export interface MatchDebug {
   readonly ticksBehind: number;
   readonly lastChecksum: { readonly tick: number; readonly checksum: number } | null;
   readonly pingMs: number | null;
+  /** Every tick the gate held back so far (the game waited for turns). */
+  readonly heldTicks: number;
+  /** The farthest the simulation was behind the gate, in ticks. */
+  readonly maxBehind: number;
+  /** Malformed commands skipped from received turns. */
+  readonly droppedCommands: number;
+  /** Makes this player's world differ on purpose, to see the desync panel. */
+  readonly desync: () => void;
+  /** The match log so far. */
+  readonly matchLog: () => MatchLog;
+  /** Saves the match log as a file. */
+  readonly downloadMatchLog: () => void;
 }
 
 declare global {

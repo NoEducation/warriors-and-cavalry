@@ -10,6 +10,7 @@ import { StartMenu } from '../ui/start-menu';
 import { Game } from './game';
 import type { GameElements } from './game-elements';
 import { OnlineMatch } from './online-match';
+import { isSelfTestPage, selfTestPage } from './self-test-page';
 import { GAME_CONFIG } from './game-config';
 import { GAME_TYPE_CHOICES, type GameType, parseGameType, writeGameTypeToUrl } from './game-type';
 import { parseSeed, parseSeedText, randomSeed, writeSeedToUrl } from './seed';
@@ -51,10 +52,15 @@ export class GameLauncher {
 
   /**
    * Shows the start menu, its seed and game type taken from the URL, and checks whether the game server is there;
-   * Online can be chosen only once it is. Call once.
+   * Online can be chosen only once it is. Dev builds opened as `?selftest` run the determinism self-test instead.
+   * Call once.
    */
   public start(): void {
     document.body.classList.add('in-menu');
+    if (import.meta.env.DEV && isSelfTestPage(location.search)) {
+      Effect.runFork(selfTestPage(this.overlay));
+      return;
+    }
     const menu = new StartMenu<GameType>(this.elements.menuRoot, {
       initialSeed: parseSeed(location.search),
       parseSeed: parseSeedText,

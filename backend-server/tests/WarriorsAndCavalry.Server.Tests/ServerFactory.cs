@@ -13,8 +13,10 @@ namespace WarriorsAndCavalry.Server.Tests;
 /// <summary>
 /// A real server host whose <c>gamedb</c> connection string points wherever the test says. Given a <see cref="TestClock"/>,
 /// the server runs on it and its turn clock is stopped: the test closes turns itself with <see cref="CloseDueTurns"/>.
+/// Extra <c>settings</c> are configuration keys and values for the server (e.g. <c>Realtime:SimulatedLatency:Milliseconds</c>).
 /// </summary>
-public sealed class ServerFactory(string connectionString, TestClock? clock = null) : WebApplicationFactory<Program>
+public sealed class ServerFactory(string connectionString, TestClock? clock = null, IReadOnlyDictionary<string, string>? settings = null)
+    : WebApplicationFactory<Program>
 {
     /// <summary>A connection string to a port nothing listens on.</summary>
     public const string Unreachable = "Host=127.0.0.1;Port=1;Database=game;Username=x;Password=x;Timeout=2";
@@ -22,6 +24,7 @@ public sealed class ServerFactory(string connectionString, TestClock? clock = nu
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:gamedb", connectionString);
+        foreach (var (key, value) in settings ?? new Dictionary<string, string>()) builder.UseSetting(key, value);
         if (clock is null) return;
         builder.ConfigureTestServices(services =>
         {

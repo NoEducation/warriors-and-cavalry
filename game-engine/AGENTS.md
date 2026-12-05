@@ -81,6 +81,13 @@ enters the simulation, and everything asynchronous or with a lifetime at the edg
 - The scene is drawn at reduced resolution for the pixel look (`PixelRenderer`); compute cursor positions from the canvas's CSS box, never from its pixel size.
 - Tile picking uses `raycastHeightfield` on the height grid, not a mesh raycast.
 
+### Dev-only aids
+
+`window.__debug` (dev builds) holds the world, runner and game; in an online match `__debug.match` adds the lockstep
+readings, `desync()` (makes this player's world differ on purpose, the one place game code changes a world directly)
+and the match log (`downloadMatchLog()`). `?selftest` runs the determinism self-test (`src/game/determinism-self-test.ts`),
+whose checksum must equal `SELF_TEST_EXPECTED` in every browser; change that number only for a deliberate rule change.
+
 ### Tests
 
 - Tests live in `tests/`, one file per unit, and exercise real behaviour (a real `World`, real three.js geometry in Node) rather than mocks.

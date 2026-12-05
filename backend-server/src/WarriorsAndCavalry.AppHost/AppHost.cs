@@ -31,6 +31,16 @@ var server = builder.AddDotnetProject("server", "../WarriorsAndCavalry.Server/Wa
     .WaitForCompletion(migrate)
     .WithHttpHealthCheck("/health");
 
+// AppHost:Latency=80 (and optionally AppHost:Jitter=30) turns on the server's simulated latency: every message to and
+// from each client is delayed that many milliseconds each way, so two tabs play as if across the internet. The server
+// honours it only in Development (docs/superpowers/specs/2026-12-05-multiplayer-robustness-design.md).
+if (int.TryParse(builder.Configuration["AppHost:Latency"], out var latency) && latency > 0)
+{
+    server.WithEnvironment("Realtime__SimulatedLatency__Milliseconds", latency.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    if (int.TryParse(builder.Configuration["AppHost:Jitter"], out var jitter) && jitter > 0)
+        server.WithEnvironment("Realtime__SimulatedLatency__JitterMilliseconds", jitter.ToString(System.Globalization.CultureInfo.InvariantCulture));
+}
+
 // The game client (game-engine/). Run mode: its own `npm run dev` on port 5180, which the script fixes with
 // --strictPort; packages are installed by hand (npm install), as without the AppHost. Publish mode: Aspire builds the
 // game (npm run build) into a static-site container that serves dist/ and forwards /hubs to the server, so the

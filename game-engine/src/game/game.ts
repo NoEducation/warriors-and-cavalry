@@ -20,12 +20,14 @@ import { TICKS_PER_SECOND } from '../sim/game-time';
 import type * as THREE from 'three';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
+import type { OutcomeView } from '../sim/world-command';
 import { Hud } from '../ui/hud';
 import { ResourceBar } from '../ui/resource-bar';
 import { BackgroundClock } from './background-clock';
 import { FpsDisplay } from './fps-display';
 import type { GameElements, WorldSource } from './game-elements';
 import { senderFor } from './command-sender';
+import { runSelfTest } from './determinism-self-test';
 import { commandFailureText } from './failure-text';
 import { IdleRival } from './idle-rival';
 import { listen } from './listen';
@@ -102,6 +104,19 @@ export class Game {
   /** The current world's tick count, for status displays such as the online badge. */
   public get tickCount(): number {
     return this.world.tickCount;
+  }
+
+  /** The current world's match outcome, read by an online match to notice the end its rules reach. */
+  public get outcome(): OutcomeView {
+    return this.world.outcome;
+  }
+
+  /**
+   * In an online match, plays every tick whose turns are in, then stops the match (see `LockstepMatch.finish`). Call
+   * when the match ends with turns still unplayed. Does nothing in a local game.
+   */
+  public finishLockstep(): void {
+    this.lockstep?.finish(this.world);
   }
 
   /**
@@ -198,6 +213,7 @@ export class Game {
       renderer: this.pixelRenderer.webgl,
       game,
       runner: this.runner,
+      selfTest: () => runSelfTest(() => performance.now()),
       get world(): World {
         return game.world;
       },

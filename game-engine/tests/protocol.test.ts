@@ -90,8 +90,13 @@ describe('server message schemas, against the server fixtures', () => {
     });
   });
 
-  it('refuses a turn carrying a command the game does not know', () => {
+  it('decodes a turn carrying a command the game does not know: the turn goes on, the command is checked alone', () => {
     const turn = { matchId: MATCH_ID, number: 1, commands: [{ slot: 0, command: { type: 'teleport' } }] };
+    expect(Schema.decodeUnknownSync(TurnClosedSchema)(turn).commands).toEqual([{ slot: 0, command: { type: 'teleport' } }]);
+  });
+
+  it('refuses a turn whose command entry has no slot', () => {
+    const turn = { matchId: MATCH_ID, number: 1, commands: [{ command: { type: 'demolish', objectId: 1 } }] };
     expect(() => Schema.decodeUnknownSync(TurnClosedSchema)(turn)).toThrow();
   });
 

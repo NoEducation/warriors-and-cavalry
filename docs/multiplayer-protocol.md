@@ -34,6 +34,9 @@ The server sends T, D and `checksumEveryTurns` in `MatchStarting`; they are serv
   Turns arrive in order on one connection; a gap is a protocol error.
 - After every tick that leaves `world.tickCount` a multiple of `checksumEveryTurns × T`, a client reports
   `worldChecksum(world)` for that tick.
+- A checksum tick still missing a player's report when another player reports a tick `ChecksumWindowTurns × T` ticks
+  later (300 turns: 60 s of game time) ends the match: `MatchAborted { reason: "ChecksumStalled" }` to every player. A
+  client cannot avoid desync detection by not reporting. (Phase 5)
 
 ## Client → server (hub methods)
 
@@ -62,13 +65,15 @@ The server never trusts a slot or player id from a client: it takes them from th
 | `TurnClosed` | `Turn { matchId, number, commands: { slot, command }[] }` | Every turn, to every player of the match | 3 |
 | `Desynced` | `DesyncNotice { matchId, tick, checksums: { slot, checksum }[] }` | Two players reported different checksums for one tick; the match is over | 3 |
 | `PlayerLeft` | `PlayerLeftNotice { matchId, slot, reason: "left" \| "disconnected" }` | A player left or lost their connection; the match is over | 3 |
-| `MatchAborted` | `MatchAbortedNotice { matchId, reason }` | A player never became ready (60 s), or a server error | 3 |
+| `MatchAborted` | `MatchAbortedNotice { matchId, reason }` | The match is over without a winner: `ReadyTimeout` (a player never became ready, 60 s; Phase 3), `ChecksumStalled` (a player stopped reporting checksums; Phase 5); a client shows any other reason as a server error | 3, `ChecksumStalled` 5 |
 | `LobbiesChanged` | `LobbySummary[]` | To the lobby browser group whenever a lobby opens, fills, empties, starts or closes | 4 |
 | `LobbyUpdated` | `LobbyView` | To every member of a lobby when someone joins or leaves | 4 |
 | `LobbyClosed` | `LobbyClosedNotice { lobbyId, reason: "hostLeft" }` | To the other members when the host left | 4 |
 
-Every message is decoded with its schema before the game sees it; one that does not decode (a turn's command
-included) is a protocol error that ends the match for that client.
+Every message is decoded with its schema before the game sees it; one that does not decode is a protocol error that
+ends the match for that client. A turn's commands are the exception (Phase 5): the server relays them as opaque JSON,
+so each is checked on its own, and **a malformed command inside a turn is skipped by every client**, which keeps the
+clients in step and stops one bad command from ending the match.
 
 ## Lobby records
 

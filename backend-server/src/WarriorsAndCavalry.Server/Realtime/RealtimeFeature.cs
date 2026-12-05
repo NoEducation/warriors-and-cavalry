@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using WarriorsAndCavalry.Server.Lobby;
 using WarriorsAndCavalry.Server.Matches;
 
@@ -10,13 +12,31 @@ namespace WarriorsAndCavalry.Server.Realtime;
 /// </summary>
 public static class RealtimeFeature
 {
-    /// <summary>Registers SignalR, the clock the hubs use, the connection registry and the hub's lobby and match notifiers.</summary>
+    /// <summary>
+    /// Registers SignalR, the clock the hubs use, the connection registry and the hub's lobby and match notifiers; and
+    /// the simulated latency (<see cref="SimulatedLatencyOptions"/>, Development only) on every call and message.
+    /// </summary>
     /// <param name="services">The server's services.</param>
     /// <returns>The same services, for chaining.</returns>
     public static IServiceCollection AddRealtime(this IServiceCollection services)
     {
-        services.AddSignalR();
+        services.AddSignalR(hub => hub.AddFilter<LatencyHubFilter>());
         services.TryAddSingleton(TimeProvider.System);
+        services.AddOptions<SimulatedLatencyOptions>().BindConfiguration(SimulatedLatencyOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton(provider => SimulatedLatency.From(
+            provider.GetRequiredService<IOptions<SimulatedLatencyOptions>>(),
+            provider.GetRequiredService<IHostEnvironment>(),
+            provider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(SimulatedLatency))));
+        services.AddSingleton<LatencyHubFilter>();
+        services.AddSingleton<IClientOutbox>(provider =>
+        {
+            var hub = provider.GetRequiredService<IHubContext<GameHub, IGameClient>>();
+            var latency = provider.GetRequiredService<SimulatedLatency>();
+            if (!latency.Active) return new ImmediateOutbox(hub);
+            return new LatencyOutbox(
+                connection => hub.Clients.Client(connection), group => hub.Clients.Group(group), latency,
+                provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<LatencyOutbox>>());
+        });
         services.AddSingleton<ConnectionRegistry>();
         services.AddSingleton<ILobbyNotifier, HubLobbyNotifier>();
         services.AddSingleton<IMatchNotifier, HubMatchNotifier>();

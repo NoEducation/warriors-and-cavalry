@@ -546,6 +546,10 @@ body.in-menu .defeat-banner {
 #loading.failed .stage {
   color: var(--danger);
 }
+#loading.done .spinner {
+  animation: none;
+  border-color: var(--gold);
+}
 @keyframes spin {
   to {
     transform: rotate(360deg);

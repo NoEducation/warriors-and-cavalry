@@ -119,4 +119,36 @@ describe('LockstepMatch', () => {
     expect(match.lastChecksum).toEqual(reports[reports.length - 1]);
     expect(reports.length).toBeGreaterThan(0);
   });
+  it('finish runs to the gate without reporting, then stops', () => {
+    const { match, reports } = setup();
+    const world = matchWorld();
+    emptyTurns(match, 9);
+    expect(match.finish(world)).toBe(match.gateTick);
+    expect(world.tickCount).toBe(match.gateTick);
+    expect(reports).toEqual([]);
+    expect(match.stopped).toBe(true);
+    emptyTurns(match, 20);
+    expect(match.run(world, 5, LIMITS)).toBe(0);
+    expect(match.finish(world)).toBe(0);
+  });
+
+  it('finish applies the commands due on the way', () => {
+    const { match } = setup();
+    const world = matchWorld();
+    emptyTurns(match, 2);
+    match.receive({ number: 3, commands: [{ slot: 0, command: KEEP_0 }] });
+    match.finish(world);
+    expect(match.inbox.log).toEqual([{ slot: 0, command: KEEP_0, tick: 10 }]);
+  });
+
+  it('counts the ticks the gate held back and the farthest it was behind', () => {
+    const { match } = setup();
+    const world = matchWorld();
+    match.run(world, 10, LIMITS);
+    expect(match.heldTicks).toBe(6);
+    emptyTurns(match, 9);
+    match.run(world, 1, LIMITS);
+    expect(match.heldTicks).toBe(6);
+    expect(match.maxBehind).toBe(match.gateTick - 4);
+  });
 });
