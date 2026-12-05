@@ -1,6 +1,24 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import * as Schema from 'effect/Schema';
 import { describe, expect, it } from 'vitest';
-import { HUB_PATH, PongResponseSchema, PROTOCOL_VERSION } from '../src/multiplayer/protocol';
+import {
+  DesyncNoticeSchema,
+  HUB_PATH,
+  MatchAbortedNoticeSchema,
+  MatchStartSchema,
+  PlayerLeftNoticeSchema,
+  PongResponseSchema,
+  PROTOCOL_VERSION,
+  TurnClosedSchema,
+} from '../src/multiplayer/protocol';
+
+/** The JSON the server's records serialise to, written by its Contracts tests (docs/multiplayer-protocol.md). */
+function fixture(name: string): unknown {
+  return JSON.parse(readFileSync(join(__dirname, '..', '..', 'docs', 'multiplayer-protocol', 'fixtures', name), 'utf8'));
+}
+
+const MATCH_ID = '6f1c2a52-8a43-4c2e-9d0e-3b5f1e7a9c01';
 
 describe('PongResponseSchema', () => {
   it('decodes the JSON the server sends', () => {
@@ -13,6 +31,72 @@ describe('PongResponseSchema', () => {
 
   it.each([{}, { echo: 'probe' }, { echo: 1, serverTimeUtc: 'x' }, null, 'pong'])('rejects %j', (value) => {
     expect(() => Schema.decodeUnknownSync(PongResponseSchema)(value)).toThrow();
+  });
+});
+
+describe('server message schemas, against the server fixtures', () => {
+  it('decodes MatchStarting', () => {
+    expect(Schema.decodeUnknownSync(MatchStartSchema)(fixture('match-starting.json'))).toEqual({
+      matchId: MATCH_ID,
+      seed: 4011723452,
+      players: [
+        { slot: 0, displayName: 'Tab A' },
+        { slot: 1, displayName: 'Tab B' },
+      ],
+      yourSlot: 1,
+      ticksPerTurn: 2,
+      inputDelayTurns: 2,
+      checksumEveryTurns: 10,
+    });
+  });
+
+  it('decodes TurnClosed with commands, as commands of the game', () => {
+    expect(Schema.decodeUnknownSync(TurnClosedSchema)(fixture('turn-closed.json'))).toEqual({
+      matchId: MATCH_ID,
+      number: 7,
+      commands: [
+        { slot: 0, command: { type: 'placeBuilding', kind: 3, tx: 10, ty: 12 } },
+        { slot: 1, command: { type: 'orderMove', unitIds: [4, 5], tx: 20, ty: 21 } },
+      ],
+    });
+  });
+
+  it('decodes an empty TurnClosed', () => {
+    expect(Schema.decodeUnknownSync(TurnClosedSchema)(fixture('turn-closed-empty.json'))).toEqual({
+      matchId: MATCH_ID,
+      number: 8,
+      commands: [],
+    });
+  });
+
+  it('decodes Desynced, PlayerLeft and MatchAborted', () => {
+    expect(Schema.decodeUnknownSync(DesyncNoticeSchema)(fixture('desynced.json'))).toEqual({
+      matchId: MATCH_ID,
+      tick: 40,
+      checksums: [
+        { slot: 0, checksum: 3000000000 },
+        { slot: 1, checksum: 17 },
+      ],
+    });
+    expect(Schema.decodeUnknownSync(PlayerLeftNoticeSchema)(fixture('player-left.json'))).toEqual({
+      matchId: MATCH_ID,
+      slot: 1,
+      reason: 'disconnected',
+    });
+    expect(Schema.decodeUnknownSync(MatchAbortedNoticeSchema)(fixture('match-aborted.json'))).toEqual({
+      matchId: MATCH_ID,
+      reason: 'ReadyTimeout',
+    });
+  });
+
+  it('refuses a turn carrying a command the game does not know', () => {
+    const turn = { matchId: MATCH_ID, number: 1, commands: [{ slot: 0, command: { type: 'teleport' } }] };
+    expect(() => Schema.decodeUnknownSync(TurnClosedSchema)(turn)).toThrow();
+  });
+
+  it('refuses a seed outside 32 bits', () => {
+    const start = { ...(fixture('match-starting.json') as object), seed: 2 ** 32 };
+    expect(() => Schema.decodeUnknownSync(MatchStartSchema)(start)).toThrow();
   });
 });
 

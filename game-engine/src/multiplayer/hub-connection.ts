@@ -4,17 +4,30 @@ import * as signalR from '@microsoft/signalr';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 import type * as Scope from 'effect/Scope';
 import { HubCallFailed, messageOf, ServerUnreachable } from './hub-errors';
 
 /** The part of a SignalR connection the service uses; tests pass a stand-in. */
-export type RawHub = Pick<signalR.HubConnection, 'start' | 'stop' | 'invoke'>;
+export type RawHub = Pick<signalR.HubConnection, 'start' | 'stop' | 'invoke' | 'on' | 'off' | 'onclose'>;
 
 /** One open connection to the hub, valid until the scope that opened it closes. */
 export interface HubSession {
   /** Calls hub method `method` with `args` and decodes its reply with `reply`; fails with `HubCallFailed`. */
   readonly invoke: <A>(reply: Schema.Decoder<A>, method: string, ...args: readonly unknown[]) => Effect.Effect<A, HubCallFailed>;
+  /**
+   * Hears every `method` message the server sends, for as long as the calling scope lasts: `onMessage` gets each one
+   * decoded with `schema`, `onMalformed` says why one did not decode. Both run synchronously, in arrival order.
+   */
+  readonly on: <A>(
+    method: string,
+    schema: Schema.Decoder<A>,
+    onMessage: (message: A) => void,
+    onMalformed: (reason: string) => void,
+  ) => Effect.Effect<void, never, Scope.Scope>;
+  /** Succeeds, with why, once the connection has closed (the server went away, or the scope closed it). */
+  readonly closed: Effect.Effect<string>;
 }
 
 /** The hub connection service. */
@@ -25,6 +38,13 @@ export interface HubConnectionShape {
 
 /** The session over `raw`, an already started connection. */
 function sessionOf(raw: RawHub): HubSession {
+  let closedReason: string | null = null;
+  const closeWaiters = new Set<(reason: string) => void>();
+  raw.onclose((error) => {
+    closedReason = error ? messageOf(error) : 'closed';
+    for (const waiter of closeWaiters) waiter(closedReason);
+    closeWaiters.clear();
+  });
   return {
     invoke: (reply, method, ...args) =>
       Effect.tryPromise({
@@ -37,6 +57,25 @@ function sessionOf(raw: RawHub): HubSession {
           ),
         ),
       ),
+    on: (method, schema, onMessage, onMalformed) => {
+      const handler = (message: unknown): void => {
+        const decoded = Schema.decodeUnknownResult(schema)(message);
+        if (Result.isSuccess(decoded)) onMessage(decoded.success);
+        else onMalformed(`${method}: ${decoded.failure.message}`);
+      };
+      return Effect.asVoid(
+        Effect.acquireRelease(
+          Effect.sync(() => raw.on(method, handler)),
+          () => Effect.sync(() => raw.off(method, handler)),
+        ),
+      );
+    },
+    closed: Effect.callback<string>((resume) => {
+      if (closedReason !== null) return resume(Effect.succeed(closedReason));
+      const waiter = (reason: string): void => resume(Effect.succeed(reason));
+      closeWaiters.add(waiter);
+      return Effect.sync(() => closeWaiters.delete(waiter));
+    }),
   };
 }
 

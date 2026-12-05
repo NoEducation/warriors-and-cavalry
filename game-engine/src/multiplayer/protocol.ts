@@ -1,7 +1,9 @@
 // The wire protocol between the game and the game server: where the hub is, its version, and the shape of every
 // message the server sends, as Effect schemas (decoded before the game sees them). Mirrors the records in the
-// server's WarriorsAndCavalry.Contracts (camelCase JSON); docs/superpowers/specs/2026-12-05-online-multiplayer-design.md.
+// server's WarriorsAndCavalry.Contracts (camelCase JSON); the source of truth is docs/multiplayer-protocol.md.
 import * as Schema from 'effect/Schema';
+import { PlayerCommandSchema } from '../sim/command-schema';
+import type { WorldCommand } from '../sim/world-command';
 
 /** The hub's path on the page's own origin: Vite (development) or the game's container (production) forwards it. */
 export const HUB_PATH = '/hubs/game';
@@ -22,3 +24,79 @@ export const PongResponseSchema = Schema.Struct({
 
 /** A decoded `Ping` answer. */
 export type PongResponse = typeof PongResponseSchema.Type;
+
+/** The `Hello` request, the first call after connecting. */
+export interface ClientHello {
+  readonly protocolVersion: number;
+  readonly displayName: string;
+}
+
+/** The server's answer to `Hello`: the id this connection plays under. */
+export const HelloResultSchema = Schema.Struct({ playerId: Schema.String });
+
+/** A hub method that answers nothing (SignalR sends null or nothing). */
+export const NoReplySchema = Schema.Unknown;
+
+/** An unsigned 32-bit whole number: seeds and checksums. */
+const Uint32 = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 0xffffffff }));
+
+/** A whole number that counts: slots, turn numbers, ticks, lockstep settings. */
+const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
+/** `MatchStarting`: the world to make, the players, this client's slot and the lockstep numbers. */
+export const MatchStartSchema = Schema.Struct({
+  matchId: Schema.String,
+  seed: Uint32,
+  players: Schema.Array(Schema.Struct({ slot: Count, displayName: Schema.String })),
+  yourSlot: Count,
+  ticksPerTurn: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+  inputDelayTurns: Count,
+  checksumEveryTurns: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+});
+export type MatchStart = typeof MatchStartSchema.Type;
+
+/** `TurnClosed`: one turn's commands, each a well-formed command stamped with its sender's slot. */
+export const TurnClosedSchema = Schema.Struct({
+  matchId: Schema.String,
+  number: Count,
+  commands: Schema.Array(PlayerCommandSchema),
+});
+export type TurnClosed = typeof TurnClosedSchema.Type;
+
+/** `Desynced`: the players' checksums for `tick` differ. */
+export const DesyncNoticeSchema = Schema.Struct({
+  matchId: Schema.String,
+  tick: Count,
+  checksums: Schema.Array(Schema.Struct({ slot: Count, checksum: Uint32 })),
+});
+export type DesyncNotice = typeof DesyncNoticeSchema.Type;
+
+/** `PlayerLeft`: the player in `slot` left or lost their connection. */
+export const PlayerLeftNoticeSchema = Schema.Struct({
+  matchId: Schema.String,
+  slot: Count,
+  reason: Schema.Literals(['left', 'disconnected']),
+});
+export type PlayerLeftNotice = typeof PlayerLeftNoticeSchema.Type;
+
+/** `MatchAborted`: the server ended the match, `reason` a short code such as `ReadyTimeout`. */
+export const MatchAbortedNoticeSchema = Schema.Struct({ matchId: Schema.String, reason: Schema.String });
+export type MatchAbortedNotice = typeof MatchAbortedNoticeSchema.Type;
+
+/** A command sent for the next turn of a match. */
+export interface SubmitCommandRequest {
+  readonly matchId: string;
+  readonly command: WorldCommand;
+}
+
+/** A world checksum after a checksum tick. */
+export interface ChecksumReportRequest {
+  readonly matchId: string;
+  readonly tick: number;
+  readonly checksum: number;
+}
+
+/** `MatchReady` and `LeaveMatch`: just the match. */
+export interface MatchRequest {
+  readonly matchId: string;
+}
