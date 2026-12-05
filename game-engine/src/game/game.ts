@@ -27,6 +27,7 @@ import { BackgroundClock } from './background-clock';
 import { FpsDisplay } from './fps-display';
 import type { GameElements, WorldSource } from './game-elements';
 import { senderFor } from './command-sender';
+import { runSelfTest } from './determinism-self-test';
 import { commandFailureText } from './failure-text';
 import { IdleRival } from './idle-rival';
 import { listen } from './listen';
@@ -212,6 +213,7 @@ export class Game {
       renderer: this.pixelRenderer.webgl,
       game,
       runner: this.runner,
+      selfTest: () => runSelfTest(() => performance.now()),
       get world(): World {
         return game.world;
       },

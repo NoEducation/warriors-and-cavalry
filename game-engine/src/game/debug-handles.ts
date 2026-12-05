@@ -1,6 +1,7 @@
 // The handles Game exposes on `window.__debug` in dev builds, for the browser console.
 import type * as THREE from 'three';
 import type { MatchLog } from '../multiplayer/match-log';
+import type { SelfTestResult } from './determinism-self-test';
 import type { World } from '../sim/world';
 import type { Game } from './game';
 import type { SimulationRunner } from './simulation-runner';
@@ -13,6 +14,8 @@ export interface DebugHandles {
   readonly world: World;
   /** Turns frame time into ticks; pause it to step the world by hand with `world.tick()`. */
   readonly runner: SimulationRunner;
+  /** Runs the determinism self-test (seconds); its final checksum must equal Node's. */
+  readonly selfTest: () => SelfTestResult;
   /** The online match being played, when there is one. */
   match?: MatchDebug;
 }

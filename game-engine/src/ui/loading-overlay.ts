@@ -48,7 +48,7 @@ export class LoadingOverlay {
   public show(title: string): void {
     this.titleLine.textContent = title;
     this.stageLine.textContent = '';
-    this.root.classList.remove('failed');
+    this.root.classList.remove('failed', 'done');
     this.setAction(null);
     this.setSecondaryAction(null);
     this.root.hidden = false;
@@ -62,6 +62,12 @@ export class LoadingOverlay {
   /** Shows `text` as an error and stops the wheel; the loader stays up. Call when a load fails. */
   public showError(text: string): void {
     this.root.classList.add('failed');
+    this.stageLine.textContent = text;
+  }
+
+  /** Shows `text` as the result of finished work and stops the wheel; the loader stays up. */
+  public showDone(text: string): void {
+    this.root.classList.add('done');
     this.stageLine.textContent = text;
   }
 
