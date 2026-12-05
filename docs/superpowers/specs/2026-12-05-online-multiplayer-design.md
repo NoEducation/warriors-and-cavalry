@@ -6,11 +6,16 @@ a phase that grows past what is written here gets its own spec first.
 
 ## Intent
 
-Two people, each in their own browser, play one match against each other over the game server. The way in is a
-lobby: one player creates it, the other joins it, the creator starts the match. Later the same machinery carries more
-players, accounts and match history.
+**The end goal: two players on two different machines, anywhere on the internet, connect to one game server and play
+one match against each other.** The way in is a lobby: one player creates it, the other joins it, the creator starts
+the match. Later the same machinery carries more players, accounts and match history.
 
-It must be testable on one machine without a second person: **two tabs of the same browser are two players.**
+Nothing in the design depends on the players sharing a machine or a network: each player is one browser with one
+WebSocket to the server, and the server is the only thing they have in common.
+
+Two tabs on one machine are only **the local way to test it** without a second person or a second computer (each tab
+is its own connection, so the server sees two players). The test ladder in *Testing* climbs from there to two machines
+on a home network, simulated internet lag, and finally a hosted server.
 
 ## Where we start
 
@@ -47,7 +52,12 @@ What does **not** fit networking yet, and this design changes:
 - A two-player lobby: create (with a name and the map seed), list, join, leave, start.
 - Desync detection with checksums, and a clear message when it happens.
 - A clean end when a player leaves or disconnects.
-- Testing with two tabs on one machine, automated tests on both sides, and debug views of the match state.
+- Play between different machines: on a home network during development, and over the internet against a hosted
+  server at the end of the roadmap.
+- Both players are known to run the same game build; a mismatch is refused at the lobby, never discovered as a desync.
+- The same results on every supported browser and CPU (the simulation is checked across browsers, not assumed).
+- Testing with two tabs on one machine, then two machines, then simulated lag; automated tests on both sides; debug
+  views of the match state.
 - Raiders and Computer games keep working unchanged, with or without a server.
 
 ## Non-goals (for this roadmap)
@@ -59,7 +69,8 @@ What does **not** fit networking yet, and this design changes:
 - Spectators, chat, replays as a feature, ranked play, matchmaking.
 - Running the simulation on the server (server-authoritative play), anti-cheat beyond what lockstep gives for free.
 - Several server instances (a SignalR backplane). One server holds every lobby and match.
-- Hosting, TLS, CI.
+- The details of hosting (provider, domain, TLS certificates, CI deployment): the roadmap's last phase gets its own
+  spec for them. This design only keeps every choice compatible with a hosted server (see *Playing across machines*).
 
 ## Anti-goals
 
@@ -67,8 +78,10 @@ What does **not** fit networking yet, and this design changes:
 - **The server reimplementing the game rules.** It treats commands as opaque JSON; the clients' schemas check them.
 - **A match that silently drifts apart.** A desync must be noticed and shown, never played through.
 - **Breaking offline play.** `npm run dev` without the server still plays Raiders and Computer exactly as today.
-- **A turn delay you can feel as lag in normal play** on a local or nearby server (the target is under half a second
-  from click to effect).
+- **A turn delay you can feel as lag in normal play.** Targets from click to effect: under half a second on a home
+  network, under about 0.8 s over the internet to a server in the same region.
+- **Anything that only works on localhost** (a hard-coded address, a browser API that needs a secure context while we
+  test over plain `http` on a home network, a setting that assumes one machine).
 
 ## Approaches considered
 
@@ -138,8 +151,8 @@ connection):
 | Method | Request → reply | When |
 | --- | --- | --- |
 | `Ping` | `PingRequest` → `PongResponse` | Exists. Connection check |
-| `Hello` | `ClientHello { protocolVersion, displayName }` → `HelloResult { playerId }` or a `HubException` on a version mismatch | First call after connecting |
-| `ListLobbies` | → `LobbySummary[]` (`lobbyId, name, hostName, players, capacity`) | Opening the lobby browser; also joins the browser group for `LobbiesChanged` |
+| `Hello` | `ClientHello { protocolVersion, buildId, displayName }` → `HelloResult { playerId }` or a `HubException` on a protocol mismatch | First call after connecting |
+| `ListLobbies` | → `LobbySummary[]` (`lobbyId, name, hostName, hostBuildId, players, capacity`) | Opening the lobby browser; also joins the browser group for `LobbiesChanged` |
 | `CreateLobby` | `CreateLobbyRequest { name, seed }` → `LobbyView` | Create; the creator is the host, slot 0 |
 | `JoinLobby` | `JoinLobbyRequest { lobbyId }` → `LobbyView` or `HubException` (full, gone, already started) | Join; the joiner gets the next free slot |
 | `LeaveLobby` | → nothing | Leave; a host leaving closes the lobby |
@@ -154,7 +167,7 @@ Server → client (`IGameClient`):
 | Method | Payload | When |
 | --- | --- | --- |
 | `LobbiesChanged` | `LobbySummary[]` | To the lobby browser group, when a lobby opens, fills, starts or closes |
-| `LobbyUpdated` | `LobbyView { lobbyId, name, seed, hostPlayerId, members: { playerId, displayName, slot }[] }` | To the lobby's members, on any change |
+| `LobbyUpdated` | `LobbyView { lobbyId, name, seed, hostPlayerId, hostBuildId, members: { playerId, displayName, slot }[] }` | To the lobby's members, on any change |
 | `LobbyClosed` | `LobbyClosedNotice { lobbyId, reason }` | The host left |
 | `MatchStarting` | `MatchStart { matchId, seed, players: { slot, displayName }[], yourSlot, ticksPerTurn, inputDelayTurns, checksumEveryTurns }` | The host started; clients make the world |
 | `TurnClosed` | `Turn { matchId, number, commands: { slot, command }[] }` | Every turn, to every player of the match |
@@ -470,7 +483,7 @@ public sealed class GameHub(
 ```
 
 Refusal codes are short stable strings (`LobbyFull`, `LobbyGone`, `NotHost`, `NotEnoughPlayers`, `NotInMatch`,
-`CommandTooLarge`, `TooManyCommands`, `HelloFirst`, `ProtocolMismatch`) listed in the protocol document; the game maps
+`CommandTooLarge`, `TooManyCommands`, `HelloFirst`, `ProtocolMismatch`, `BuildMismatch`) listed in the protocol document; the game maps
 each to a sentence.
 
 #### The feature interfaces
@@ -638,9 +651,81 @@ The hub tests replace the server's `TimeProvider` with `TestClock` through `Serv
 `TurnClock`, calling `IMatchService.CloseDueTurns()` themselves. That makes "advance 200 ms, expect turn 1 at both
 players" exact and fast, with no sleeps.
 
+## Playing across machines
+
+The end goal is two machines and one server on the internet. Lockstep suits that well: only commands travel (a few
+hundred bytes a second per player), never the world. What has to hold for it, decided now so no phase builds
+something that only works on one machine:
+
+### One origin, no addresses
+
+- The game always connects to the **relative** URL `/hubs/game` on the origin it was loaded from. In development that
+  origin is Vite (which proxies `/hubs` to the server); in production it is the game's static-site container, which
+  already forwards `/hubs` to the server (`AppHost.cs`, publish mode). So the client never holds a server address, and
+  the same build works on `localhost`, on a home-network IP and on a domain.
+- Served over `https`, the same relative URL becomes `wss://` by itself: TLS needs no client change.
+- Nothing in the client may need a secure context (`crypto.randomUUID`, service workers, the clipboard API without a
+  fallback): home-network testing runs over plain `http` on an IP address, where those are missing.
+
+### Same build on both machines
+
+Two machines can run different versions of the game; lockstep between them would desync on the first rule that
+differs. So:
+
+- The game carries a **build id**: the git commit it was built from (with `-dirty` when the working tree had changes),
+  injected by Vite's `define` at build and dev-server start.
+- `ClientHello` gains `buildId`. The server records it per player. `LobbySummary` and `LobbyView` carry the host's
+  build id; joining a lobby with a different build is refused with `BuildMismatch`, and the lobby list marks such
+  lobbies "different version". (`protocolVersion` still guards the wire format itself, between client and server.)
+
+### Same results on every machine
+
+The simulation's determinism is enforced inside one JavaScript engine (seeded randomness, integer ticks, the allowed
+`Math` members only). Across machines it also needs the same arithmetic in every browser. IEEE 754 doubles with `+ − × ÷`
+and `Math.sqrt` are exactly specified and give the same bits in every engine and on every CPU, and those are all
+`src/sim/` may use, so this should hold. It is **checked, not assumed**: phase 5 adds a dev-only self-test (a scripted
+match from a fixed seed and command list, run for a few minutes of game time, printing its checksum) that is run in
+Chrome, Edge and Firefox and on the second machine, and must print the same number the Node test prints.
+
+### Latency
+
+| Path | One way | Click → effect (T = 2, D = 2) |
+| --- | --- | --- |
+| Same machine | ~0 ms | 400–600 ms |
+| Home network | 1–5 ms | 400–600 ms |
+| Internet, same region | 15–50 ms | 450–650 ms |
+| Internet, across Europe or to the US | 50–120 ms | 500–750 ms |
+
+A command reaches the server after one trip, waits for the next turn to close (0–200 ms), then takes effect D turns
+later. The turn reaches the other player after one trip, well inside the D-turn buffer, so **the other player never
+waits** unless one way is longer than about 400 ms. Both T and D are server settings sent in `MatchStarting`, so they
+can be tuned after measuring real matches without a client release. Adapting D per match to the measured ping is a
+later refinement.
+
+### What changes when it is hosted (the hosting phase)
+
+The design already runs as published containers (`aspire publish` → Docker Compose: game static site + `/hubs` proxy,
+server, migrations, Postgres), with the game the only public endpoint. The hosting phase adds, in its own spec:
+
+- A host (a small VM or container platform), a domain and TLS at the edge.
+- Abuse limits that a public server needs and localhost does not: connections per IP, lobbies per player, lobby and
+  display-name lengths, the existing command limits.
+- Deployment without surprise: lobbies and matches are in memory, so a restart ends running matches; deploy when none
+  are running, or drain (refuse new lobbies, wait) first.
+- Server region chosen for where the players are (latency table above).
+
 ## Testing
 
-### Two tabs on one machine (the manual test)
+Testing climbs a ladder, each rung closer to two players on two machines over the internet:
+
+| Rung | Setup | What it proves | From phase |
+| --- | --- | --- | --- |
+| 1 | Two tabs or windows on one machine | Protocol, lobby, lockstep, desync handling | 3 |
+| 2 | Two machines on one home network | Real separate browsers (and possibly different browsers/OS), no shared state, LAN latency | 4 |
+| 3 | One or two machines with simulated lag | Behaviour at internet latency and jitter, before there is a hosted server | 5 |
+| 4 | Two machines on different networks, hosted server | The end goal | 6 |
+
+### Rung 1: two tabs on one machine
 
 1. Start Docker Desktop, then the whole system: `dotnet run --project src/WarriorsAndCavalry.AppHost` from
    `backend-server/`. The Aspire dashboard shows `server` and `game` running.
@@ -661,6 +746,40 @@ Things to check deliberately, written into each phase's plan:
 - **Forced desync** (a dev-only `window.__debug.desync()` that changes one resource in one tab): both show "Out of
   sync" within two seconds.
 - **No server:** `npm run dev` alone: Online is disabled, Raiders and Computer work.
+
+### Rung 2: two machines on a home network
+
+The development machine runs everything; the second machine (a laptop, any OS, any of the supported browsers) only
+opens a page.
+
+1. On the development machine, start the AppHost in **LAN mode**: `dotnet run --project src/WarriorsAndCavalry.AppHost
+   -- --AppHost:Lan=true`. In LAN mode the AppHost runs the game's dev server with `--host`, so Vite listens on every
+   network interface instead of `localhost` only. The game server itself stays private: the second machine reaches it
+   through Vite's `/hubs` proxy, so **only port 5180 is opened**.
+2. Allow inbound TCP 5180 on the development machine for private networks (Windows: a Defender Firewall inbound rule,
+   once).
+3. Find the development machine's address (`ipconfig`, e.g. `192.168.1.20`).
+4. Machine 1 opens http://localhost:5180 and creates a lobby; machine 2 opens http://192.168.1.20:5180 and joins.
+   Then steps 4–5 of rung 1.
+5. Also try machine 2 on a different browser, and both machines on the same tab of the lobby list while a third tab
+   creates and closes lobbies.
+
+(The address must be an IP: Vite refuses unknown host names unless they are listed in `server.allowedHosts`. A
+published Docker Compose run on the development machine is an alternative to LAN mode and is closer to production.)
+
+### Rung 3: simulated lag
+
+Browser network throttling does not reliably delay WebSocket messages, so the server simulates it, in Development
+only: `Realtime:SimulatedLatency` (`{ "Milliseconds": 80, "JitterMilliseconds": 30 }`) delays every message to and
+from a client by that much, **per connection and in order** (a queue per connection, since SignalR already handles
+one call per connection at a time). With 80 ms each way, two tabs on one machine behave like two players across
+Europe. Checks: the other player never visibly waits, click-to-effect stays under the targets above, checksums agree,
+the connection badge shows the ping.
+
+### Rung 4: the hosted server
+
+Defined in the hosting phase's spec: the same rung-1 checks between two machines on different networks (one on a phone
+hotspot is enough), plus a match played to the end and a deliberate network drop.
 
 ### Debug aids
 
@@ -712,8 +831,9 @@ game-engine only, as requested; the server work starts in phase 3.
 | 2 | Lockstep core | engine | Two worlds stay identical under turns, proven by tests |
 | 3 | Matches on the server | server + engine | Two tabs play one match ("Quick match") |
 | 4 | Lobby | server + engine | Create, list, join, start from the menu |
-| 5 | Robustness | both | Desyncs, leaving, disconnects and errors handled and tested |
-| 6+ | Later | both | Rejoin, shared pause, accounts, history, more players |
+| 5 | Robustness | both | Desyncs, leaving, disconnects and errors handled; lag simulated; same checksum in every browser |
+| 6 | Internet play | both + hosting | **The end goal:** two machines on different networks play through a hosted server |
+| 7+ | Later | both | Rejoin, shared pause, accounts, history, more players |
 
 ### Phase 1 — SignalR client in the game
 
@@ -754,7 +874,10 @@ game-engine only, as requested; the server work starts in phase 3.
 
 - `Lobby/` feature and its contracts; `JoinQuickMatch` removed.
 - The lobby browser and lobby screens; name remembered in `localStorage`; the seed field reused from the start menu.
-- **Done when:** the full two-tab test passes as written above, plus the lobby server tests.
+- The build id (Vite `define`, `ClientHello.buildId`, `BuildMismatch` on join, "different version" in the list).
+- LAN mode in the AppHost (`AppHost:Lan=true` runs the game's dev server with `--host`).
+- **Done when:** rungs 1 and 2 of the test ladder pass (two tabs, then two machines on a home network), plus the
+  lobby server tests.
 
 ### Phase 5 — Robustness
 
@@ -762,16 +885,27 @@ game-engine only, as requested; the server work starts in phase 3.
   timeout, and a win or loss by the rules followed by `LeaveMatch`.
 - `window.__debug.desync()` and "Download match log", and a replay test that reads such a log.
 - The hidden-tab checks above; tune keep-alive and catch-up.
-- **Done when:** every check in *Two tabs on one machine* passes and is noted in the PR.
+- Simulated lag on the server (`Realtime:SimulatedLatency`, Development only), and tuning of T and D from what it
+  shows.
+- The determinism self-test, run in Chrome, Edge and Firefox and on the second machine.
+- **Done when:** every check of rungs 1–3 passes and is noted in the PR, and the self-test prints the same checksum
+  everywhere.
 
-### Phase 6+ — Later (each its own spec)
+### Phase 6 — Internet play (own spec)
 
-- **Rejoin** after a lost connection: a reconnect token, the server replaying missed turns from its history, the
-  client fast-forwarding.
+- Hosting from the existing `aspire publish` output: a host, a domain, TLS at the edge (the client then uses `wss://`
+  with no change), the game the only public endpoint.
+- Abuse limits for a public server, and a deployment routine that does not cut running matches.
+- **Done when:** rung 4 passes: two players on different networks play a whole match through the hosted server.
+
+### Phase 7+ — Later (each its own spec)
+
+- **Rejoin** after a lost connection, first among these: on the internet, a dropped Wi-Fi connection is common and v1
+  ends the match. A reconnect token, the server replaying missed turns from its history, the client fast-forwarding.
 - **Shared pause** (either player, with a limit) and perhaps an agreed speed.
 - **Accounts** and authentication, then **match history** in Postgres (`matches.*`).
 - **More players** (3–4: the slots and home areas already exist), teams.
-- **Production hosting:** TLS, one server instance or a backplane, rate limits.
+- **Scaling past one server:** a SignalR backplane, or routing each match to one instance.
 
 ## Decisions
 
@@ -779,9 +913,11 @@ game-engine only, as requested; the server work starts in phase 3.
 | --- | --- | --- |
 | Transport | SignalR over WebSocket, the existing `GameHub` | Owner (architecture) |
 | Client library | `@microsoft/signalr`, wrapped in an Effect service | Owner, 2026-12-05 |
-| End goal | Two-player lobby: create, join, start | Owner |
+| End goal | Two players on different machines, over the internet, through one server; a two-player lobby | Owner, 2026-12-05 |
 | Order | Game-engine connection first, then the backend | Owner |
-| Testing | Two tabs on one machine are two players | Owner |
+| Local testing | Two tabs on one machine must work as two players | Owner |
+| Test ladder | Two tabs → two machines on a home network (LAN mode) → simulated lag → hosted server | My call |
+| Same build | Build id in `Hello`; a mismatched join refused | My call |
 | Sync model | Deterministic lockstep, server does not simulate | Existing `backend-server/AGENTS.md` |
 | Pacing | Server-clocked turns, T = 2 ticks, D = 2 turns | My call |
 | Hubs | One `GameHub` for lobby and match | My call |
