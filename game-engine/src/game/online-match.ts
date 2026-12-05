@@ -130,15 +130,15 @@ export class OnlineMatch {
     match.stop();
     console.info('Online match over:', end);
     this.recorder.ended(end.kind === 'decided' ? end.outcome : end.kind);
-    this.showOver(matchEndText(end), import.meta.env.DEV);
+    this.showOver(matchEndText(end), true);
   }
 
-  /** Shows `text` with "Back to menu", and with `withLog` also "Download match log". */
+  /** Shows `text` with "Back to menu", and with `withLog` also "Download match log" (dev builds only). */
   private showOver(text: EndText, withLog = false): void {
     this.overlay.show(text.title);
     this.overlay.showError(text.detail);
     this.overlay.setAction('Back to menu', backToMenu);
-    if (withLog) this.overlay.setSecondaryAction('Download match log', () => downloadMatchLog(this.recorder.toLog()));
+    if (import.meta.env.DEV && withLog) this.overlay.setSecondaryAction('Download match log', () => downloadMatchLog(this.recorder.toLog()));
   }
 
   /** Ends the match once the game's own rules decide it for this player, and leaves it on the server. */
