@@ -1,6 +1,6 @@
 # Online multiplayer — design and roadmap
 
-Status: design; phases 1 to 4 built. Covers both projects (`game-engine/` and `backend-server/`), as the root `AGENTS.md` asks of
+Status: design; phases 1 to 5 built. Covers both projects (`game-engine/` and `backend-server/`), as the root `AGENTS.md` asks of
 a change that spans both. Each roadmap phase below gets its own plan in `docs/superpowers/plans/` when it is started;
 a phase that grows past what is written here gets its own spec first.
 
@@ -952,7 +952,26 @@ The phase as first planned:
 - **Done when:** rungs 1 and 2 of the test ladder pass (two tabs, then two machines on a home network), plus the
   lobby server tests.
 
-### Phase 5 — Robustness
+### Phase 5 — Robustness (built)
+
+Spec: `docs/superpowers/specs/2026-12-05-multiplayer-robustness-design.md`; plan:
+`docs/superpowers/plans/2026-12-05-multiplayer-robustness.md`.
+
+- Every end has a panel with a title (`matchEndText` → `{ title, detail }`): Victory, Defeat, Draw, Out of sync,
+  Opponent left, Connection lost, Match cancelled, Match stopped, Version problem. A win or loss by the rules is seen
+  in `world.outcome`; the client then sends `LeaveMatch`. On `PlayerLeft` the client first plays the turns it already
+  has (`LockstepMatch.finish`), so the loser of a decided match sees Defeat, not "Opponent left".
+- Cheat hardening: a malformed command inside a turn is skipped by every client (`wellFormedTurn`); a player who stops
+  reporting checksums ends the match (`ChecksumStalled`, window 300 turns). Known limits: full map knowledge (no fog
+  of war yet), leaving or forcing a desync to dodge a loss (nothing is recorded yet), bots sending legal commands.
+- Dev aids: `window.__debug.match.desync()`, `matchLog()`, `downloadMatchLog()` and the end panel's "Download match
+  log"; `replayMatchLog` and `MATCH_LOG=<file> npx vitest run tests/match-replay.test.ts`.
+- Simulated latency: `Realtime:SimulatedLatency` (Development only), `--AppHost:Latency=80 --AppHost:Jitter=30`;
+  `window.__debug.match.heldTicks` and `maxBehind` measure the gate.
+- Determinism self-test: seed 4711, 3000 ticks, `SELF_TEST_EXPECTED`; `?selftest` in dev builds and
+  `window.__debug.selfTest()`.
+
+The phase as first planned:
 
 - Every end of a match handled with a panel: desync, opponent left, connection lost, protocol mismatch, ready
   timeout, and a win or loss by the rules followed by `LeaveMatch`.
