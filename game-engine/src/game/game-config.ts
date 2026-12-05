@@ -30,4 +30,11 @@ export const GAME_CONFIG = Object.freeze({
   backgroundTickMs: 100,
   /** Most ticks run in one step while the tab is hidden (a minute at 1x), so a throttled timer loses no time. */
   maxTicksInBackground: 600,
+  /**
+   * Online matches: turns a client may fall behind its normal distance from the gate (the input delay plus one turn)
+   * before it runs extra ticks to catch up, e.g. after a stall or when its tab comes back from the background.
+   */
+  lockstepSlackTurns: 2,
+  /** Online matches: most extra ticks run in one frame while catching up. */
+  lockstepCatchUpTicks: 20,
 });

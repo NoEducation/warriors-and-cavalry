@@ -1,0 +1,84 @@
+// One online match as the frame loop runs it: the turns received, the lockstep inbox, and the ticks run under the
+// gate, with checksum reports. Plain TypeScript: it runs every tick. The network side (Phase 3) feeds it turns.
+import { worldChecksum } from '../sim/world-checksum';
+import type { World } from '../sim/world';
+import type { WorldCommand } from '../sim/world-command';
+import { LockstepInbox } from './lockstep-inbox';
+import { lockstepTicks } from './lockstep-pace';
+import type { LockstepSettings } from './lockstep-settings';
+import { type Turn, TurnBuffer, type TurnReceipt } from './turn-buffer';
+
+/** A checksum of the world after tick `tick` (`world.tickCount` then), to compare with the other players'. */
+export interface ChecksumReport {
+  readonly tick: number;
+  readonly checksum: number;
+}
+
+/** Where a match sends what leaves it: the home player's commands and the checksum reports. */
+export interface LockstepOutbox {
+  readonly sendCommand: (command: WorldCommand) => void;
+  readonly reportChecksum: (report: ChecksumReport) => void;
+}
+
+/** How hard a client catches up after falling behind the gate. */
+export interface CatchUpLimits {
+  /** Turns beyond the normal buffer tolerated before catching up. */
+  readonly slackTurns: number;
+  /** Most extra ticks run in one frame to catch up. */
+  readonly catchUpTicks: number;
+}
+
+export class LockstepMatch {
+  private readonly turns: TurnBuffer;
+  /** The match's inbox: give it to the game in place of the local one. */
+  public readonly inbox: LockstepInbox;
+
+  /** A match paced by `settings`, sending what leaves it to `outbox`; no turn received yet. */
+  public constructor(
+    private readonly settings: LockstepSettings,
+    private readonly outbox: LockstepOutbox,
+  ) {
+    this.turns = new TurnBuffer(settings);
+    this.inbox = new LockstepInbox(this.turns, outbox.sendCommand);
+  }
+
+  /** The tick the simulation may not reach yet: see `TurnBuffer.gateTick`. */
+  public get gateTick(): number {
+    return this.turns.gateTick;
+  }
+
+  /** The number of the last turn received; -1 before turn 0. */
+  public get lastTurn(): number {
+    return this.turns.lastTurn;
+  }
+
+  /** Takes the next turn from the server; a turn out of order is refused (a protocol error for the caller). */
+  public receive(turn: Turn): TurnReceipt {
+    return this.turns.receive(turn);
+  }
+
+  /**
+   * Runs up to `wanted` ticks of `world` (what real time asks for), never past the gate, plus a bounded catch-up
+   * when far behind it (see `lockstepTicks`). Before each tick applies the commands due; after each tick that ends a
+   * checksum period reports the checksum. Returns the ticks run. Call once per frame or background step.
+   */
+  public run(world: World, wanted: number, limits: CatchUpLimits): number {
+    const { ticksPerTurn, inputDelayTurns, checksumEveryTurns } = this.settings;
+    const ticks = lockstepTicks({
+      wanted,
+      toGate: this.turns.gateTick - world.tickCount,
+      steadyBehind: (inputDelayTurns + 1) * ticksPerTurn,
+      slackTicks: limits.slackTurns * ticksPerTurn,
+      catchUpTicks: limits.catchUpTicks,
+    });
+    const period = checksumEveryTurns * ticksPerTurn;
+    for (let i = 0; i < ticks; i++) {
+      this.inbox.applyDue(world);
+      world.tick();
+      if (world.tickCount % period === 0) {
+        this.outbox.reportChecksum({ tick: world.tickCount, checksum: worldChecksum(world) });
+      }
+    }
+    return ticks;
+  }
+}
