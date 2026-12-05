@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
-import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
 import type * as Scope from 'effect/Scope';
+import { BUILD_ID } from '../src/multiplayer/build-id';
 import { HubConnection } from '../src/multiplayer/hub-connection';
 import type { MatchEnd } from '../src/multiplayer/match-events';
 import type { HubCallFailed, ServerUnreachable } from '../src/multiplayer/hub-errors';
@@ -42,43 +42,20 @@ function withSession<A, E>(
 }
 
 describe('MatchLink', () => {
-  it.effect('says Hello with the protocol version and the name, and keeps the player id', () => {
+  it.effect('says Hello with the protocol version, the build and the name, and keeps the player id', () => {
     const fake = new FakeHub();
     return Effect.gen(function* () {
       const id = yield* withSession((session) => Effect.succeed(session.playerId));
       expect(id).toBe('p-1');
-      expect(fake.invoked[0]).toEqual(['Hello', { protocolVersion: 1, displayName: 'Tab B' }]);
+      expect(fake.invoked[0]).toEqual(['Hello', { protocolVersion: 2, buildId: BUILD_ID, displayName: 'Tab B' }]);
     }).pipe(Effect.provide(linkOver(fake)));
   });
 
-  it.effect('quickMatch asks for a match and succeeds with the MatchStarting that follows', () => {
+  it.effect('rename says Hello again with the new name', () => {
     const fake = new FakeHub();
     return Effect.gen(function* () {
-      const got = yield* withSession((session) =>
-        Effect.gen(function* () {
-          const waiting = yield* Effect.forkChild(session.quickMatch);
-          yield* Effect.yieldNow;
-          expect(fake.invoked.map(([method]) => method)).toEqual(['Hello', 'JoinQuickMatch']);
-          fake.emit('MatchStarting', start);
-          return yield* Fiber.join(waiting);
-        }),
-      );
-      expect(got).toEqual(start);
-    }).pipe(Effect.provide(linkOver(fake)));
-  });
-
-  it.effect('quickMatch fails with ConnectionLost when the connection closes while waiting', () => {
-    const fake = new FakeHub();
-    return Effect.gen(function* () {
-      const error = yield* withSession((session) =>
-        Effect.gen(function* () {
-          const waiting = yield* Effect.forkChild(Effect.flip(session.quickMatch));
-          yield* Effect.yieldNow;
-          fake.close(new Error('gone'));
-          return yield* Fiber.join(waiting);
-        }),
-      );
-      expect(error).toMatchObject({ _tag: 'ConnectionLost', message: 'gone' });
+      yield* withSession((session) => session.rename('Ann'));
+      expect(fake.invoked[1]).toEqual(['Hello', { protocolVersion: 2, buildId: BUILD_ID, displayName: 'Ann' }]);
     }).pipe(Effect.provide(linkOver(fake)));
   });
 

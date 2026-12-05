@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as Schema from 'effect/Schema';
 import { describe, expect, it } from 'vitest';
+import { LobbyClosedNoticeSchema, LobbyListSchema, LobbyViewSchema } from '../src/multiplayer/lobby-protocol';
 import {
   DesyncNoticeSchema,
   HUB_PATH,
@@ -103,6 +104,40 @@ describe('server message schemas, against the server fixtures', () => {
 describe('protocol constants', () => {
   it('uses the relative hub path and protocol version 1', () => {
     expect(HUB_PATH).toBe('/hubs/game');
-    expect(PROTOCOL_VERSION).toBe(1);
+    expect(PROTOCOL_VERSION).toBe(2);
+  });
+});
+
+describe('lobby message schemas, against the server fixtures', () => {
+  const LOBBY_ID = '0b7d4c1e-2f3a-4e5b-8c6d-7e8f9a0b1c2d';
+
+  it('decodes LobbiesChanged', () => {
+    const lobbies = Schema.decodeUnknownSync(LobbyListSchema)(fixture('lobbies-changed.json'));
+    expect(lobbies[0]).toEqual({
+      lobbyId: LOBBY_ID,
+      name: "Tab A's game",
+      hostName: 'Tab A',
+      hostBuildId: '3f2a9c1',
+      players: 1,
+      capacity: 2,
+    });
+    expect(lobbies.map((lobby) => lobby.hostBuildId)).toEqual(['3f2a9c1', 'dev']);
+  });
+
+  it('decodes LobbyUpdated', () => {
+    const lobby = Schema.decodeUnknownSync(LobbyViewSchema)(fixture('lobby-updated.json'));
+    expect(lobby).toMatchObject({ lobbyId: LOBBY_ID, seed: 4011723452, capacity: 2, hostBuildId: '3f2a9c1' });
+    expect(lobby.members.map((member) => [member.displayName, member.slot])).toEqual([
+      ['Tab A', 0],
+      ['Tab B', 1],
+    ]);
+    expect(lobby.hostPlayerId).toBe(lobby.members[0].playerId);
+  });
+
+  it('decodes LobbyClosed', () => {
+    expect(Schema.decodeUnknownSync(LobbyClosedNoticeSchema)(fixture('lobby-closed.json'))).toEqual({
+      lobbyId: LOBBY_ID,
+      reason: 'hostLeft',
+    });
   });
 });

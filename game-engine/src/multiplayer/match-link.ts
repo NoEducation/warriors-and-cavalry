@@ -1,23 +1,21 @@
-// Speaks the match part of the protocol over one hub connection: Hello, the quick match, a match's own calls, and the
-// server's match messages, decoded, handed to the game. docs/multiplayer-protocol.md.
+// One player's session with the game server over one hub connection: Hello, the lobby calls, a match's own calls, and
+// the server's match messages, decoded, handed to the game. docs/multiplayer-protocol.md.
 import * as Context from 'effect/Context';
-import * as Deferred from 'effect/Deferred';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
-import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import type * as Scope from 'effect/Scope';
 import type { WorldCommand } from '../sim/world-command';
 import { HubConnection, type HubSession } from './hub-connection';
-import { ConnectionLost, type HubCallFailed, ProtocolBroken, type ServerUnreachable } from './hub-errors';
+import { BUILD_ID } from './build-id';
+import type { HubCallFailed, ServerUnreachable } from './hub-errors';
+import { LobbyCalls } from './lobby-calls';
 import type { ChecksumReport } from './lockstep-match';
 import { matchEvents, type MatchEvents } from './match-events';
 import {
   type ClientHello,
   HelloResultSchema,
   HUB_PATH,
-  type MatchStart,
-  MatchStartSchema,
   NoReplySchema,
   PongResponseSchema,
   PROTOCOL_VERSION,
@@ -27,8 +25,10 @@ import {
 export interface OnlineSession {
   /** The id the server gave this player. */
   readonly playerId: string;
-  /** Waits for an opponent: asks for a quick match and succeeds with the `MatchStarting` that follows. */
-  readonly quickMatch: Effect.Effect<MatchStart, HubCallFailed | ProtocolBroken | ConnectionLost>;
+  /** Says Hello again as `displayName`: the player keeps their id, the others see the new name. */
+  readonly rename: (displayName: string) => Effect.Effect<void, HubCallFailed>;
+  /** The lobby calls and messages, until a match starts. */
+  readonly lobby: LobbyCalls;
   /** Hands match `matchId`'s turns and its end (the connection closing included) to `events` while the scope lasts. */
   readonly follow: (matchId: string, events: MatchEvents) => Effect.Effect<void, never, Scope.Scope>;
   /** Tells the server the world is made: ready for turn 0. */
@@ -49,22 +49,10 @@ export interface MatchLinkShape {
   readonly open: (displayName: string) => Effect.Effect<OnlineSession, ServerUnreachable | HubCallFailed, Scope.Scope>;
 }
 
-/** Waits for the `MatchStarting` that follows `JoinQuickMatch`; a lost connection or a malformed start fails it. */
-function quickMatch(hub: HubSession): Effect.Effect<MatchStart, HubCallFailed | ProtocolBroken | ConnectionLost> {
-  return Effect.scoped(
-    Effect.gen(function* () {
-      const started = yield* Deferred.make<MatchStart, ProtocolBroken>();
-      yield* hub.on(
-        'MatchStarting',
-        MatchStartSchema,
-        (start) => Deferred.doneUnsafe(started, Exit.succeed(start)),
-        (reason) => Deferred.doneUnsafe(started, Exit.fail(new ProtocolBroken({ message: reason }))),
-      );
-      yield* hub.invoke(NoReplySchema, 'JoinQuickMatch');
-      const lost = Effect.flatMap(hub.closed, (reason) => Effect.fail(new ConnectionLost({ message: reason })));
-      return yield* Effect.raceFirst(Deferred.await(started), lost);
-    }),
-  );
+/** Says Hello on `hub` as `displayName`, with this client's protocol version and build: the player's id. */
+function hello(hub: HubSession, displayName: string): Effect.Effect<string, HubCallFailed> {
+  const request: ClientHello = { protocolVersion: PROTOCOL_VERSION, buildId: BUILD_ID, displayName };
+  return Effect.map(hub.invoke(HelloResultSchema, 'Hello', request), (result) => result.playerId);
 }
 
 /** The session over `hub`, an open connection whose player is `playerId`. */
@@ -73,7 +61,8 @@ function sessionOf(hub: HubSession, playerId: string): OnlineSession {
     Effect.asVoid(hub.invoke(NoReplySchema, method, request));
   return {
     playerId,
-    quickMatch: quickMatch(hub),
+    rename: (displayName) => Effect.asVoid(hello(hub, displayName)),
+    lobby: new LobbyCalls(hub),
     follow: (matchId, events) => matchEvents(hub, matchId, events),
     ready: (matchId) => call('MatchReady', { matchId }),
     submit: (matchId, command) => call('SubmitCommand', { matchId, command }),
@@ -91,9 +80,7 @@ const make: Effect.Effect<MatchLinkShape, never, HubConnection> = Effect.gen(fun
     open: (displayName) =>
       Effect.gen(function* () {
         const hub = yield* connection.connect(HUB_PATH);
-        const hello: ClientHello = { protocolVersion: PROTOCOL_VERSION, displayName };
-        const { playerId } = yield* hub.invoke(HelloResultSchema, 'Hello', hello);
-        return sessionOf(hub, playerId);
+        return sessionOf(hub, yield* hello(hub, displayName));
       }),
   };
 });
