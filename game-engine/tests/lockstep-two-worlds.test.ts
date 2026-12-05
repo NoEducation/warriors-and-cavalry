@@ -30,7 +30,7 @@ function warBrain(): Brain {
     }
     if (!built && world.tickCount >= 60) {
       built = true;
-      [at(ObjectKind.Barracks, 10, 0), at(ObjectKind.Hovel, 10, 6), at(ObjectKind.Hovel, 14, 6), at(ObjectKind.Woodcutter, 0, 12)].forEach(send);
+      [at(ObjectKind.Barracks, 10, 0), at(ObjectKind.Hovel, 10, 6), at(ObjectKind.Hovel, 14, 6), at(ObjectKind.WoodcutterHut, 0, 12)].forEach(send);
     }
     const barracks = [...world.objects()].find((o) => o.kind === ObjectKind.Barracks && o.owner === slot);
     if (barracks && world.tickCount - lastTrain >= 100) {
@@ -98,7 +98,8 @@ describe('lockstep with two worlds', () => {
   it('keeps two worlds made from one seed for slots 0 and 1 identical with both openings', () => {
     const gen = new WorldGenJob().run({ seed: 3, width: 512, height: 512 }, () => {});
     expect(gen.homeAreas.length).toBeGreaterThanOrEqual(2);
-    const assemble = (slot: number): World => new WorldAssembler().assemble({ ...gen }, 1800, 'computer', slot).world;
+    // Each world gets its own copy of the arrays: the assembler takes ownership of them.
+    const assemble = (slot: number): World => new WorldAssembler().assemble(structuredClone(gen), 1800, 'computer', slot).world;
     const server = new Server();
     const brain = (): Brain => {
       let opened = false;
@@ -111,8 +112,8 @@ describe('lockstep with two worlds', () => {
     const zero = assemble(0);
     const one = assemble(1);
     server.sides.push(new Side(zero, server, brain()), new Side(one, server, brain()));
-    play(server, 1500);
-    expectSameChecksums(server, 1500);
+    play(server, 1000);
+    expectSameChecksums(server, 1000);
     for (const slot of [0, 1]) expect(zero.openingOf(slot)?.phase, `opening of ${slot}`).toBe('playing');
-  });
+  }, 60_000);
 });

@@ -6,13 +6,7 @@ import type { UnitKind } from '../sim/unit-kind';
 import type { World } from '../sim/world';
 import { BuildingPanel } from '../ui/building-panel';
 import type { CommandSender } from './command-sender';
-
-/** Why `trainUnit` failed, as the player reads it. */
-const TRAIN_FAILURE_TEXT: Record<string, string> = {
-  NotEnoughResources: 'not enough food or wood',
-  NoSoldierRoom: 'no room for more soldiers: build another barracks',
-  QueueFull: 'the queue is full',
-};
+import { trainFailureText } from './failure-text';
 
 export class BuildingInput {
   private readonly panel: BuildingPanel;
@@ -73,6 +67,6 @@ export class BuildingInput {
   private train(kind: UnitKind): void {
     if (this.buildingId === null) return;
     const result = this.send(this.currentWorld(), { type: 'trainUnit', barracksId: this.buildingId, unitKind: kind });
-    if (!result.ok) this.onMessage(`Cannot train: ${TRAIN_FAILURE_TEXT[result.reason] ?? result.reason}`);
+    if (!result.ok) this.onMessage(`Cannot train: ${trainFailureText(result.reason)}`);
   }
 }

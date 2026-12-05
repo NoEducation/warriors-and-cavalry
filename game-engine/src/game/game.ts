@@ -1,6 +1,8 @@
 // Owns every game object and the current world, and runs the frame loop.
 import * as Effect from 'effect/Effect';
+import type { CommandInbox } from '../multiplayer/command-inbox';
 import { LocalInbox } from '../multiplayer/local-inbox';
+import type { CatchUpLimits, LockstepMatch } from '../multiplayer/lockstep-match';
 import { BuildingMeshFactory } from '../render/building-mesh-factory';
 import { OpeningPanel } from '../ui/opening-panel';
 import { CameraRig } from '../render/camera-rig';
@@ -24,6 +26,7 @@ import { BackgroundClock } from './background-clock';
 import { FpsDisplay } from './fps-display';
 import type { GameElements, WorldSource } from './game-elements';
 import { senderFor } from './command-sender';
+import { commandFailureText } from './failure-text';
 import { IdleRival } from './idle-rival';
 import { listen } from './listen';
 import { GAME_CONFIG } from './game-config';
@@ -40,6 +43,9 @@ interface GameWidgets {
   readonly status: StatusDisplay;
   readonly map: MapWidgets;
 }
+
+/** How an online match catches up after falling behind its gate. */
+const CATCH_UP: CatchUpLimits = { slackTurns: GAME_CONFIG.lockstepSlackTurns, catchUpTicks: GAME_CONFIG.lockstepCatchUpTicks };
 
 export class Game {
   private readonly worldView = new WorldView();
@@ -60,8 +66,8 @@ export class Game {
   private readonly widgets: GameWidgets;
   /** The world currently shown. Game is its only owner and passes it to whoever needs it; `loadMap` replaces it. */
   private world: World;
-  /** Every command of every player goes through it; cleared with each new map. */
-  private readonly inbox = new LocalInbox();
+  /** Every command of every player goes through it: the lockstep match's in an online match; cleared with each new map. */
+  private readonly inbox: CommandInbox;
   /** Builds the rival's castle in a war match until the computer player plays it. */
   private readonly rival = new IdleRival();
   private lastFrameTime: number | null = null;
@@ -70,18 +76,22 @@ export class Game {
 
   /**
    * Builds the scene, HUD, resource bar, build bar and input, showing `first`; later maps come from `loadWorld`.
-   * Throws without WebGL.
+   * With `lockstep`, plays an online match: every command goes through its turns, ticks never pass its gate, pause and
+   * speed are fixed and "New map" does nothing. Throws without WebGL.
    */
   public constructor(
     elements: GameElements,
     first: LoadedWorld,
     private readonly loadWorld: WorldSource,
+    private readonly lockstep: LockstepMatch | null = null,
   ) {
     const { canvas, hudRoot, resourceRoot, buildBarRoot } = elements;
     this.pixelRenderer = new PixelRenderer(canvas, GAME_CONFIG.pixelScale);
     this.world = first.world;
-    this.rival.build(this.world, this.inbox);
+    this.inbox = lockstep?.inbox ?? new LocalInbox();
+    if (!lockstep) this.rival.build(this.world, this.inbox);
     this.hud = new Hud(hudRoot, () => this.onNewMap());
+    if (lockstep) this.joinLockstep(lockstep);
     this.input = this.createInput(canvas, buildBarRoot);
     this.widgets = this.createWidgets(resourceRoot, hudRoot.parentElement ?? hudRoot);
     // The hover outline and the ghosts stay in the scene across maps.
@@ -108,11 +118,12 @@ export class Game {
 
   /**
    * Loads the world for `seed` through the world source and shows it, replacing the current one, which keeps running
-   * until then. Build tool, pause and speed are kept; a wall drag in progress is dropped. Ignored while a load runs.
+   * until then. Build tool, pause and speed are kept; a wall drag in progress is dropped. Ignored while a load runs
+   * and in an online match.
    */
   public loadMap(seed: number): Effect.Effect<void> {
     return Effect.suspend(() => {
-      if (this.loading) return Effect.void;
+      if (this.loading || this.lockstep) return Effect.void;
       this.loading = true;
       const load = this.loadWorld(seed, (loaded) => {
         this.world = loaded.world;
@@ -124,6 +135,14 @@ export class Game {
       });
       return Effect.ensuring(load, Effect.sync(() => (this.loading = false)));
     });
+  }
+
+  /** Fixes pause and speed, and shows the home player's commands that failed when their turn was applied. */
+  private joinLockstep(lockstep: LockstepMatch): void {
+    this.runner.lockToRealTime();
+    lockstep.inbox.onHomeFailure((command, result) =>
+      this.hud.showMessage(commandFailureText(this.world, command, result.reason), GAME_CONFIG.messageSeconds),
+    );
   }
 
   /** Creates the keyboard, pointer and canvas input, acting on the HUD, hover outline, ghosts, camera and runner. */
@@ -180,7 +199,7 @@ export class Game {
   }
 
   private onNewMap(): void {
-    if (this.loading) return;
+    if (this.loading || this.lockstep) return;
     const seed = randomSeed();
     writeSeedToUrl(seed);
     Effect.runFork(this.loadMap(seed));
@@ -208,12 +227,14 @@ export class Game {
 
   /**
    * Runs the ticks due for the real time since the last frame or background step, `time` being a `performance.now()`
-   * reading, at most `maxTicks`; returns the seconds that passed.
+   * reading, at most `maxTicks`; in an online match never past the gate, plus catch-up. Returns the seconds that passed.
    */
   private advance(time: number, maxTicks: number): number {
     const dt = this.lastFrameTime === null ? 0 : Math.max(0, time - this.lastFrameTime) / 1000;
     this.lastFrameTime = time;
-    for (let ticks = this.runner.ticksFor(dt, maxTicks); ticks > 0; ticks--) this.world.tick();
+    const ticks = this.runner.ticksFor(dt, maxTicks);
+    if (this.lockstep) this.lockstep.run(this.world, ticks, CATCH_UP);
+    else for (let left = ticks; left > 0; left--) this.world.tick();
     return dt;
   }
 

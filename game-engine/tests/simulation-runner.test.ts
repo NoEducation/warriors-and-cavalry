@@ -103,4 +103,19 @@ describe('SimulationRunner', () => {
     expect(runner.ticksFor(Number.NaN)).toBe(0);
     expect(runner.ticksFor(0.1)).toBe(1);
   });
+
+  it('locked to real time: runs at 1× unpaused and ignores the time keys', () => {
+    const runner = new SimulationRunner(10);
+    runner.faster();
+    runner.togglePause();
+    runner.lockToRealTime();
+    expect(runner.locked).toBe(true);
+    expect(runner.paused).toBe(false);
+    expect(runner.speed).toBe(1);
+    runner.togglePause();
+    runner.faster();
+    expect(runner.paused).toBe(false);
+    expect(runner.speed).toBe(1);
+    expect(runner.ticksFor(0.5)).toBe(5);
+  });
 });
