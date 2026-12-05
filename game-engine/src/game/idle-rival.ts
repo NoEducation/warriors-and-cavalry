@@ -1,6 +1,6 @@
 // A stand-in rival until the computer player arrives: at the start of a war match, each other slot's opening
 // buildings are placed in its home area, so it has a castle to attack and does not lose its opening by doing nothing.
-import type { CommandInbox } from '../multiplayer/command-inbox';
+import type { LocalInbox } from '../multiplayer/local-inbox';
 import type { HomeArea } from '../sim/home-area';
 import { ObjectKind } from '../sim/object-kind';
 import type { World } from '../sim/world';
@@ -14,7 +14,7 @@ export class IdleRival {
    * the free tile nearest its home area's centre (ring by ring, row by row). Nothing outside a war match. Call once,
    * right after a world is loaded.
    */
-  public build(world: World, inbox: CommandInbox): void {
+  public build(world: World, inbox: LocalInbox): void {
     if (!world.isWar) return;
     for (const area of world.homeAreas) {
       if (area.slot === world.homeSlot || !world.players.includes(area.slot)) continue;
@@ -23,7 +23,7 @@ export class IdleRival {
   }
 
   /** Places `kind` for `area`'s slot on the first spot nearest the centre it may take; nothing when none fits. */
-  private placeNearCentre(world: World, inbox: CommandInbox, area: HomeArea, kind: ObjectKind): void {
+  private placeNearCentre(world: World, inbox: LocalInbox, area: HomeArea, kind: ObjectKind): void {
     for (let r = 0; r <= area.radius; r++) {
       for (let ty = area.cy - r; ty <= area.cy + r; ty++) {
         for (let tx = area.cx - r; tx <= area.cx + r; tx++) {

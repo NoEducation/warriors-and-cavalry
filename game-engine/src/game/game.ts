@@ -1,6 +1,6 @@
 // Owns every game object and the current world, and runs the frame loop.
 import * as Effect from 'effect/Effect';
-import { CommandInbox } from '../multiplayer/command-inbox';
+import { LocalInbox } from '../multiplayer/local-inbox';
 import { BuildingMeshFactory } from '../render/building-mesh-factory';
 import { OpeningPanel } from '../ui/opening-panel';
 import { CameraRig } from '../render/camera-rig';
@@ -61,7 +61,7 @@ export class Game {
   /** The world currently shown. Game is its only owner and passes it to whoever needs it; `loadMap` replaces it. */
   private world: World;
   /** Every command of every player goes through it; cleared with each new map. */
-  private readonly inbox = new CommandInbox();
+  private readonly inbox = new LocalInbox();
   /** Builds the rival's castle in a war match until the computer player plays it. */
   private readonly rival = new IdleRival();
   private lastFrameTime: number | null = null;

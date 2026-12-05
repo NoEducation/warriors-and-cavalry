@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { BuildController } from '../src/game/build-controller';
 import { BUILD_TOOLS, type BuildTool, keyLabel } from '../src/ui/build-tool';
 import { senderFor } from '../src/game/command-sender';
-import { CommandInbox } from '../src/multiplayer/command-inbox';
+import { LocalInbox } from '../src/multiplayer/local-inbox';
+import { LockstepInbox } from '../src/multiplayer/lockstep-inbox';
+import { LOCKSTEP_DEFAULTS } from '../src/multiplayer/lockstep-settings';
+import { TurnBuffer } from '../src/multiplayer/turn-buffer';
 import { Economy } from '../src/sim/economy';
 import { GameMap } from '../src/sim/game-map';
 import { ObjectKind } from '../src/sim/object-kind';
@@ -26,7 +29,7 @@ function flatWorld(start?: ResourceAmounts): World {
 
 function setup(world: World = flatWorld()): { world: World; controller: BuildController; messages: string[] } {
   const messages: string[] = [];
-  const controller = new BuildController((text) => messages.push(text), senderFor(new CommandInbox()));
+  const controller = new BuildController((text) => messages.push(text), senderFor(new LocalInbox()));
   return { world, controller, messages };
 }
 
@@ -372,5 +375,20 @@ describe('BuildController facing', () => {
     controller.turn(1, world, null);
     controller.selectTool(GATE);
     expect(controller.facing).toBeNull();
+  });
+});
+
+describe('BuildController in a lockstep match', () => {
+  it('sends a placement on, applies nothing and shows no message while it is pending', () => {
+    const world = flatWorld();
+    const sent: unknown[] = [];
+    const messages: string[] = [];
+    const inbox = new LockstepInbox(new TurnBuffer(LOCKSTEP_DEFAULTS), (command) => sent.push(command));
+    const controller = new BuildController((text) => messages.push(text), senderFor(inbox));
+    controller.selectTool(HOVEL);
+    expect(controller.click(world, { tx: 4, ty: 4 })).toEqual({ ok: 'pending' });
+    expect(sent).toEqual([{ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 4, ty: 4, facing: undefined }]);
+    expect([...world.objects()]).toEqual([]);
+    expect(messages).toEqual([]);
   });
 });

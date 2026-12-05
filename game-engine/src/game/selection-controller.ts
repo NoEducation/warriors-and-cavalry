@@ -2,7 +2,7 @@
 import { isPlayerSlot } from '../sim/owner';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
-import type { CommandResult } from '../sim/world-command';
+import type { SubmitResult } from '../multiplayer/command-inbox';
 import type { CommandSender } from './command-sender';
 import { nearestEnemyUnit, nearestUnit } from './unit-pick';
 
@@ -53,7 +53,7 @@ export class SelectionController {
    * next to it; else an attack on the enemy building standing on it; else a move there. Null, sending nothing, with
    * no selection.
    */
-  public orderAt(world: World, tile: TileCoord): CommandResult | null {
+  public orderAt(world: World, tile: TileCoord): SubmitResult | null {
     if (this.ids.size === 0) return null;
     const unitIds = this.selected;
     const enemy = nearestEnemyUnit(world, tile, world.homeSlot);

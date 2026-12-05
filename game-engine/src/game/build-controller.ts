@@ -6,7 +6,7 @@ import { RESOURCE_NAMES } from '../sim/resource-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import type { WallLinePreview } from '../sim/wall-builder';
 import type { World } from '../sim/world';
-import type { CommandResult } from '../sim/world-command';
+import type { SubmitResult } from '../multiplayer/command-inbox';
 import type { CommandSender } from './command-sender';
 import { type FailureReason, REASON_TEXT } from './failure-text';
 import type { BuildTool } from '../ui/build-tool';
@@ -94,7 +94,7 @@ export class BuildController {
    * `wallDragPreview` saw, else just the start piece. Null when no drag was in progress. Reports failures and a line
    * the stone did not cover through `onMessage`. Call on a left release.
    */
-  public finishWallDrag(world: World, tile: TileCoord | null): CommandResult | null {
+  public finishWallDrag(world: World, tile: TileCoord | null): SubmitResult | null {
     const drag = this.wallDrag;
     if (!drag) return null;
     const { start } = drag;
@@ -132,7 +132,7 @@ export class BuildController {
    * Applies the selected tool to `tile` of `world`; null when there is no tool or tile, and with the Wall tool (its
    * release builds instead). Reports failures through `onMessage`. Call on a left click on the map.
    */
-  public click(world: World, tile: TileCoord | null): CommandResult | null {
+  public click(world: World, tile: TileCoord | null): SubmitResult | null {
     const tool = this.currentTool;
     if (!tile || !tool || this.isWallTool()) return null;
     if (tool.type === 'build') {
@@ -142,7 +142,7 @@ export class BuildController {
       return result;
     }
     const target = world.objectAt(tile.tx, tile.ty);
-    const result: CommandResult = target
+    const result: SubmitResult = target
       ? this.send(world, { type: 'demolish', objectId: target.id })
       : { ok: false, reason: 'UnknownObject' };
     if (!result.ok) this.onMessage(`Cannot demolish: ${REASON_TEXT[result.reason]}`);
@@ -150,7 +150,7 @@ export class BuildController {
   }
 
   /** Tells the player why a wall line failed, or how much of it the stone covered when it was not all built. */
-  private reportWallLine(world: World, result: CommandResult): void {
+  private reportWallLine(world: World, result: SubmitResult): void {
     if (!result.ok) {
       this.onMessage(`Cannot build: ${this.buildFailureText(world, ObjectKind.Wall, result.reason)}`);
     } else if ('unpaid' in result && result.unpaid > 0) {

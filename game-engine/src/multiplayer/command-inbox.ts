@@ -1,4 +1,5 @@
-// The one entry point for every player's commands: applies each to the world as its player and keeps the log.
+// The one entry point for every player's commands: an interface with a local implementation (applied at once) and a
+// lockstep one (applied from turns received from the server).
 import type { World } from '../sim/world';
 import type { CommandResult, ObjectCommand, ObjectCommandResult, PlayerCommand, WorldCommand } from '../sim/world-command';
 
@@ -7,24 +8,28 @@ export interface LoggedCommand extends PlayerCommand {
   readonly tick: number;
 }
 
-export class CommandInbox {
-  private readonly entries: LoggedCommand[] = [];
+/** A command sent on to the other players: it is applied later, from its turn, and its result reported then. */
+export interface PendingResult {
+  readonly ok: 'pending';
+}
 
-  /** Applies `command` as `slot` to `world` now and logs it (failed ones too). Call for every command from any player. */
-  public submit(world: World, slot: number, command: ObjectCommand): ObjectCommandResult;
-  public submit(world: World, slot: number, command: WorldCommand): CommandResult;
-  public submit(world: World, slot: number, command: WorldCommand): CommandResult {
-    this.entries.push({ slot, command, tick: world.tickCount });
-    return world.apply(command, slot);
-  }
+/** What submitting a command reports: its result when it was applied at once, or pending. */
+export type SubmitResult = CommandResult | PendingResult;
 
-  /** Every submitted command in order. */
-  public get log(): readonly LoggedCommand[] {
-    return this.entries;
-  }
+/** What submitting an object command reports. */
+export type ObjectSubmitResult = ObjectCommandResult | PendingResult;
 
+export interface CommandInbox {
+  /**
+   * Takes `command` from `slot` for `world`: applies it now (local) or sends it on and answers pending (lockstep).
+   * Call for every command from any player.
+   */
+  submit(world: World, slot: number, command: ObjectCommand): ObjectSubmitResult;
+  submit(world: World, slot: number, command: WorldCommand): SubmitResult;
+  /** Applies the commands due before `world`'s next tick; nothing for a local inbox. Call just before every tick. */
+  applyDue(world: World): void;
+  /** Every applied command in order. */
+  readonly log: readonly LoggedCommand[];
   /** Forgets the log. Call when a new world is loaded. */
-  public clear(): void {
-    this.entries.length = 0;
-  }
+  clear(): void;
 }
