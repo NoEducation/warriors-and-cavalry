@@ -1,0 +1,159 @@
+// Plays one online match: connects, waits for an opponent (the temporary quick match), makes the world for this
+// player's slot, runs the Game on the match's turns, and shows how the match ended. Lives as long as the page.
+import * as Duration from 'effect/Duration';
+import * as Effect from 'effect/Effect';
+import * as Schedule from 'effect/Schedule';
+import type * as Scope from 'effect/Scope';
+import { LockstepMatch } from '../multiplayer/lockstep-match';
+import type { MatchEnd } from '../multiplayer/match-events';
+import type { MatchLinkShape, OnlineSession } from '../multiplayer/match-link';
+import type { MatchStart, TurnClosed } from '../multiplayer/protocol';
+import type { LoadingOverlay } from '../ui/loading-overlay';
+import { OnlineBadge } from '../ui/online-badge';
+import { Game } from './game';
+import { GAME_CONFIG } from './game-config';
+import type { GameElements } from './game-elements';
+import { matchEndText, type OnlineFailure, onlineFailureText } from './match-end-text';
+import { WORLD_GEN_STAGES } from './world-gen-job';
+import type { WorldLoaderShape } from './world-loader';
+
+/** The name this player goes by until the lobby lets them choose one. */
+const PLAYER_NAME = 'Player';
+/** How often the server is pinged for the badge. */
+const PING_EVERY = Duration.seconds(2);
+/** How often the badge is refreshed; two refreshes in a row held at the gate show "Waiting for server…". */
+const BADGE_EVERY = Duration.millis(250);
+
+export class OnlineMatch {
+  private ended = false;
+  private pingMs: number | null = null;
+
+  /** A match shown in `elements`, its world made by `loader`, talking to the server through `link`, behind `overlay`. */
+  public constructor(
+    private readonly elements: GameElements,
+    private readonly loader: WorldLoaderShape,
+    private readonly link: MatchLinkShape,
+    private readonly overlay: LoadingOverlay,
+  ) {}
+
+  /** Plays the match until the page leaves; a failure before the game starts is shown with "Back to menu". Never fails. */
+  public play(): Effect.Effect<void> {
+    return Effect.scoped(this.session()).pipe(
+      Effect.catch((failure: OnlineFailure) => Effect.sync(() => this.showOver(onlineFailureText(failure)))),
+    );
+  }
+
+  private session(): Effect.Effect<void, OnlineFailure, Scope.Scope> {
+    const self = this;
+    return Effect.gen(function* () {
+      self.overlay.show('Online');
+      self.overlay.setStage('Connecting to the server');
+      const online = yield* self.link.open(PLAYER_NAME);
+      self.overlay.setStage('Waiting for an opponent');
+      self.overlay.setAction('Cancel', backToMenu);
+      const start = yield* online.quickMatch;
+      const match = self.lockstepFor(online, start);
+      yield* online.follow(start.matchId, { onTurn: (turn) => self.receive(match, turn), onEnd: (end) => self.end(match, end) });
+
+      self.overlay.show(`Making map ${start.seed}`);
+      const params = { seed: start.seed, width: GAME_CONFIG.mapSize, height: GAME_CONFIG.mapSize };
+      const onStage = (stage: keyof typeof WORLD_GEN_STAGES): void => self.overlay.setStage(WORLD_GEN_STAGES[stage]);
+      const loaded = yield* self.loader.load(params, onStage, 'online', start.yourSlot);
+      if (self.ended) return yield* Effect.never;
+
+      document.body.classList.remove('in-menu');
+      self.overlay.hide();
+      const game = new Game(self.elements, loaded, () => Effect.void, match);
+      game.start();
+      if (import.meta.env.DEV) self.exposeDebug(match, start.yourSlot, game);
+      yield* online.ready(start.matchId);
+      yield* Effect.forkScoped(self.pingForever(online));
+      yield* Effect.forkScoped(self.badgeForever(match, start.yourSlot));
+      return yield* Effect.never;
+    });
+  }
+
+  /** The lockstep match for `start`, sending its commands and checksums through `online`, in the order they come. */
+  private lockstepFor(online: OnlineSession, start: MatchStart): LockstepMatch {
+    // runFork starts each call at once, so SignalR sends them in the order the game made them.
+    const send = (call: Effect.Effect<void, { readonly message: string }>): void =>
+      void Effect.runFork(call.pipe(Effect.catch((error) => Effect.sync(() => console.warn('Online call failed:', error.message)))));
+    return new LockstepMatch(start, {
+      sendCommand: (command) => send(online.submit(start.matchId, command)),
+      reportChecksum: (report) => send(online.reportChecksum(start.matchId, report)),
+    });
+  }
+
+  /** Feeds `turn` to `match`; a turn out of order is a protocol error that ends it. */
+  private receive(match: LockstepMatch, turn: TurnClosed): void {
+    if (this.ended) return;
+    const receipt = match.receive(turn);
+    if (!receipt.ok) this.end(match, { kind: 'protocolError', reason: `turn ${turn.number}, expected ${receipt.expected}` });
+  }
+
+  /** Stops `match` and tells the player why; only the first end counts. */
+  private end(match: LockstepMatch, end: MatchEnd): void {
+    if (this.ended) return;
+    this.ended = true;
+    match.stop();
+    console.info('Online match over:', end);
+    this.showOver(matchEndText(end));
+  }
+
+  private showOver(text: string): void {
+    this.overlay.show('Match over');
+    this.overlay.showError(text);
+    this.overlay.setAction('Back to menu', backToMenu);
+  }
+
+  private pingForever(online: OnlineSession): Effect.Effect<void> {
+    const once = online.ping.pipe(
+      Effect.tap((ms) => Effect.sync(() => (this.pingMs = ms))),
+      Effect.ignore,
+    );
+    return Effect.asVoid(Effect.repeat(once, Schedule.spaced(PING_EVERY)));
+  }
+
+  private badgeForever(match: LockstepMatch, slot: number): Effect.Effect<void> {
+    const badge = new OnlineBadge(this.elements.hudRoot.parentElement ?? this.elements.hudRoot);
+    let heldFor = 0;
+    const refresh = Effect.sync(() => {
+      heldFor = match.heldAtGate && !match.stopped ? heldFor + 1 : 0;
+      badge.update({ slot, pingMs: this.pingMs, waiting: heldFor >= 2 });
+    });
+    return Effect.asVoid(Effect.repeat(refresh, Schedule.spaced(BADGE_EVERY)));
+  }
+
+  private exposeDebug(match: LockstepMatch, slot: number, game: Game): void {
+    if (!window.__debug) return;
+    const self = this;
+    window.__debug.match = {
+      slot,
+      get lastTurn(): number {
+        return match.lastTurn;
+      },
+      get gateTick(): number {
+        return match.gateTick;
+      },
+      get tickCount(): number {
+        return game.tickCount;
+      },
+      get ticksBehind(): number {
+        return match.gateTick - game.tickCount;
+      },
+      get lastChecksum(): { readonly tick: number; readonly checksum: number } | null {
+        return match.lastChecksum;
+      },
+      get pingMs(): number | null {
+        return self.pingMs;
+      },
+    };
+  }
+}
+
+/** Back to the start menu with Online chosen: a fresh page, which also closes this connection. */
+function backToMenu(): void {
+  const url = new URL(location.href);
+  url.search = '?mode=online';
+  location.assign(url);
+}

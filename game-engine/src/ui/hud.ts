@@ -77,6 +77,11 @@ export class Hud {
     this.banner.classList.toggle('victory-banner', kind === 'victory');
   }
 
+  /** Sets the clock line's hover text, e.g. why pause and speed do nothing; '' removes it. */
+  public setClockHint(text: string): void {
+    this.clockLine.title = text;
+  }
+
   /** Shows the seed of the current map. Call after each map load. */
   public setSeed(seed: number): void {
     this.seedLine.textContent = `Seed: ${seed}`;

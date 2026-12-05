@@ -3,11 +3,13 @@
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import { HubConnection, type HubConnectionShape } from '../multiplayer/hub-connection';
+import type { MatchLinkShape } from '../multiplayer/match-link';
 import { probeServer, type ServerStatus } from '../multiplayer/server-probe';
 import { LoadingOverlay } from '../ui/loading-overlay';
 import { StartMenu } from '../ui/start-menu';
 import { Game } from './game';
 import type { GameElements } from './game-elements';
+import { OnlineMatch } from './online-match';
 import { GAME_CONFIG } from './game-config';
 import { GAME_TYPE_CHOICES, type GameType, parseGameType, writeGameTypeToUrl } from './game-type';
 import { parseSeed, parseSeedText, randomSeed, writeSeedToUrl } from './seed';
@@ -35,18 +37,22 @@ export class GameLauncher {
   private gameType: GameType = 'raiders';
 
   /**
-   * Prepares the loading overlay inside `elements.loadingRoot`, making worlds with `loader` and reaching the game server
-   * through `hub`; nothing shows until `start`.
+   * Prepares the loading overlay inside `elements.loadingRoot`, making worlds with `loader`, checking the game server
+   * through `hub` and playing online matches through `link`; nothing shows until `start`.
    */
   public constructor(
     private readonly elements: LauncherElements,
     private readonly loader: WorldLoaderShape,
     private readonly hub: HubConnectionShape,
+    private readonly link: MatchLinkShape,
   ) {
     this.overlay = new LoadingOverlay(elements.loadingRoot);
   }
 
-  /** Shows the start menu, its seed and game type taken from the URL, and checks whether the game server is there. Call once. */
+  /**
+   * Shows the start menu, its seed and game type taken from the URL, and checks whether the game server is there;
+   * Online can be chosen only once it is. Call once.
+   */
   public start(): void {
     document.body.classList.add('in-menu');
     const menu = new StartMenu<GameType>(this.elements.menuRoot, {
@@ -57,6 +63,7 @@ export class GameLauncher {
       initialGameType: parseGameType(location.search),
       onStart: (seed, type) => void Effect.runFork(this.begin(seed, type)),
     });
+    menu.setChoiceEnabled('online', false);
     Effect.runFork(this.checkServer(menu));
   }
 
@@ -68,17 +75,22 @@ export class GameLauncher {
         Effect.sync(() => {
           if (status.state === 'offline') console.info('Game server offline:', status.reason);
           menu.setServerStatus(serverStatusText(status), serverStatusState(status));
+          menu.setChoiceEnabled('online', status.state === 'online');
         }),
       ),
     );
   }
 
-  /** Loads the first map for `seed` as a game of `type` behind the loader, then creates and starts the game on it. */
+  /**
+   * Loads the first map for `seed` as a game of `type` behind the loader, then creates and starts the game on it; an
+   * Online game plays a match through the server instead, on the map the server picks.
+   */
   private begin(seed: number, type: GameType): Effect.Effect<void> {
     return Effect.suspend(() => {
+      writeGameTypeToUrl(type);
+      if (type === 'online') return new OnlineMatch(this.elements, this.loader, this.link, this.overlay).play();
       this.gameType = type;
       writeSeedToUrl(seed);
-      writeGameTypeToUrl(type);
       return this.loadWorld(seed, (loaded) => {
         document.body.classList.remove('in-menu');
         this.game = new Game(this.elements, loaded, this.loadWorld);

@@ -95,4 +95,28 @@ describe('LockstepMatch', () => {
     expect(frames).toBeLessThan(10);
     expect(match.gateTick - world.tickCount).toBeLessThanOrEqual(10);
   });
+
+  it('says when the gate held the game, and runs nothing once stopped', () => {
+    const { match } = setup();
+    const world = matchWorld();
+    match.run(world, 2, LIMITS);
+    expect(match.heldAtGate).toBe(false);
+    match.run(world, 10, LIMITS);
+    expect(match.heldAtGate).toBe(true);
+    emptyTurns(match, 20);
+    match.stop();
+    expect(match.stopped).toBe(true);
+    expect(match.run(world, 10, LIMITS)).toBe(0);
+    expect(world.tickCount).toBe(4);
+  });
+
+  it('remembers the last checksum it reported', () => {
+    const { match, reports } = setup();
+    const world = matchWorld();
+    expect(match.lastChecksum).toBeNull();
+    emptyTurns(match, 30);
+    for (let frame = 0; frame < 5; frame++) match.run(world, 10, LIMITS);
+    expect(match.lastChecksum).toEqual(reports[reports.length - 1]);
+    expect(reports.length).toBeGreaterThan(0);
+  });
 });

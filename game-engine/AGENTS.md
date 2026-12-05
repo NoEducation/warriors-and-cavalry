@@ -19,8 +19,8 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 | `src/render/` | three.js drawing: terrain, water, trees, buildings, peasants, ghost, highlight, camera | `src/sim/` |
 | `src/input/` | Keyboard and pointer state, click-versus-drag | — |
 | `src/ui/` | HTML widgets: `Hud`, `BuildBar`, `ResourceBar`; the build tool table (`BuildTool`) | `src/sim/` types and read-only data |
-| `src/game/` | The frame loop and the wiring between the layers: `Game`, `SimulationRunner`, `BuildController`, `TileHover` | all of the above |
-| `src/multiplayer/` | Connecting players: `CommandInbox`, the one entry point for every player's commands (`LocalInbox` applies at once; `LockstepInbox` applies only from turns); lockstep (`TurnBuffer`, `LockstepMatch`: ticks never past the gate, checksum reports; plain TypeScript, it runs every tick); `HubConnection`, the SignalR connection to the game server (Effect service); the wire protocol's schemas | `src/sim/` |
+| `src/game/` | The frame loop and the wiring between the layers: `Game`, `SimulationRunner`, `BuildController`, `TileHover`; `OnlineMatch`, which plays an online match from "Waiting for an opponent" to its end | all of the above |
+| `src/multiplayer/` | Connecting players: `CommandInbox`, the one entry point for every player's commands (`LocalInbox` applies at once; `LockstepInbox` applies only from turns); lockstep (`TurnBuffer`, `LockstepMatch`: ticks never past the gate, checksum reports; plain TypeScript, it runs every tick); `HubConnection`, the SignalR connection to the game server, and `MatchLink`, the match messages over it (Effect services); the wire protocol's schemas (`docs/multiplayer-protocol.md` is their source of truth) | `src/sim/` |
 | `src/ai/` | The computer player (from PR 3) | `src/sim/` |
 
 - **Simulation purity.** Nothing under `src/sim/` may import `three`, touch `document`/`window`, use `Date`, `performance`, `crypto`, or any `Math` member other than `floor`, `sqrt`, `abs`, `min`, `max`, `imul`. `tests/sim-purity.test.ts` enforces this, and `tests/layers.test.ts` enforces the layer table. Randomness comes only from the seed (`rng.ts`, `noise.ts`).

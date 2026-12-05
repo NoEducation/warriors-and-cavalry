@@ -12,6 +12,22 @@ export interface DebugHandles {
   readonly world: World;
   /** Turns frame time into ticks; pause it to step the world by hand with `world.tick()`. */
   readonly runner: SimulationRunner;
+  /** The online match being played, when there is one. */
+  match?: MatchDebug;
+}
+
+/** An online match's state, read live: where the turns and the simulation are, and how the connection does. */
+export interface MatchDebug {
+  readonly slot: number;
+  /** The last turn received; -1 before turn 0. */
+  readonly lastTurn: number;
+  /** The tick the simulation may not reach yet. */
+  readonly gateTick: number;
+  readonly tickCount: number;
+  /** Ticks between the simulation and the gate. */
+  readonly ticksBehind: number;
+  readonly lastChecksum: { readonly tick: number; readonly checksum: number } | null;
+  readonly pingMs: number | null;
 }
 
 declare global {
