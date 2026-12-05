@@ -164,6 +164,15 @@ export class OnlineMatch {
       get pingMs(): number | null {
         return self.pingMs;
       },
+      get heldTicks(): number {
+        return match.heldTicks;
+      },
+      get maxBehind(): number {
+        return match.maxBehind;
+      },
+      get droppedCommands(): number {
+        return self.droppedCommands;
+      },
     };
   }
 }

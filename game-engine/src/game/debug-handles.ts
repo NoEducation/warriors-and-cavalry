@@ -28,6 +28,12 @@ export interface MatchDebug {
   readonly ticksBehind: number;
   readonly lastChecksum: { readonly tick: number; readonly checksum: number } | null;
   readonly pingMs: number | null;
+  /** Every tick the gate held back so far (the game waited for turns). */
+  readonly heldTicks: number;
+  /** The farthest the simulation was behind the gate, in ticks. */
+  readonly maxBehind: number;
+  /** Malformed commands skipped from received turns. */
+  readonly droppedCommands: number;
 }
 
 declare global {
