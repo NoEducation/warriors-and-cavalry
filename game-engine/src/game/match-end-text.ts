@@ -1,5 +1,7 @@
-// What the player is told when an online match cannot start or ends before its own rules end it. Pure.
+// What the player is told when an online match cannot start or ends, by its own rules or otherwise. Pure.
 import type { MatchEnd } from '../multiplayer/match-events';
+import type { OutcomeView } from '../sim/world-command';
+import { outcomeBanner } from '../ui/outcome-text';
 
 /** Why an online match could not be played, as the steps before the game report it. */
 export type OnlineFailure =
@@ -9,20 +11,61 @@ export type OnlineFailure =
   | { readonly _tag: 'ConnectionLost'; readonly message: string }
   | { readonly _tag: 'WorldGenFailed'; readonly message: string };
 
-/** The sentence for an online match that ended with `end`. */
-export function matchEndText(end: MatchEnd): string {
+/** What the end panel says: a short title and a sentence. */
+export interface EndText {
+  readonly title: string;
+  readonly detail: string;
+}
+
+/** The title and sentence for an online match that ended with `end`. */
+export function matchEndText(end: MatchEnd): EndText {
   switch (end.kind) {
+    case 'decided':
+      return decidedText(end.outcome);
     case 'desynced':
-      return `The two games went out of sync (tick ${end.tick}). The match cannot go on.`;
+      return { title: 'Out of sync', detail: `The two games went out of sync (tick ${end.tick}). The match cannot go on.` };
     case 'opponentLeft':
-      return end.reason === 'left' ? 'Your opponent left the match.' : 'Your opponent lost their connection.';
+      return {
+        title: 'Opponent left',
+        detail: end.reason === 'left' ? 'Your opponent left the match.' : 'Your opponent lost their connection.',
+      };
     case 'aborted':
-      return end.reason === 'ReadyTimeout' ? 'Your opponent never got ready.' : `The server ended the match (${end.reason}).`;
+      return abortedText(end.reason);
     case 'connectionLost':
-      return 'The connection to the game server was lost.';
+      return { title: 'Connection lost', detail: 'The connection to the game server was lost.' };
     case 'protocolError':
-      return 'The server sent something this game does not understand.';
+      return { title: 'Version problem', detail: 'The server sent something this game does not understand.' };
   }
+}
+
+/**
+ * The end the home slot sees in `outcome` once the match is decided for it (won, lost or drawn), or null while it
+ * still plays. Call as the match runs, to notice the end the game's own rules reach.
+ */
+export function decidedEnd(outcome: OutcomeView, homeSlot: number): MatchEnd | null {
+  const banner = outcomeBanner(outcome, homeSlot);
+  if (!banner) return null;
+  if (banner.kind === 'victory') return { kind: 'decided', outcome: 'victory' };
+  return { kind: 'decided', outcome: outcome.phase === 'ended' && outcome.winner === null ? 'draw' : 'defeat' };
+}
+
+function decidedText(outcome: 'victory' | 'defeat' | 'draw'): EndText {
+  switch (outcome) {
+    case 'victory':
+      return { title: 'Victory', detail: 'Victory! The rival keep has fallen' };
+    case 'defeat':
+      return { title: 'Defeat', detail: 'Your keep has fallen.' };
+    case 'draw':
+      return { title: 'Draw', detail: 'Draw: no castle stands' };
+  }
+}
+
+function abortedText(reason: string): EndText {
+  if (reason === 'ReadyTimeout') return { title: 'Match cancelled', detail: 'Your opponent never got ready.' };
+  if (reason === 'ChecksumStalled') {
+    return { title: 'Match stopped', detail: 'One of the games stopped checking in with the server, so the match was stopped.' };
+  }
+  return { title: 'Match ended', detail: `The server ended the match (${reason}).` };
 }
 
 /** The sentence for an online match that could not start because of `failure`. */

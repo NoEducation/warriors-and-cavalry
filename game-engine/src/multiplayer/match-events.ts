@@ -10,8 +10,12 @@ import {
   TurnClosedSchema,
 } from './protocol';
 
-/** Why an online match ended before its own rules ended it. */
+/**
+ * How an online match ended: decided by its own rules (`decided`, seen by the game, never sent by the server), or for
+ * one of the reasons the server or the connection gives.
+ */
 export type MatchEnd =
+  | { readonly kind: 'decided'; readonly outcome: 'victory' | 'defeat' | 'draw' }
   | { readonly kind: 'desynced'; readonly tick: number }
   | { readonly kind: 'opponentLeft'; readonly reason: 'left' | 'disconnected' }
   | { readonly kind: 'aborted'; readonly reason: string }

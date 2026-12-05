@@ -15,7 +15,7 @@ import { Game } from './game';
 import { backToMenu } from './back-to-menu';
 import { GAME_CONFIG } from './game-config';
 import type { GameElements } from './game-elements';
-import { matchEndText, type OnlineFailure, onlineFailureText } from './match-end-text';
+import { type EndText, matchEndText, type OnlineFailure, onlineFailureText } from './match-end-text';
 import { OnlineLobby } from './online-lobby';
 import { loadPlayerName } from './player-name';
 import { WORLD_GEN_STAGES } from './world-gen-job';
@@ -48,7 +48,9 @@ export class OnlineMatch {
   /** Plays the match until the page leaves; a failure before the game starts is shown with "Back to menu". Never fails. */
   public play(): Effect.Effect<void> {
     return Effect.scoped(this.session()).pipe(
-      Effect.catch((failure: OnlineFailure) => Effect.sync(() => this.showOver(onlineFailureText(failure)))),
+      Effect.catch((failure: OnlineFailure) =>
+        Effect.sync(() => this.showOver({ title: 'Match over', detail: onlineFailureText(failure) })),
+      ),
     );
   }
 
@@ -117,9 +119,9 @@ export class OnlineMatch {
     this.showOver(matchEndText(end));
   }
 
-  private showOver(text: string): void {
-    this.overlay.show('Match over');
-    this.overlay.showError(text);
+  private showOver(text: EndText): void {
+    this.overlay.show(text.title);
+    this.overlay.showError(text.detail);
     this.overlay.setAction('Back to menu', backToMenu);
   }
 
