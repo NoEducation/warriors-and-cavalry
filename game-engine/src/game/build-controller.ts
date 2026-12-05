@@ -2,13 +2,12 @@
 import { autoFacing, type Facing, isTurnable, turnFacing } from '../sim/facing';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import type { PlacementPreview } from '../sim/placement-preview';
-import { RESOURCE_NAMES } from '../sim/resource-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import type { WallLinePreview } from '../sim/wall-builder';
 import type { World } from '../sim/world';
-import type { CommandResult } from '../sim/world-command';
+import type { SubmitResult } from '../multiplayer/command-inbox';
 import type { CommandSender } from './command-sender';
-import { type FailureReason, REASON_TEXT } from './failure-text';
+import { buildFailureText, REASON_TEXT } from './failure-text';
 import type { BuildTool } from '../ui/build-tool';
 import { WallDrag } from './wall-drag';
 
@@ -94,7 +93,7 @@ export class BuildController {
    * `wallDragPreview` saw, else just the start piece. Null when no drag was in progress. Reports failures and a line
    * the stone did not cover through `onMessage`. Call on a left release.
    */
-  public finishWallDrag(world: World, tile: TileCoord | null): CommandResult | null {
+  public finishWallDrag(world: World, tile: TileCoord | null): SubmitResult | null {
     const drag = this.wallDrag;
     if (!drag) return null;
     const { start } = drag;
@@ -132,17 +131,17 @@ export class BuildController {
    * Applies the selected tool to `tile` of `world`; null when there is no tool or tile, and with the Wall tool (its
    * release builds instead). Reports failures through `onMessage`. Call on a left click on the map.
    */
-  public click(world: World, tile: TileCoord | null): CommandResult | null {
+  public click(world: World, tile: TileCoord | null): SubmitResult | null {
     const tool = this.currentTool;
     if (!tile || !tool || this.isWallTool()) return null;
     if (tool.type === 'build') {
       const facing = isTurnable(tool.kind) ? (this.chosenFacing ?? undefined) : undefined;
       const result = this.send(world, { type: 'placeBuilding', kind: tool.kind, tx: tile.tx, ty: tile.ty, facing });
-      if (!result.ok) this.onMessage(`Cannot build: ${this.buildFailureText(world, tool.kind, result.reason)}`);
+      if (!result.ok) this.onMessage(`Cannot build: ${buildFailureText(world, tool.kind, result.reason)}`);
       return result;
     }
     const target = world.objectAt(tile.tx, tile.ty);
-    const result: CommandResult = target
+    const result: SubmitResult = target
       ? this.send(world, { type: 'demolish', objectId: target.id })
       : { ok: false, reason: 'UnknownObject' };
     if (!result.ok) this.onMessage(`Cannot demolish: ${REASON_TEXT[result.reason]}`);
@@ -150,11 +149,11 @@ export class BuildController {
   }
 
   /** Tells the player why a wall line failed, or how much of it the stone covered when it was not all built. */
-  private reportWallLine(world: World, result: CommandResult): void {
+  private reportWallLine(world: World, result: SubmitResult): void {
     if (!result.ok) {
-      this.onMessage(`Cannot build: ${this.buildFailureText(world, ObjectKind.Wall, result.reason)}`);
+      this.onMessage(`Cannot build: ${buildFailureText(world, ObjectKind.Wall, result.reason)}`);
     } else if ('unpaid' in result && result.unpaid > 0) {
-      const shortfall = this.buildFailureText(world, ObjectKind.Wall, 'NotEnoughResources');
+      const shortfall = buildFailureText(world, ObjectKind.Wall, 'NotEnoughResources');
       this.onMessage(`Wall: ${result.placed} of ${result.placed + result.unpaid} built, ${shortfall}`);
     }
   }
@@ -165,12 +164,5 @@ export class BuildController {
 
   private isWallTool(): boolean {
     return this.currentTool?.type === 'build' && this.currentTool.kind === ObjectKind.Wall;
-  }
-
-  /** The reason text for a rejected placement; a cost that cannot be paid names the first resource that falls short. */
-  private buildFailureText(world: World, kind: ObjectKind, reason: FailureReason): string {
-    if (reason !== 'NotEnoughResources') return REASON_TEXT[reason];
-    const missing = world.economy.missing(OBJECT_KINDS[kind].cost);
-    return missing === null ? REASON_TEXT[reason] : `not enough ${RESOURCE_NAMES[missing]}`;
   }
 }

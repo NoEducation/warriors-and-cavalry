@@ -12,7 +12,7 @@ export class IdleRival {
   /**
    * In a war match, places the Keep, Granary and Stockpile of every slot but the home slot through `inbox`, each on
    * the free tile nearest its home area's centre (ring by ring, row by row). Nothing outside a war match. Call once,
-   * right after a world is loaded.
+   * right after a world is loaded, never in an online match (each player places their own).
    */
   public build(world: World, inbox: CommandInbox): void {
     if (!world.isWar) return;
@@ -29,7 +29,7 @@ export class IdleRival {
         for (let tx = area.cx - r; tx <= area.cx + r; tx++) {
           if (Math.max(Math.abs(tx - area.cx), Math.abs(ty - area.cy)) !== r) continue;
           if (!world.canPlace(kind, tx, ty, area.slot).ok) continue;
-          if (inbox.submit(world, area.slot, { type: 'placeBuilding', kind, tx, ty }).ok) return;
+          if (inbox.submit(world, area.slot, { type: 'placeBuilding', kind, tx, ty }).ok === true) return;
         }
       }
     }

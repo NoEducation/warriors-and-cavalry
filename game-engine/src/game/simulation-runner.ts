@@ -6,6 +6,7 @@ export class SimulationRunner {
   private pending = 0;
   private speedIndex = 0;
   private isPaused = false;
+  private isLocked = false;
 
   /** Runs `ticksPerSecond` ticks per second of real time at 1×. Create once per game. */
   public constructor(private readonly ticksPerSecond: number) {}
@@ -28,19 +29,31 @@ export class SimulationRunner {
     return this.isPaused ? 0 : this.pending;
   }
 
-  /** Pauses a running simulation or resumes a paused one. Call on the player's pause key. */
+  /** True when pause and speed are fixed (an online match): running at 1×, the time keys doing nothing. */
+  public get locked(): boolean {
+    return this.isLocked;
+  }
+
+  /** Runs at 1× unpaused from now on, ignoring pause and speed changes. Call when an online match starts. */
+  public lockToRealTime(): void {
+    this.isLocked = true;
+    this.isPaused = false;
+    this.speedIndex = 0;
+  }
+
+  /** Pauses a running simulation or resumes a paused one; nothing while locked. Call on the player's pause key. */
   public togglePause(): void {
-    this.isPaused = !this.isPaused;
+    if (!this.isLocked) this.isPaused = !this.isPaused;
   }
 
-  /** Steps to the next faster speed; stays at the fastest. */
+  /** Steps to the next faster speed; stays at the fastest; nothing while locked. */
   public faster(): void {
-    this.speedIndex = Math.min(this.speedIndex + 1, GAME_CONFIG.simulationSpeeds.length - 1);
+    if (!this.isLocked) this.speedIndex = Math.min(this.speedIndex + 1, GAME_CONFIG.simulationSpeeds.length - 1);
   }
 
-  /** Steps to the next slower speed; stays at the slowest. */
+  /** Steps to the next slower speed; stays at the slowest; nothing while locked. */
   public slower(): void {
-    this.speedIndex = Math.max(this.speedIndex - 1, 0);
+    if (!this.isLocked) this.speedIndex = Math.max(this.speedIndex - 1, 0);
   }
 
   /** Drops time accumulated towards the next tick, keeping pause and speed. Call when a new world is loaded. */

@@ -1,6 +1,6 @@
 # Online multiplayer — design and roadmap
 
-Status: design, not built. Covers both projects (`game-engine/` and `backend-server/`), as the root `AGENTS.md` asks of
+Status: design; phases 1 and 2 built. Covers both projects (`game-engine/` and `backend-server/`), as the root `AGENTS.md` asks of
 a change that spans both. Each roadmap phase below gets its own plan in `docs/superpowers/plans/` when it is started;
 a phase that grows past what is written here gets its own spec first.
 
@@ -849,16 +849,32 @@ game-engine only, as requested; the server work starts in phase 3.
 - **Done when:** under the AppHost the menu shows the server connected with its ping; without the server it shows
   "Server not running" and nothing else changes.
 
-### Phase 2 — Lockstep core in the game (no server)
+### Phase 2 — Lockstep core in the game (built)
 
-- `turn-buffer.ts`; the `CommandInbox` interface with local and lockstep implementations; the pending result and the
-  failure listener; the controllers adjusted.
-- `Game.advance` with the gate, `applyDue` before each tick, checksum reporting through a callback, catch-up limit in
-  `GAME_CONFIG`; pause/speed off in lockstep.
-- `WorldAssembler` takes the home slot; equal starting resources for every slot; `IdleRival` off in lockstep.
-- The headless two-world lockstep test.
-- **Done when:** the two-world test passes for a long run with commands from both slots; Raiders and Computer play
-  exactly as before (all existing tests green).
+Plan: `docs/superpowers/plans/2026-12-05-lockstep-core.md`.
+
+- `src/multiplayer/turn-buffer.ts` (`TurnBuffer`: turns in order `0, 1, 2, …`, anything else refused with the expected
+  number; the gate; the commands due at a tick), `lockstep-settings.ts` (`LOCKSTEP_DEFAULTS`: T = 2, D = 2, checksum
+  every 10 turns, until `MatchStarting` sends them).
+- `CommandInbox` is an interface: `LocalInbox` (today's behaviour) and `LockstepInbox` (a home-slot command is sent on
+  and answers `{ ok: 'pending' }`; another slot's submit throws; `applyDue` applies due commands as their slots; a
+  failed home-slot command reaches `onHomeFailure`). The controllers treat pending as sent; `Game` shows a late
+  failure in the HUD message line with `commandFailureText` (the same wording as an immediate failure).
+- `LockstepMatch` (`lockstep-match.ts`): the buffer and inbox together; `run(world, wanted, limits)` runs
+  `applyDue`, `tick`, and a checksum report after every tick that ends a period, never past the gate. Catch-up
+  (`lockstep-pace.ts`): a client normally sits up to `(D + 1) × T` ticks behind the gate; more than
+  `GAME_CONFIG.lockstepSlackTurns` (2) turns further behind, it runs up to `GAME_CONFIG.lockstepCatchUpTicks` (20)
+  extra ticks per frame until it is back.
+- `Game` takes an optional `LockstepMatch`: its inbox, its `run` in `advance`, `SimulationRunner.lockToRealTime()`
+  (1×, time keys ignored), no `IdleRival`, no "New map". Nothing creates one yet: the Online choice comes in Phase 3.
+- `WorldAssembler.assemble` and `WorldLoader.load` take the home slot; every slot already started with the same
+  resources (`ECONOMY_CONFIG.startAmounts`), now pinned by a test that worlds for slots 0 and 1 of one seed have equal
+  checksums.
+- `tests/lockstep-two-worlds.test.ts` with `tests/lockstep-harness.ts` (a stand-in server closing turns in arrival
+  order): a 3000-tick war on a flat map with both slots building, training and attacking, and 1000 ticks on a
+  generated 512 map with both openings, frames of uneven size so one side lags and catches up; equal checksums at
+  every report. Checked to fail when one side applies commands a turn late.
+- Left for Phase 3: the HUD hover text for fixed pause and speed, `window.__debug.match`.
 
 ### Phase 3 — Matches on the server, first two-tab game
 

@@ -1,5 +1,5 @@
 import { type CommandSender, senderFor } from '../src/game/command-sender';
-import { CommandInbox } from '../src/multiplayer/command-inbox';
+import { LocalInbox } from '../src/multiplayer/local-inbox';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { SelectionController } from '../src/game/selection-controller';
@@ -42,7 +42,7 @@ describe('SelectionController', () => {
     const world = combatWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 5, 5).id;
     const b = world.spawnUnit(0, UnitKind.Archer, 12, 5).id;
-    const selection = new SelectionController(senderFor(new CommandInbox()));
+    const selection = new SelectionController(senderFor(new LocalInbox()));
     expect(selection.clickAt(world, { tx: 5, ty: 5 }, false)).toBe(true);
     expect(selection.selected).toEqual([a]);
     selection.clickAt(world, { tx: 12, ty: 6 }, true);
@@ -54,7 +54,7 @@ describe('SelectionController', () => {
   it('never selects raiders, by click or by box', () => {
     const world = combatWorld();
     const r = world.spawnUnit(RAIDERS, UnitKind.Spearman, 5, 5).id;
-    const selection = new SelectionController(senderFor(new CommandInbox()));
+    const selection = new SelectionController(senderFor(new LocalInbox()));
     selection.clickAt(world, { tx: 5, ty: 5 }, false);
     selection.select(world, [r], false);
     expect(selection.selected).toEqual([]);
@@ -63,7 +63,7 @@ describe('SelectionController', () => {
   it("never selects another slot's soldiers, by click or by box", () => {
     const world = combatWorld();
     const other = world.spawnUnit(1, UnitKind.Spearman, 5, 5).id;
-    const selection = new SelectionController(senderFor(new CommandInbox()));
+    const selection = new SelectionController(senderFor(new LocalInbox()));
     expect(selection.clickAt(world, { tx: 5, ty: 5 }, false)).toBe(false);
     selection.select(world, [other], false);
     expect(selection.selected).toEqual([]);
@@ -73,7 +73,7 @@ describe('SelectionController', () => {
     const world = matchWorld({ ...matchSetup(), homeSlot: 1 });
     const slot0 = world.spawnUnit(0, UnitKind.Spearman, 100, 100).id;
     const mine = world.spawnUnit(1, UnitKind.Spearman, 103, 100).id;
-    const selection = new SelectionController(senderFor(new CommandInbox()));
+    const selection = new SelectionController(senderFor(new LocalInbox()));
     expect(selection.clickAt(world, { tx: 100, ty: 100 }, false)).toBe(false);
     expect(selection.clickAt(world, { tx: 103, ty: 100 }, false)).toBe(true);
     selection.select(world, [slot0, mine], false);
@@ -86,13 +86,13 @@ describe('SelectionController', () => {
     const world = combatWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 5, 5).id;
     const r = world.spawnUnit(RAIDERS, UnitKind.Spearman, 20, 20).id;
-    const selection = new SelectionController(senderFor(new CommandInbox()));
+    const selection = new SelectionController(senderFor(new LocalInbox()));
     selection.select(world, [a], false);
     expect(selection.orderAt(world, { tx: 21, ty: 20 })).toEqual({ ok: true, ordered: 1 });
     expect(world.unitById(a)).toMatchObject({ order: 'attack', target: { type: 'unit', id: r } });
     selection.orderAt(world, { tx: 8, ty: 8 });
     expect(world.unitById(a)).toMatchObject({ order: 'move', moveTx: 8, moveTy: 8 });
-    expect(new SelectionController(senderFor(new CommandInbox())).orderAt(world, { tx: 8, ty: 8 })).toBeNull();
+    expect(new SelectionController(senderFor(new LocalInbox())).orderAt(world, { tx: 8, ty: 8 })).toBeNull();
   });
 
   it('drops dead soldiers from the selection, and everything on clear', () => {
@@ -101,7 +101,7 @@ describe('SelectionController', () => {
     const a = world.spawnUnit(0, UnitKind.Archer, 5, 5).id;
     const b = world.spawnUnit(0, UnitKind.Spearman, 2, 2).id;
     for (let i = 0; i < 3; i++) world.spawnUnit(RAIDERS, UnitKind.Spearman, 7, 5);
-    const selection = new SelectionController(senderFor(new CommandInbox()));
+    const selection = new SelectionController(senderFor(new LocalInbox()));
     selection.select(world, [a, b], false);
     runUntil(world, () => world.unitById(a) === undefined, 400);
     selection.prune(world);
@@ -115,7 +115,7 @@ describe('SelectionController', () => {
     const world = warWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 40, 40).id;
     const enemy = world.spawnUnit(1, UnitKind.Spearman, 60, 60).id;
-    const selection = new SelectionController(senderFor(new CommandInbox()));
+    const selection = new SelectionController(senderFor(new LocalInbox()));
     selection.select(world, [a], false);
     expect(selection.orderAt(world, { tx: 60, ty: 61 })).toEqual({ ok: true, ordered: 1 });
     expect(world.unitById(a)).toMatchObject({ order: 'attack', target: { type: 'unit', id: enemy } });
@@ -125,7 +125,7 @@ describe('SelectionController', () => {
     const world = warWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 40, 40).id;
     const sent: unknown[] = [];
-    const inbox = new CommandInbox();
+    const inbox = new LocalInbox();
     const send = senderFor(inbox);
     const recording = ((w, command) => {
       sent.push(command);
@@ -142,7 +142,7 @@ describe('SelectionController', () => {
   it('a right click on an own building moves there', () => {
     const world = warWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 40, 40).id;
-    const selection = new SelectionController(senderFor(new CommandInbox()));
+    const selection = new SelectionController(senderFor(new LocalInbox()));
     selection.select(world, [a], false);
     expect(selection.orderAt(world, { tx: 28, ty: 23 })?.ok).toBe(true);
     expect(world.unitById(a)?.order).toBe('move');
@@ -152,7 +152,7 @@ describe('SelectionController', () => {
     const world = warWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 40, 40).id;
     const r = world.spawnUnit(RAIDERS, UnitKind.Spearman, 60, 60).id;
-    const selection = new SelectionController(senderFor(new CommandInbox()));
+    const selection = new SelectionController(senderFor(new LocalInbox()));
     selection.select(world, [a], false);
     selection.orderAt(world, { tx: 60, ty: 60 });
     expect(world.unitById(a)).toMatchObject({ order: 'attack', target: { type: 'unit', id: r } });
