@@ -3,12 +3,11 @@
 import { describe, expect, it } from 'vitest';
 import { WorldAssembler } from '../src/game/world-assembler';
 import { WorldGenJob } from '../src/game/world-gen-job';
-import type { HomeArea } from '../src/sim/home-area';
 import { ObjectKind } from '../src/sim/object-kind';
 import { UnitKind } from '../src/sim/unit-kind';
 import type { World } from '../src/sim/world';
 import type { WorldCommand } from '../src/sim/world-command';
-import { type Brain, Server, Side, play } from './lockstep-harness';
+import { type Brain, openingNear, Server, Side, play } from './lockstep-harness';
 import { matchWorld, warSetup } from './match-world';
 
 /** Where each slot builds on the flat war map: its corner, the Keep's tile. */
@@ -53,26 +52,6 @@ function expectSameChecksums(server: Server, ticks: number): void {
     expect(a.reports.has(tick), `side A report at ${tick}`).toBe(true);
     expect(b.reports.get(tick), `checksums at tick ${tick}`).toBe(a.reports.get(tick));
   }
-}
-
-/** The opening commands for `area`: Keep, Granary, Stockpile each on the free tile nearest its centre in `world`. */
-function openingNear(world: World, area: HomeArea): WorldCommand[] {
-  const commands: WorldCommand[] = [];
-  for (const kind of [ObjectKind.Keep, ObjectKind.Granary, ObjectKind.Stockpile]) {
-    search: for (let r = 0; r <= area.radius; r++) {
-      for (let ty = area.cy - r; ty <= area.cy + r; ty++) {
-        for (let tx = area.cx - r; tx <= area.cx + r; tx++) {
-          if (Math.max(Math.abs(tx - area.cx), Math.abs(ty - area.cy)) !== r) continue;
-          // Each footprint is at most 5 wide: keep the three well apart so all fit.
-          if (commands.some((c) => c.type === 'placeBuilding' && Math.abs(c.tx - tx) < 6 && Math.abs(c.ty - ty) < 6)) continue;
-          if (!world.canPlace(kind, tx, ty, area.slot).ok) continue;
-          commands.push({ type: 'placeBuilding', kind, tx, ty });
-          break search;
-        }
-      }
-    }
-  }
-  return commands;
 }
 
 describe('lockstep with two worlds', () => {
