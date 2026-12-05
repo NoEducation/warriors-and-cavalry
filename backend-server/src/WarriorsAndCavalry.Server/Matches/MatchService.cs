@@ -40,7 +40,15 @@ internal sealed class MatchService(
     public async Task<Refusal?> ReportChecksum(PlayerId player, Guid matchId, int tick, uint checksum)
     {
         if (registry.Find(player, matchId) is not { } match) return Refusal.NotInMatch;
-        var (refusal, desync) = match.ReportChecksum(match.SlotOf(player), tick, checksum);
+        var (refusal, desync, stalled) = match.ReportChecksum(match.SlotOf(player), tick, checksum);
+        if (stalled is not null)
+        {
+            log.LogWarning("Match {MatchId} stalled at tick {Tick}: no report from slots {Slots}", match.Id,
+                match.LastStall?.StalledTick, string.Join(", ", match.LastStall?.MissingSlots ?? []));
+            registry.Remove(match);
+            await notifier.MatchAborted(match.PlayerIds, stalled);
+            return null;
+        }
         if (desync is null) return refusal;
         log.LogWarning("Match {MatchId} desynced at tick {Tick}: {Checksums}", match.Id, tick,
             string.Join(", ", desync.Checksums.Select(each => $"slot {each.Slot} = {each.Checksum}")));

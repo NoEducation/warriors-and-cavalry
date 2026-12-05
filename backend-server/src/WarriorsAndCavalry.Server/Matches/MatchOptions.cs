@@ -39,9 +39,12 @@ public sealed class MatchOptions
     [Range(1, 10_000)]
     public int MaxCommandsPerTurn { get; set; } = 50;
 
-    /// <summary>Turns a checksum tick waits for every player's report before it is dropped (150 turns: 30 s).</summary>
+    /// <summary>
+    /// Turns a checksum tick waits for every player's report (300 turns: 60 s); a tick still missing a report when another
+    /// player has reported this much later ends the match as <c>ChecksumStalled</c>.
+    /// </summary>
     [Range(1, 100_000)]
-    public int ChecksumWindowTurns { get; set; } = 150;
+    public int ChecksumWindowTurns { get; set; } = 300;
 
     /// <summary>How long one turn lasts.</summary>
     public TimeSpan TurnLength => TimeSpan.FromMilliseconds(TickMilliseconds * TicksPerTurn);

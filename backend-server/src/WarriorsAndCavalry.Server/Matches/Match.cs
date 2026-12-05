@@ -137,20 +137,29 @@ internal sealed class Match
 
     /// <summary>
     /// Takes <paramref name="slot"/>'s checksum for <paramref name="tick"/>. Refused unless running or when the tick is
-    /// not a checksum tick. When the players' checksums for the tick differ, the match ends and the notice is returned.
+    /// not a checksum tick. The match ends when the players' checksums for the tick differ (the desync notice is
+    /// returned), or when an older checksum tick is still missing a report after the window (a player stopped
+    /// reporting: a <c>ChecksumStalled</c> abort is returned, with the tick and the silent slots for the log).
     /// </summary>
-    public (Refusal? Refusal, DesyncNotice? Desync) ReportChecksum(int slot, int tick, uint checksum)
+    public (Refusal? Refusal, DesyncNotice? Desync, MatchAbortedNotice? Stalled) ReportChecksum(int slot, int tick, uint checksum)
     {
         lock (gate)
         {
-            if (phase != MatchPhase.Running) return (Refusal.MatchNotRunning, null);
-            if (tick <= 0 || tick % (options.ChecksumEveryTurns * options.TicksPerTurn) != 0) return (Refusal.BadChecksumTick, null);
-            var differing = judge.Report(slot, tick, checksum);
-            if (differing is null) return (null, null);
+            if (phase != MatchPhase.Running) return (Refusal.MatchNotRunning, null, null);
+            if (tick <= 0 || tick % (options.ChecksumEveryTurns * options.TicksPerTurn) != 0) return (Refusal.BadChecksumTick, null, null);
+            if (judge.Report(slot, tick, checksum) is not { } verdict) return (null, null, null);
             phase = MatchPhase.Ended;
-            return (null, new DesyncNotice(Id, tick, differing));
+            if (verdict.Differing is { } differing) return (null, new DesyncNotice(Id, tick, differing), null);
+            LastStall = verdict;
+            return (null, null, new MatchAbortedNotice(Id, StalledReason));
         }
     }
+
+    /// <summary>The abort reason when a player stopped reporting checksums.</summary>
+    public const string StalledReason = "ChecksumStalled";
+
+    /// <summary>The stall that ended the match, for the log; null when it did not end that way.</summary>
+    public ChecksumVerdict? LastStall { get; private set; }
 
     /// <summary>
     /// Ends the match because <paramref name="slot"/> left or lost their connection; the notice for the others, or null

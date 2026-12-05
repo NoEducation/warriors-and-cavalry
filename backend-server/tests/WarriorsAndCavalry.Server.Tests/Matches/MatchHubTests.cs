@@ -135,6 +135,17 @@ public sealed class MatchHubTests(PostgresContainer postgres) : IAsyncDisposable
     }
 
     [Fact]
+    public async Task SilentPlayer_IsAbortedForBoth_WithChecksumStalled()
+    {
+        var (a, b) = await Running();
+
+        for (var tick = 20; tick <= 640; tick += 20) await a.ReportChecksum(tick, 123);
+
+        Assert.Equal("ChecksumStalled", (await a.NextAbort()).Reason);
+        Assert.Equal("ChecksumStalled", (await b.NextAbort()).Reason);
+    }
+
+    [Fact]
     public async Task Disconnect_MidMatch_TellsTheOtherPlayer()
     {
         var (a, b) = await Running();

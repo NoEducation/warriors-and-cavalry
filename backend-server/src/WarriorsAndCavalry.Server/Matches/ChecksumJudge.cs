@@ -7,7 +7,7 @@ namespace WarriorsAndCavalry.Server.Matches;
 /// guards it.
 /// </summary>
 /// <param name="players">How many slots report.</param>
-/// <param name="windowTicks">Ticks a checksum tick waits for every report before it is dropped.</param>
+/// <param name="windowTicks">Ticks a checksum tick waits for every report; one still incomplete after that is a stall.</param>
 internal sealed class ChecksumJudge(int players, int windowTicks)
 {
     private readonly SortedDictionary<int, uint?[]> waiting = [];
@@ -17,9 +17,10 @@ internal sealed class ChecksumJudge(int players, int windowTicks)
 
     /// <summary>
     /// Takes <paramref name="slot"/>'s <paramref name="checksum"/> for <paramref name="tick"/>. Returns null while other
-    /// reports are missing or when every report agrees; when they differ, every slot's checksum.
+    /// reports are missing or when every report agrees. Returns a desync when the reports for the tick differ, and a
+    /// stall when an older tick still missing reports falls out of the window (a player stopped reporting).
     /// </summary>
-    public IReadOnlyList<SlotChecksum>? Report(int slot, int tick, uint checksum)
+    public ChecksumVerdict? Report(int slot, int tick, uint checksum)
     {
         if (!waiting.TryGetValue(tick, out var bySlot))
         {
@@ -27,17 +28,25 @@ internal sealed class ChecksumJudge(int players, int windowTicks)
             waiting[tick] = bySlot;
         }
         bySlot[slot] = checksum;
-        DropBefore(tick - windowTicks);
+        if (DropBefore(tick - windowTicks) is { } stall) return stall;
         if (bySlot.Any(reported => reported is null)) return null;
 
         waiting.Remove(tick);
         LastComparedTick = Math.Max(LastComparedTick, tick);
         if (bySlot.Distinct().Count() == 1) return null;
-        return [.. bySlot.Select((reported, i) => new SlotChecksum(i, reported!.Value))];
+        return ChecksumVerdict.Desync([.. bySlot.Select((reported, i) => new SlotChecksum(i, reported!.Value))]);
     }
 
-    private void DropBefore(int tick)
+    /// <summary>Forgets every tick before <paramref name="tick"/>; the earliest of them still missing reports, as a stall.</summary>
+    private ChecksumVerdict? DropBefore(int tick)
     {
-        foreach (var old in waiting.Keys.TakeWhile(key => key < tick).ToList()) waiting.Remove(old);
+        ChecksumVerdict? stall = null;
+        foreach (var old in waiting.Keys.TakeWhile(key => key < tick).ToList())
+        {
+            var missing = waiting[old].Select((reported, i) => (reported, i)).Where(each => each.reported is null).Select(each => each.i).ToList();
+            stall ??= ChecksumVerdict.Stall(old, missing);
+            waiting.Remove(old);
+        }
+        return stall;
     }
 }

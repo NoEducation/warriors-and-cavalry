@@ -105,8 +105,8 @@ public sealed class MatchTests
     {
         var match = Running();
 
-        Assert.Equal((null, null), match.ReportChecksum(0, 20, 7));
-        Assert.Equal((null, null), match.ReportChecksum(1, 20, 7));
+        Assert.Equal((null, null, null), match.ReportChecksum(0, 20, 7));
+        Assert.Equal((null, null, null), match.ReportChecksum(1, 20, 7));
         Assert.Equal(MatchPhase.Running, match.Phase);
         Assert.Equal(20, match.Describe().LastComparedTick);
     }
@@ -117,12 +117,26 @@ public sealed class MatchTests
         var match = Running();
 
         match.ReportChecksum(1, 40, 9);
-        var (refusal, desync) = match.ReportChecksum(0, 40, 7);
+        var (refusal, desync, _) = match.ReportChecksum(0, 40, 7);
 
         Assert.Null(refusal);
         Assert.NotNull(desync);
         Assert.Equal(40, desync.Tick);
         Assert.Equal([new SlotChecksum(0, 7), new SlotChecksum(1, 9)], desync.Checksums);
+        Assert.Equal(MatchPhase.Ended, match.Phase);
+    }
+
+    [Fact]
+    public void ReportChecksum_SilentPlayer_EndsTheMatchWithChecksumStalled()
+    {
+        var match = Running();
+        MatchAbortedNotice? stalled = null;
+
+        for (var tick = 20; tick <= 640 && stalled is null; tick += 20)
+            (_, _, stalled) = match.ReportChecksum(0, tick, 7);
+
+        Assert.NotNull(stalled);
+        Assert.Equal(new MatchAbortedNotice(match.Id, "ChecksumStalled"), stalled);
         Assert.Equal(MatchPhase.Ended, match.Phase);
     }
 
