@@ -1,0 +1,85 @@
+import { describe, expect, it } from '@effect/vitest';
+import * as Effect from 'effect/Effect';
+import { HubConnection } from '../src/multiplayer/hub-connection';
+import { PongResponseSchema } from '../src/multiplayer/protocol';
+import { FakeHub } from './fake-hub';
+
+const pong = { echo: 'x', serverTimeUtc: '2026-12-05T10:00:00+00:00' };
+
+/** Opens a session in its own scope and pings once. */
+const pingOnce = Effect.scoped(
+  Effect.gen(function* () {
+    const hub = yield* HubConnection;
+    const session = yield* hub.connect('/hubs/game');
+    return yield* session.invoke(PongResponseSchema, 'Ping', { echo: 'x' });
+  }),
+);
+
+describe('HubConnection', () => {
+  it.effect('connects, invokes and stops the connection when the scope closes', () => {
+    const fake = new FakeHub();
+    fake.reply = pong;
+    return Effect.gen(function* () {
+      expect(yield* pingOnce).toEqual(pong);
+      expect(fake.invoked).toEqual([['Ping', { echo: 'x' }]]);
+      expect([fake.started, fake.stopped]).toEqual([1, 1]);
+    }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
+  });
+
+  it.effect('fails with ServerUnreachable when start rejects', () => {
+    const fake = new FakeHub();
+    fake.startMode = 'reject';
+    return Effect.gen(function* () {
+      const error = yield* Effect.flip(pingOnce);
+      expect(error._tag).toBe('ServerUnreachable');
+      expect(error.message).toContain('negotiation');
+      expect(fake.stopped).toBe(1);
+    }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
+  });
+
+  it.effect('fails with HubCallFailed when invoke rejects', () => {
+    const fake = new FakeHub();
+    fake.invokeRejects = true;
+    return Effect.gen(function* () {
+      const error = yield* Effect.flip(pingOnce);
+      expect(error).toMatchObject({ _tag: 'HubCallFailed', method: 'Ping' });
+    }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
+  });
+
+  it.effect('fails with HubCallFailed when the reply does not match the schema', () => {
+    const fake = new FakeHub();
+    fake.reply = { echo: 3 };
+    return Effect.gen(function* () {
+      const error = yield* Effect.flip(pingOnce);
+      expect(error).toMatchObject({ _tag: 'HubCallFailed', method: 'Ping' });
+      expect(fake.stopped).toBe(1);
+    }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
+  });
+
+  it.effect('closes cleanly when stop rejects', () => {
+    const fake = new FakeHub();
+    fake.reply = pong;
+    fake.stopRejects = true;
+    return Effect.gen(function* () {
+      expect(yield* pingOnce).toEqual(pong);
+      expect(fake.stopped).toBe(1);
+    }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
+  });
+
+  it.effect('passes the path it is given to open', () => {
+    const fake = new FakeHub();
+    fake.reply = pong;
+    const paths: string[] = [];
+    return Effect.gen(function* () {
+      yield* pingOnce;
+      expect(paths).toEqual(['/hubs/game']);
+    }).pipe(
+      Effect.provide(
+        HubConnection.layerWith((path) => {
+          paths.push(path);
+          return fake.raw;
+        }),
+      ),
+    );
+  });
+});

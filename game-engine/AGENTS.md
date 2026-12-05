@@ -20,7 +20,7 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 | `src/input/` | Keyboard and pointer state, click-versus-drag | — |
 | `src/ui/` | HTML widgets: `Hud`, `BuildBar`, `ResourceBar`; the build tool table (`BuildTool`) | `src/sim/` types and read-only data |
 | `src/game/` | The frame loop and the wiring between the layers: `Game`, `SimulationRunner`, `BuildController`, `TileHover` | all of the above |
-| `src/multiplayer/` | Connecting players: `CommandInbox`, the one entry point for every player's commands; networking later | `src/sim/` |
+| `src/multiplayer/` | Connecting players: `CommandInbox`, the one entry point for every player's commands; `HubConnection`, the SignalR connection to the game server (Effect service); the wire protocol's schemas | `src/sim/` |
 | `src/ai/` | The computer player (from PR 3) | `src/sim/` |
 
 - **Simulation purity.** Nothing under `src/sim/` may import `three`, touch `document`/`window`, use `Date`, `performance`, `crypto`, or any `Math` member other than `floor`, `sqrt`, `abs`, `min`, `max`, `imul`. `tests/sim-purity.test.ts` enforces this, and `tests/layers.test.ts` enforces the layer table. Randomness comes only from the seed (`rng.ts`, `noise.ts`).
@@ -52,7 +52,8 @@ enters the simulation, and everything asynchronous or with a lifetime at the edg
 
 - **Where.** Commands are described by schemas (`src/sim/command-schema.ts`): add a command or a field there, and its
   TypeScript type follows; `World.apply` rejects what does not match with `UnknownCommand`. World loading, workers,
-  timers and listeners in `src/game/` are Effects. Networking (`src/multiplayer/`) is to be built in Effect.
+  timers and listeners in `src/game/` are Effects. Networking (`src/multiplayer/`) is Effect: `HubConnection` is the only file that imports `@microsoft/signalr`
+  (enforced), and every server message is decoded with its schema in `protocol.ts` before the game sees it.
 - **Where not.** `World.tick()` and everything it calls, pathfinding, `src/render/` drawing and the frame loop stay
   plain TypeScript: they run every tick or frame, and Effect allocates per run. `src/sim/` imports only
   `import * as Schema from 'effect/Schema'` (enforced), and never Effect's `Clock`, `Random` or timers.

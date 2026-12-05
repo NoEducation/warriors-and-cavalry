@@ -1,0 +1,76 @@
+// The connection to the game server's SignalR hub, as an Effect service: the one file that imports @microsoft/signalr.
+// A connection lives in a scope: it is stopped when the scope closes, even if it was interrupted while starting.
+import * as signalR from '@microsoft/signalr';
+import * as Context from 'effect/Context';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Schema from 'effect/Schema';
+import type * as Scope from 'effect/Scope';
+import { HubCallFailed, messageOf, ServerUnreachable } from './hub-errors';
+
+/** The part of a SignalR connection the service uses; tests pass a stand-in. */
+export type RawHub = Pick<signalR.HubConnection, 'start' | 'stop' | 'invoke'>;
+
+/** One open connection to the hub, valid until the scope that opened it closes. */
+export interface HubSession {
+  /** Calls hub method `method` with `args` and decodes its reply with `reply`; fails with `HubCallFailed`. */
+  readonly invoke: <A>(reply: Schema.Decoder<A>, method: string, ...args: readonly unknown[]) => Effect.Effect<A, HubCallFailed>;
+}
+
+/** The hub connection service. */
+export interface HubConnectionShape {
+  /** Opens a connection to the hub at `path` (relative to the page); it is stopped when the scope closes. */
+  readonly connect: (path: string) => Effect.Effect<HubSession, ServerUnreachable, Scope.Scope>;
+}
+
+/** The session over `raw`, an already started connection. */
+function sessionOf(raw: RawHub): HubSession {
+  return {
+    invoke: (reply, method, ...args) =>
+      Effect.tryPromise({
+        try: () => raw.invoke(method, ...args),
+        catch: (error) => new HubCallFailed({ method, message: messageOf(error) }),
+      }).pipe(
+        Effect.flatMap((value) =>
+          Schema.decodeUnknownEffect(reply)(value).pipe(
+            Effect.mapError((error) => new HubCallFailed({ method, message: messageOf(error) })),
+          ),
+        ),
+      ),
+  };
+}
+
+/** The service over `open`, which makes the raw connection for a path. */
+function make(open: (path: string) => RawHub): Effect.Effect<HubConnectionShape> {
+  return Effect.gen(function* () {
+    return {
+      connect: (path) =>
+        Effect.gen(function* () {
+          // Made first and released whatever happens next, so a start that is interrupted is still stopped.
+          const raw = yield* Effect.acquireRelease(Effect.sync(() => open(path)), (hub) =>
+            Effect.ignore(Effect.tryPromise(() => hub.stop())),
+          );
+          yield* Effect.tryPromise({
+            try: () => raw.start(),
+            catch: (error) => new ServerUnreachable({ message: messageOf(error) }),
+          });
+          return sessionOf(raw);
+        }),
+    };
+  });
+}
+
+/** Builds a real SignalR connection to `path`; failures come back as typed errors, so its own logging is off. */
+function openSignalR(path: string): RawHub {
+  return new signalR.HubConnectionBuilder().withUrl(path).configureLogging(signalR.LogLevel.None).build();
+}
+
+export class HubConnection extends Context.Service<HubConnection, HubConnectionShape>()('HubConnection') {
+  /** Connects with @microsoft/signalr (automatic transport choice). Provide in `src/main.ts`. */
+  public static readonly layer: Layer.Layer<HubConnection> = Layer.effect(HubConnection, make(openSignalR));
+
+  /** The same service over `open`, which makes the raw connection for a path; for tests. */
+  public static layerWith(open: (path: string) => RawHub): Layer.Layer<HubConnection> {
+    return Layer.effect(HubConnection, make(open));
+  }
+}
