@@ -1,7 +1,7 @@
 # Matches on the Server (Multiplayer Phase 3) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
-> Steps use checkbox (`- [ ]`) syntax for tracking.
+> Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Two browser tabs play one online match through the game server. Each tab chooses **Online** in the start
 menu, the server pairs the first two waiting players (a temporary **Quick match**, replaced by the lobby in Phase 4),
@@ -47,69 +47,69 @@ is a hand-written `TimeProvider` (`FakeTimeProvider` would be a new package).
 
 ## Task 1: Protocol document and contracts
 
-- [ ] `docs/multiplayer-protocol.md`: numbers, turns and ticks, every message (Phase 3 subset marked), refusal codes,
+- [x] `docs/multiplayer-protocol.md`: numbers, turns and ticks, every message (Phase 3 subset marked), refusal codes,
   fixture rule. Mark the spec's protocol section as moved there.
-- [ ] Contracts: `Realtime/ClientHello`, `HelloResult`, `ProtocolVersion`; `Matches/MatchStart`, `MatchPlayer`,
+- [x] Contracts: `Realtime/ClientHello`, `HelloResult`, `ProtocolVersion`; `Matches/MatchStart`, `MatchPlayer`,
   `MatchReadyRequest`, `SubmitCommandRequest`, `Turn`, `TurnCommand`, `ChecksumReport`, `DesyncNotice`,
   `SlotChecksum`, `PlayerLeftNotice`, `PlayerLeftReason`, `MatchAbortedNotice`, `LeaveMatchRequest`.
-- [ ] `Contracts.Tests`: round trips and the fixture files. Commit `server: contracts of the match protocol`.
+- [x] `Contracts.Tests`: round trips and the fixture files. Commit `server: contracts of the match protocol`.
 
 ## Task 2: Matches feature (plain classes, test-first)
 
-- [ ] `Players/PlayerId`, `Players/Player`, `Shared/Refusal`, `Shared/Result<T>`, `Shared/RefusalCodes`.
-- [ ] `Matches/MatchOptions` (validated, `ValidateOnStart`), `MatchPhase`, `ChecksumJudge`, `Match`.
-- [ ] `MatchTests` with `TestClock`: ready → running with turn 0 at once; numbering; a late beat closes two turns, the
+- [x] `Players/PlayerId`, `Players/Player`, `Shared/Refusal`, `Shared/Result<T>`, `Shared/RefusalCodes`.
+- [x] `Matches/MatchOptions` (validated, `ValidateOnStart`), `MatchPhase`, `ChecksumJudge`, `Match`.
+- [x] `MatchTests` with `TestClock`: ready → running with turn 0 at once; numbering; a late beat closes two turns, the
   commands in the first; size and count limits; not running refused; checksum equal / different / off-period; leave
   ends it; ready timeout. Commit `server: a match closes turns by elapsed time and judges checksums`.
 
 ## Task 3: Service, clock, registry, realtime edge, quick match
 
-- [ ] `MatchRegistry`, `IMatchService`/`MatchService`, `IMatchNotifier`, `TurnClock`, `MatchesFeature` (with
+- [x] `MatchRegistry`, `IMatchService`/`MatchService`, `IMatchNotifier`, `TurnClock`, `MatchesFeature` (with
   `GET /dev/matches` in Development).
-- [ ] `QuickMatch/` (`IQuickMatchService`, `QuickMatchQueue`, `QuickMatchFeature`): pairs the first two waiting
+- [x] `QuickMatch/` (`IQuickMatchService`, `QuickMatchQueue`, `QuickMatchFeature`): pairs the first two waiting
   players with a random seed; a disconnect leaves the queue.
-- [ ] `Realtime/ConnectionRegistry`, `HubMatchNotifier`, `Refusals`, `GameHub` methods (`Hello`, `JoinQuickMatch`,
+- [x] `Realtime/ConnectionRegistry`, `HubMatchNotifier`, `Refusals`, `GameHub` methods (`Hello`, `JoinQuickMatch`,
   `MatchReady`, `SubmitCommand`, `ReportChecksum`, `LeaveMatch`, `OnDisconnectedAsync`), `IGameClient`;
   `appsettings.json` `Matches` section; `Program.cs`.
-- [ ] Commit `server: matches, the turn clock and a temporary quick match over the game hub`.
+- [x] Commit `server: matches, the turn clock and a temporary quick match over the game hub`.
 
 ## Task 4: Server hub tests
 
-- [ ] `TestPlayer` (a real `HubConnection` with channels of what it received), `ServerFactory` with the test clock.
-- [ ] `MatchHubTests`: identical turns at both players, a command stamped with its sender's slot in the same turn at
+- [x] `TestPlayer` (a real `HubConnection` with channels of what it received), `ServerFactory` with the test clock.
+- [x] `MatchHubTests`: identical turns at both players, a command stamped with its sender's slot in the same turn at
   both, empty turns keep coming, desync to both, disconnect → `PlayerLeft`, ready timeout → `MatchAborted`.
-- [ ] `ProtocolTests`: calls before `Hello` refused with `HelloFirst`, a version mismatch refused, refusal codes reach
+- [x] `ProtocolTests`: calls before `Hello` refused with `HelloFirst`, a version mismatch refused, refusal codes reach
   the client. `TickMilliseconds` equals the game's `1000 / TICKS_PER_SECOND` (read from `game-time.ts`).
-- [ ] `dotnet build`, `dotnet test`. Commit `server: hub tests for matches`.
+- [x] `dotnet build`, `dotnet test`. Commit `server: hub tests for matches`.
 
 ## Task 5: Game: the session, schemas and the match link
 
-- [ ] `HubSession.send` (fire and forget, `HubCallFailed`), `HubSession.on(method, schema, onMessage, onMalformed)`
+- [x] `HubSession.send` (fire and forget, `HubCallFailed`), `HubSession.on(method, schema, onMessage, onMalformed)`
   (released with the scope), `HubSession.closed` (waits for the connection to close). `FakeHub` grows `send`, `on`,
   `off`, `onclose` and `emit`.
-- [ ] `protocol.ts`: `HelloResult`, `MatchStart`, `TurnClosed`, `DesyncNotice`, `PlayerLeftNotice`,
+- [x] `protocol.ts`: `HelloResult`, `MatchStart`, `TurnClosed`, `DesyncNotice`, `PlayerLeftNotice`,
   `MatchAbortedNotice` schemas and request types; `protocol.test.ts` decodes the fixture files.
-- [ ] `hub-errors.ts`: `MatchEnded` reasons. `match-link.ts`: `MatchLink` service (`hello`, `joinQuickMatch`,
+- [x] `hub-errors.ts`: `MatchEnded` reasons. `match-link.ts`: `MatchLink` service (`hello`, `joinQuickMatch`,
   `waitForStart`, `ready`, `submit`, `reportChecksum`, `leave`, `follow(matchId, handlers)`).
-- [ ] Tests with the fake hub. Commit `multiplayer: the match link speaks the match messages`.
+- [x] Tests with the fake hub. Commit `multiplayer: the match link speaks the match messages`.
 
 ## Task 6: Game: Online in the menu, the match flow and its HUD
 
-- [ ] `game-type.ts`: `online` (players `[0, 1]`, no raids). `StartMenu.setChoiceEnabled`; Online disabled until the
+- [x] `game-type.ts`: `online` (players `[0, 1]`, no raids). `StartMenu.setChoiceEnabled`; Online disabled until the
   server is online, "Server not running" in its line otherwise.
-- [ ] `LockstepMatch.stop()`; `Game` gets an online context (`OnlineHud`: slot, ping, "Waiting for server…"; the clock
+- [x] `LockstepMatch.stop()`; `Game` gets an online context (`OnlineHud`: slot, ping, "Waiting for server…"; the clock
   line's hover text says pause and speed are fixed) and `window.__debug.match`.
-- [ ] `src/game/online-match.ts`: connect, `Hello`, `JoinQuickMatch`, overlay "Waiting for an opponent…" with
+- [x] `src/game/online-match.ts`: connect, `Hello`, `JoinQuickMatch`, overlay "Waiting for an opponent…" with
   Cancel, on `MatchStarting` load the world for `yourSlot`, start the game, `MatchReady`; turns into the match; pings
   every 2 s; an end stops the match and shows `MatchEndPanel`.
-- [ ] `game-engine/AGENTS.md` updated. Commit `game: Online plays a quick match through the server`.
+- [x] `game-engine/AGENTS.md` updated. Commit `game: Online plays a quick match through the server`.
 
 ## Task 7: Verify
 
-- [ ] Both gates on the committed HEAD: `dotnet build` + `dotnet test` in `backend-server/`, `npm test` +
+- [x] Both gates on the committed HEAD: `dotnet build` + `dotnet test` in `backend-server/`, `npm test` +
   `npm run build` in `game-engine/`.
-- [ ] Rung 1 by hand under the AppHost: two windows, Online in both, buildings appear in the other within half a
+- [x] Rung 1 by hand under the AppHost: two windows, Online in both, buildings appear in the other within half a
   second, checksums agree (server log), closing one tab shows "Opponent left" in the other.
-- [ ] Spec: Phase 3 marked built with what was built. Commit `docs: phase 3 of online multiplayer as built`.
+- [x] Spec: Phase 3 marked built with what was built. Commit `docs: phase 3 of online multiplayer as built`.
 
 **Done when:** the two-tab test works, the server tests for turns and checksums pass, and both gates are green.

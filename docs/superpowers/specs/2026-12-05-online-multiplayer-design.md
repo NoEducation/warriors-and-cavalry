@@ -1,6 +1,6 @@
 # Online multiplayer — design and roadmap
 
-Status: design; phases 1 and 2 built. Covers both projects (`game-engine/` and `backend-server/`), as the root `AGENTS.md` asks of
+Status: design; phases 1, 2 and 3 built. Covers both projects (`game-engine/` and `backend-server/`), as the root `AGENTS.md` asks of
 a change that spans both. Each roadmap phase below gets its own plan in `docs/superpowers/plans/` when it is started;
 a phase that grows past what is written here gets its own spec first.
 
@@ -113,8 +113,8 @@ thin: each method calls the `Lobby` or `Matches` feature (see *Server design*).
 
 ## The protocol
 
-Written down here for both sides; phase 3 moves it into `docs/multiplayer-protocol.md`, which both projects then treat
-as the source of truth (root `AGENTS.md`: "what they share … is written down in `docs/`"). Every message is a named
+Written down here for both sides; phase 3 moved it into **`docs/multiplayer-protocol.md`, which both projects now treat
+as the source of truth**: where this section and that document differ, the document wins (root `AGENTS.md`: "what they share … is written down in `docs/`"). Every message is a named
 record in `WarriorsAndCavalry.Contracts` and a matching TypeScript type (an Effect schema where it enters the game),
 serialised with SignalR's JSON protocol (camelCase).
 
@@ -876,7 +876,36 @@ Plan: `docs/superpowers/plans/2026-12-05-lockstep-core.md`.
   every report. Checked to fail when one side applies commands a turn late.
 - Left for Phase 3: the HUD hover text for fixed pause and speed, `window.__debug.match`.
 
-### Phase 3 — Matches on the server, first two-tab game
+### Phase 3 — Matches on the server, first two-tab game (built)
+
+Plan: `docs/superpowers/plans/2026-12-05-matches-on-server.md`.
+
+- `docs/multiplayer-protocol.md` (the protocol's source of truth from now on) and
+  `docs/multiplayer-protocol/fixtures/*.json`: one file per server → client message, checked by `Contracts.Tests`
+  (`UPDATE_FIXTURES=1` rewrites them) and decoded by the game's `protocol.test.ts`.
+- Server: `Players/` (`PlayerId`, `Player`), `Shared/Refusal`, `Matches/` (`Match` behind its own lock, returning what
+  to send; `ChecksumJudge`; `MatchRegistry`; `MatchService`, sending each match's turns one sender at a time so they
+  stay in order; `TurnClock`; `MatchOptions` validated at start; `GET /dev/matches` in Development), `QuickMatch/`
+  (temporary: pairs the first two waiting players on a random `uint` seed), `Realtime/` (`ConnectionRegistry`,
+  `HubMatchNotifier`, `Refusals`, the hub methods). Seeds and checksums are `uint` on the wire; `PlayerLeftReason` is
+  `"left"`/`"disconnected"`. `buildId` waits for Phase 4.
+- Server tests: `Match` as a plain class on a hand-written `TestClock` (no new package); two real hub connections
+  (`TestPlayer`) against a server whose turn clock the test drives; protocol refusals; the tick length read from the
+  game's `game-time.ts`.
+- Game: `HubSession.on` (decoded, released with the scope) and `closed`; `MatchLink` (Hello, quick match, the match
+  calls) and `matchEvents` (turns and every kind of end); `OnlineMatch` in `src/game/` runs the flow; Online in the
+  start menu, disabled until the server answers; the badge (player, ping, "Waiting for server…" after 500 ms at the
+  gate); the clock's hover text; `window.__debug.match`. Every end so far (desync, opponent left or disconnected,
+  ready timeout, connection lost, malformed message, turn gap) stops the match and shows "Match over" with
+  "Back to menu" (a page reload into the menu).
+- Found by the two-tab test: a hidden tab never paints, so the world loader's wait for a paint now gives up after
+  100 ms; otherwise a player who switched tabs stalled the match until the ready timeout.
+- Rung 1 checked by hand: two tabs paired, a Keep placed in one appeared in the other, checksums compared equal on the
+  server through tick 240, closing one tab showed "Your opponent lost their connection" in the other.
+- Left for later phases: a name to play under (always "Player" until the lobby), `LeaveMatch` after a win or loss by
+  the rules, and the remaining rung 1 checks (hidden tab for minutes, server stopped mid-match, forced desync).
+
+The phase as first planned:
 
 - Contracts for `Hello`, `MatchStarting`, `MatchReady`, `SubmitCommand`, `TurnClosed`, `ReportChecksum`, `Desynced`,
   `PlayerLeft`; `docs/multiplayer-protocol.md` written from this spec.
