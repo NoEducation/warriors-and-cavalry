@@ -27,6 +27,8 @@ export class StartMenu<T extends string> {
   private readonly hint: HTMLDivElement;
   private readonly serverStatus: HTMLDivElement;
   private readonly radios = new Map<T, HTMLInputElement>();
+  /** A chosen type that was disabled, and the type chosen in its place; it comes back when enabled again. */
+  private displaced: { readonly value: T; readonly by: T } | null = null;
   private gameType: T;
 
   /** Builds the menu inside `root` and shows it, with the seed field focused. `root` should cover the window. */
@@ -86,11 +88,22 @@ export class StartMenu<T extends string> {
     const radio = this.radios.get(value);
     if (!radio) return;
     radio.disabled = !enabled;
-    if (enabled || this.gameType !== value) return;
+    if (enabled) {
+      // Chosen before it was disabled and nothing else chosen since: choose it again.
+      if (this.displaced?.value === value && this.displaced.by === this.gameType) this.choose(radio);
+      this.displaced = null;
+      return;
+    }
+    if (this.gameType !== value) return;
     const fallback = [...this.radios.values()].find((each) => !each.disabled);
     if (!fallback) return;
-    fallback.checked = true;
-    fallback.dispatchEvent(new Event('change'));
+    this.choose(fallback);
+    this.displaced = { value, by: this.gameType };
+  }
+
+  private choose(radio: HTMLInputElement): void {
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change'));
   }
 
   /** Takes the menu off the screen for good. */

@@ -777,11 +777,12 @@ body.in-menu .opening-panel {
   display: none;
 }
 
-/* Online matches: the slot, the ping, and "Waiting for server…" when turns are late; top right, clicks pass through. */
+/* Online matches: the slot, the ping, and "Waiting for server…" when turns are late; left of the minimap (192 px
+   canvas, its padding and border), clicks pass through. */
 .online-badge {
   position: absolute;
   top: 8px;
-  right: 8px;
+  right: 224px;
   padding: 3px 10px;
   font-size: 13px;
   border-radius: 4px;
