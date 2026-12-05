@@ -1,18 +1,23 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using WarriorsAndCavalry.Server.Matches;
+
 namespace WarriorsAndCavalry.Server.Realtime;
 
 /// <summary>
-/// The realtime feature: SignalR and the game hub. <c>Program.cs</c> calls <see cref="AddRealtime"/> and
-/// <see cref="MapRealtime"/>.
+/// The realtime feature: SignalR, the game hub, which player each connection is, and the notifier that tells players
+/// about their match over the hub. <c>Program.cs</c> calls <see cref="AddRealtime"/> and <see cref="MapRealtime"/>.
 /// </summary>
 public static class RealtimeFeature
 {
-    /// <summary>Registers SignalR and the clock the hubs use.</summary>
+    /// <summary>Registers SignalR, the clock the hubs use, the connection registry and the hub's match notifier.</summary>
     /// <param name="services">The server's services.</param>
     /// <returns>The same services, for chaining.</returns>
     public static IServiceCollection AddRealtime(this IServiceCollection services)
     {
         services.AddSignalR();
-        services.AddSingleton(TimeProvider.System);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<ConnectionRegistry>();
+        services.AddSingleton<IMatchNotifier, HubMatchNotifier>();
         return services;
     }
 

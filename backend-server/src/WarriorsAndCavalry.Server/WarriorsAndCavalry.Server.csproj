@@ -7,4 +7,8 @@
     <ProjectReference Include="..\WarriorsAndCavalry.Contracts\WarriorsAndCavalry.Contracts.csproj" />
     <ProjectReference Include="..\WarriorsAndCavalry.ServiceDefaults\WarriorsAndCavalry.ServiceDefaults.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The tests drive Match, the registry and the turn clock as plain classes. -->
+    <InternalsVisibleTo Include="WarriorsAndCavalry.Server.Tests" />
+  </ItemGroup>
 </Project>
