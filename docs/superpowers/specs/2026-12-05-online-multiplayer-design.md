@@ -835,17 +835,19 @@ game-engine only, as requested; the server work starts in phase 3.
 | 6 | Internet play | both + hosting | **The end goal:** two machines on different networks play through a hosted server |
 | 7+ | Later | both | Rejoin, shared pause, accounts, history, more players |
 
-### Phase 1 — SignalR client in the game
+### Phase 1 — SignalR client in the game (built)
 
-- Add `@microsoft/signalr` to `game-engine/package.json` (approved).
-- `src/multiplayer/hub-connection.ts`: the `HubConnection` service; `protocol.ts` with `PROTOCOL_VERSION` and the
-  `Ping`/`Pong` schemas; `lockstep-errors.ts`.
-- The start menu probes the hub on load (connect, `Ping`, disconnect): Online shows enabled or "Server not running".
-  The Online choice itself can still say "Coming soon".
-- Rule test: only `hub-connection.ts` imports the package. Update `game-engine/AGENTS.md` (Effect section: networking
-  now exists) and the scaffold spec's non-goal note.
-- **Done when:** under the AppHost the menu shows the server reachable and `window.__debug` shows the ping time;
-  without the server, it shows "Server not running" and nothing else changes.
+- `@microsoft/signalr` added to `game-engine/package.json` (approved).
+- `src/multiplayer/hub-connection.ts`: the `HubConnection` service (scoped `connect`, `invoke` that decodes the reply
+  with a schema); `protocol.ts` with `HUB_PATH`, `PROTOCOL_VERSION` and the `Pong` schema; `hub-errors.ts`
+  (`ServerUnreachable`, `HubCallFailed`; later phases add their errors there instead of a `lockstep-errors.ts`).
+- `server-probe.ts`: connect, `Ping`, measure, disconnect, offline after 3 s. Closing a connection never waits for
+  SignalR's `stop`, which waits for a start still in progress and hangs when a proxy's server is down.
+- The start menu shows a **status line** ("Server connected · N ms" / "Server not running: online play unavailable")
+  instead of an Online game type: Online arrives in Phase 3, when it can start something.
+- Rule test: only `hub-connection.ts` imports the package; `game-engine/AGENTS.md` updated.
+- **Done when:** under the AppHost the menu shows the server connected with its ping; without the server it shows
+  "Server not running" and nothing else changes.
 
 ### Phase 2 — Lockstep core in the game (no server)
 
