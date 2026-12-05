@@ -1,6 +1,6 @@
 # Online multiplayer — design and roadmap
 
-Status: design; phases 1, 2 and 3 built. Covers both projects (`game-engine/` and `backend-server/`), as the root `AGENTS.md` asks of
+Status: design; phases 1 to 4 built. Covers both projects (`game-engine/` and `backend-server/`), as the root `AGENTS.md` asks of
 a change that spans both. Each roadmap phase below gets its own plan in `docs/superpowers/plans/` when it is started;
 a phase that grows past what is written here gets its own spec first.
 
@@ -917,7 +917,33 @@ The phase as first planned:
 - **Done when:** the two-tab test (steps 1–5, with Quick match instead of a lobby) works, the server tests for turns
   and checksums pass, and both gates are green.
 
-### Phase 4 — Lobby
+### Phase 4 — Lobby (built)
+
+Plan: `docs/superpowers/plans/2026-12-05-lobby.md`.
+
+- Protocol version 2: `Hello` carries `buildId` (and a later `Hello` renames the player); `ListLobbies`,
+  `CreateLobby`, `JoinLobby`, `LeaveLobby`, `StartMatch`; `LobbiesChanged`, `LobbyUpdated`, `LobbyClosed`; refusals
+  `AlreadyInLobby`, `LobbyFull`, `LobbyGone`, `NotHost`, `NotEnoughPlayers`, `BuildMismatch`. `LobbyView` also carries
+  `capacity`. Fixtures for the three lobby messages.
+- Server: `Lobby/` (`LobbyRoom`, so the class is not named like its namespace; `LobbyRegistry` behind one lock;
+  `LobbyService`, sending the lobby list one at a time so browsers never end on an old one; `LobbyOptions`;
+  `GET /dev/lobbies` in Development), `Shared/Result<T>`, `Realtime/HubLobbyNotifier` and `HubGroups`; `Player` has
+  the build id; `QuickMatch/` removed. A join from another build is refused before a full lobby is.
+- Game: `build-id.ts` (`git rev-parse --short HEAD`, `-dirty` for changes in `game-engine/`, via Vite `define`),
+  `lobby-protocol.ts`, `LobbyCalls`, `MatchLink` with `rename` and `lobby`; `LobbyBrowser` and `LobbyRoom` in
+  `src/ui/`; `OnlineLobby` in `src/game/` running them until `MatchStarting`; the name in `localStorage`.
+- LAN mode: `--AppHost:Lan=true` runs `npm run dev -- --host` (npm needs the `--` to pass `--host` on to Vite).
+- Rung 1 checked by hand under the AppHost in LAN mode: tab A at `localhost:5180` created a lobby on seed 4711, tab B
+  at the machine's LAN address (`192.168.1.16:5180`, the path a second machine takes) saw it, joined, and the host
+  started; both made map 4711 in slots 0 and 1, ran past tick 260 with checksum reports and no desync. Vite listened
+  on `0.0.0.0:5180` in LAN mode.
+- **Rung 2 with a real second machine is left to the owner**: open inbound TCP 5180 for private networks, run the
+  AppHost with `--AppHost:Lan=true`, open `http://<LAN address>:5180` on the other machine.
+- Found: a background tab of the desktop app's browser pane gets no frames while `document.hidden` stays false, so
+  the hidden-tab clock never starts there; the tab caught up at once when brought forward. Real browsers report the
+  tab hidden; the hidden-tab checks are Phase 5's.
+
+The phase as first planned:
 
 - `Lobby/` feature and its contracts; `JoinQuickMatch` removed.
 - The lobby browser and lobby screens; name remembered in `localStorage`; the seed field reused from the start menu.
