@@ -1,15 +1,20 @@
 using System.Text.Json;
+using WarriorsAndCavalry.Contracts.Lobby;
 using WarriorsAndCavalry.Contracts.Matches;
 
 namespace WarriorsAndCavalry.Contracts.Tests.Matches;
 
 /// <summary>
-/// One sample of every server → client match message, and the fixture files under
+/// One sample of every server → client message, and the fixture files under
 /// <c>docs/multiplayer-protocol/fixtures/</c> they are written to. The game's protocol tests decode the same files.
 /// </summary>
 public static class ProtocolFixtures
 {
     public static readonly Guid MatchId = Guid.Parse("6f1c2a52-8a43-4c2e-9d0e-3b5f1e7a9c01");
+
+    public static readonly Guid LobbyId = Guid.Parse("0b7d4c1e-2f3a-4e5b-8c6d-7e8f9a0b1c2d");
+    public static readonly Guid HostId = Guid.Parse("a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d");
+    public static readonly Guid GuestId = Guid.Parse("d4c3b2a1-6f5e-4b1a-9d2c-8c7b6a5f4e3d");
 
     public static JsonElement Command(string json) => JsonDocument.Parse(json).RootElement.Clone();
 
@@ -27,6 +32,14 @@ public static class ProtocolFixtures
         ["desynced.json"] = new DesyncNotice(MatchId, 40, [new SlotChecksum(0, 3000000000u), new SlotChecksum(1, 17u)]),
         ["player-left.json"] = new PlayerLeftNotice(MatchId, 1, PlayerLeftReason.Disconnected),
         ["match-aborted.json"] = new MatchAbortedNotice(MatchId, "ReadyTimeout"),
+        ["lobbies-changed.json"] = new List<LobbySummary>
+        {
+            new(LobbyId, "Tab A's game", "Tab A", "3f2a9c1", 1, 2),
+            new(Guid.Parse("5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f7a8b9"), "Evening match", "Ann", "dev", 2, 2),
+        },
+        ["lobby-updated.json"] = new LobbyView(LobbyId, "Tab A's game", 4011723452u, HostId, "3f2a9c1", 2,
+            [new LobbyMember(HostId, "Tab A", 0), new LobbyMember(GuestId, "Tab B", 1)]),
+        ["lobby-closed.json"] = new LobbyClosedNotice(LobbyId, LobbyClosedReason.HostLeft),
     };
 
     /// <summary>The fixture folder, found by walking up from the test binaries to the repository root.</summary>

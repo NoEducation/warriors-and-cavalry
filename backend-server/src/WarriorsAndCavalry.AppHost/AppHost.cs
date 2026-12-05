@@ -39,8 +39,20 @@ var server = builder.AddDotnetProject("server", "../WarriorsAndCavalry.Server/Wa
 // Game container: Aspire's built-in static-site publishing replaced the planned nginx Dockerfile, as the spec allowed.
 // Aspire picks the images, and currently some are previews or nightlies (the YARP proxy image, and the dashboard that
 // AddDockerComposeEnvironment adds). We will change this later.
-builder.AddJavaScriptApp("game", "../../../game-engine", "dev")
-    .WithNpm(install: false)
+//
+// AppHost:Lan=true (LAN mode, for a second machine on the home network) runs `npm run dev -- --host`, so Vite
+// listens on every network interface; the game server stays private behind Vite's /hubs proxy, so only port 5180 needs
+// to be reachable. Open http://<this machine's IP>:5180 on the other machine.
+var lan = bool.TryParse(builder.Configuration["AppHost:Lan"], out var lanFlag) && lanFlag;
+
+var game = builder.AddJavaScriptApp("game", "../../../game-engine", "dev")
+    .WithNpm(install: false);
+if (lan)
+{
+    // npm passes what follows "--" on to the script (vite).
+    game.WithArgs("--", "--host");
+}
+game
     .WithHttpEndpoint(port: 5180, isProxied: false)
     .WithExternalHttpEndpoints()
     .WithReference(server)

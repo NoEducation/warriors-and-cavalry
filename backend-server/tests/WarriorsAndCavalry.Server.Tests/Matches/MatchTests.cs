@@ -15,7 +15,7 @@ public sealed class MatchTests
         JsonDocument.Parse(json).RootElement.Clone();
 
     private Match NewMatch() => new(
-        Guid.NewGuid(), 4711, [new Player(PlayerId.New(), "A"), new Player(PlayerId.New(), "B")], options, clock);
+        Guid.NewGuid(), 4711, [new Player(PlayerId.New(), "A", "dev"), new Player(PlayerId.New(), "B", "dev")], options, clock);
 
     private Match Running()
     {

@@ -1,5 +1,5 @@
-// Plays one online match: connects, waits for an opponent (the temporary quick match), makes the world for this
-// player's slot, runs the Game on the match's turns, and shows how the match ended. Lives as long as the page.
+// Plays one online match: connects, finds an opponent through the lobby, makes the world for this player's slot, runs
+// the Game on the match's turns, and shows how the match ended. Lives as long as the page.
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as Schedule from 'effect/Schedule';
@@ -11,14 +11,15 @@ import type { MatchStart, TurnClosed } from '../multiplayer/protocol';
 import type { LoadingOverlay } from '../ui/loading-overlay';
 import { OnlineBadge } from '../ui/online-badge';
 import { Game } from './game';
+import { backToMenu } from './back-to-menu';
 import { GAME_CONFIG } from './game-config';
 import type { GameElements } from './game-elements';
 import { matchEndText, type OnlineFailure, onlineFailureText } from './match-end-text';
+import { OnlineLobby } from './online-lobby';
+import { loadPlayerName } from './player-name';
 import { WORLD_GEN_STAGES } from './world-gen-job';
 import type { WorldLoaderShape } from './world-loader';
 
-/** The name this player goes by until the lobby lets them choose one. */
-const PLAYER_NAME = 'Player';
 /** How often the server is pinged for the badge. */
 const PING_EVERY = Duration.seconds(2);
 /** How often the badge is refreshed; two refreshes in a row held at the gate show "Waiting for server…". */
@@ -28,12 +29,17 @@ export class OnlineMatch {
   private ended = false;
   private pingMs: number | null = null;
 
-  /** A match shown in `elements`, its world made by `loader`, talking to the server through `link`, behind `overlay`. */
+  /**
+   * A match shown in `elements`, its world made by `loader`, talking to the server through `link`, behind `overlay`;
+   * the lobby screens are shown in `menuRoot`, new lobbies on `seed` unless the player types another.
+   */
   public constructor(
     private readonly elements: GameElements,
     private readonly loader: WorldLoaderShape,
     private readonly link: MatchLinkShape,
     private readonly overlay: LoadingOverlay,
+    private readonly menuRoot: HTMLElement,
+    private readonly seed: number,
   ) {}
 
   /** Plays the match until the page leaves; a failure before the game starts is shown with "Back to menu". Never fails. */
@@ -48,10 +54,10 @@ export class OnlineMatch {
     return Effect.gen(function* () {
       self.overlay.show('Online');
       self.overlay.setStage('Connecting to the server');
-      const online = yield* self.link.open(PLAYER_NAME);
-      self.overlay.setStage('Waiting for an opponent');
-      self.overlay.setAction('Cancel', backToMenu);
-      const start = yield* online.quickMatch;
+      const playerName = loadPlayerName();
+      const online = yield* self.link.open(playerName);
+      self.overlay.hide();
+      const start = yield* new OnlineLobby(self.menuRoot, online, playerName, self.seed).run();
       const match = self.lockstepFor(online, start);
       yield* online.follow(start.matchId, { onTurn: (turn) => self.receive(match, turn), onEnd: (end) => self.end(match, end) });
 
@@ -149,11 +155,4 @@ export class OnlineMatch {
       },
     };
   }
-}
-
-/** Back to the start menu with Online chosen: a fresh page, which also closes this connection. */
-function backToMenu(): void {
-  const url = new URL(location.href);
-  url.search = '?mode=online';
-  location.assign(url);
 }

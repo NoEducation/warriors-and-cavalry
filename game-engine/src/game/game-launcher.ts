@@ -83,12 +83,14 @@ export class GameLauncher {
 
   /**
    * Loads the first map for `seed` as a game of `type` behind the loader, then creates and starts the game on it; an
-   * Online game plays a match through the server instead, on the map the server picks.
+   * Online game opens the lobby instead, where `seed` is the first seed offered for a new lobby.
    */
   private begin(seed: number, type: GameType): Effect.Effect<void> {
     return Effect.suspend(() => {
       writeGameTypeToUrl(type);
-      if (type === 'online') return new OnlineMatch(this.elements, this.loader, this.link, this.overlay).play();
+      if (type === 'online') {
+        return new OnlineMatch(this.elements, this.loader, this.link, this.overlay, this.elements.menuRoot, seed).play();
+      }
       this.gameType = type;
       writeSeedToUrl(seed);
       return this.loadWorld(seed, (loaded) => {

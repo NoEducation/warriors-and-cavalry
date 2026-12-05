@@ -1,0 +1,32 @@
+using Microsoft.Extensions.Options;
+
+namespace WarriorsAndCavalry.Server.Lobby;
+
+/// <summary>
+/// The lobby: rooms where players meet, choose a seed and start a match. <c>Program.cs</c> calls
+/// <see cref="AddLobby"/> and <see cref="MapLobby"/>. Another feature implements <see cref="ILobbyNotifier"/> (Realtime,
+/// over the hub); the matches feature makes the match.
+/// </summary>
+public static class LobbyFeature
+{
+    /// <summary>Registers the lobby options (validated at start), the registry and the service.</summary>
+    /// <param name="services">The server's services.</param>
+    /// <returns>The same services, for chaining.</returns>
+    public static IServiceCollection AddLobby(this IServiceCollection services)
+    {
+        services.AddOptions<LobbyOptions>().BindConfiguration(LobbyOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton(provider => new LobbyRegistry(provider.GetRequiredService<IOptions<LobbyOptions>>().Value.Capacity));
+        services.AddSingleton<ILobbyService, LobbyService>();
+        return services;
+    }
+
+    /// <summary>Maps <c>GET /dev/lobbies</c>, every open lobby with its members, in Development only.</summary>
+    /// <param name="app">The app.</param>
+    /// <returns>The same app, for chaining.</returns>
+    public static WebApplication MapLobby(this WebApplication app)
+    {
+        if (app.Environment.IsDevelopment())
+            app.MapGet("/dev/lobbies", (ILobbyService lobby) => lobby.Describe());
+        return app;
+    }
+}

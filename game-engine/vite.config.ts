@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { defineConfig, type ProxyOptions } from 'vite';
 
 /**
@@ -10,6 +11,21 @@ export function hubProxy(serverUrl: string | undefined): Record<string, ProxyOpt
   return { '/hubs': { target: serverUrl, ws: true, changeOrigin: true } };
 }
 
+/**
+ * This build's id for the multiplayer `Hello`: the game's git commit, with `-dirty` when `game-engine/` has uncommitted
+ * changes, or `dev` without git (docs/multiplayer-protocol.md, *Builds*).
+ */
+export function buildId(): string {
+  const git = (args: string): string => execSync(`git ${args}`, { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  try {
+    const commit = git('rev-parse --short HEAD');
+    return git('status --porcelain -- .') === '' ? commit : `${commit}-dirty`;
+  } catch {
+    return 'dev';
+  }
+}
+
 export default defineConfig({
+  define: { __BUILD_ID__: JSON.stringify(buildId()) },
   server: { proxy: hubProxy(process.env.services__server__http__0) },
 });

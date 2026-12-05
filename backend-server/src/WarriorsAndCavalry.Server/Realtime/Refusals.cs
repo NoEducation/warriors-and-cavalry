@@ -14,4 +14,13 @@ internal static class Refusals
 
     /// <summary>Awaits <paramref name="call"/>, then <see cref="Check(Refusal?)"/>.</summary>
     public static async Task Check(Task<Refusal?> call) => Check(await call);
+
+    /// <summary>Awaits <paramref name="call"/>: its value, or its refusal thrown as a <see cref="HubException"/>.</summary>
+    public static async Task<T> Unwrap<T>(Task<Result<T>> call)
+        where T : notnull
+    {
+        var result = await call;
+        Check(result.Refusal);
+        return result.Value!;
+    }
 }

@@ -6,7 +6,7 @@ using WarriorsAndCavalry.Server.Shared;
 namespace WarriorsAndCavalry.Server.Matches;
 
 /// <summary>
-/// Running matches: what the hub, the match makers (quick match, later the lobby) and the turn clock call. Speaks in
+/// Running matches: what the hub, the lobby (which makes matches) and the turn clock call. Speaks in
 /// player ids; an expected "no" comes back as a <see cref="Refusal"/>.
 /// </summary>
 public interface IMatchService

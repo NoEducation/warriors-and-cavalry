@@ -16,7 +16,7 @@ export interface MatchPlayers {
 export const GAME_TYPE_CHOICES: readonly GameTypeChoice<GameType>[] = Object.freeze([
   Object.freeze({ value: 'raiders', label: 'Raiders', description: 'Hold off the raider waves' }),
   Object.freeze({ value: 'computer', label: 'Computer', description: "Raise your castle against a rival lord's" }),
-  Object.freeze({ value: 'online', label: 'Online', description: 'Play another player through the server; it picks the map' }),
+  Object.freeze({ value: 'online', label: 'Online', description: 'Play another player: create a lobby or join one' }),
 ] as const);
 
 /** The URL query parameter that holds the game type. */

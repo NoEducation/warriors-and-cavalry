@@ -21,7 +21,7 @@ public sealed partial class ProtocolTests(PostgresContainer postgres)
         await using var connection = factory.CreateHubConnection();
         await connection.StartAsync(Cancel);
 
-        var error = await Assert.ThrowsAsync<HubException>(() => connection.InvokeAsync("JoinQuickMatch", Cancel));
+        var error = await Assert.ThrowsAsync<HubException>(() => connection.InvokeAsync("ListLobbies", Cancel));
 
         Assert.Contains("HelloFirst", error.Message);
     }
@@ -34,7 +34,7 @@ public sealed partial class ProtocolTests(PostgresContainer postgres)
         await connection.StartAsync(Cancel);
 
         var error = await Assert.ThrowsAsync<HubException>(() =>
-            connection.InvokeAsync<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current + 1, "x"), Cancel));
+            connection.InvokeAsync<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current + 1, "dev", "x"), Cancel));
 
         Assert.Contains($"ProtocolMismatch:{ProtocolVersion.Current}", error.Message);
     }
@@ -46,8 +46,8 @@ public sealed partial class ProtocolTests(PostgresContainer postgres)
         await using var a = await TestPlayer.Connect(factory, "A");
         await using var b = await TestPlayer.Connect(factory, "B");
 
-        var idA = await a.Connection.InvokeAsync<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current, "A again"), Cancel);
-        var idB = await b.Connection.InvokeAsync<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current, "B"), Cancel);
+        var idA = await a.Connection.InvokeAsync<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current, "dev", "A again"), Cancel);
+        var idB = await b.Connection.InvokeAsync<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current, "dev", "B"), Cancel);
 
         Assert.NotEqual(idA.PlayerId, idB.PlayerId);
     }
@@ -61,11 +61,11 @@ public sealed partial class ProtocolTests(PostgresContainer postgres)
 
         var notInMatch = await Assert.ThrowsAsync<HubException>(() =>
             player.Invoke("SubmitCommand", new SubmitCommandRequest(Guid.NewGuid(), command)));
-        await player.Invoke("JoinQuickMatch");
-        var already = await Assert.ThrowsAsync<HubException>(() => player.Invoke("JoinQuickMatch"));
+        await player.CreateLobby();
+        var already = await Assert.ThrowsAsync<HubException>(() => player.CreateLobby());
 
         Assert.Contains("NotInMatch", notInMatch.Message);
-        Assert.Contains("AlreadyInMatch", already.Message);
+        Assert.Contains("AlreadyInLobby", already.Message);
     }
 
     [Fact]

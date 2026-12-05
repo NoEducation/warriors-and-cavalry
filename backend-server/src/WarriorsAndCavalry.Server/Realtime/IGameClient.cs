@@ -1,3 +1,4 @@
+using WarriorsAndCavalry.Contracts.Lobby;
 using WarriorsAndCavalry.Contracts.Matches;
 
 namespace WarriorsAndCavalry.Server.Realtime;
@@ -7,6 +8,21 @@ namespace WarriorsAndCavalry.Server.Realtime;
 /// </summary>
 public interface IGameClient
 {
+    /// <summary>The open lobbies changed; sent to the connections looking at the lobby list.</summary>
+    /// <param name="lobbies">The open lobbies, oldest first.</param>
+    /// <returns>A task that completes when the message is sent.</returns>
+    Task LobbiesChanged(IReadOnlyList<LobbySummary> lobbies);
+
+    /// <summary>Someone joined or left the client's lobby.</summary>
+    /// <param name="lobby">The lobby as it is now.</param>
+    /// <returns>A task that completes when the message is sent.</returns>
+    Task LobbyUpdated(LobbyView lobby);
+
+    /// <summary>The client's lobby closed without starting.</summary>
+    /// <param name="notice">Which lobby, and why.</param>
+    /// <returns>A task that completes when the message is sent.</returns>
+    Task LobbyClosed(LobbyClosedNotice notice);
+
     /// <summary>A match was made: the client makes the world, then calls <c>MatchReady</c>.</summary>
     /// <param name="start">The world, the players, the client's own slot and the lockstep numbers.</param>
     /// <returns>A task that completes when the message is sent.</returns>

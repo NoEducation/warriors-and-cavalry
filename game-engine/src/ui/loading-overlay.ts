@@ -1,5 +1,5 @@
 // Full-screen loader shown while a map is made: a spinning wheel, a title, the current step and, when needed, one
-// button (Cancel while waiting for an opponent, Back to menu when an online match is over).
+// button (Back to menu when an online match is over).
 
 export class LoadingOverlay {
   private readonly titleLine: HTMLDivElement;

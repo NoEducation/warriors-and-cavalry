@@ -7,7 +7,7 @@ source of truth for both sides**: the server's records in `WarriorsAndCavalry.Co
 
 - Transport: one SignalR hub, `GameHub`, at the **relative** path `/hubs/game` on the page's own origin; SignalR's
   JSON hub protocol; property names in camelCase.
-- `protocolVersion` is **1**. Any incompatible change bumps it; the server refuses a client with another version.
+- `protocolVersion` is **2** (Phase 4: the lobby replaced the quick match and `Hello` carries `buildId`). Any incompatible change bumps it; the server refuses a client with another version.
 - Status column: **3** = built in Phase 3, **4** = Phase 4 (lobby), and so on.
 
 ## Lockstep numbers
@@ -43,14 +43,16 @@ The server never trusts a slot or player id from a client: it takes them from th
 | Method | Request → reply | When | Status |
 | --- | --- | --- | --- |
 | `Ping` | `PingRequest { echo }` → `PongResponse { echo, serverTimeUtc }` | Connection check, ping | 1 |
-| `Hello` | `ClientHello { protocolVersion, displayName }` → `HelloResult { playerId }` | First call after connecting | 3 |
-| `JoinQuickMatch` | → nothing | Wait for an opponent; the first two waiting players are paired. **Temporary**: removed with the lobby | 3 |
-| `LeaveQuickMatch` | → nothing | Stop waiting | 3 |
+| `Hello` | `ClientHello { protocolVersion, buildId, displayName }` → `HelloResult { playerId }` | First call after connecting. A later `Hello` renames the player (same `playerId`); `buildId` is the client's build (see *Builds*) | 3, `buildId` 4 |
+| `ListLobbies` | → `LobbySummary[]` | The open lobbies (not started), oldest first; also puts the connection in the lobby browser group, which hears `LobbiesChanged` | 4 |
+| `CreateLobby` | `CreateLobbyRequest { name, seed }` → `LobbyView` | Opens a lobby; the caller is its host, slot 0. A blank `name` becomes "<host>'s game"; at most 40 characters are kept. `seed` is an unsigned 32-bit number. Leaves the browser group | 4 |
+| `JoinLobby` | `JoinLobbyRequest { lobbyId }` → `LobbyView` | Joins; the caller takes the lowest free slot. Leaves the browser group | 4 |
+| `LeaveLobby` | → nothing | Leaves the caller's lobby; the host leaving closes it. Nothing when not in one | 4 |
+| `StartMatch` | → nothing | Host only, with the lobby full: the lobby closes and `MatchStarting` goes to every member | 4 |
 | `MatchReady` | `MatchReadyRequest { matchId }` | The world is made; ready for turn 0 | 3 |
 | `SubmitCommand` | `SubmitCommandRequest { matchId, command }` | A home-player command; `command` is opaque JSON, at most 4096 bytes, at most 50 per player per turn | 3 |
 | `ReportChecksum` | `ChecksumReport { matchId, tick, checksum }` | After each checksum tick; `checksum` is an unsigned 32-bit number | 3 |
 | `LeaveMatch` | `LeaveMatchRequest { matchId }` | The player quits | 3 |
-| `ListLobbies`, `CreateLobby`, `JoinLobby`, `LeaveLobby`, `StartMatch` | see the design spec | The lobby | 4 |
 
 ## Server → client
 
@@ -61,10 +63,27 @@ The server never trusts a slot or player id from a client: it takes them from th
 | `Desynced` | `DesyncNotice { matchId, tick, checksums: { slot, checksum }[] }` | Two players reported different checksums for one tick; the match is over | 3 |
 | `PlayerLeft` | `PlayerLeftNotice { matchId, slot, reason: "left" \| "disconnected" }` | A player left or lost their connection; the match is over | 3 |
 | `MatchAborted` | `MatchAbortedNotice { matchId, reason }` | A player never became ready (60 s), or a server error | 3 |
-| `LobbiesChanged`, `LobbyUpdated`, `LobbyClosed` | see the design spec | The lobby | 4 |
+| `LobbiesChanged` | `LobbySummary[]` | To the lobby browser group whenever a lobby opens, fills, empties, starts or closes | 4 |
+| `LobbyUpdated` | `LobbyView` | To every member of a lobby when someone joins or leaves | 4 |
+| `LobbyClosed` | `LobbyClosedNotice { lobbyId, reason: "hostLeft" }` | To the other members when the host left | 4 |
 
 Every message is decoded with its schema before the game sees it; one that does not decode (a turn's command
 included) is a protocol error that ends the match for that client.
+
+## Lobby records
+
+- `LobbySummary { lobbyId, name, hostName, hostBuildId, players, capacity }`: one line of the lobby list.
+- `LobbyView { lobbyId, name, seed, hostPlayerId, hostBuildId, capacity, members: { playerId, displayName, slot }[] }`:
+  one lobby as its members see it, members by slot.
+- A lobby holds `capacity` players (2). Starting turns its members into the match's players, slot for slot, on the
+  lobby's seed.
+
+## Builds
+
+`buildId` names the client's build: the game's git commit when it was built or its dev server started (with
+`-dirty` when the work tree had changes), or `dev` without git. The server keeps the host's build id with the lobby,
+and refuses a join from another build with `BuildMismatch`, since two builds may simulate differently. The lobby list
+shows each lobby's `hostBuildId`, so a client can mark lobbies it cannot join.
 
 ## Refusals
 
@@ -80,8 +99,13 @@ the server's version: `ProtocolMismatch:1`).
 | `CommandTooLarge` | A command over 4096 bytes | 3 |
 | `TooManyCommands` | More than 50 commands from one player in one turn | 3 |
 | `BadChecksumTick` | A checksum for a tick that is not a checksum tick | 3 |
-| `AlreadyInMatch` | `JoinQuickMatch` while waiting or playing | 3 |
-| `LobbyFull`, `LobbyGone`, `NotHost`, `NotEnoughPlayers`, `BuildMismatch` | The lobby | 4 |
+| `AlreadyInMatch` | Creating or joining a lobby while playing a match | 3 |
+| `AlreadyInLobby` | Creating or joining a lobby while in one | 4 |
+| `LobbyFull` | Joining a lobby whose every slot is taken | 4 |
+| `LobbyGone` | Joining a lobby that closed or started, or starting without a lobby | 4 |
+| `NotHost` | `StartMatch` by a member who is not the host | 4 |
+| `NotEnoughPlayers` | `StartMatch` before the lobby is full | 4 |
+| `BuildMismatch` | Joining a lobby whose host runs another build | 4 |
 
 ## Fixtures
 

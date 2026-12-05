@@ -9,7 +9,7 @@ import type { WorldCommand } from '../sim/world-command';
 export const HUB_PATH = '/hubs/game';
 
 /** The protocol version this client speaks; bumped on any incompatible change. */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** The `Ping` request: the server answers with the same `echo` text. */
 export interface PingRequest {
@@ -28,6 +28,8 @@ export type PongResponse = typeof PongResponseSchema.Type;
 /** The `Hello` request, the first call after connecting. */
 export interface ClientHello {
   readonly protocolVersion: number;
+  /** This client's build (`BUILD_ID`); a lobby admits only its host's build. */
+  readonly buildId: string;
   readonly displayName: string;
 }
 
@@ -38,10 +40,10 @@ export const HelloResultSchema = Schema.Struct({ playerId: Schema.String });
 export const NoReplySchema = Schema.Unknown;
 
 /** An unsigned 32-bit whole number: seeds and checksums. */
-const Uint32 = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 0xffffffff }));
+export const Uint32 = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 0xffffffff }));
 
 /** A whole number that counts: slots, turn numbers, ticks, lockstep settings. */
-const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+export const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
 /** `MatchStarting`: the world to make, the players, this client's slot and the lockstep numbers. */
 export const MatchStartSchema = Schema.Struct({
