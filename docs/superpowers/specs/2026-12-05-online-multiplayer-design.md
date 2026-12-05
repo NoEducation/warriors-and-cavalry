@@ -314,7 +314,7 @@ implements them. So the game rules of matchmaking never reference SignalR, and t
 
 ### Behaviour
 
-- **Concurrency.** Each match has a lock (or a `Channel` processed by one loop). Commands, readiness, checksums and
+- **Concurrency.** Each match has its own lock (see *A match from the inside*). Commands, readiness, checksums and
   the turn clock touch a match only under it. The lobby registry uses the same pattern.
 - **Turn clock.** One `PeriodicTimer` (built on the injected `TimeProvider`, as `GameHub` already uses) at the turn
   length. On each beat, for every running match, it closes every turn that is due by the elapsed time since the match
@@ -334,6 +334,309 @@ implements them. So the game rules of matchmaking never reference SignalR, and t
   test below.
 
 No database tables in this roadmap. A later phase adds `matches.*` for history.
+
+### The Server project in detail
+
+What `src/WarriorsAndCavalry.Server/` looks like at the end of phase 4. Files marked *(new)*; phase 3 adds `Players/`,
+`Matches/` and the `Realtime/` changes, phase 4 adds `Lobby/`.
+
+```
+WarriorsAndCavalry.Server/
+├── Program.cs                     calls AddXxx / MapXxx only
+├── appsettings.json               + "Lobby" and "Matches" sections
+├── Persistence/                   unchanged (GameDb, PersistenceFeature)
+├── Players/              (new)    who is playing; shared by every feature
+│   ├── PlayerId.cs                public readonly record struct over a Guid
+│   └── Player.cs                  public record (Id, DisplayName)
+├── Realtime/                      the SignalR edge: translates between the wire and the features
+│   ├── RealtimeFeature.cs         AddRealtime: SignalR, ConnectionRegistry, the two notifiers; MapRealtime: the hub
+│   ├── GameHub.cs                 every client → server method; OnDisconnectedAsync
+│   ├── IGameClient.cs             every server → client method
+│   ├── ConnectionRegistry.cs (new) connectionId ↔ Player (internal, thread-safe)
+│   ├── HubLobbyNotifier.cs  (new)  ILobbyNotifier over IHubContext<GameHub, IGameClient>
+│   ├── HubMatchNotifier.cs  (new)  IMatchNotifier over IHubContext<GameHub, IGameClient>
+│   ├── HubGroups.cs         (new)  group names ("lobby-browser")
+│   └── Refusals.cs          (new)  turns a feature's Refusal into a HubException
+├── Lobby/                (new)    rooms before a match
+│   ├── LobbyFeature.cs            AddLobby: options, registry, service
+│   ├── ILobbyService.cs           public: what the hub calls
+│   ├── ILobbyNotifier.cs          public: what the lobby tells players (Realtime implements it)
+│   ├── LobbyService.cs            internal: applies a call to the registry, then notifies
+│   ├── LobbyRegistry.cs           internal: every open lobby, one lock
+│   ├── Lobby.cs                   internal: one lobby's members and its rules
+│   └── LobbyOptions.cs            Capacity (2)
+├── Matches/              (new)    running matches and the turn clock
+│   ├── MatchesFeature.cs          AddMatches: options, registry, service, TurnClock; MapMatches: dev-only endpoint
+│   ├── IMatchService.cs           public: what the hub and the lobby call
+│   ├── IMatchNotifier.cs          public: what a match tells its players (Realtime implements it)
+│   ├── MatchService.cs            internal: finds the match, calls it, sends what it returns
+│   ├── MatchRegistry.cs           internal: matchId → Match, playerId → matchId
+│   ├── Match.cs                   internal: one match's state machine, behind its own lock
+│   ├── MatchPhase.cs              WaitingForReady, Running, Ended
+│   ├── ChecksumJudge.cs           internal: compares reports per tick
+│   ├── TurnClock.cs               internal BackgroundService: closes due turns of every running match
+│   └── MatchOptions.cs            TickMilliseconds, TicksPerTurn, InputDelayTurns, ChecksumEveryTurns, limits
+└── Shared/               (new)
+    └── Refusal.cs                 public record (Code, Message): an expected "no" from a feature
+```
+
+#### Who depends on whom
+
+```mermaid
+flowchart LR
+  Client[[Browser tab]] -- WebSocket --> Hub[Realtime: GameHub]
+  Hub --> Reg[Realtime: ConnectionRegistry]
+  Hub --> LS[Lobby: ILobbyService]
+  Hub --> MS[Matches: IMatchService]
+  LS -- StartMatch --> MS
+  LS --> LN[ILobbyNotifier]
+  MS --> MN[IMatchNotifier]
+  Clock[Matches: TurnClock] --> MS
+  LN -. implemented by .-> HLN[Realtime: HubLobbyNotifier]
+  MN -. implemented by .-> HMN[Realtime: HubMatchNotifier]
+  HLN --> Ctx[IHubContext]
+  HMN --> Ctx
+  Ctx -- WebSocket --> Client
+```
+
+- `Lobby/` and `Matches/` never reference SignalR, `HttpContext` or connection ids: they speak in `PlayerId`s. The
+  notifiers in `Realtime/` turn a `PlayerId` into its connection through the registry. That keeps the matchmaking rules
+  testable as plain classes, and lets a later transport (or a bot player in a test) use them unchanged.
+- `Lobby` → `Matches` is the only feature-to-feature call (`IMatchService.Create` on start), through the public
+  interface. `Matches` knows nothing of lobbies.
+- Contracts records are used only in `Realtime/` and in the notifier interfaces' parameters; the features' internal
+  state uses their own types.
+
+#### Program.cs
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
+builder.AddPersistence();
+builder.Services.AddRealtime();
+builder.Services.AddLobby(builder.Configuration);
+builder.Services.AddMatches(builder.Configuration);
+
+var app = builder.Build();
+app.MapDefaultEndpoints();
+app.MapRealtime();
+app.MapMatches();   // GET /dev/matches, Development only
+app.Run();
+```
+
+`Lobby` has no endpoints, so it has no `MapLobby` (the feature rule asks for `MapXxx` only where there is something to
+map).
+
+#### The hub: thin, one line of work per method
+
+`GameHub` does three things per call: find the calling player in the registry, call one feature method, and turn a
+refusal into a `HubException` (the only exception type whose message SignalR sends to the client; the client shows
+the code). It holds no state of its own (a hub instance lives for one call).
+
+```csharp
+public sealed class GameHub(
+    ConnectionRegistry players, ILobbyService lobby, IMatchService matches, TimeProvider clock) : Hub<IGameClient>
+{
+    public HelloResult Hello(ClientHello hello)
+    {
+        if (hello.ProtocolVersion != ProtocolVersion.Current)
+            throw new HubException($"ProtocolMismatch:{ProtocolVersion.Current}");
+        var player = players.Register(Context.ConnectionId, hello.DisplayName);
+        return new HelloResult(player.Id.Value);
+    }
+
+    public async Task<LobbyView> JoinLobby(JoinLobbyRequest request) =>
+        Refusals.Unwrap(await lobby.Join(Caller(), request.LobbyId));
+
+    public Task SubmitCommand(SubmitCommandRequest request) =>
+        Refusals.Check(matches.Submit(Caller(), request.MatchId, request.Command));
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        if (players.Remove(Context.ConnectionId) is { } player)
+        {
+            await lobby.PlayerGone(player.Id);
+            await matches.PlayerGone(player.Id, PlayerLeftReason.Disconnected);
+        }
+        await base.OnDisconnectedAsync(exception);
+    }
+
+    /// <summary>The calling player; a call before Hello is refused.</summary>
+    private Player Caller() =>
+        players.Find(Context.ConnectionId) ?? throw new HubException("HelloFirst");
+    // … ListLobbies (also adds the connection to the "lobby-browser" group), CreateLobby, LeaveLobby,
+    //   StartMatch, MatchReady, ReportChecksum, LeaveMatch, Ping (as today)
+}
+```
+
+Refusal codes are short stable strings (`LobbyFull`, `LobbyGone`, `NotHost`, `NotEnoughPlayers`, `NotInMatch`,
+`CommandTooLarge`, `TooManyCommands`, `HelloFirst`, `ProtocolMismatch`) listed in the protocol document; the game maps
+each to a sentence.
+
+#### The feature interfaces
+
+```csharp
+public interface ILobbyService
+{
+    IReadOnlyList<LobbySummary> List();
+    Task<Result<LobbyView>> Create(Player host, string name, int seed);
+    Task<Result<LobbyView>> Join(Player player, Guid lobbyId);
+    Task Leave(PlayerId player);
+    Task<Refusal?> Start(PlayerId host);          // creates the match through IMatchService
+    Task PlayerGone(PlayerId player);
+}
+
+public interface IMatchService
+{
+    Task<Guid> Create(int seed, IReadOnlyList<Player> playersBySlot);   // sends MatchStarting
+    Refusal? Ready(PlayerId player, Guid matchId);
+    Refusal? Submit(PlayerId player, Guid matchId, JsonElement command);
+    Task<Refusal?> ReportChecksum(PlayerId player, Guid matchId, int tick, uint checksum);
+    Task PlayerGone(PlayerId player, PlayerLeftReason reason);
+    Task CloseDueTurns();                          // the turn clock's beat
+}
+
+public interface IMatchNotifier
+{
+    Task MatchStarting(PlayerId player, MatchStart start);              // each player gets their own yourSlot
+    Task TurnClosed(IReadOnlyList<PlayerId> players, Turn turn);
+    Task Desynced(IReadOnlyList<PlayerId> players, DesyncNotice notice);
+    Task PlayerLeft(IReadOnlyList<PlayerId> players, PlayerLeftNotice notice);
+    Task MatchAborted(IReadOnlyList<PlayerId> players, MatchAbortedNotice notice);
+}
+```
+
+`Result<T>` is a small record in `Shared/` holding either a value or a `Refusal`. Expected refusals are values, not
+exceptions: they are part of normal play (a lobby fills up while you click Join).
+
+#### A match from the inside
+
+`Match` is a plain class, one per running match, all state behind one `System.Threading.Lock`. Every method takes the
+lock, changes state, and **returns what has to be sent** instead of sending it; `MatchService` sends after the lock is
+released. So no network wait ever happens under a lock, and `Match` is tested without any notifier.
+
+| State | Fields |
+| --- | --- |
+| Identity | `Id`, `Seed`, `PlayersBySlot` (`PlayerId[]`), `Options` |
+| Phase | `MatchPhase` (`WaitingForReady` → `Running` → `Ended`), `CreatedAt`, `StartedAt` (timestamp from `TimeProvider`) |
+| Readiness | the set of slots that sent `MatchReady` |
+| Turns | `nextTurn` (number of the next turn to close), `pending` (commands since the last close, in arrival order, each `(slot, JsonElement)`), `commandsThisTurn` per slot (for the limit), `history` (every closed `Turn`) |
+| Checksums | `ChecksumJudge`: `tick → checksum per slot` |
+
+What each call does:
+
+- `Ready(slot)`: adds the slot. When every slot is in, phase becomes `Running`, `StartedAt = now`, and turn 0 is due
+  at once (so the clients get their first turn without waiting 200 ms).
+- `Submit(slot, command)`: refused unless `Running`, the command is at most `MaxCommandBytes` (measured on
+  `GetRawText()`) and the slot has sent fewer than `MaxCommandsPerTurn` since the last close. Otherwise appended to
+  `pending`. The server never looks inside the command.
+- `CloseDueTurns(now)`: `due = floor((now − StartedAt) / turnLength) + 1`; while `nextTurn < due`, make
+  `Turn(Id, nextTurn, pending)`, add it to `history`, clear `pending`, `nextTurn++`. Returns the closed turns, in order.
+  The first turn closed after a late beat carries the commands; any extra one is empty, so no command is applied twice.
+- `ReportChecksum(slot, tick, checksum)`: refused if `tick` is not a multiple of `ChecksumEveryTurns × TicksPerTurn`.
+  The judge stores it; when every slot reported that tick, equal → forget it; different → phase `Ended`, return a
+  `DesyncNotice`.
+- `PlayerGone(slot, reason)` / `Leave(slot)`: phase `Ended`, return a `PlayerLeftNotice` for the others.
+- `Expired(now)`: true when `WaitingForReady` longer than `ReadyTimeoutSeconds`, or `Ended` (then the registry drops it).
+
+#### The turn clock
+
+```csharp
+internal sealed class TurnClock(IMatchService matches, IOptions<MatchOptions> options, TimeProvider clock,
+    ILogger<TurnClock> log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stop)
+    {
+        using var timer = new PeriodicTimer(options.Value.TurnLength, clock);
+        while (await timer.WaitForNextTickAsync(stop))
+        {
+            try { await matches.CloseDueTurns(); }
+            catch (Exception e) { log.LogError(e, "Closing turns failed"); }   // never let the clock die
+        }
+    }
+}
+```
+
+One timer for all matches. `MatchService.CloseDueTurns` walks the registry: for each match, closes its due turns
+(under its lock), aborts expired ones, then sends the turns. Sends to different matches run concurrently
+(`Task.WhenAll`), so one slow connection does not delay other matches' turns. SignalR's per-connection send buffer
+absorbs a slow client; a client that stops reading is eventually dropped by SignalR, which ends its match through
+`OnDisconnectedAsync`.
+
+The clock compares against elapsed time from `StartedAt`, not the number of beats, so the server's pace stays exact
+even if a beat comes late. With a 200 ms turn and a few matches, the work per beat is microseconds.
+
+#### Configuration
+
+```json
+{
+  "Lobby": { "Capacity": 2 },
+  "Matches": {
+    "TickMilliseconds": 100,
+    "TicksPerTurn": 2,
+    "InputDelayTurns": 2,
+    "ChecksumEveryTurns": 10,
+    "ReadyTimeoutSeconds": 60,
+    "MaxCommandBytes": 4096,
+    "MaxCommandsPerTurn": 50
+  }
+}
+```
+
+Bound with `services.AddOptions<MatchOptions>().BindConfiguration("Matches").ValidateDataAnnotations().ValidateOnStart()`,
+so a bad value stops the server at start rather than mid-match. `TickMilliseconds` must equal the game's
+`1000 / TICKS_PER_SECOND`; the protocol document says so, and a test reads both values.
+
+#### The dev endpoint
+
+`GET /dev/matches` (mapped only when `app.Environment.IsDevelopment()`): every lobby and match with its phase, players,
+`nextTurn`, pending command count and the last compared checksum tick. Opened from the Aspire dashboard's `server` link,
+it is the server-side half of `window.__debug.match` during the two-tab test.
+
+#### Logging and traces
+
+Through the existing `ILogger` and OpenTelemetry defaults, so they show in the Aspire dashboard: Information for
+lobby created / joined / closed and match created / running / ended (with the reason); Warning for desyncs (with both
+checksums and the tick) and refusals; Debug for each closed turn. Hub calls already get a span each.
+
+#### Contracts project
+
+```
+WarriorsAndCavalry.Contracts/
+├── ContractJson.cs                 unchanged
+├── Realtime/  PingRequest, PongResponse, ClientHello, HelloResult, ProtocolVersion
+├── Lobby/     LobbySummary, LobbyView, LobbyMember, CreateLobbyRequest, JoinLobbyRequest, LobbyClosedNotice
+└── Matches/   MatchStart, MatchPlayer, MatchReadyRequest, SubmitCommandRequest, Turn, TurnCommand (Slot,
+               Command: JsonElement), ChecksumReport, DesyncNotice, SlotChecksum, PlayerLeftNotice,
+               PlayerLeftReason, MatchAbortedNotice, LeaveMatchRequest
+```
+
+Records only, one per file, with XML doc comments, no ASP.NET dependency (as today). `JsonElement` comes from
+`System.Text.Json`, already part of the framework. Checksums travel as `uint` (the game's `worldChecksum` is an
+unsigned 32-bit number).
+
+#### Server tests
+
+```
+tests/WarriorsAndCavalry.Server.Tests/
+├── (existing) AssemblyFixture, ServerFactory, PostgresContainer, HealthTests, Realtime/GameHubTests
+├── TestClock.cs                    a TimeProvider the test moves by hand (or FakeTimeProvider, if approved)
+├── TestPlayer.cs                   a real HubConnection + Channels of every message it received, with
+│                                   NextTurn(), NextLobbyUpdate() … awaiting with a timeout
+├── Lobby/
+│   ├── LobbyTests.cs               Lobby and LobbyRegistry as plain classes: capacity, host rules, leave/close
+│   └── LobbyHubTests.cs            two TestPlayers through the real hub: create, list, join, full, start
+├── Matches/
+│   ├── MatchTests.cs               Match as a plain class with TestClock: ready → running, turn numbering, late
+│   │                               beat closes two turns, limits, checksum equal/different, expiry
+│   └── MatchHubTests.cs            two TestPlayers: identical turns at both, slot stamping, desync, disconnect
+└── Realtime/
+    └── ProtocolTests.cs            Hello first, version mismatch refused, refusal codes reach the client
+```
+
+The hub tests replace the server's `TimeProvider` with `TestClock` through `ServerFactory` and stop the hosted
+`TurnClock`, calling `IMatchService.CloseDueTurns()` themselves. That makes "advance 200 ms, expect turn 1 at both
+players" exact and fast, with no sleeps.
 
 ## Testing
 
@@ -492,7 +795,6 @@ game-engine only, as requested; the server work starts in phase 3.
 ## Left to the builder (per phase plan)
 
 - The exact catch-up formula and limit, and the wait threshold before "Waiting for server…" shows.
-- Lock versus `Channel` per match on the server.
 - Where the pending-result failure text is shown, within the HUD's existing message line.
 - The fixture-file mechanism shared between `Contracts.Tests` and the game tests (path and format).
 - Whether `FakeTimeProvider` is requested from the owner or a hand-written test clock is used.
