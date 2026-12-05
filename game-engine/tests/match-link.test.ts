@@ -71,6 +71,7 @@ describe('MatchLink', () => {
           fake.emit('TurnClosed', { matchId: MATCH, number: 0, commands: [] });
           fake.emit('TurnClosed', { matchId: 'other', number: 0, commands: [] });
           fake.emit('TurnClosed', { matchId: MATCH, number: 1, commands: [{ slot: 0, command: { type: 'nope' } }] });
+          fake.emit('TurnClosed', { matchId: MATCH, number: 2, commands: [{ command: { type: 'nope' } }] });
           fake.emit('Desynced', { matchId: MATCH, tick: 20, checksums: [] });
           fake.emit('PlayerLeft', { matchId: MATCH, slot: 0, reason: 'left' });
           fake.emit('MatchAborted', { matchId: MATCH, reason: 'ReadyTimeout' });
@@ -78,7 +79,11 @@ describe('MatchLink', () => {
           yield* Effect.yieldNow;
         }),
       );
-      expect(turns).toEqual([{ matchId: MATCH, number: 0, commands: [] }]);
+      // A malformed command is checked later, on its own; a turn entry without a slot is a broken message.
+      expect(turns).toEqual([
+        { matchId: MATCH, number: 0, commands: [] },
+        { matchId: MATCH, number: 1, commands: [{ slot: 0, command: { type: 'nope' } }] },
+      ]);
       expect(ends.map((end) => end.kind)).toEqual(['protocolError', 'desynced', 'opponentLeft', 'aborted', 'connectionLost']);
     }).pipe(Effect.provide(linkOver(fake)));
   });

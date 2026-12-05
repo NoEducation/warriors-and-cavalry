@@ -8,6 +8,7 @@ import { LockstepMatch } from '../multiplayer/lockstep-match';
 import type { MatchEnd } from '../multiplayer/match-events';
 import type { MatchLinkShape, OnlineSession } from '../multiplayer/match-link';
 import type { MatchStart, TurnClosed } from '../multiplayer/protocol';
+import { wellFormedTurn } from '../multiplayer/turn-commands';
 import type { LoadingOverlay } from '../ui/loading-overlay';
 import { OnlineBadge } from '../ui/online-badge';
 import { Game } from './game';
@@ -28,6 +29,8 @@ const BADGE_EVERY = Duration.millis(250);
 export class OnlineMatch {
   private ended = false;
   private pingMs: number | null = null;
+  /** Malformed commands skipped from received turns, for `window.__debug.match`. */
+  private droppedCommands = 0;
 
   /**
    * A match shown in `elements`, its world made by `loader`, talking to the server through `link`, behind `overlay`;
@@ -90,10 +93,18 @@ export class OnlineMatch {
     });
   }
 
-  /** Feeds `turn` to `match`; a turn out of order is a protocol error that ends it. */
+  /**
+   * Feeds `turn` to `match`, without its malformed commands (every client drops the same ones); a turn out of order is
+   * a protocol error that ends it.
+   */
   private receive(match: LockstepMatch, turn: TurnClosed): void {
     if (this.ended) return;
-    const receipt = match.receive(turn);
+    const checked = wellFormedTurn(turn);
+    if (checked.dropped > 0) {
+      this.droppedCommands += checked.dropped;
+      console.warn(`Turn ${turn.number}: skipped ${checked.dropped} malformed command(s)`);
+    }
+    const receipt = match.receive(checked.turn);
     if (!receipt.ok) this.end(match, { kind: 'protocolError', reason: `turn ${turn.number}, expected ${receipt.expected}` });
   }
 
