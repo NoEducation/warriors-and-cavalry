@@ -484,6 +484,14 @@ body.in-menu .defeat-banner {
   font-style: italic;
   color: var(--parchment-dim);
 }
+.menu-panel .server-status {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--parchment-dim);
+}
+.menu-panel .server-status[data-state='online'] {
+  color: var(--gold);
+}
 .menu-panel .hint {
   min-height: 1.2em;
   font-size: 13px;

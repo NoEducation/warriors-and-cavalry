@@ -1,9 +1,11 @@
 // Entry point: finds the page elements and runs the launcher (start menu, loader, then the game) with the app's
-// services: the world loader and its world-generation worker live as long as the page.
+// services: the world loader (with its world-generation worker) and the hub connection live as long as the page.
 import './ui/ui.css';
 import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
 import { GameLauncher, type LauncherElements } from './game/game-launcher';
 import { WorldLoader } from './game/world-loader';
+import { HubConnection } from './multiplayer/hub-connection';
 
 function showError(message: string): void {
   const el = document.getElementById('error');
@@ -29,11 +31,12 @@ function findElements(): LauncherElements {
   return { canvas, hudRoot, resourceRoot, buildBarRoot, menuRoot, loadingRoot, showError };
 }
 
-/** Starts the launcher with the world loader and keeps the loader's services for the life of the page. */
-const app: Effect.Effect<never, never, WorldLoader> = Effect.gen(function* () {
+/** Starts the launcher with the world loader and the hub connection, and keeps their services for the life of the page. */
+const app: Effect.Effect<never, never, WorldLoader | HubConnection> = Effect.gen(function* () {
   const loader = yield* WorldLoader;
-  new GameLauncher(findElements(), loader).start();
+  const hub = yield* HubConnection;
+  new GameLauncher(findElements(), loader, hub).start();
   return yield* Effect.never;
 });
 
-Effect.runFork(app.pipe(Effect.provide(WorldLoader.layer)));
+Effect.runFork(app.pipe(Effect.provide(Layer.mergeAll(WorldLoader.layer, HubConnection.layer))));

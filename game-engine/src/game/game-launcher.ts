@@ -2,6 +2,8 @@
 // world source the Game loads later maps from, behind the same loader.
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
+import { HubConnection, type HubConnectionShape } from '../multiplayer/hub-connection';
+import { probeServer, type ServerStatus } from '../multiplayer/server-probe';
 import { LoadingOverlay } from '../ui/loading-overlay';
 import { StartMenu } from '../ui/start-menu';
 import { Game } from './game';
@@ -9,6 +11,7 @@ import type { GameElements } from './game-elements';
 import { GAME_CONFIG } from './game-config';
 import { GAME_TYPE_CHOICES, type GameType, parseGameType, writeGameTypeToUrl } from './game-type';
 import { parseSeed, parseSeedText, randomSeed, writeSeedToUrl } from './seed';
+import { serverStatusState, serverStatusText } from './server-status-text';
 import type { LoadedWorld } from './world-assembler';
 import { WORLD_GEN_STAGES, type WorldGenStage } from './world-gen-job';
 import type { WorldLoaderShape } from './world-loader';
@@ -31,18 +34,22 @@ export class GameLauncher {
   /** The game type chosen in the start menu; "New map" keeps it. */
   private gameType: GameType = 'raiders';
 
-  /** Prepares the loading overlay inside `elements.loadingRoot`, making worlds with `loader`; nothing shows until `start`. */
+  /**
+   * Prepares the loading overlay inside `elements.loadingRoot`, making worlds with `loader` and reaching the game server
+   * through `hub`; nothing shows until `start`.
+   */
   public constructor(
     private readonly elements: LauncherElements,
     private readonly loader: WorldLoaderShape,
+    private readonly hub: HubConnectionShape,
   ) {
     this.overlay = new LoadingOverlay(elements.loadingRoot);
   }
 
-  /** Shows the start menu, its seed and game type taken from the URL. Call once. */
+  /** Shows the start menu, its seed and game type taken from the URL, and checks whether the game server is there. Call once. */
   public start(): void {
     document.body.classList.add('in-menu');
-    new StartMenu<GameType>(this.elements.menuRoot, {
+    const menu = new StartMenu<GameType>(this.elements.menuRoot, {
       initialSeed: parseSeed(location.search),
       parseSeed: parseSeedText,
       randomSeed,
@@ -50,6 +57,20 @@ export class GameLauncher {
       initialGameType: parseGameType(location.search),
       onStart: (seed, type) => void Effect.runFork(this.begin(seed, type)),
     });
+    Effect.runFork(this.checkServer(menu));
+  }
+
+  /** Probes the game server and shows the answer in `menu`; an offline reason is logged once. */
+  private checkServer(menu: StartMenu<GameType>): Effect.Effect<void> {
+    return probeServer.pipe(
+      Effect.provideService(HubConnection, this.hub),
+      Effect.flatMap((status: ServerStatus) =>
+        Effect.sync(() => {
+          if (status.state === 'offline') console.info('Game server offline:', status.reason);
+          menu.setServerStatus(serverStatusText(status), serverStatusState(status));
+        }),
+      ),
+    );
   }
 
   /** Loads the first map for `seed` as a game of `type` behind the loader, then creates and starts the game on it. */

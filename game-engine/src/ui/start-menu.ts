@@ -25,6 +25,7 @@ export interface StartMenuOptions<T extends string> {
 export class StartMenu<T extends string> {
   private readonly input: HTMLInputElement;
   private readonly hint: HTMLDivElement;
+  private readonly serverStatus: HTMLDivElement;
   private gameType: T;
 
   /** Builds the menu inside `root` and shows it, with the seed field focused. `root` should cover the window. */
@@ -58,10 +59,22 @@ export class StartMenu<T extends string> {
     this.hint = form.appendChild(document.createElement('div'));
     this.hint.className = 'hint';
     form.appendChild(this.button('Start game', 'submit')).classList.add('primary');
+    this.serverStatus = form.appendChild(document.createElement('div'));
+    this.serverStatus.className = 'server-status';
+    this.setServerStatus('Server: checking…', 'checking');
 
     root.hidden = false;
     this.input.focus();
     this.input.select();
+  }
+
+  /**
+   * Shows `text` as the game server's status under Start, looking `state`. Call when the server check answers; safe
+   * after `hide` (it then changes nothing on screen).
+   */
+  public setServerStatus(text: string, state: 'checking' | 'online' | 'offline'): void {
+    this.serverStatus.textContent = text;
+    this.serverStatus.dataset.state = state;
   }
 
   /** Takes the menu off the screen for good. */
