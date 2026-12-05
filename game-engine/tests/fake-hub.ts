@@ -16,6 +16,13 @@ export class FakeHub {
   /** True once a stop has finished; SignalR's stop finishes after the socket closed, a moment after it was called. */
   public stopFinished = false;
   public readonly invoked: unknown[][] = [];
+  /** The handlers registered with `on`, by method. */
+  public readonly handlers = new Map<string, Set<(message: unknown) => void>>();
+  private readonly closeHandlers: ((error?: Error) => void)[] = [];
+  /** What `invoke` answers per method, overriding `reply`. */
+  public readonly replies = new Map<string, unknown>();
+  /** Methods whose `invoke` rejects with the given text, as a refusing hub does. */
+  public readonly refusals = new Map<string, string>();
 
   public start(): Promise<void> {
     this.started++;
@@ -39,7 +46,39 @@ export class FakeHub {
 
   public invoke(method: string, ...args: unknown[]): Promise<unknown> {
     this.invoked.push([method, ...args]);
-    return this.invokeRejects ? Promise.reject(new Error('Method does not exist')) : Promise.resolve(this.reply);
+    const refusal = this.refusals.get(method);
+    if (refusal !== undefined) return Promise.reject(new Error(refusal));
+    if (this.invokeRejects) return Promise.reject(new Error('Method does not exist'));
+    return Promise.resolve(this.replies.has(method) ? this.replies.get(method) : this.reply);
+  }
+
+  public on(method: string, handler: (message: unknown) => void): void {
+    const set = this.handlers.get(method) ?? new Set();
+    set.add(handler);
+    this.handlers.set(method, set);
+  }
+
+  public off(method: string, handler: (message: unknown) => void): void {
+    this.handlers.get(method)?.delete(handler);
+  }
+
+  public onclose(handler: (error?: Error) => void): void {
+    this.closeHandlers.push(handler);
+  }
+
+  /** Delivers `message` to every handler of `method`, as the server sending it. */
+  public emit(method: string, message: unknown): void {
+    for (const handler of [...(this.handlers.get(method) ?? [])]) handler(message);
+  }
+
+  /** Closes the connection from the server's side, with `error` as why. */
+  public close(error?: Error): void {
+    for (const handler of this.closeHandlers) handler(error);
+  }
+
+  /** How many handlers listen to `method` now. */
+  public listeners(method: string): number {
+    return this.handlers.get(method)?.size ?? 0;
   }
 
   /** This stand-in as the connection type the service expects. */

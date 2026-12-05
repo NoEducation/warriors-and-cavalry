@@ -5,6 +5,7 @@ describe('parseGameType', () => {
   it('reads the game type from the mode parameter', () => {
     expect(parseGameType('?seed=5&mode=computer')).toBe('computer');
     expect(parseGameType('?mode=raiders')).toBe('raiders');
+    expect(parseGameType('?mode=online')).toBe('online');
   });
 
   it.each(['', '?seed=5', '?mode=', '?mode=Computer', '?mode=pirates', '?mode= computer'])(
@@ -16,8 +17,12 @@ describe('parseGameType', () => {
 });
 
 describe('matchPlayers', () => {
-  it('lists raiders first, then the computer', () => {
-    expect(GAME_TYPES).toEqual(['raiders', 'computer']);
+  it('lists raiders first, then the computer, then online', () => {
+    expect(GAME_TYPES).toEqual(['raiders', 'computer', 'online']);
+  });
+
+  it('plays slots 0 and 1 without raids online', () => {
+    expect(matchPlayers('online', 3)).toEqual({ players: [0, 1], raids: false });
   });
 
   it('plays slot 0 alone against the raiders', () => {

@@ -30,6 +30,9 @@ export interface CatchUpLimits {
 
 export class LockstepMatch {
   private readonly turns: TurnBuffer;
+  private isStopped = false;
+  private held = false;
+  private lastReport: ChecksumReport | null = null;
   /** The match's inbox: give it to the game in place of the local one. */
   public readonly inbox: LockstepInbox;
 
@@ -52,6 +55,26 @@ export class LockstepMatch {
     return this.turns.lastTurn;
   }
 
+  /** True once `stop` was called: no tick runs any more. */
+  public get stopped(): boolean {
+    return this.isStopped;
+  }
+
+  /** True when the last `run` wanted more ticks than the gate allowed: the game is waiting for turns. */
+  public get heldAtGate(): boolean {
+    return this.held;
+  }
+
+  /** The last checksum reported; null before the first. */
+  public get lastChecksum(): ChecksumReport | null {
+    return this.lastReport;
+  }
+
+  /** Stops the match for good: `run` runs nothing from now on. Call when the match ends (a desync, a player gone). */
+  public stop(): void {
+    this.isStopped = true;
+  }
+
   /** Takes the next turn from the server; a turn out of order is refused (a protocol error for the caller). */
   public receive(turn: Turn): TurnReceipt {
     return this.turns.receive(turn);
@@ -60,9 +83,11 @@ export class LockstepMatch {
   /**
    * Runs up to `wanted` ticks of `world` (what real time asks for), never past the gate, plus a bounded catch-up
    * when far behind it (see `lockstepTicks`). Before each tick applies the commands due; after each tick that ends a
-   * checksum period reports the checksum. Returns the ticks run. Call once per frame or background step.
+   * checksum period reports the checksum. Returns the ticks run; none once stopped. Call once per frame or background
+   * step.
    */
   public run(world: World, wanted: number, limits: CatchUpLimits): number {
+    if (this.isStopped) return 0;
     const { ticksPerTurn, inputDelayTurns, checksumEveryTurns } = this.settings;
     const ticks = lockstepTicks({
       wanted,
@@ -71,12 +96,14 @@ export class LockstepMatch {
       slackTicks: limits.slackTurns * ticksPerTurn,
       catchUpTicks: limits.catchUpTicks,
     });
+    this.held = ticks < wanted;
     const period = checksumEveryTurns * ticksPerTurn;
     for (let i = 0; i < ticks; i++) {
       this.inbox.applyDue(world);
       world.tick();
       if (world.tickCount % period === 0) {
-        this.outbox.reportChecksum({ tick: world.tickCount, checksum: worldChecksum(world) });
+        this.lastReport = { tick: world.tickCount, checksum: worldChecksum(world) };
+        this.outbox.reportChecksum(this.lastReport);
       }
     }
     return ticks;

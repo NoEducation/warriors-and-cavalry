@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
 import { HubConnection } from '../src/multiplayer/hub-connection';
 import { PongResponseSchema } from '../src/multiplayer/protocol';
 import { FakeHub } from './fake-hub';
@@ -90,5 +91,42 @@ describe('HubConnection', () => {
         }),
       ),
     );
+  });
+});
+
+describe('HubSession.on and closed', () => {
+  it.effect('decodes each message, reports malformed ones, and stops listening when the scope closes', () => {
+    const fake = new FakeHub();
+    const heard: unknown[] = [];
+    const malformed: string[] = [];
+    return Effect.gen(function* () {
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const session = yield* (yield* HubConnection).connect('/hubs/game');
+          yield* session.on('Pong', PongResponseSchema, (message) => heard.push(message), (reason) => malformed.push(reason));
+          fake.emit('Pong', pong);
+          fake.emit('Pong', { echo: 1 });
+          expect(fake.listeners('Pong')).toBe(1);
+        }),
+      );
+      expect(heard).toEqual([pong]);
+      expect(malformed).toHaveLength(1);
+      expect(malformed[0]).toContain('Pong');
+      expect(fake.listeners('Pong')).toBe(0);
+    }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
+  });
+
+  it.effect('closed succeeds with why once the connection closes, also when it closed before', () => {
+    const fake = new FakeHub();
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const session = yield* (yield* HubConnection).connect('/hubs/game');
+        const waiting = yield* Effect.forkChild(session.closed);
+        yield* Effect.yieldNow;
+        fake.close(new Error('Server timeout elapsed'));
+        expect(yield* Fiber.join(waiting)).toBe('Server timeout elapsed');
+        expect(yield* session.closed).toBe('Server timeout elapsed');
+      }),
+    ).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
   });
 });

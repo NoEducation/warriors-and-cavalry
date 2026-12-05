@@ -99,6 +99,11 @@ export class Game {
     this.showWorld(first);
   }
 
+  /** The current world's tick count, for status displays such as the online badge. */
+  public get tickCount(): number {
+    return this.world.tickCount;
+  }
+
   /**
    * Sizes the renderer, follows window resizes and starts the frame loop, and the background clock that keeps the
    * simulation running while the tab is hidden. Call once after construction.
@@ -140,6 +145,7 @@ export class Game {
   /** Fixes pause and speed, and shows the home player's commands that failed when their turn was applied. */
   private joinLockstep(lockstep: LockstepMatch): void {
     this.runner.lockToRealTime();
+    this.hud.setClockHint('Pause and speed are fixed in online matches');
     lockstep.inbox.onHomeFailure((command, result) =>
       this.hud.showMessage(commandFailureText(this.world, command, result.reason), GAME_CONFIG.messageSeconds),
     );

@@ -26,6 +26,9 @@ export class StartMenu<T extends string> {
   private readonly input: HTMLInputElement;
   private readonly hint: HTMLDivElement;
   private readonly serverStatus: HTMLDivElement;
+  private readonly radios = new Map<T, HTMLInputElement>();
+  /** A chosen type that was disabled, and the type chosen in its place; it comes back when enabled again. */
+  private displaced: { readonly value: T; readonly by: T } | null = null;
   private gameType: T;
 
   /** Builds the menu inside `root` and shows it, with the seed field focused. `root` should cover the window. */
@@ -77,6 +80,32 @@ export class StartMenu<T extends string> {
     this.serverStatus.dataset.state = state;
   }
 
+  /**
+   * Lets the player choose game type `value`, or not; disabling the chosen type switches to the first type still
+   * enabled. Call when what a type needs (e.g. the game server) turns out to be there or not.
+   */
+  public setChoiceEnabled(value: T, enabled: boolean): void {
+    const radio = this.radios.get(value);
+    if (!radio) return;
+    radio.disabled = !enabled;
+    if (enabled) {
+      // Chosen before it was disabled and nothing else chosen since: choose it again.
+      if (this.displaced?.value === value && this.displaced.by === this.gameType) this.choose(radio);
+      this.displaced = null;
+      return;
+    }
+    if (this.gameType !== value) return;
+    const fallback = [...this.radios.values()].find((each) => !each.disabled);
+    if (!fallback) return;
+    this.choose(fallback);
+    this.displaced = { value, by: this.gameType };
+  }
+
+  private choose(radio: HTMLInputElement): void {
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change'));
+  }
+
   /** Takes the menu off the screen for good. */
   public hide(): void {
     this.root.hidden = true;
@@ -115,6 +144,7 @@ export class StartMenu<T extends string> {
       radio.value = choice.value;
       radio.checked = choice.value === this.gameType;
       radio.addEventListener('change', () => show(choice));
+      this.radios.set(choice.value, radio);
       label.appendChild(document.createElement('span')).textContent = choice.label;
       if (radio.checked) show(choice);
     }

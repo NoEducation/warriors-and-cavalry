@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const SRC_DIR = join(__dirname, '..', 'src');
 
 /** Asynchronous code outside Effect: all of it goes through Effect (`Effect.callback`, `Effect.sleep`, fibers). */
-const PROMISE_CODE = /\basync\b|\bawait\b|\bPromise\b|\.then\(/;
+const PROMISE_CODE = /\basync\b|(?<!\.)\bawait\b|\bPromise\b|\.then\(/;
 /** Running an effect: only the edge where events enter (`src/main.ts` and `src/game/`) may. */
 const RUNS_EFFECT = /\bEffect\.run\w*\(|\bManagedRuntime\b|\bRuntime\.run\w*\(/;
 /** Importing the whole `effect` package (slow to load): import each module by path, `effect/Effect`. */
@@ -36,6 +36,8 @@ describe('Effect rules', () => {
       expect(PROMISE_CODE.test(code), code).toBe(true);
     }
     expect(PROMISE_CODE.test('Effect.callback((resume) => resume(Effect.void))')).toBe(false);
+    // Effect's own API named await (Deferred.await, Latch.await) is not JavaScript's await.
+    expect(PROMISE_CODE.test('Deferred.await(started)')).toBe(false);
     expect(RUNS_EFFECT.test('Effect.runFork(app)')).toBe(true);
     expect(RUNS_EFFECT.test('Effect.runSync(x)')).toBe(true);
     expect(BARREL_IMPORT.test("import { Effect } from 'effect'")).toBe(true);
