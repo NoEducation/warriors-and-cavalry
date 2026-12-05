@@ -1,0 +1,163 @@
+using WarriorsAndCavalry.Contracts.Matches;
+
+namespace WarriorsAndCavalry.Server.Tests.Matches;
+
+/// <summary>Two real hub connections play a quick match against a server whose clock the test moves.</summary>
+public sealed class MatchHubTests(PostgresContainer postgres) : IAsyncDisposable
+{
+    private readonly TestClock clock = new();
+    private ServerFactory? factory;
+
+    private ServerFactory Factory => factory ??= new ServerFactory(postgres.ConnectionString, clock);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (factory is not null) await factory.DisposeAsync();
+    }
+
+    /// <summary>Two players paired by the quick match, each told their start; neither ready yet.</summary>
+    private async Task<(TestPlayer A, TestPlayer B)> Paired()
+    {
+        var a = await TestPlayer.Connect(Factory, "Tab A");
+        var b = await TestPlayer.Connect(Factory, "Tab B");
+        await a.Invoke("JoinQuickMatch");
+        await b.Invoke("JoinQuickMatch");
+        await a.NextStart();
+        await b.NextStart();
+        return (a, b);
+    }
+
+    /// <summary>Two paired players who are both ready and have received turn 0.</summary>
+    private async Task<(TestPlayer A, TestPlayer B)> Running()
+    {
+        var (a, b) = await Paired();
+        await a.Ready();
+        await b.Ready();
+        Assert.Equal(0, (await a.NextTurn()).Number);
+        Assert.Equal(0, (await b.NextTurn()).Number);
+        return (a, b);
+    }
+
+    private async Task NextBeat()
+    {
+        clock.AdvanceMilliseconds(200);
+        await Factory.CloseDueTurns();
+    }
+
+    [Fact]
+    public async Task QuickMatch_PairsTwoPlayers_OnOneSeed_InSlotsZeroAndOne()
+    {
+        var a = await TestPlayer.Connect(Factory, "Tab A");
+        var b = await TestPlayer.Connect(Factory, "Tab B");
+        await a.Invoke("JoinQuickMatch");
+        await b.Invoke("JoinQuickMatch");
+
+        var startA = await a.NextStart();
+        var startB = await b.NextStart();
+
+        Assert.Equal(startA.MatchId, startB.MatchId);
+        Assert.Equal(startA.Seed, startB.Seed);
+        Assert.Equal((0, 1), (startA.YourSlot, startB.YourSlot));
+        Assert.Equal([new MatchPlayer(0, "Tab A"), new MatchPlayer(1, "Tab B")], startB.Players);
+        Assert.Equal((2, 2, 10), (startA.TicksPerTurn, startA.InputDelayTurns, startA.ChecksumEveryTurns));
+    }
+
+    [Fact]
+    public async Task Turns_ReachBothPlayers_InOrder_AndEmptyTurnsKeepComing()
+    {
+        var (a, b) = await Running();
+
+        await NextBeat();
+        clock.AdvanceMilliseconds(400);
+        await Factory.CloseDueTurns();
+
+        foreach (var player in new[] { a, b })
+        {
+            for (var number = 1; number <= 3; number++)
+            {
+                var turn = await player.NextTurn();
+                Assert.Equal(number, turn.Number);
+                Assert.Empty(turn.Commands);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Command_AppearsInTheSameTurnAtBoth_StampedWithItsSendersSlot()
+    {
+        var (a, b) = await Running();
+
+        await b.Submit("""{"type":"placeBuilding","kind":3,"tx":10,"ty":12}""");
+        await a.Submit("""{"type":"demolish","objectId":5}""");
+        await NextBeat();
+
+        var atA = await a.NextTurn();
+        var atB = await b.NextTurn();
+        Assert.Equal(1, atA.Number);
+        Assert.Equal(1, atB.Number);
+        Assert.Equal([1, 0], atA.Commands.Select(command => command.Slot));
+        Assert.Equal(atA.Commands.Select(command => command.Command.GetRawText()), atB.Commands.Select(command => command.Command.GetRawText()));
+        Assert.Equal("""{"type":"placeBuilding","kind":3,"tx":10,"ty":12}""", atB.Commands[0].Command.GetRawText());
+    }
+
+    [Fact]
+    public async Task EqualChecksums_KeepTheMatchRunning()
+    {
+        var (a, b) = await Running();
+
+        await a.ReportChecksum(20, 123);
+        await b.ReportChecksum(20, 123);
+        await NextBeat();
+
+        Assert.Equal(1, (await a.NextTurn()).Number);
+        Assert.False(a.HasDesync);
+        Assert.False(b.HasDesync);
+    }
+
+    [Fact]
+    public async Task DifferentChecksums_SendDesyncedToBoth()
+    {
+        var (a, b) = await Running();
+
+        await a.ReportChecksum(20, 123);
+        await b.ReportChecksum(20, 124);
+
+        var atA = await a.NextDesync();
+        var atB = await b.NextDesync();
+        Assert.Equal(20, atA.Tick);
+        Assert.Equal([new SlotChecksum(0, 123), new SlotChecksum(1, 124)], atB.Checksums);
+    }
+
+    [Fact]
+    public async Task Disconnect_MidMatch_TellsTheOtherPlayer()
+    {
+        var (a, b) = await Running();
+
+        await a.DisposeAsync();
+
+        Assert.Equal(new PlayerLeftNotice(b.MatchId, 0, PlayerLeftReason.Disconnected), await b.NextLeft());
+    }
+
+    [Fact]
+    public async Task LeaveMatch_TellsTheOtherPlayer()
+    {
+        var (a, b) = await Running();
+
+        await b.Invoke("LeaveMatch", new LeaveMatchRequest(b.MatchId));
+
+        Assert.Equal(new PlayerLeftNotice(a.MatchId, 1, PlayerLeftReason.Left), await a.NextLeft());
+    }
+
+    [Fact]
+    public async Task NeverReady_AbortsTheMatchAfterTheTimeout()
+    {
+        var (a, b) = await Paired();
+        await a.Ready();
+
+        clock.Advance(TimeSpan.FromSeconds(60));
+        await Factory.CloseDueTurns();
+
+        Assert.Equal("ReadyTimeout", (await a.NextAbort()).Reason);
+        Assert.Equal("ReadyTimeout", (await b.NextAbort()).Reason);
+    }
+}
