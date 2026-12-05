@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.SignalR;
+using WarriorsAndCavalry.Contracts.Lobby;
 using WarriorsAndCavalry.Contracts.Matches;
 using WarriorsAndCavalry.Contracts.Realtime;
+using WarriorsAndCavalry.Server.Lobby;
 using WarriorsAndCavalry.Server.Matches;
 using WarriorsAndCavalry.Server.Players;
-using WarriorsAndCavalry.Server.QuickMatch;
 using WarriorsAndCavalry.Server.Shared;
 
 namespace WarriorsAndCavalry.Server.Realtime;
@@ -15,13 +16,13 @@ namespace WarriorsAndCavalry.Server.Realtime;
 /// </summary>
 /// <param name="clock">The server clock, stamped on pongs.</param>
 /// <param name="players">Which player each connection is.</param>
+/// <param name="lobbies">Rooms before a match.</param>
 /// <param name="matches">Running matches.</param>
-/// <param name="quickMatch">The temporary quick match queue.</param>
 public sealed class GameHub(
     TimeProvider clock,
     ConnectionRegistry players,
-    IMatchService matches,
-    IQuickMatchService quickMatch) : Hub<IGameClient>
+    ILobbyService lobbies,
+    IMatchService matches) : Hub<IGameClient>
 {
     /// <summary>The URL path the hub is mapped at.</summary>
     public const string Path = "/hubs/game";
@@ -35,24 +36,54 @@ public sealed class GameHub(
         Task.FromResult(new PongResponse(request.Echo, clock.GetUtcNow()));
 
     /// <summary>
-    /// The first call after connecting: checks the protocol version and makes the connection a player. Refused with
-    /// <c>ProtocolMismatch:N</c> (N the server's version) when the versions differ.
+    /// The first call after connecting: checks the protocol version and makes the connection a player; a later call
+    /// renames the player. Refused with <c>ProtocolMismatch:N</c> (N the server's version) when the versions differ.
     /// </summary>
-    /// <param name="hello">The client's version and name.</param>
+    /// <param name="hello">The client's version, build and name.</param>
     /// <returns>The player's id.</returns>
     public HelloResult Hello(ClientHello hello)
     {
         if (hello.ProtocolVersion != ProtocolVersion.Current)
             throw new HubException($"ProtocolMismatch:{ProtocolVersion.Current}");
-        return new HelloResult(players.Register(Context.ConnectionId, hello.DisplayName).Id.Value);
+        return new HelloResult(players.Register(Context.ConnectionId, hello.DisplayName, hello.BuildId).Id.Value);
     }
 
-    /// <summary>Waits for an opponent; <c>MatchStarting</c> follows once one is found.</summary>
-    /// <returns>A task that completes when the player is queued (or the match made).</returns>
-    public Task JoinQuickMatch() => Refusals.Check(quickMatch.Join(Caller()));
+    /// <summary>The open lobbies; the caller then hears <c>LobbiesChanged</c> until they create or join one.</summary>
+    /// <returns>One summary per lobby, oldest first.</returns>
+    public async Task<IReadOnlyList<LobbySummary>> ListLobbies()
+    {
+        Caller();
+        await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.LobbyBrowser);
+        return lobbies.List();
+    }
 
-    /// <summary>Stops waiting for an opponent.</summary>
-    public void LeaveQuickMatch() => quickMatch.Leave(Caller().Id);
+    /// <summary>Opens a lobby with the caller as its host.</summary>
+    /// <param name="request">The lobby's name and seed.</param>
+    /// <returns>The lobby.</returns>
+    public async Task<LobbyView> CreateLobby(CreateLobbyRequest request)
+    {
+        var lobby = await Refusals.Unwrap(lobbies.Create(Caller(), request.Name, request.Seed));
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.LobbyBrowser);
+        return lobby;
+    }
+
+    /// <summary>Joins an open lobby.</summary>
+    /// <param name="request">The lobby.</param>
+    /// <returns>The lobby.</returns>
+    public async Task<LobbyView> JoinLobby(JoinLobbyRequest request)
+    {
+        var lobby = await Refusals.Unwrap(lobbies.Join(Caller(), request.LobbyId));
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.LobbyBrowser);
+        return lobby;
+    }
+
+    /// <summary>Leaves the caller's lobby; the host leaving closes it.</summary>
+    /// <returns>A task that completes when the others are told.</returns>
+    public Task LeaveLobby() => lobbies.Leave(Caller().Id);
+
+    /// <summary>The host starts the match of their full lobby; <c>MatchStarting</c> follows for every member.</summary>
+    /// <returns>A task that completes when the match is made.</returns>
+    public Task StartMatch() => Refusals.Check(lobbies.Start(Caller().Id));
 
     /// <summary>The world is made: ready for turn 0.</summary>
     /// <param name="request">The match.</param>
@@ -75,14 +106,14 @@ public sealed class GameHub(
     /// <returns>A task that completes when the others are told.</returns>
     public Task LeaveMatch(LeaveMatchRequest request) => matches.Leave(Caller().Id, request.MatchId);
 
-    /// <summary>Takes a closed connection's player out of the queue and ends their match.</summary>
+    /// <summary>Takes a closed connection's player out of their lobby and ends their match.</summary>
     /// <param name="exception">Why the connection closed, if it failed.</param>
     /// <returns>A task that completes when the other players are told.</returns>
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         if (players.Remove(Context.ConnectionId) is { } player)
         {
-            quickMatch.Leave(player.Id);
+            await lobbies.Leave(player.Id);
             await matches.PlayerGone(player.Id, PlayerLeftReason.Disconnected);
         }
         await base.OnDisconnectedAsync(exception);

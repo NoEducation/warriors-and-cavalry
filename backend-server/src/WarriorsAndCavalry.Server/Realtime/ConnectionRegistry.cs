@@ -12,21 +12,29 @@ public sealed class ConnectionRegistry
     /// <summary>The longest display name kept; longer names are cut.</summary>
     public const int MaxDisplayNameLength = 32;
 
+    /// <summary>The longest build id kept; longer ones are cut.</summary>
+    public const int MaxBuildIdLength = 64;
+
     private readonly ConcurrentDictionary<string, Player> byConnection = new();
     private readonly ConcurrentDictionary<PlayerId, string> byPlayer = new();
 
     /// <summary>
-    /// The player of <paramref name="connectionId"/>: a new one on the first call, the same id with the new name on a
-    /// later one. A blank name becomes "Player".
+    /// The player of <paramref name="connectionId"/>: a new one on the first call, the same id with the new name and
+    /// build on a later one. A blank name becomes "Player", a blank build "unknown".
     /// </summary>
     /// <param name="connectionId">The SignalR connection id.</param>
     /// <param name="displayName">The name the client sent.</param>
+    /// <param name="buildId">The build the client sent.</param>
     /// <returns>The player.</returns>
-    public Player Register(string connectionId, string? displayName)
+    public Player Register(string connectionId, string? displayName, string? buildId)
     {
         var name = Clean(displayName);
+        var build = string.IsNullOrWhiteSpace(buildId) ? "unknown" : buildId.Trim();
+        if (build.Length > MaxBuildIdLength) build = build[..MaxBuildIdLength];
         var player = byConnection.AddOrUpdate(
-            connectionId, _ => new Player(PlayerId.New(), name), (_, existing) => existing with { DisplayName = name });
+            connectionId,
+            _ => new Player(PlayerId.New(), name, build),
+            (_, existing) => existing with { DisplayName = name, BuildId = build });
         byPlayer[player.Id] = connectionId;
         return player;
     }

@@ -2,7 +2,7 @@ using WarriorsAndCavalry.Contracts.Matches;
 
 namespace WarriorsAndCavalry.Server.Tests.Matches;
 
-/// <summary>Two real hub connections play a quick match against a server whose clock the test moves.</summary>
+/// <summary>Two real hub connections play a match made in a lobby, against a server whose clock the test moves.</summary>
 public sealed class MatchHubTests(PostgresContainer postgres) : IAsyncDisposable
 {
     private readonly TestClock clock = new();
@@ -15,13 +15,12 @@ public sealed class MatchHubTests(PostgresContainer postgres) : IAsyncDisposable
         if (factory is not null) await factory.DisposeAsync();
     }
 
-    /// <summary>Two players paired by the quick match, each told their start; neither ready yet.</summary>
+    /// <summary>Two players whose lobby started, each told their start; neither ready yet.</summary>
     private async Task<(TestPlayer A, TestPlayer B)> Paired()
     {
         var a = await TestPlayer.Connect(Factory, "Tab A");
         var b = await TestPlayer.Connect(Factory, "Tab B");
-        await a.Invoke("JoinQuickMatch");
-        await b.Invoke("JoinQuickMatch");
+        await StartLobby(a, b);
         await a.NextStart();
         await b.NextStart();
         return (a, b);
@@ -44,19 +43,26 @@ public sealed class MatchHubTests(PostgresContainer postgres) : IAsyncDisposable
         await Factory.CloseDueTurns();
     }
 
+    /// <summary>A creates a lobby on seed 4711, B joins it, A starts it.</summary>
+    private static async Task StartLobby(TestPlayer a, TestPlayer b)
+    {
+        var lobby = await a.CreateLobby("Evening", 4711);
+        await b.JoinLobby(lobby.LobbyId);
+        await a.Invoke("StartMatch");
+    }
+
     [Fact]
-    public async Task QuickMatch_PairsTwoPlayers_OnOneSeed_InSlotsZeroAndOne()
+    public async Task StartedLobby_MakesAMatch_OnItsSeed_InSlotsZeroAndOne()
     {
         var a = await TestPlayer.Connect(Factory, "Tab A");
         var b = await TestPlayer.Connect(Factory, "Tab B");
-        await a.Invoke("JoinQuickMatch");
-        await b.Invoke("JoinQuickMatch");
+        await StartLobby(a, b);
 
         var startA = await a.NextStart();
         var startB = await b.NextStart();
 
         Assert.Equal(startA.MatchId, startB.MatchId);
-        Assert.Equal(startA.Seed, startB.Seed);
+        Assert.Equal((4711u, 4711u), (startA.Seed, startB.Seed));
         Assert.Equal((0, 1), (startA.YourSlot, startB.YourSlot));
         Assert.Equal([new MatchPlayer(0, "Tab A"), new MatchPlayer(1, "Tab B")], startB.Players);
         Assert.Equal((2, 2, 10), (startA.TicksPerTurn, startA.InputDelayTurns, startA.ChecksumEveryTurns));

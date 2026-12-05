@@ -1,0 +1,46 @@
+using WarriorsAndCavalry.Contracts.Lobby;
+using WarriorsAndCavalry.Server.Players;
+using WarriorsAndCavalry.Server.Shared;
+
+namespace WarriorsAndCavalry.Server.Lobby;
+
+/// <summary>
+/// Rooms where players meet before a match: what the hub calls. Speaks in players and player ids; an expected "no"
+/// comes back as a <see cref="Refusal"/>. Starting a lobby makes its match through the matches feature.
+/// </summary>
+public interface ILobbyService
+{
+    /// <summary>The open lobbies, oldest first.</summary>
+    /// <returns>One summary per lobby.</returns>
+    IReadOnlyList<LobbySummary> List();
+
+    /// <summary>Opens a lobby with <paramref name="host"/> in slot 0, and tells the lobby browsers.</summary>
+    /// <param name="host">The calling player.</param>
+    /// <param name="name">The lobby's name; a blank one becomes "&lt;host&gt;'s game".</param>
+    /// <param name="seed">The map seed of the match.</param>
+    /// <returns>The lobby, or why not (already in a lobby or a match).</returns>
+    Task<Result<LobbyView>> Create(Player host, string? name, uint seed);
+
+    /// <summary>Puts <paramref name="player"/> in the lobby's lowest free slot, and tells its members and the browsers.</summary>
+    /// <param name="player">The calling player.</param>
+    /// <param name="lobbyId">The lobby.</param>
+    /// <returns>The lobby, or why not (full, gone, another build, already in a lobby or a match).</returns>
+    Task<Result<LobbyView>> Join(Player player, Guid lobbyId);
+
+    /// <summary>
+    /// Takes <paramref name="player"/> out of their lobby and tells the others; the host leaving closes it. Nothing when
+    /// they are in no lobby. Also call when a connection closes.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <returns>A task that completes when everyone is told.</returns>
+    Task Leave(PlayerId player);
+
+    /// <summary>Closes <paramref name="host"/>'s full lobby and makes its match, which tells every member.</summary>
+    /// <param name="host">The calling player, who must be the host.</param>
+    /// <returns>Null, or why not (no lobby, not the host, not full).</returns>
+    Task<Refusal?> Start(PlayerId host);
+
+    /// <summary>Every open lobby with its members, for the development endpoint.</summary>
+    /// <returns>One view per lobby.</returns>
+    IReadOnlyList<LobbyView> Describe();
+}

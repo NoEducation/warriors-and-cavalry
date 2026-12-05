@@ -1,15 +1,16 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using WarriorsAndCavalry.Server.Lobby;
 using WarriorsAndCavalry.Server.Matches;
 
 namespace WarriorsAndCavalry.Server.Realtime;
 
 /// <summary>
-/// The realtime feature: SignalR, the game hub, which player each connection is, and the notifier that tells players
-/// about their match over the hub. <c>Program.cs</c> calls <see cref="AddRealtime"/> and <see cref="MapRealtime"/>.
+/// The realtime feature: SignalR, the game hub, which player each connection is, and the notifiers that tell players
+/// about their lobby and match over the hub. <c>Program.cs</c> calls <see cref="AddRealtime"/> and <see cref="MapRealtime"/>.
 /// </summary>
 public static class RealtimeFeature
 {
-    /// <summary>Registers SignalR, the clock the hubs use, the connection registry and the hub's match notifier.</summary>
+    /// <summary>Registers SignalR, the clock the hubs use, the connection registry and the hub's lobby and match notifiers.</summary>
     /// <param name="services">The server's services.</param>
     /// <returns>The same services, for chaining.</returns>
     public static IServiceCollection AddRealtime(this IServiceCollection services)
@@ -17,6 +18,7 @@ public static class RealtimeFeature
         services.AddSignalR();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ConnectionRegistry>();
+        services.AddSingleton<ILobbyNotifier, HubLobbyNotifier>();
         services.AddSingleton<IMatchNotifier, HubMatchNotifier>();
         return services;
     }

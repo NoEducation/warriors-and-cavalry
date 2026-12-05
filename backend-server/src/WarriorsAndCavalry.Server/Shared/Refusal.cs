@@ -26,6 +26,24 @@ public sealed record Refusal(string Code)
     /// <summary>A checksum for a tick that is not a checksum tick.</summary>
     public static Refusal BadChecksumTick { get; } = new("BadChecksumTick");
 
-    /// <summary>Asking for a match while already waiting for one or playing one.</summary>
+    /// <summary>Creating or joining a lobby while playing a match.</summary>
     public static Refusal AlreadyInMatch { get; } = new("AlreadyInMatch");
+
+    /// <summary>Creating or joining a lobby while in one.</summary>
+    public static Refusal AlreadyInLobby { get; } = new("AlreadyInLobby");
+
+    /// <summary>Joining a lobby whose every slot is taken.</summary>
+    public static Refusal LobbyFull { get; } = new("LobbyFull");
+
+    /// <summary>Joining a lobby that closed or started, or starting without being in a lobby.</summary>
+    public static Refusal LobbyGone { get; } = new("LobbyGone");
+
+    /// <summary>Starting a match by a lobby member who is not its host.</summary>
+    public static Refusal NotHost { get; } = new("NotHost");
+
+    /// <summary>Starting a match before the lobby is full.</summary>
+    public static Refusal NotEnoughPlayers { get; } = new("NotEnoughPlayers");
+
+    /// <summary>Joining a lobby whose host runs another build of the game.</summary>
+    public static Refusal BuildMismatch { get; } = new("BuildMismatch");
 }
