@@ -14,10 +14,16 @@ import { messageOf, WorldGenFailed } from './world-gen-errors';
 /** The world loader. */
 export interface WorldLoaderShape {
   /**
-   * Makes the world for `params` as a game of `type`, calling `onStage` as each step starts: the slow part in the
-   * worker when it runs, else on the main thread after a paint. The same params and type always give the same world.
+   * Makes the world for `params` as a game of `type` played from `homeSlot` (default 0), calling `onStage` as each
+   * step starts: the slow part in the worker when it runs, else on the main thread after a paint. The same params and
+   * type always give the same world, whatever the home slot.
    */
-  readonly load: (params: MapParams, onStage: StageListener, type?: GameType) => Effect.Effect<LoadedWorld, WorldGenFailed>;
+  readonly load: (
+    params: MapParams,
+    onStage: StageListener,
+    type?: GameType,
+    homeSlot?: number,
+  ) => Effect.Effect<LoadedWorld, WorldGenFailed>;
 }
 
 /** Runs `step`, turning anything it throws into a `WorldGenFailed`. */
@@ -34,11 +40,11 @@ const make: Effect.Effect<WorldLoaderShape, never, WorldGenWorker> = Effect.gen(
   const worker = yield* WorldGenWorker;
   const assembler = new WorldAssembler();
   return {
-    load: (params, onStage, type = 'raiders') =>
+    load: (params, onStage, type = 'raiders', homeSlot = 0) =>
       worker.generate(params, onStage).pipe(
         Effect.catchTag('WorldGenWorkerUnavailable', () => generateHere(params, onStage)),
         Effect.tap(() => Effect.andThen(Effect.sync(() => onStage('assembling')), nextPaint)),
-        Effect.flatMap((result) => attempt(() => assembler.assemble(result, undefined, type))),
+        Effect.flatMap((result) => attempt(() => assembler.assemble(result, undefined, type, homeSlot))),
       ),
   };
 });

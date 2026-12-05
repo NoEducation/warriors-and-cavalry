@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { WorldAssembler } from '../src/game/world-assembler';
 import { WorldGenJob, type WorldGenResult } from '../src/game/world-gen-job';
+import { RESOURCE_KINDS } from '../src/sim/resource-kind';
+import { worldChecksum } from '../src/sim/world-checksum';
 
 const AREA = { slot: 0, cx: 48, cy: 48, radius: 24 };
 const AREA_1 = { slot: 1, cx: 20, cy: 20, radius: 10 };
@@ -32,5 +34,24 @@ describe('WorldAssembler', () => {
   it('falls back to a world without a match when the map has no home area', () => {
     const { world } = new WorldAssembler().assemble(result([]), 1800);
     expect(world.opening).toBeNull();
+  });
+
+  it('plays the world from the home slot it is given (slot 0 by default)', () => {
+    expect(new WorldAssembler().assemble(result([AREA, AREA_1]), 1800, 'computer').world.homeSlot).toBe(0);
+    expect(new WorldAssembler().assemble(result([AREA, AREA_1]), 1800, 'computer', 1).world.homeSlot).toBe(1);
+  });
+
+  it('makes worlds for home slots 0 and 1 of one seed that are the same world', () => {
+    const zero = new WorldAssembler().assemble(result([AREA, AREA_1]), 1800, 'computer', 0).world;
+    const one = new WorldAssembler().assemble(result([AREA, AREA_1]), 1800, 'computer', 1).world;
+    for (const slot of [0, 1]) {
+      for (const kind of RESOURCE_KINDS) expect(one.economyOf(slot)?.amount(kind)).toBe(zero.economyOf(slot)?.amount(kind));
+    }
+    expect(worldChecksum(one)).toBe(worldChecksum(zero));
+    for (let i = 0; i < 300; i++) {
+      zero.tick();
+      one.tick();
+    }
+    expect(worldChecksum(one)).toBe(worldChecksum(zero));
   });
 });
