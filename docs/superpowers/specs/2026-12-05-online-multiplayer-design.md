@@ -1,0 +1,498 @@
+# Online multiplayer — design and roadmap
+
+Status: design, not built. Covers both projects (`game-engine/` and `backend-server/`), as the root `AGENTS.md` asks of
+a change that spans both. Each roadmap phase below gets its own plan in `docs/superpowers/plans/` when it is started;
+a phase that grows past what is written here gets its own spec first.
+
+## Intent
+
+Two people, each in their own browser, play one match against each other over the game server. The way in is a
+lobby: one player creates it, the other joins it, the creator starts the match. Later the same machinery carries more
+players, accounts and match history.
+
+It must be testable on one machine without a second person: **two tabs of the same browser are two players.**
+
+## Where we start
+
+What the earlier stages already built, and this design builds on:
+
+| Already there | Where | Why it matters |
+| --- | --- | --- |
+| A deterministic simulation: whole ticks (10/s), seeded randomness, no `Math.random`/`Date` in `src/sim/` (enforced) | `game-engine/src/sim/` | Two clients fed the same commands stay identical, so the server only has to relay commands (lockstep) |
+| A world is its seed: `{ seed, width, height }` rebuilds it exactly | `world-loader.ts`, `map-generator.ts` | A match starts by sending a seed, never a map |
+| Every command of every player enters through `CommandInbox.submit(world, slot, command)` and is logged | `src/multiplayer/command-inbox.ts` | The one place the network plugs in |
+| Commands are plain data described by Effect schemas; `World.apply` rejects a malformed one with `UnknownCommand` | `src/sim/command-schema.ts` | Commands can cross the wire as JSON; a bad one fails the same way on every client |
+| Player slots, home areas, `MatchSetup.homeSlot`, one Keep per slot, win/loss | `src/sim/match-setup.ts`, `world.ts` | Each tab plays its own slot of the same world |
+| `worldChecksum(world)`: FNV-1a over the whole world state | `src/sim/world-checksum.ts` | Detects when two clients drift apart (a desync) |
+| A SignalR hub `GameHub` at `/hubs/game` (only `Ping` today), an empty `IGameClient`, contracts in `WarriorsAndCavalry.Contracts` (camelCase JSON) | `backend-server/src/…/Realtime/` | The transport exists end to end; only the protocol is missing |
+| Vite proxies `/hubs` (WebSockets included) to the server when run by the Aspire AppHost; publish mode serves the game and `/hubs` from one origin | `game-engine/vite.config.ts`, `AppHost.cs` | The browser never needs the server's address or CORS |
+
+What does **not** fit networking yet, and this design changes:
+
+1. `CommandInbox.submit` applies a command **immediately**. In lockstep a command must be applied at an agreed future
+   tick, on every client.
+2. Command results are synchronous: the build and selection controllers read `{ ok, reason }` the moment they send.
+3. `WorldAssembler.assemble` fixes `homeSlot: 0`. The second tab must play slot 1 of the same world.
+4. Pause and speed (`SimulationRunner`) are per tab. In a shared match they cannot be.
+5. `IdleRival` places the other slots' opening buildings locally. In a network match both clients would do it for each
+   other: a desync on tick 0.
+6. `Game.advance` runs as many ticks as real time asks for. In lockstep it may only run ticks whose commands are known.
+
+## Goals
+
+- A SignalR client in the game, as an Effect service, built on **`@microsoft/signalr`** (approved by the owner on
+  2026-12-05).
+- Deterministic lockstep: the server orders commands into turns and paces the match; both clients run the full
+  simulation and apply the same commands on the same ticks.
+- A two-player lobby: create (with a name and the map seed), list, join, leave, start.
+- Desync detection with checksums, and a clear message when it happens.
+- A clean end when a player leaves or disconnects.
+- Testing with two tabs on one machine, automated tests on both sides, and debug views of the match state.
+- Raiders and Computer games keep working unchanged, with or without a server.
+
+## Non-goals (for this roadmap)
+
+- Accounts, sign-in, authentication. Players are guests identified by their connection.
+- More than two players per match (the protocol is written for N, the lobby caps at 2).
+- Rejoining a match after a lost connection (planned as a later phase; v1 ends the match).
+- Saving matches, lobbies or results in Postgres. The lobby and matches live in server memory.
+- Spectators, chat, replays as a feature, ranked play, matchmaking.
+- Running the simulation on the server (server-authoritative play), anti-cheat beyond what lockstep gives for free.
+- Several server instances (a SignalR backplane). One server holds every lobby and match.
+- Hosting, TLS, CI.
+
+## Anti-goals
+
+- **Network code inside the simulation.** `src/sim/` keeps knowing only slots, ticks and commands.
+- **The server reimplementing the game rules.** It treats commands as opaque JSON; the clients' schemas check them.
+- **A match that silently drifts apart.** A desync must be noticed and shown, never played through.
+- **Breaking offline play.** `npm run dev` without the server still plays Raiders and Computer exactly as today.
+- **A turn delay you can feel as lag in normal play** on a local or nearby server (the target is under half a second
+  from click to effect).
+
+## Approaches considered
+
+### How the lockstep is paced
+
+| | Server-clocked turns (**chosen**) | Peer-acknowledged turns | Server-authoritative simulation |
+| --- | --- | --- | --- |
+| How | The server closes a turn every 200 ms and broadcasts the commands it got; clients run only ticks whose turns arrived | Every client sends its commands for each turn (even none); a client advances when all players' turn data has arrived; the server only relays | The server runs the simulation and streams state |
+| Ordering | The server's arrival order, one list for everyone | Merged by slot on each client | Server |
+| Pace | The server's clock; a slow client catches up, the others don't wait for it | The slowest client sets the pace for everyone | Server |
+| Hidden tab | Falls behind, then catches up from the turns it already received | Stalls the other player while it is throttled | n/a |
+| Cost | A timer per match on the server; one message per turn per client | No server timer; N×N traffic, more client logic | The server needs the simulation in C# (or Node): a second implementation of every rule |
+
+The server-clocked turn fits the project's decision that the server orders commands and does not simulate. It is
+simplest to test with two tabs, because one tab being hidden does not stop the other. Server-authoritative play is
+ruled out by the backend's `AGENTS.md` and by the cost of a second rules engine.
+
+### The SignalR client
+
+`@microsoft/signalr` (chosen by the owner) rather than a hand-written client over `WebSocket`: it brings the handshake,
+keep-alive, transport fallback and automatic reconnect, and is maintained with the server. It is wrapped in one Effect
+service so the rest of the game never sees it.
+
+### Hubs
+
+One hub, `GameHub` at `/hubs/game`, for lobby and match (**chosen**), rather than a `LobbyHub` and a `MatchHub`: one
+WebSocket per tab, one connection identity, and the move from lobby to match needs no second connection. The hub is
+thin: each method calls the `Lobby` or `Matches` feature (see *Server design*).
+
+## The protocol
+
+Written down here for both sides; phase 3 moves it into `docs/multiplayer-protocol.md`, which both projects then treat
+as the source of truth (root `AGENTS.md`: "what they share … is written down in `docs/`"). Every message is a named
+record in `WarriorsAndCavalry.Contracts` and a matching TypeScript type (an Effect schema where it enters the game),
+serialised with SignalR's JSON protocol (camelCase).
+
+### Lockstep numbers
+
+| Name | Value | Meaning |
+| --- | --- | --- |
+| `ticksPerTurn` (T) | 2 | Simulation ticks per turn: a turn is 200 ms at 10 ticks/s |
+| `inputDelayTurns` (D) | 2 | Turns between a turn closing and its commands taking effect |
+| `checksumEveryTurns` | 10 | Clients report a checksum every 10 turns (2 s) |
+| `protocolVersion` | 1 | Bumped on any incompatible change; a client with another version is refused |
+
+The server sends T, D and `checksumEveryTurns` in `MatchStarting`, so they can be tuned server-side without a client
+change.
+
+### Turns and ticks
+
+- The server starts a match's turn clock when every player has reported ready. Turn `k` closes at
+  `start + k × T × 100 ms` (computed from the start, so the timer never drifts) and carries every command the server
+  received for the match since turn `k − 1` closed, **in arrival order**, each stamped with the sender's slot.
+- Turn `k`'s commands are applied, in list order, **just before tick `(k + D) × T` runs**, i.e. when
+  `world.tickCount === (k + D) × T`. Applied through the inbox as today: `world.apply(command, slot)`.
+- A client that has received every turn up to `K` may run ticks while `world.tickCount < (K + D + 1) × T` (the
+  **gate**). Turns arrive in order (SignalR keeps order on one connection); a gap is a protocol error.
+- With D = 2 a client running at real time sits 400–600 ms behind the gate, which absorbs network
+  jitter. A click takes effect 400–600 ms later, plus the trip to the server.
+- Every turn is sent, even with no commands: an empty turn is what lets the clients advance.
+
+### Messages
+
+Client → server (hub methods; the server never trusts a slot or player id sent by a client, it takes them from the
+connection):
+
+| Method | Request → reply | When |
+| --- | --- | --- |
+| `Ping` | `PingRequest` → `PongResponse` | Exists. Connection check |
+| `Hello` | `ClientHello { protocolVersion, displayName }` → `HelloResult { playerId }` or a `HubException` on a version mismatch | First call after connecting |
+| `ListLobbies` | → `LobbySummary[]` (`lobbyId, name, hostName, players, capacity`) | Opening the lobby browser; also joins the browser group for `LobbiesChanged` |
+| `CreateLobby` | `CreateLobbyRequest { name, seed }` → `LobbyView` | Create; the creator is the host, slot 0 |
+| `JoinLobby` | `JoinLobbyRequest { lobbyId }` → `LobbyView` or `HubException` (full, gone, already started) | Join; the joiner gets the next free slot |
+| `LeaveLobby` | → nothing | Leave; a host leaving closes the lobby |
+| `StartMatch` | → nothing, or `HubException` (not host, not full) | Host only, with 2 players |
+| `MatchReady` | `MatchReadyRequest { matchId }` | The client has made the world from the seed and is ready for turn 0 |
+| `SubmitCommand` | `SubmitCommandRequest { matchId, command }` | A player command; `command` is opaque JSON (max 4 KB) |
+| `ReportChecksum` | `ChecksumReport { matchId, tick, checksum }` | After every `checksumEveryTurns × T` ticks |
+| `LeaveMatch` | `LeaveMatchRequest { matchId }` | The player quits (back to menu) |
+
+Server → client (`IGameClient`):
+
+| Method | Payload | When |
+| --- | --- | --- |
+| `LobbiesChanged` | `LobbySummary[]` | To the lobby browser group, when a lobby opens, fills, starts or closes |
+| `LobbyUpdated` | `LobbyView { lobbyId, name, seed, hostPlayerId, members: { playerId, displayName, slot }[] }` | To the lobby's members, on any change |
+| `LobbyClosed` | `LobbyClosedNotice { lobbyId, reason }` | The host left |
+| `MatchStarting` | `MatchStart { matchId, seed, players: { slot, displayName }[], yourSlot, ticksPerTurn, inputDelayTurns, checksumEveryTurns }` | The host started; clients make the world |
+| `TurnClosed` | `Turn { matchId, number, commands: { slot, command }[] }` | Every turn, to every player of the match |
+| `Desynced` | `DesyncNotice { matchId, tick, checksums: { slot, checksum }[] }` | Two players reported different checksums for one tick; the match is over |
+| `PlayerLeft` | `PlayerLeftNotice { matchId, slot, reason: 'left' \| 'disconnected' }` | A player left or lost their connection; v1 ends the match |
+| `MatchAborted` | `MatchAbortedNotice { matchId, reason }` | A player never became ready (60 s), or a server error |
+
+### Lifecycle
+
+```mermaid
+sequenceDiagram
+  participant A as Tab A (host)
+  participant S as Server
+  participant B as Tab B
+  A->>S: Hello, CreateLobby(name, seed)
+  B->>S: Hello, ListLobbies, JoinLobby(id)
+  S-->>A: LobbyUpdated (2 members)
+  A->>S: StartMatch
+  S-->>A: MatchStarting(seed, yourSlot 0, T, D)
+  S-->>B: MatchStarting(seed, yourSlot 1, T, D)
+  Note over A,B: each makes the world from the seed (seconds)
+  A->>S: MatchReady
+  B->>S: MatchReady
+  loop every 200 ms
+    S-->>A: TurnClosed(k, commands)
+    S-->>B: TurnClosed(k, commands)
+  end
+  A->>S: SubmitCommand(placeBuilding …)
+  Note over S: goes into the next turn to close
+  A->>S: ReportChecksum(tick, c)
+  B->>S: ReportChecksum(tick, c)
+  Note over S: equal: keep going; different: Desynced
+```
+
+## Game-engine design
+
+### Layers
+
+The table in `game-engine/AGENTS.md` keeps its shape. `src/multiplayer/` grows from the inbox into the network side:
+
+| File (kebab-case, one class each) | Holds | Effect? |
+| --- | --- | --- |
+| `hub-connection.ts` | Service `HubConnection`: the one place that imports `@microsoft/signalr`; connect (with `Effect.acquireRelease`, so a scope closes the socket), `invoke` as an `Effect`, `on` as a subscription released with the scope, connection state | Yes |
+| `protocol.ts` | Effect schemas of every server → client message and the TypeScript types of the requests; `PROTOCOL_VERSION` | Schemas only |
+| `lobby-client.ts` | Service `LobbyClient`: `hello`, `listLobbies`, `createLobby`, `joinLobby`, `leaveLobby`, `startMatch`, lobby updates | Yes |
+| `match-link.ts` | Service `MatchLink`: sends `MatchReady`, `SubmitCommand`, `ReportChecksum`, `LeaveMatch`; delivers `TurnClosed`, `Desynced`, `PlayerLeft` into the turn buffer and the game | Yes, at the edge |
+| `turn-buffer.ts` | Plain class: received turns by number, the gate tick, the commands due at a tick. Read every tick | **No** (per tick) |
+| `command-inbox.ts` | Two modes behind one interface (below) | No |
+| `lockstep-errors.ts` | `ServerUnreachable`, `ProtocolMismatch`, `LobbyRefused`, `TurnGap` (`Data.TaggedError`) | — |
+
+New rules, added to `game-engine/AGENTS.md` and enforced by tests where marked:
+
+- Only `src/multiplayer/hub-connection.ts` imports `@microsoft/signalr` (enforced, in `tests/effect-rules.test.ts` or
+  a new `tests/multiplayer-rules.test.ts`).
+- Its promises are wrapped with `Effect.tryPromise(() => …)`; the existing no-`Promise`/no-`.then` rule stays.
+- Every message from the server is decoded with its schema in `protocol.ts` before the game sees it; a message that
+  does not decode is a protocol error that ends the match, never a crash.
+- Services are provided in `src/main.ts`, as today.
+
+### The inbox: local and lockstep
+
+`CommandInbox` keeps the one entry point. It becomes an interface with two implementations, chosen when a world is
+loaded:
+
+- **Local** (Raiders, Computer): today's behaviour. `submit` applies now and returns the real result.
+- **Lockstep** (online match): `submit` for the home slot hands the command to `MatchLink` and returns
+  `{ ok: 'pending' }`. Commands of every slot, the home slot's included, are applied only from received turns, by
+  `applyDue(world)`, which `Game` calls before each tick. The log keeps every applied command with its tick, as today.
+
+The command result type gains the pending case (`CommandResult | PendingResult`). The controllers that read results
+(`build-controller.ts`, `building-input.ts`, `selection-controller.ts`) treat pending as "sent". A home-slot command
+that fails when its turn is applied is reported through a listener, and the HUD shows its failure text then, as it does
+today for an immediate failure. The placement ghost already shows whether a spot is valid before the click, so the most
+common feedback stays immediate.
+
+### The frame loop under a gate
+
+`Game.advance` gains one rule in a lockstep match: **never run a tick past the gate.** Per tick: `inbox.applyDue(world)`,
+then `world.tick()`, then, every `checksumEveryTurns × T` ticks, report `worldChecksum(world)`.
+
+Pace (exact formula left to the plan):
+
+- Normally the runner turns real time into ticks as today, capped at the gate. With that 400–600 ms buffer the cap is rarely
+  hit; when it is, the game waits (a short freeze is better than a desync).
+- When the client is more than two turns behind the gate (after a stall, or a tab coming back from hidden), it runs
+  extra ticks per frame until it is back, up to a catch-up limit in `GAME_CONFIG`.
+- In a hidden tab the background clock keeps calling `advance`, which runs up to the gate.
+- **Pause is unavailable and speed is fixed at 1×** in online matches; the keys do nothing and the HUD says so on hover.
+  Shared pause is a later feature.
+
+### Starting a match
+
+- `WorldAssembler.assemble` takes the home slot as a parameter (from `MatchStart.yourSlot`) instead of fixing `0`.
+  An online match uses players `[0, 1]`, no raids, the default opening.
+- **Every slot starts with the same resources.** Today the home slot's `Economy` is passed in and other slots get
+  `MatchSetup.startAmounts`; the plan must check both paths give equal amounts, so that slot 0's world and slot 1's
+  world are the same world, with a test that two worlds built for the same seed with home slots 0 and 1 have equal
+  checksums.
+- **`IdleRival` and the computer player do not run** in an online match: every slot's commands come only from turns.
+- The game type list gains **Online**. Choosing it opens the lobby screen instead of starting a map. If the server
+  cannot be reached, Online is shown disabled with "Server not running", and Raiders and Computer work as before.
+
+### UI
+
+A lobby screen in `src/ui/` (plain HTML like `start-menu.ts`, colours from `colors.css`):
+
+```
+┌ Online ─────────────────────────────────────┐
+│ Your name  [ Tab A           ]              │
+│                                              │
+│ Open lobbies                       [Refresh] │
+│  Dominik's game    1/2   seed 4711   [Join]  │
+│                                              │
+│ [Create lobby]  name [ … ]  seed [ 4711 ]    │
+│                                   [Back]     │
+└──────────────────────────────────────────────┘
+
+┌ Lobby: Dominik's game  (seed 4711) ─────────┐
+│  Slot 1  Tab A  (host)                       │
+│  Slot 2  Tab B                               │
+│                       [Leave]  [Start match] │
+└──────────────────────────────────────────────┘
+```
+
+- The joiner sees "Waiting for the host to start". Start is enabled for the host only, with two players.
+- During the match the HUD shows a small connection badge: the slot, ping, and "Waiting for server…" when the gate
+  holds the game for more than half a second.
+- `Desynced`, `PlayerLeft` and `MatchAborted` stop the simulation and show a panel with the reason and "Back to menu".
+  A win or loss by the game's own rules (Keep destroyed) shows today's Victory/Defeat panel; the client then calls
+  `LeaveMatch`.
+
+### Identity
+
+v1 needs no stored identity: **a player is a connection.** The server gives each connection a `playerId` in `Hello`.
+So two tabs are two players automatically, and a reload is a new player (which, in v1, also ends a running match for
+the other side). The display name is remembered in `localStorage` for convenience only.
+
+(Rejoin, in a later phase, needs an identity that survives a reload: a per-tab token in `sessionStorage`, guarding
+against Chrome's "Duplicate tab", which copies `sessionStorage`.)
+
+## Server design
+
+### Features
+
+Following the backend's feature rules (one folder, one `XxxFeature.cs` with `AddXxx`/`MapXxx`, internal types, talking
+through small public interfaces):
+
+| Folder | Holds |
+| --- | --- |
+| `Realtime/` | `GameHub` (thin: checks the caller, calls a feature), `IGameClient`, the connection registry (`connectionId ↔ playerId, displayName`), and the implementations of the features' outgoing interfaces using `IHubContext<GameHub, IGameClient>` |
+| `Lobby/` | `ILobbyService` (create, list, join, leave, start), in-memory `LobbyRegistry`, rules (capacity 2, host only starts, a started lobby cannot be joined). Calls `IMatchService.Create` on start |
+| `Matches/` | `IMatchService` (create, ready, submit, report checksum, leave, player disconnected), `Match` (state machine: `WaitingForReady → Running → Ended`), `TurnClock` (`BackgroundService` closing turns for every running match), `ChecksumJudge` |
+| `Contracts/` project | `Lobby/*`, `Matches/*` records, `ProtocolVersion` |
+
+`Lobby` and `Matches` define the outgoing interfaces they need (`ILobbyNotifier`, `IMatchNotifier`); `Realtime`
+implements them. So the game rules of matchmaking never reference SignalR, and their tests need no hub.
+
+### Behaviour
+
+- **Concurrency.** Each match has a lock (or a `Channel` processed by one loop). Commands, readiness, checksums and
+  the turn clock touch a match only under it. The lobby registry uses the same pattern.
+- **Turn clock.** One `PeriodicTimer` (built on the injected `TimeProvider`, as `GameHub` already uses) at the turn
+  length. On each beat, for every running match, it closes every turn that is due by the elapsed time since the match
+  started, so a late beat closes two turns rather than drifting.
+- **Commands.** Opaque `JsonElement`, at most 4 KB, at most 50 per player per turn (excess refused with a
+  `HubException`). Stamped with the slot of the sending connection. Ignored after the match ended.
+- **Checksums.** Stored per tick until every player has reported that tick; equal → forgotten; different → `Desynced`
+  to all and the match ends. Ticks more than 30 s old without every report are dropped.
+- **Disconnect.** `OnDisconnectedAsync` removes the player from their lobby and, in a match, sends `PlayerLeft` and
+  ends it. A match whose players are all gone is removed.
+- **Ready timeout.** A match not running 60 s after `MatchStarting` is aborted.
+- **Turn history.** The match keeps every closed turn in memory (a few KB a minute). Unused in v1; it is what rejoin
+  and server-side replays will need.
+- **Options.** `MatchOptions` (`TicksPerTurn`, `InputDelayTurns`, `ChecksumEveryTurns`, `TickMilliseconds`, limits)
+  and `LobbyOptions` (`Capacity`) in `appsettings.json`, as the backend rules ask.
+- **SignalR settings.** Keep-alive and client timeout defaults (15 s / 30 s) to start; revisit after the hidden-tab
+  test below.
+
+No database tables in this roadmap. A later phase adds `matches.*` for history.
+
+## Testing
+
+### Two tabs on one machine (the manual test)
+
+1. Start Docker Desktop, then the whole system: `dotnet run --project src/WarriorsAndCavalry.AppHost` from
+   `backend-server/`. The Aspire dashboard shows `server` and `game` running.
+2. Open http://localhost:5180 in a tab, choose **Online**, enter a name, **Create lobby**.
+3. Open http://localhost:5180 in a **second tab or, better, a second window side by side** (so both stay visible and
+   neither is throttled), choose **Online**, **Join** the lobby.
+4. Start the match in the first tab. Both make the same map; tab A plays the first castle (slot 0), tab B the second (slot 1).
+5. Place buildings in each tab and watch them appear in the other within half a second; send soldiers at the other
+   castle.
+
+Things to check deliberately, written into each phase's plan:
+
+- **Hidden tab.** Put tab B in the background for a minute, then bring it back: it catches up and the checksums
+  still agree. Then for more than five minutes (Chrome's heavier throttling of hidden pages): does the connection
+  survive? If not, tune keep-alive or document the limit.
+- **Close a tab mid-match:** the other shows "Opponent left".
+- **Server stopped mid-match** (stop `server` in the dashboard): both show "Connection lost".
+- **Forced desync** (a dev-only `window.__debug.desync()` that changes one resource in one tab): both show "Out of
+  sync" within two seconds.
+- **No server:** `npm run dev` alone: Online is disabled, Raiders and Computer work.
+
+### Debug aids
+
+- `window.__debug.match` (dev builds): slot, current turn, gate tick, `world.tickCount`, ticks behind, last checksum,
+  ping.
+- The HUD connection badge (above).
+- Server logs and traces in the Aspire dashboard: one log line per lobby and match event, a span per hub call (from
+  the existing OpenTelemetry defaults). Turn closing is logged at Debug level only.
+- A dev-only "Download match log" (seed, slot, every turn received) to reproduce a desync offline; a Node test can
+  replay it into two `World`s.
+
+### Automated tests
+
+Game engine (`npm test`):
+
+- `turn-buffer`: the gate formula; out-of-order or missing turns are refused; commands due at a tick in list order.
+- **Lockstep without a network:** two `World`s from the same seed, home slots 0 and 1, fed the same turn list with
+  commands from both slots, run for a few thousand ticks, have equal `worldChecksum` at every report tick. This is the
+  core guarantee and needs no server.
+- Lockstep inbox: home-slot commands are not applied at submit; failures of the home slot reach the listener.
+- `protocol`: each server message decodes from the JSON the C# contracts produce (a fixture file per message,
+  generated by a `Contracts.Tests` test and checked in, so both sides are tested against the same bytes).
+- `hub-connection`: against a small fake implementing the same service shape (Node has no SignalR server), per the
+  Effect test rules.
+- Rules: only `hub-connection.ts` imports `@microsoft/signalr`.
+
+Backend (`dotnet test`, Docker running):
+
+- `Contracts.Tests`: every new record round-trips; writes the JSON fixtures the game tests read.
+- `Server.Tests`, with two real `HubConnection`s (the `Microsoft.AspNetCore.SignalR.Client` test package is already
+  approved) against `WebApplicationFactory`:
+  - Lobby: create, list, join, full lobby refused, host leaving closes it, only the host starts.
+  - Match: both ready → turns arrive in order at both clients with identical contents; a command from A appears in
+    the same turn for A and B, stamped with A's slot; empty turns keep coming.
+  - Checksums: equal reports keep the match running; different reports send `Desynced` to both.
+  - Disconnect mid-match sends `PlayerLeft` to the other; ready timeout aborts.
+- Turn clock tests use a controllable `TimeProvider`. `Microsoft.Extensions.TimeProvider.Testing` (`FakeTimeProvider`)
+  would be a **new NuGet package: ask the owner first**; otherwise a small hand-written `TimeProvider` subclass in
+  the test project.
+
+## Roadmap
+
+Each phase is one pull request, ends green on every gate it touches, and leaves the game playable. Phases 1–2 are
+game-engine only, as requested; the server work starts in phase 3.
+
+| # | Phase | Project | Result you can see |
+| --- | --- | --- | --- |
+| 1 | SignalR client | engine | The game connects to the hub and pings it |
+| 2 | Lockstep core | engine | Two worlds stay identical under turns, proven by tests |
+| 3 | Matches on the server | server + engine | Two tabs play one match ("Quick match") |
+| 4 | Lobby | server + engine | Create, list, join, start from the menu |
+| 5 | Robustness | both | Desyncs, leaving, disconnects and errors handled and tested |
+| 6+ | Later | both | Rejoin, shared pause, accounts, history, more players |
+
+### Phase 1 — SignalR client in the game
+
+- Add `@microsoft/signalr` to `game-engine/package.json` (approved).
+- `src/multiplayer/hub-connection.ts`: the `HubConnection` service; `protocol.ts` with `PROTOCOL_VERSION` and the
+  `Ping`/`Pong` schemas; `lockstep-errors.ts`.
+- The start menu probes the hub on load (connect, `Ping`, disconnect): Online shows enabled or "Server not running".
+  The Online choice itself can still say "Coming soon".
+- Rule test: only `hub-connection.ts` imports the package. Update `game-engine/AGENTS.md` (Effect section: networking
+  now exists) and the scaffold spec's non-goal note.
+- **Done when:** under the AppHost the menu shows the server reachable and `window.__debug` shows the ping time;
+  without the server, it shows "Server not running" and nothing else changes.
+
+### Phase 2 — Lockstep core in the game (no server)
+
+- `turn-buffer.ts`; the `CommandInbox` interface with local and lockstep implementations; the pending result and the
+  failure listener; the controllers adjusted.
+- `Game.advance` with the gate, `applyDue` before each tick, checksum reporting through a callback, catch-up limit in
+  `GAME_CONFIG`; pause/speed off in lockstep.
+- `WorldAssembler` takes the home slot; equal starting resources for every slot; `IdleRival` off in lockstep.
+- The headless two-world lockstep test.
+- **Done when:** the two-world test passes for a long run with commands from both slots; Raiders and Computer play
+  exactly as before (all existing tests green).
+
+### Phase 3 — Matches on the server, first two-tab game
+
+- Contracts for `Hello`, `MatchStarting`, `MatchReady`, `SubmitCommand`, `TurnClosed`, `ReportChecksum`, `Desynced`,
+  `PlayerLeft`; `docs/multiplayer-protocol.md` written from this spec.
+- `Matches/` feature with `TurnClock`; `Realtime/` connection registry and notifier; `GameHub` methods.
+- **A temporary "Quick match"** in place of the lobby: `JoinQuickMatch` pairs the first two waiting connections and
+  starts a match with a random seed. It exists only until phase 4, and lets this phase be tested with two tabs.
+- Game: `MatchLink`, the Online choice runs Quick match, "Waiting for an opponent…", the world made with
+  `yourSlot`, turns fed into the buffer, the connection badge, `window.__debug.match`.
+- **Done when:** the two-tab test (steps 1–5, with Quick match instead of a lobby) works, the server tests for turns
+  and checksums pass, and both gates are green.
+
+### Phase 4 — Lobby
+
+- `Lobby/` feature and its contracts; `JoinQuickMatch` removed.
+- The lobby browser and lobby screens; name remembered in `localStorage`; the seed field reused from the start menu.
+- **Done when:** the full two-tab test passes as written above, plus the lobby server tests.
+
+### Phase 5 — Robustness
+
+- Every end of a match handled with a panel: desync, opponent left, connection lost, protocol mismatch, ready
+  timeout, and a win or loss by the rules followed by `LeaveMatch`.
+- `window.__debug.desync()` and "Download match log", and a replay test that reads such a log.
+- The hidden-tab checks above; tune keep-alive and catch-up.
+- **Done when:** every check in *Two tabs on one machine* passes and is noted in the PR.
+
+### Phase 6+ — Later (each its own spec)
+
+- **Rejoin** after a lost connection: a reconnect token, the server replaying missed turns from its history, the
+  client fast-forwarding.
+- **Shared pause** (either player, with a limit) and perhaps an agreed speed.
+- **Accounts** and authentication, then **match history** in Postgres (`matches.*`).
+- **More players** (3–4: the slots and home areas already exist), teams.
+- **Production hosting:** TLS, one server instance or a backplane, rate limits.
+
+## Decisions
+
+| Topic | Decision | By |
+| --- | --- | --- |
+| Transport | SignalR over WebSocket, the existing `GameHub` | Owner (architecture) |
+| Client library | `@microsoft/signalr`, wrapped in an Effect service | Owner, 2026-12-05 |
+| End goal | Two-player lobby: create, join, start | Owner |
+| Order | Game-engine connection first, then the backend | Owner |
+| Testing | Two tabs on one machine are two players | Owner |
+| Sync model | Deterministic lockstep, server does not simulate | Existing `backend-server/AGENTS.md` |
+| Pacing | Server-clocked turns, T = 2 ticks, D = 2 turns | My call |
+| Hubs | One `GameHub` for lobby and match | My call |
+| Identity | A player is a connection (v1) | My call |
+| Storage | In memory; no tables in this roadmap | My call |
+| Pause and speed | Off and 1× in online matches | My call |
+| Command results | Pending at submit; failures reported when applied | My call |
+| Disconnect | Ends the match (v1); rejoin later | My call |
+| First playable | Phase 3 with a temporary Quick match before the lobby | My call |
+
+## Left to the builder (per phase plan)
+
+- The exact catch-up formula and limit, and the wait threshold before "Waiting for server…" shows.
+- Lock versus `Channel` per match on the server.
+- Where the pending-result failure text is shown, within the HUD's existing message line.
+- The fixture-file mechanism shared between `Contracts.Tests` and the game tests (path and format).
+- Whether `FakeTimeProvider` is requested from the owner or a hand-written test clock is used.
