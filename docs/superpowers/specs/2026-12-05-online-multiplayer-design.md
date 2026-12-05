@@ -965,7 +965,7 @@ Spec: `docs/superpowers/specs/2026-12-05-multiplayer-robustness-design.md`; plan
   reporting checksums ends the match (`ChecksumStalled`, window 300 turns). Known limits: full map knowledge (no fog
   of war yet), leaving or forcing a desync to dodge a loss (nothing is recorded yet), bots sending legal commands.
 - Dev aids: `window.__debug.match.desync()`, `matchLog()`, `downloadMatchLog()` and the end panel's "Download match
-  log"; `replayMatchLog` and `MATCH_LOG=<file> npx vitest run tests/match-replay.test.ts`.
+  log"; `replayMatchLog` and `MATCH_LOG=<file> npx vitest run tests/match-replay.test.ts --silent=false`.
 - Simulated latency: `Realtime:SimulatedLatency` (Development only), `--AppHost:Latency=80 --AppHost:Jitter=30`;
   `window.__debug.match.heldTicks` and `maxBehind` measure the gate.
 - Determinism self-test: seed 4711, 3000 ticks, `SELF_TEST_EXPECTED`; `?selftest` in dev builds and

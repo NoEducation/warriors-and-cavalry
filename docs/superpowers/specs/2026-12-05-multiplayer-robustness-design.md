@@ -116,7 +116,7 @@ far inside that. A match where nobody reports never trips it, which is fine: the
   the log's seed and size as an online match, feeds every turn (empty ones filled in) to a `LockstepMatch`, runs it to
   the last turn's gate, and returns the checksum reports. `tests/match-replay.test.ts` records a log from a two-sided
   harness match, round-trips it through JSON, and checks the replay for both slots gives the recorded checksums.
-  Replaying a downloaded file: `MATCH_LOG=<path> npx vitest run tests/match-replay.test.ts` replays it as both slots and
+  Replaying a downloaded file: `MATCH_LOG=<path> npx vitest run tests/match-replay.test.ts --silent=false` replays it as both slots and
   prints the first tick where a replay differs from the recorded reports (or "replays identically").
 
 ### Simulated latency (server, Development only)
