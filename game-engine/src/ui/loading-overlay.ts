@@ -1,11 +1,13 @@
 // Full-screen loader shown while a map is made: a spinning wheel, a title, the current step and, when needed, one
-// button (Back to menu when an online match is over).
+// button or two (Back to menu, and Download match log in dev builds, when an online match is over).
 
 export class LoadingOverlay {
   private readonly titleLine: HTMLDivElement;
   private readonly stageLine: HTMLDivElement;
   private readonly action: HTMLButtonElement;
+  private readonly secondary: HTMLButtonElement;
   private onAction: (() => void) | null = null;
+  private onSecondary: (() => void) | null = null;
 
   /** Builds the loader inside `root` (hidden until `show`). `root` should cover the window. */
   public constructor(private readonly root: HTMLElement) {
@@ -19,10 +21,8 @@ export class LoadingOverlay {
     this.titleLine.className = 'title';
     this.stageLine = panel.appendChild(document.createElement('div'));
     this.stageLine.className = 'stage';
-    this.action = panel.appendChild(document.createElement('button'));
-    this.action.type = 'button';
-    this.action.hidden = true;
-    this.action.addEventListener('click', () => this.onAction?.());
+    this.action = this.button(panel, () => this.onAction?.());
+    this.secondary = this.button(panel, () => this.onSecondary?.());
   }
 
   /** Shows a button labelled `label` that runs `onClick`; null takes it away. `show` takes it away too. */
@@ -30,6 +30,13 @@ export class LoadingOverlay {
     this.action.hidden = label === null;
     this.action.textContent = label ?? '';
     this.onAction = label === null ? null : onClick;
+  }
+
+  /** Shows a second button labelled `label` that runs `onClick`; null takes it away. `show` takes it away too. */
+  public setSecondaryAction(label: string | null, onClick: () => void = () => {}): void {
+    this.secondary.hidden = label === null;
+    this.secondary.textContent = label ?? '';
+    this.onSecondary = label === null ? null : onClick;
   }
 
   /** True while the loader is on screen. */
@@ -43,6 +50,7 @@ export class LoadingOverlay {
     this.stageLine.textContent = '';
     this.root.classList.remove('failed');
     this.setAction(null);
+    this.setSecondaryAction(null);
     this.root.hidden = false;
   }
 
@@ -60,5 +68,14 @@ export class LoadingOverlay {
   /** Takes the loader off the screen. */
   public hide(): void {
     this.root.hidden = true;
+  }
+
+  /** A hidden button in `panel` that runs `onClick`. */
+  private button(panel: HTMLElement, onClick: () => void): HTMLButtonElement {
+    const button = panel.appendChild(document.createElement('button'));
+    button.type = 'button';
+    button.hidden = true;
+    button.addEventListener('click', onClick);
+    return button;
   }
 }

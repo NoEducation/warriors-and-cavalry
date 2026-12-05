@@ -3,7 +3,10 @@
 import * as Effect from 'effect/Effect';
 import * as Schedule from 'effect/Schedule';
 import type * as Scope from 'effect/Scope';
-import { LockstepMatch } from '../multiplayer/lockstep-match';
+import { BUILD_ID } from '../multiplayer/build-id';
+import type { LockstepMatch } from '../multiplayer/lockstep-match';
+import { LOCKSTEP_DEFAULTS } from '../multiplayer/lockstep-settings';
+import { MatchRecorder } from '../multiplayer/match-recorder';
 import type { MatchEnd } from '../multiplayer/match-events';
 import type { MatchLinkShape, OnlineSession } from '../multiplayer/match-link';
 import type { MatchStart, TurnClosed } from '../multiplayer/protocol';
@@ -13,10 +16,11 @@ import { Game } from './game';
 import { backToMenu } from './back-to-menu';
 import { GAME_CONFIG } from './game-config';
 import type { GameElements } from './game-elements';
-import { exposeMatchDebug } from './match-debug-tools';
+import { downloadMatchLog, exposeMatchDebug } from './match-debug-tools';
 import { BADGE_EVERY, MatchStatus } from './match-status';
 import { decidedEnd, type EndText, matchEndText, type OnlineFailure, onlineFailureText } from './match-end-text';
 import { OnlineLobby } from './online-lobby';
+import { onlineLockstep } from './online-lockstep';
 import { loadPlayerName } from './player-name';
 import { WORLD_GEN_STAGES } from './world-gen-job';
 import type { WorldLoaderShape } from './world-loader';
@@ -30,6 +34,8 @@ export class OnlineMatch {
   /** The game being played, once the world is made. */
   private game: Game | null = null;
   private readonly status: MatchStatus;
+  /** Records the match for its log; replaced when the match starts. */
+  private recorder = new MatchRecorder({ buildId: BUILD_ID, seed: 0, mapSize: 0, slot: 0, settings: LOCKSTEP_DEFAULTS, players: [] });
 
   /**
    * A match shown in `elements`, its world made by `loader`, talking to the server through `link`, behind `overlay`;
@@ -65,7 +71,8 @@ export class OnlineMatch {
       self.overlay.hide();
       const start = yield* new OnlineLobby(self.menuRoot, online, playerName, self.seed).run();
       self.homeSlot = start.yourSlot;
-      const match = self.lockstepFor(online, start);
+      const { match, recorder } = onlineLockstep(online, start);
+      self.recorder = recorder;
       yield* online.follow(start.matchId, { onTurn: (turn) => self.receive(match, turn), onEnd: (end) => self.end(match, end) });
 
       self.overlay.show(`Making map ${start.seed}`);
@@ -83,23 +90,13 @@ export class OnlineMatch {
         exposeMatchDebug(match, start.yourSlot, game, {
           pingMs: () => self.status.pingMs,
           droppedCommands: () => self.droppedCommands,
+          log: () => self.recorder.toLog(),
         });
       }
       yield* online.ready(start.matchId);
       yield* self.status.follow(online, match, start.yourSlot);
       yield* Effect.forkScoped(self.watchOutcome(match, game, online, start));
       return yield* Effect.never;
-    });
-  }
-
-  /** The lockstep match for `start`, sending its commands and checksums through `online`, in the order they come. */
-  private lockstepFor(online: OnlineSession, start: MatchStart): LockstepMatch {
-    // runFork starts each call at once, so SignalR sends them in the order the game made them.
-    const send = (call: Effect.Effect<void, { readonly message: string }>): void =>
-      void Effect.runFork(call.pipe(Effect.catch((error) => Effect.sync(() => console.warn('Online call failed:', error.message)))));
-    return new LockstepMatch(start, {
-      sendCommand: (command) => send(online.submit(start.matchId, command)),
-      reportChecksum: (report) => send(online.reportChecksum(start.matchId, report)),
     });
   }
 
@@ -132,13 +129,16 @@ export class OnlineMatch {
     }
     match.stop();
     console.info('Online match over:', end);
-    this.showOver(matchEndText(end));
+    this.recorder.ended(end.kind === 'decided' ? end.outcome : end.kind);
+    this.showOver(matchEndText(end), import.meta.env.DEV);
   }
 
-  private showOver(text: EndText): void {
+  /** Shows `text` with "Back to menu", and with `withLog` also "Download match log". */
+  private showOver(text: EndText, withLog = false): void {
     this.overlay.show(text.title);
     this.overlay.showError(text.detail);
     this.overlay.setAction('Back to menu', backToMenu);
+    if (withLog) this.overlay.setSecondaryAction('Download match log', () => downloadMatchLog(this.recorder.toLog()));
   }
 
   /** Ends the match once the game's own rules decide it for this player, and leaves it on the server. */

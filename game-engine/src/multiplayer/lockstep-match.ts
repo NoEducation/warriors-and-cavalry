@@ -6,6 +6,7 @@ import type { WorldCommand } from '../sim/world-command';
 import { LockstepInbox } from './lockstep-inbox';
 import { lockstepTicks } from './lockstep-pace';
 import type { LockstepSettings } from './lockstep-settings';
+import type { MatchRecorder } from './match-recorder';
 import { type Turn, TurnBuffer, type TurnReceipt } from './turn-buffer';
 
 /** A checksum of the world after tick `tick` (`world.tickCount` then), to compare with the other players'. */
@@ -38,10 +39,14 @@ export class LockstepMatch {
   /** The match's inbox: give it to the game in place of the local one. */
   public readonly inbox: LockstepInbox;
 
-  /** A match paced by `settings`, sending what leaves it to `outbox`; no turn received yet. */
+  /**
+   * A match paced by `settings`, sending what leaves it to `outbox`, and telling `recorder` (when given) every turn it
+   * takes and checksum it reports; no turn received yet.
+   */
   public constructor(
     private readonly settings: LockstepSettings,
     private readonly outbox: LockstepOutbox,
+    private readonly recorder: MatchRecorder | null = null,
   ) {
     this.turns = new TurnBuffer(settings);
     this.inbox = new LockstepInbox(this.turns, outbox.sendCommand);
@@ -89,7 +94,9 @@ export class LockstepMatch {
 
   /** Takes the next turn from the server; a turn out of order is refused (a protocol error for the caller). */
   public receive(turn: Turn): TurnReceipt {
-    return this.turns.receive(turn);
+    const receipt = this.turns.receive(turn);
+    if (receipt.ok) this.recorder?.turn(turn);
+    return receipt;
   }
 
   /**
@@ -134,6 +141,7 @@ export class LockstepMatch {
       if (world.tickCount % period === 0) {
         this.lastReport = { tick: world.tickCount, checksum: worldChecksum(world) };
         this.outbox.reportChecksum(this.lastReport);
+        this.recorder?.checksum(this.lastReport);
       }
     }
     return ticks;
