@@ -1,6 +1,5 @@
 // Plays one online match: connects, finds an opponent through the lobby, makes the world for this player's slot, runs
 // the Game on the match's turns, and shows how the match ended. Lives as long as the page.
-import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as Schedule from 'effect/Schedule';
 import type * as Scope from 'effect/Scope';
@@ -10,27 +9,27 @@ import type { MatchLinkShape, OnlineSession } from '../multiplayer/match-link';
 import type { MatchStart, TurnClosed } from '../multiplayer/protocol';
 import { wellFormedTurn } from '../multiplayer/turn-commands';
 import type { LoadingOverlay } from '../ui/loading-overlay';
-import { OnlineBadge } from '../ui/online-badge';
 import { Game } from './game';
 import { backToMenu } from './back-to-menu';
 import { GAME_CONFIG } from './game-config';
 import type { GameElements } from './game-elements';
-import { type EndText, matchEndText, type OnlineFailure, onlineFailureText } from './match-end-text';
+import { exposeMatchDebug } from './match-debug-tools';
+import { BADGE_EVERY, MatchStatus } from './match-status';
+import { decidedEnd, type EndText, matchEndText, type OnlineFailure, onlineFailureText } from './match-end-text';
 import { OnlineLobby } from './online-lobby';
 import { loadPlayerName } from './player-name';
 import { WORLD_GEN_STAGES } from './world-gen-job';
 import type { WorldLoaderShape } from './world-loader';
 
-/** How often the server is pinged for the badge. */
-const PING_EVERY = Duration.seconds(2);
-/** How often the badge is refreshed; two refreshes in a row held at the gate show "Waiting for server…". */
-const BADGE_EVERY = Duration.millis(250);
-
 export class OnlineMatch {
   private ended = false;
-  private pingMs: number | null = null;
+  /** The slot this player plays; set when the match starts. */
+  private homeSlot = 0;
   /** Malformed commands skipped from received turns, for `window.__debug.match`. */
   private droppedCommands = 0;
+  /** The game being played, once the world is made. */
+  private game: Game | null = null;
+  private readonly status: MatchStatus;
 
   /**
    * A match shown in `elements`, its world made by `loader`, talking to the server through `link`, behind `overlay`;
@@ -43,7 +42,9 @@ export class OnlineMatch {
     private readonly overlay: LoadingOverlay,
     private readonly menuRoot: HTMLElement,
     private readonly seed: number,
-  ) {}
+  ) {
+    this.status = new MatchStatus(elements.hudRoot.parentElement ?? elements.hudRoot);
+  }
 
   /** Plays the match until the page leaves; a failure before the game starts is shown with "Back to menu". Never fails. */
   public play(): Effect.Effect<void> {
@@ -63,6 +64,7 @@ export class OnlineMatch {
       const online = yield* self.link.open(playerName);
       self.overlay.hide();
       const start = yield* new OnlineLobby(self.menuRoot, online, playerName, self.seed).run();
+      self.homeSlot = start.yourSlot;
       const match = self.lockstepFor(online, start);
       yield* online.follow(start.matchId, { onTurn: (turn) => self.receive(match, turn), onEnd: (end) => self.end(match, end) });
 
@@ -75,11 +77,17 @@ export class OnlineMatch {
       document.body.classList.remove('in-menu');
       self.overlay.hide();
       const game = new Game(self.elements, loaded, () => Effect.void, match);
+      self.game = game;
       game.start();
-      if (import.meta.env.DEV) self.exposeDebug(match, start.yourSlot, game);
+      if (import.meta.env.DEV) {
+        exposeMatchDebug(match, start.yourSlot, game, {
+          pingMs: () => self.status.pingMs,
+          droppedCommands: () => self.droppedCommands,
+        });
+      }
       yield* online.ready(start.matchId);
-      yield* Effect.forkScoped(self.pingForever(online));
-      yield* Effect.forkScoped(self.badgeForever(match, start.yourSlot));
+      yield* self.status.follow(online, match, start.yourSlot);
+      yield* Effect.forkScoped(self.watchOutcome(match, game, online, start));
       return yield* Effect.never;
     });
   }
@@ -110,10 +118,18 @@ export class OnlineMatch {
     if (!receipt.ok) this.end(match, { kind: 'protocolError', reason: `turn ${turn.number}, expected ${receipt.expected}` });
   }
 
-  /** Stops `match` and tells the player why; only the first end counts. */
+  /**
+   * Stops `match` and tells the player why; only the first end counts. When the opponent left, the turns already
+   * received are played first: the opponent usually leaves because those turns decided the match, and then the
+   * player sees the rules' result rather than "Opponent left".
+   */
   private end(match: LockstepMatch, end: MatchEnd): void {
     if (this.ended) return;
     this.ended = true;
+    if (end.kind === 'opponentLeft' && this.game) {
+      this.game.finishLockstep();
+      end = decidedEnd(this.game.outcome, this.homeSlot) ?? end;
+    }
     match.stop();
     console.info('Online match over:', end);
     this.showOver(matchEndText(end));
@@ -125,56 +141,14 @@ export class OnlineMatch {
     this.overlay.setAction('Back to menu', backToMenu);
   }
 
-  private pingForever(online: OnlineSession): Effect.Effect<void> {
-    const once = online.ping.pipe(
-      Effect.tap((ms) => Effect.sync(() => (this.pingMs = ms))),
-      Effect.ignore,
-    );
-    return Effect.asVoid(Effect.repeat(once, Schedule.spaced(PING_EVERY)));
-  }
-
-  private badgeForever(match: LockstepMatch, slot: number): Effect.Effect<void> {
-    const badge = new OnlineBadge(this.elements.hudRoot.parentElement ?? this.elements.hudRoot);
-    let heldFor = 0;
-    const refresh = Effect.sync(() => {
-      heldFor = match.heldAtGate && !match.stopped ? heldFor + 1 : 0;
-      badge.update({ slot, pingMs: this.pingMs, waiting: heldFor >= 2 });
+  /** Ends the match once the game's own rules decide it for this player, and leaves it on the server. */
+  private watchOutcome(match: LockstepMatch, game: Game, online: OnlineSession, start: MatchStart): Effect.Effect<void> {
+    const check = Effect.suspend(() => {
+      const decided = this.ended ? null : decidedEnd(game.outcome, start.yourSlot);
+      if (!decided) return Effect.void;
+      this.end(match, decided);
+      return Effect.ignore(online.leave(start.matchId));
     });
-    return Effect.asVoid(Effect.repeat(refresh, Schedule.spaced(BADGE_EVERY)));
-  }
-
-  private exposeDebug(match: LockstepMatch, slot: number, game: Game): void {
-    if (!window.__debug) return;
-    const self = this;
-    window.__debug.match = {
-      slot,
-      get lastTurn(): number {
-        return match.lastTurn;
-      },
-      get gateTick(): number {
-        return match.gateTick;
-      },
-      get tickCount(): number {
-        return game.tickCount;
-      },
-      get ticksBehind(): number {
-        return match.gateTick - game.tickCount;
-      },
-      get lastChecksum(): { readonly tick: number; readonly checksum: number } | null {
-        return match.lastChecksum;
-      },
-      get pingMs(): number | null {
-        return self.pingMs;
-      },
-      get heldTicks(): number {
-        return match.heldTicks;
-      },
-      get maxBehind(): number {
-        return match.maxBehind;
-      },
-      get droppedCommands(): number {
-        return self.droppedCommands;
-      },
-    };
+    return Effect.asVoid(Effect.repeat(check, Schedule.spaced(BADGE_EVERY)));
   }
 }
