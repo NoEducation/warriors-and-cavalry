@@ -25,42 +25,52 @@ The network adds nothing measurable. Two causes:
 
 ### Client: run close to the gate (game-engine)
 
-`LockstepMatch.run` keeps the simulation just behind the gate instead of anywhere within `(D + 1) × T` of it:
+`LockstepMatch.run` keeps the simulation just behind the gate instead of anywhere within `(D + 1) × T` of it, by
+pacing the frame loop's clock in time rather than in whole ticks:
 
-- **Owed ticks.** Ticks real time asked for but the gate held back are owed, up to `lockstepOwedTicks` (3), and run as
-  soon as the next turn opens the gate. A turn arriving a few milliseconds late then delays one tick by those
-  milliseconds instead of losing it, so running right at the gate does not drift backwards. Beyond the cap, time is
-  dropped as before (a long stall is handled by the catch-up below).
-- **Spare buffer.** The match remembers the smallest distance left to the gate after a frame over the last
-  `lockstepSpareWindowTicks` (10) ticks, in two buckets. That minimum is spare: buffer the turns never needed.
-- **Draining spare.** While there is spare, the client runs `lockstepDrainRate` (20 %) faster than real time, never
-  past the spare, until it is used up: about 2 s to drain 4 ticks, a speed-up too small to see. Draining a tick lowers
-  the remembered minimum by one, so the drain never overshoots on stale readings.
-- **Catch-up.** Spare beyond `lockstepSlackTicks` (5) is run at once, at most `lockstepCatchUpTicks` (20) extra per
-  frame, replacing the old catch-up past `(D + 1) × T + slack`.
+- **Margin.** After every frame the match reads its margin: how much clock time is left before it would have to wait
+  for the next turn, `gateTick + 1 − (tickCount + owed + fraction)` (the clock may run up to a whole tick into the
+  gate's own tick). `SpareWindow` keeps the smallest margin over the last `lockstepPacing.spareWindowTicks` (10–20)
+  ticks.
+- **Clock rate.** `timeScale` is `1 + rateGain × (margin − targetMargin)`, between `minRate` 0.9 and `maxRate` 1.2:
+  with margin to spare the clock runs up to 20 % faster, too little to see, and below the target 0.2 of a tick it
+  slows down, which builds margin back on a jittery connection. The frame loop (`advanceLockstep`) runs the
+  `SimulationRunner` at that scale and tells the match how much clock time it ran beyond real time, which moves the
+  remembered margins by as much, so the rate never overshoots on stale readings.
+- **Owed ticks.** Ticks the clock asked for while the gate held them back are owed, up to `owedTicks` (3), and run as
+  soon as a turn opens the gate; beyond the cap the time is dropped. While ticks are owed the world is drawn at its
+  latest tick (`lockstepDrawFraction`), never stepping back to the previous one.
+- **Catch-up.** Margin beyond `slackTicks` (5), after a stall or a background tab, is run at once, at most
+  `catchUpTicks` (20) whole ticks a frame.
 
-On a jittery connection the turns arrive unevenly, the minimum distance stays above zero only by what the jitter
-needs, and the client keeps that much; locally it keeps almost none. `heldAtGate` now means ticks are owed, which the
+Ticks therefore run on the clock's steady beat and units move as in single player, while each turn's tick runs about
+0.2 of a tick (20 ms) after the turn arrives. `heldAtGate` now means the owed ticks reached their cap, which the
 online badge only shows when it lasts.
+
+A first version drained the spare in whole extra ticks and waited at the gate for a moment before each turn to run a
+turn's tick on arrival. It cut the lag but drew units a tick back during each wait and a tick ahead after each extra
+tick: movement looked torn. Pacing the clock in time replaced it.
 
 ### Server: 100 ms turns (backend-server)
 
 `MatchOptions` and `appsettings.json` default to `TicksPerTurn` 1 (100 ms turns), `ChecksumEveryTurns` 20 (still
 every 2 s) and `ChecksumWindowTurns` 600 (still 60 s). `InputDelayTurns` stays 2: the starting buffer, now 200 ms,
-which the client drains. `MaxCommandsPerTurn` stays 50. The client reads every number from `MatchStarting`, so the
+which the clock works off. `MaxCommandsPerTurn` stays 50. The client reads every number from `MatchStarting`, so the
 protocol does not change, only the defaults in `docs/multiplayer-protocol.md` and the game's `LOCKSTEP_DEFAULTS`.
 
 ## Expected result
 
-A command waits for its turn to close (0–100 ms) and is applied at the next tick the client runs: roughly 0–100 ms,
-50 ms on average locally, close to single player. Exactly zero would need predicting the home player's commands with
-rollback, which this does not attempt; immediate visual acknowledgement of a click is the next step if a difference is
-still felt.
+A command waits for its turn to close (0–100 ms) and takes effect about 20 ms after the turn arrives: 73–82 ms on
+average and 128 ms at most locally (104 ms on average with turns up to 30 ms late), against 400–700 ms before.
+Units move 0.16 of a tick every 16 ms frame, as in single player. Exactly zero would need predicting the home
+player's commands with rollback, which this does not attempt; immediate visual acknowledgement of a click is the
+next step if a difference is still felt.
 
 ## Testing
 
-- `lockstep-pace.test.ts`: the pure tick count with owed ticks, drain and catch-up.
-- `lockstep-match.test.ts`: owed ticks run when the next turn arrives; spare drains to near the gate; catch-up.
-- A latency test drives `LockstepMatch` with turns closing every 100 ms and checks commands take effect within
-  ~150 ms whatever the start-up timing.
+- `lockstep-pace.test.ts`: the pure tick count with owed ticks, the catch-up and the clock rate.
+- `lockstep-match.test.ts`: owed ticks run when the next turn arrives; the rate follows the margin; catch-up.
+- `lockstep-latency.test.ts` drives `LockstepMatch` through `advanceLockstep` at 60 frames per second against a
+  stand-in server closing a turn every 100 ms: clicks take effect within ~150 ms whatever the start-up timing, and
+  the drawn game time moves forward every frame by no more than the fastest rate allows, also with late turns.
 - Server tests: the new defaults in `MatchStart`.
