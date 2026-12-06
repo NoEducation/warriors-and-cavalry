@@ -43,4 +43,15 @@ public sealed class OperationResultTests
 
     [Fact]
     public void OkOfT_RefusesNull() => Assert.Throws<ArgumentNullException>(() => OperationResult<string>.Ok(null!));
+
+    [Fact]
+    public void BoxedValue_IsTheValue_OrNull()
+    {
+        OperationResult<string> ok = "view";
+        OperationResult<string> failed = OperationErrors.LobbyFull;
+
+        Assert.Equal("view", ((OperationResult)ok).BoxedValue);
+        Assert.Null(((OperationResult)failed).BoxedValue);
+        Assert.Null(OperationResult.Ok().BoxedValue);
+    }
 }

@@ -44,4 +44,7 @@ public static class OperationErrors
 
     /// <summary>Joining a lobby whose host runs another build of the game.</summary>
     public static OperationError BuildMismatch { get; } = new("BuildMismatch");
+
+    /// <summary>The server failed while handling the call; the connection is then closed.</summary>
+    public static OperationError ServerError { get; } = new("ServerError");
 }
