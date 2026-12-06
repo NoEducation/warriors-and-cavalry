@@ -2,10 +2,10 @@ using Microsoft.AspNetCore.SignalR;
 using WarriorsAndCavalry.Contracts.Lobby;
 using WarriorsAndCavalry.Contracts.Matches;
 using WarriorsAndCavalry.Contracts.Realtime;
-using WarriorsAndCavalry.Server.Lobby;
-using WarriorsAndCavalry.Server.Matches;
-using WarriorsAndCavalry.Server.Players;
-using WarriorsAndCavalry.Server.Shared;
+using WarriorsAndCavalry.Lobby.Application;
+using WarriorsAndCavalry.Matches.Application;
+using WarriorsAndCavalry.Shared.Players;
+using WarriorsAndCavalry.Shared.Results;
 
 namespace WarriorsAndCavalry.Server.Realtime;
 
@@ -62,7 +62,7 @@ public sealed class GameHub(
     /// <returns>The lobby.</returns>
     public async Task<LobbyView> CreateLobby(CreateLobbyRequest request)
     {
-        var lobby = await Refusals.Unwrap(lobbies.Create(Caller(), request.Name, request.Seed));
+        var lobby = await OperationResults.Unwrap(lobbies.Create(Caller(), request.Name, request.Seed));
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.LobbyBrowser);
         return lobby;
     }
@@ -72,7 +72,7 @@ public sealed class GameHub(
     /// <returns>The lobby.</returns>
     public async Task<LobbyView> JoinLobby(JoinLobbyRequest request)
     {
-        var lobby = await Refusals.Unwrap(lobbies.Join(Caller(), request.LobbyId));
+        var lobby = await OperationResults.Unwrap(lobbies.Join(Caller(), request.LobbyId));
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.LobbyBrowser);
         return lobby;
     }
@@ -83,23 +83,23 @@ public sealed class GameHub(
 
     /// <summary>The host starts the match of their full lobby; <c>MatchStarting</c> follows for every member.</summary>
     /// <returns>A task that completes when the match is made.</returns>
-    public Task StartMatch() => Refusals.Check(lobbies.Start(Caller().Id));
+    public Task StartMatch() => OperationResults.Check(lobbies.Start(Caller().Id));
 
     /// <summary>The world is made: ready for turn 0.</summary>
     /// <param name="request">The match.</param>
     /// <returns>A task that completes when the call is handled.</returns>
-    public Task MatchReady(MatchReadyRequest request) => Refusals.Check(matches.Ready(Caller().Id, request.MatchId));
+    public Task MatchReady(MatchReadyRequest request) => OperationResults.Check(matches.Ready(Caller().Id, request.MatchId));
 
     /// <summary>A command for the next turn of the caller's match.</summary>
     /// <param name="request">The match and the command.</param>
     public void SubmitCommand(SubmitCommandRequest request) =>
-        Refusals.Check(matches.Submit(Caller().Id, request.MatchId, request.Command));
+        OperationResults.Check(matches.Submit(Caller().Id, request.MatchId, request.Command));
 
     /// <summary>The caller's world checksum after a checksum tick.</summary>
     /// <param name="report">The match, the tick and the checksum.</param>
     /// <returns>A task that completes when the call is handled.</returns>
     public Task ReportChecksum(ChecksumReport report) =>
-        Refusals.Check(matches.ReportChecksum(Caller().Id, report.MatchId, report.Tick, report.Checksum));
+        OperationResults.Check(matches.ReportChecksum(Caller().Id, report.MatchId, report.Tick, report.Checksum));
 
     /// <summary>The caller quits their match.</summary>
     /// <param name="request">The match.</param>
@@ -120,5 +120,5 @@ public sealed class GameHub(
     }
 
     /// <summary>The calling player; a call before <c>Hello</c> is refused.</summary>
-    private Player Caller() => players.Find(Context.ConnectionId) ?? throw new HubException(Refusal.HelloFirst.Code);
+    private Player Caller() => players.Find(Context.ConnectionId) ?? throw new HubException(OperationErrors.HelloFirst.Code);
 }

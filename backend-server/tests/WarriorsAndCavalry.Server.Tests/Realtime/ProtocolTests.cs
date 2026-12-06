@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using WarriorsAndCavalry.Contracts.Matches;
 using WarriorsAndCavalry.Contracts.Realtime;
-using WarriorsAndCavalry.Server.Matches;
+using WarriorsAndCavalry.Matches.Domain;
 
 namespace WarriorsAndCavalry.Server.Tests.Realtime;
 

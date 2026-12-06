@@ -1,6 +1,6 @@
 using WarriorsAndCavalry.Contracts.Matches;
-using WarriorsAndCavalry.Server.Matches;
-using WarriorsAndCavalry.Server.Players;
+using WarriorsAndCavalry.Matches.Application;
+using WarriorsAndCavalry.Shared.Players;
 
 namespace WarriorsAndCavalry.Server.Realtime;
 

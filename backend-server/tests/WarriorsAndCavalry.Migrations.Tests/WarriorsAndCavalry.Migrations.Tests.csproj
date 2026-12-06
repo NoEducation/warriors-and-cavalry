@@ -1,8 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <PackageReference Include="Testcontainers.PostgreSql" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\..\src\WarriorsAndCavalry.Migrations\WarriorsAndCavalry.Migrations.csproj" />
-  </ItemGroup>
-</Project>

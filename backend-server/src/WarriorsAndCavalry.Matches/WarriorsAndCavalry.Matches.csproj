@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The matches module: running matches, the turn clock and the checksum judge. Domain/ holds the rules in plain C#,
+       Application/ the live state and services, Infrastructure/ (later) the module's tables. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WarriorsAndCavalry.Contracts\WarriorsAndCavalry.Contracts.csproj" />
+    <ProjectReference Include="..\WarriorsAndCavalry.Shared\WarriorsAndCavalry.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WarriorsAndCavalry.Matches.Tests" />
+    <!-- The host's tests stop the turn clock and drive turns by hand. -->
+    <InternalsVisibleTo Include="WarriorsAndCavalry.Server.Tests" />
+  </ItemGroup>
+</Project>

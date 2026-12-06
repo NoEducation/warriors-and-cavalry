@@ -6,6 +6,9 @@
   <ItemGroup>
     <ProjectReference Include="..\WarriorsAndCavalry.Contracts\WarriorsAndCavalry.Contracts.csproj" />
     <ProjectReference Include="..\WarriorsAndCavalry.ServiceDefaults\WarriorsAndCavalry.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\WarriorsAndCavalry.Lobby\WarriorsAndCavalry.Lobby.csproj" />
+    <ProjectReference Include="..\WarriorsAndCavalry.Matches\WarriorsAndCavalry.Matches.csproj" />
+    <ProjectReference Include="..\WarriorsAndCavalry.Shared\WarriorsAndCavalry.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The tests drive Match, the registry and the turn clock as plain classes. -->

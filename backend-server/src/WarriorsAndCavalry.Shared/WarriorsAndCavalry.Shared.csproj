@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What every module and the host share: OperationResult and its error codes, players, and the command/query
+       dispatcher. Plain C#; the ASP.NET framework reference is only for the DI abstractions. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WarriorsAndCavalry.Shared.Tests" />
+  </ItemGroup>
+</Project>
