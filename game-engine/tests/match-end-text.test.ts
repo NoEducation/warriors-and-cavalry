@@ -55,5 +55,8 @@ describe('onlineFailureText', () => {
       'JoinQuickMatch',
     );
     expect(onlineFailureText({ _tag: 'ServerUnreachable', message: 'x' })).toContain('could not be reached');
+    expect(onlineFailureText({ _tag: 'HubCallFailed', method: 'MatchReady', message: 'ServerError' })).toBe(
+      'The connection to the game server was lost.',
+    );
   });
 });
