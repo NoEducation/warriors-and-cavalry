@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using WarriorsAndCavalry.Lobby.Application;
+using WarriorsAndCavalry.Shared.Cqrs;
 
 namespace WarriorsAndCavalry.Lobby;
 
@@ -14,7 +15,7 @@ namespace WarriorsAndCavalry.Lobby;
 /// </summary>
 public static class LobbyModule
 {
-    /// <summary>Registers the lobby options (validated at start), the registry and the service.</summary>
+    /// <summary>Registers the lobby options (validated at start), the registry, the service, and the module's command and query handlers.</summary>
     /// <param name="services">The server's services.</param>
     /// <returns>The same services, for chaining.</returns>
     public static IServiceCollection AddLobby(this IServiceCollection services)
@@ -22,6 +23,7 @@ public static class LobbyModule
         services.AddOptions<LobbyOptions>().BindConfiguration(LobbyOptions.Section).ValidateDataAnnotations().ValidateOnStart();
         services.AddSingleton(provider => new LobbyRegistry(provider.GetRequiredService<IOptions<LobbyOptions>>().Value.Capacity));
         services.AddSingleton<ILobbyService, LobbyService>();
+        services.AddCqrs(typeof(LobbyModule).Assembly);
         return services;
     }
 

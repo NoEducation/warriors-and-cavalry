@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using WarriorsAndCavalry.Matches.Application;
 using WarriorsAndCavalry.Matches.Domain;
+using WarriorsAndCavalry.Shared.Cqrs;
 
 namespace WarriorsAndCavalry.Matches;
 
@@ -14,7 +15,7 @@ namespace WarriorsAndCavalry.Matches;
 /// </summary>
 public static class MatchesModule
 {
-    /// <summary>Registers the match options (validated at start), the registry, the service and the turn clock.</summary>
+    /// <summary>Registers the match options (validated at start), the registry, the service, the turn clock, and the module's command and query handlers.</summary>
     /// <param name="services">The server's services.</param>
     /// <returns>The same services, for chaining.</returns>
     public static IServiceCollection AddMatches(this IServiceCollection services)
@@ -24,6 +25,7 @@ public static class MatchesModule
         services.AddSingleton<MatchRegistry>();
         services.AddSingleton<IMatchService, MatchService>();
         services.AddHostedService<TurnClock>();
+        services.AddCqrs(typeof(MatchesModule).Assembly);
         return services;
     }
 
