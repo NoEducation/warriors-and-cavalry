@@ -7,5 +7,5 @@ namespace WarriorsAndCavalry.Contracts.Realtime;
 public static class ProtocolVersion
 {
     /// <summary>The current protocol version.</summary>
-    public const int Current = 2;
+    public const int Current = 3;
 }

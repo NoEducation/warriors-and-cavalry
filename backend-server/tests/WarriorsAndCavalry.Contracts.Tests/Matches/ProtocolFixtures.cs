@@ -1,11 +1,12 @@
 using System.Text.Json;
 using WarriorsAndCavalry.Contracts.Lobby;
 using WarriorsAndCavalry.Contracts.Matches;
+using WarriorsAndCavalry.Contracts.Realtime;
 
 namespace WarriorsAndCavalry.Contracts.Tests.Matches;
 
 /// <summary>
-/// One sample of every server → client message, and the fixture files under
+/// One sample of every server → client message and hub reply, and the fixture files under
 /// <c>docs/multiplayer-protocol/fixtures/</c> they are written to. The game's protocol tests decode the same files.
 /// </summary>
 public static class ProtocolFixtures
@@ -40,6 +41,9 @@ public static class ProtocolFixtures
         ["lobby-updated.json"] = new LobbyView(LobbyId, "Tab A's game", 4011723452u, HostId, "3f2a9c1", 2,
             [new LobbyMember(HostId, "Tab A", 0), new LobbyMember(GuestId, "Tab B", 1)]),
         ["lobby-closed.json"] = new LobbyClosedNotice(LobbyId, LobbyClosedReason.HostLeft),
+        ["hub-result-value.json"] = HubResult.Success(new HelloResult(HostId)),
+        ["hub-result-empty.json"] = HubResult.Success(null),
+        ["hub-result-refused.json"] = HubResult.Refused("LobbyFull"),
     };
 
     /// <summary>The fixture folder, found by walking up from the test binaries to the repository root.</summary>
