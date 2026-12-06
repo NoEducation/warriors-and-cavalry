@@ -1,8 +1,8 @@
 using System.Text.Json;
 using WarriorsAndCavalry.Contracts.Matches;
 using WarriorsAndCavalry.Server.Matches;
-using WarriorsAndCavalry.Server.Players;
-using WarriorsAndCavalry.Server.Shared;
+using WarriorsAndCavalry.Shared.Players;
+using WarriorsAndCavalry.Shared.Results;
 
 namespace WarriorsAndCavalry.Server.Tests.Matches;
 
@@ -73,7 +73,7 @@ public sealed class MatchTests
     {
         var match = NewMatch();
 
-        Assert.Equal(Refusal.MatchNotRunning, match.Submit(0, Command()));
+        Assert.Equal(OperationErrors.MatchNotRunning, match.Submit(0, Command()));
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class MatchTests
     {
         var match = Running();
 
-        Assert.Equal(Refusal.CommandTooLarge, match.Submit(0, Command($$"""{"type":"x","pad":"{{new string('a', 64)}}"}""")));
+        Assert.Equal(OperationErrors.CommandTooLarge, match.Submit(0, Command($$"""{"type":"x","pad":"{{new string('a', 64)}}"}""")));
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class MatchTests
 
         Assert.Null(match.Submit(0, Command()));
         Assert.Null(match.Submit(0, Command()));
-        Assert.Equal(Refusal.TooManyCommands, match.Submit(0, Command()));
+        Assert.Equal(OperationErrors.TooManyCommands, match.Submit(0, Command()));
         Assert.Null(match.Submit(1, Command()));
 
         clock.AdvanceMilliseconds(200);
@@ -148,7 +148,7 @@ public sealed class MatchTests
     {
         var match = Running();
 
-        Assert.Equal(Refusal.BadChecksumTick, match.ReportChecksum(0, tick, 7).Refusal);
+        Assert.Equal(OperationErrors.BadChecksumTick, match.ReportChecksum(0, tick, 7).Error);
     }
 
     [Fact]

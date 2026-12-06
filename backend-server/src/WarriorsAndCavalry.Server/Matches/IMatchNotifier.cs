@@ -1,5 +1,5 @@
 using WarriorsAndCavalry.Contracts.Matches;
-using WarriorsAndCavalry.Server.Players;
+using WarriorsAndCavalry.Shared.Players;
 
 namespace WarriorsAndCavalry.Server.Matches;
 

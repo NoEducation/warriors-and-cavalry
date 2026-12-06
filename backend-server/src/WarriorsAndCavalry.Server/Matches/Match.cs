@@ -1,7 +1,7 @@
 using System.Text.Json;
 using WarriorsAndCavalry.Contracts.Matches;
-using WarriorsAndCavalry.Server.Players;
-using WarriorsAndCavalry.Server.Shared;
+using WarriorsAndCavalry.Shared.Players;
+using WarriorsAndCavalry.Shared.Results;
 
 namespace WarriorsAndCavalry.Server.Matches;
 
@@ -97,13 +97,13 @@ internal sealed class Match
     /// Adds <paramref name="command"/> from <paramref name="slot"/> to the next turn, in arrival order; refused unless
     /// running, when too large, or when the slot has already sent the most commands a turn allows.
     /// </summary>
-    public Refusal? Submit(int slot, JsonElement command)
+    public OperationError? Submit(int slot, JsonElement command)
     {
         lock (gate)
         {
-            if (phase != MatchPhase.Running) return Refusal.MatchNotRunning;
-            if (command.GetRawText().Length > options.MaxCommandBytes) return Refusal.CommandTooLarge;
-            if (commandsThisTurn[slot] >= options.MaxCommandsPerTurn) return Refusal.TooManyCommands;
+            if (phase != MatchPhase.Running) return OperationErrors.MatchNotRunning;
+            if (command.GetRawText().Length > options.MaxCommandBytes) return OperationErrors.CommandTooLarge;
+            if (commandsThisTurn[slot] >= options.MaxCommandsPerTurn) return OperationErrors.TooManyCommands;
             commandsThisTurn[slot]++;
             pending.Add(new TurnCommand(slot, command.Clone()));
             return null;
@@ -141,12 +141,12 @@ internal sealed class Match
     /// returned), or when an older checksum tick is still missing a report after the window (a player stopped
     /// reporting: a <c>ChecksumStalled</c> abort is returned, with the tick and the silent slots for the log).
     /// </summary>
-    public (Refusal? Refusal, DesyncNotice? Desync, MatchAbortedNotice? Stalled) ReportChecksum(int slot, int tick, uint checksum)
+    public (OperationError? Error, DesyncNotice? Desync, MatchAbortedNotice? Stalled) ReportChecksum(int slot, int tick, uint checksum)
     {
         lock (gate)
         {
-            if (phase != MatchPhase.Running) return (Refusal.MatchNotRunning, null, null);
-            if (tick <= 0 || tick % (options.ChecksumEveryTurns * options.TicksPerTurn) != 0) return (Refusal.BadChecksumTick, null, null);
+            if (phase != MatchPhase.Running) return (OperationErrors.MatchNotRunning, null, null);
+            if (tick <= 0 || tick % (options.ChecksumEveryTurns * options.TicksPerTurn) != 0) return (OperationErrors.BadChecksumTick, null, null);
             if (judge.Report(slot, tick, checksum) is not { } verdict) return (null, null, null);
             phase = MatchPhase.Ended;
             if (verdict.Differing is { } differing) return (null, new DesyncNotice(Id, tick, differing), null);

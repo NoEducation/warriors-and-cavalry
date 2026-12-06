@@ -1,0 +1,47 @@
+namespace WarriorsAndCavalry.Shared.Results;
+
+/// <summary>
+/// Every <see cref="OperationError"/> the server gives. Each code is part of the protocol: never change one, add new
+/// ones to <c>docs/multiplayer-protocol.md</c> as well.
+/// </summary>
+public static class OperationErrors
+{
+    /// <summary>A call other than Ping or Hello before Hello.</summary>
+    public static OperationError HelloFirst { get; } = new("HelloFirst");
+
+    /// <summary>No such match, or the caller is not one of its players.</summary>
+    public static OperationError NotInMatch { get; } = new("NotInMatch");
+
+    /// <summary>A command or checksum while the match is not running.</summary>
+    public static OperationError MatchNotRunning { get; } = new("MatchNotRunning");
+
+    /// <summary>A command larger than the match allows.</summary>
+    public static OperationError CommandTooLarge { get; } = new("CommandTooLarge");
+
+    /// <summary>More commands from one player in one turn than the match allows.</summary>
+    public static OperationError TooManyCommands { get; } = new("TooManyCommands");
+
+    /// <summary>A checksum for a tick that is not a checksum tick.</summary>
+    public static OperationError BadChecksumTick { get; } = new("BadChecksumTick");
+
+    /// <summary>Creating or joining a lobby while playing a match.</summary>
+    public static OperationError AlreadyInMatch { get; } = new("AlreadyInMatch");
+
+    /// <summary>Creating or joining a lobby while in one.</summary>
+    public static OperationError AlreadyInLobby { get; } = new("AlreadyInLobby");
+
+    /// <summary>Joining a lobby whose every slot is taken.</summary>
+    public static OperationError LobbyFull { get; } = new("LobbyFull");
+
+    /// <summary>Joining a lobby that closed or started, or starting without being in a lobby.</summary>
+    public static OperationError LobbyGone { get; } = new("LobbyGone");
+
+    /// <summary>Starting a match by a lobby member who is not its host.</summary>
+    public static OperationError NotHost { get; } = new("NotHost");
+
+    /// <summary>Starting a match before the lobby is full.</summary>
+    public static OperationError NotEnoughPlayers { get; } = new("NotEnoughPlayers");
+
+    /// <summary>Joining a lobby whose host runs another build of the game.</summary>
+    public static OperationError BuildMismatch { get; } = new("BuildMismatch");
+}

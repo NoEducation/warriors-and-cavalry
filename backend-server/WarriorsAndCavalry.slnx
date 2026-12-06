@@ -5,10 +5,12 @@
     <Project Path="src/WarriorsAndCavalry.Migrations/WarriorsAndCavalry.Migrations.csproj" />
     <Project Path="src/WarriorsAndCavalry.Server/WarriorsAndCavalry.Server.csproj" />
     <Project Path="src/WarriorsAndCavalry.ServiceDefaults/WarriorsAndCavalry.ServiceDefaults.csproj" />
+    <Project Path="src/WarriorsAndCavalry.Shared/WarriorsAndCavalry.Shared.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WarriorsAndCavalry.AppHost.Tests/WarriorsAndCavalry.AppHost.Tests.csproj" />
     <Project Path="tests/WarriorsAndCavalry.Contracts.Tests/WarriorsAndCavalry.Contracts.Tests.csproj" />
     <Project Path="tests/WarriorsAndCavalry.Server.Tests/WarriorsAndCavalry.Server.Tests.csproj" />
+    <Project Path="tests/WarriorsAndCavalry.Shared.Tests/WarriorsAndCavalry.Shared.Tests.csproj" />
   </Folder>
 </Solution>

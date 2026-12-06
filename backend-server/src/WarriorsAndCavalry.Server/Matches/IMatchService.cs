@@ -1,13 +1,13 @@
 using System.Text.Json;
 using WarriorsAndCavalry.Contracts.Matches;
-using WarriorsAndCavalry.Server.Players;
-using WarriorsAndCavalry.Server.Shared;
+using WarriorsAndCavalry.Shared.Players;
+using WarriorsAndCavalry.Shared.Results;
 
 namespace WarriorsAndCavalry.Server.Matches;
 
 /// <summary>
 /// Running matches: what the hub, the lobby (which makes matches) and the turn clock call. Speaks in
-/// player ids; an expected "no" comes back as a <see cref="Refusal"/>.
+/// player ids; an expected "no" comes back as a <see cref="OperationResult"/>.
 /// </summary>
 public interface IMatchService
 {
@@ -25,23 +25,23 @@ public interface IMatchService
     /// <summary>Marks <paramref name="player"/> ready; when every player is, the match runs and turn 0 is sent at once.</summary>
     /// <param name="player">The calling player.</param>
     /// <param name="matchId">Their match.</param>
-    /// <returns>Null, or why not.</returns>
-    Task<Refusal?> Ready(PlayerId player, Guid matchId);
+    /// <returns>Success, or why not.</returns>
+    Task<OperationResult> Ready(PlayerId player, Guid matchId);
 
     /// <summary>Adds <paramref name="player"/>'s command to the next turn of their running match.</summary>
     /// <param name="player">The calling player.</param>
     /// <param name="matchId">Their match.</param>
     /// <param name="command">The command, opaque to the server.</param>
-    /// <returns>Null, or why not.</returns>
-    Refusal? Submit(PlayerId player, Guid matchId, JsonElement command);
+    /// <returns>Success, or why not.</returns>
+    OperationResult Submit(PlayerId player, Guid matchId, JsonElement command);
 
     /// <summary>Takes a checksum; when the players' checksums for a tick differ, tells them all and ends the match.</summary>
     /// <param name="player">The calling player.</param>
     /// <param name="matchId">Their match.</param>
     /// <param name="tick">The tick the checksum was taken after.</param>
     /// <param name="checksum">The world checksum.</param>
-    /// <returns>Null, or why not.</returns>
-    Task<Refusal?> ReportChecksum(PlayerId player, Guid matchId, int tick, uint checksum);
+    /// <returns>Success, or why not.</returns>
+    Task<OperationResult> ReportChecksum(PlayerId player, Guid matchId, int tick, uint checksum);
 
     /// <summary>Ends <paramref name="player"/>'s match <paramref name="matchId"/>, telling the others they left.</summary>
     /// <param name="player">The calling player.</param>

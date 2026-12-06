@@ -1,4 +1,4 @@
-namespace WarriorsAndCavalry.Server.Players;
+namespace WarriorsAndCavalry.Shared.Players;
 
 /// <summary>
 /// The id of a player: one per connection that said <c>Hello</c> (a player is a connection in this version).

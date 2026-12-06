@@ -1,6 +1,6 @@
 using WarriorsAndCavalry.Contracts.Lobby;
-using WarriorsAndCavalry.Server.Players;
-using WarriorsAndCavalry.Server.Shared;
+using WarriorsAndCavalry.Shared.Players;
+using WarriorsAndCavalry.Shared.Results;
 
 namespace WarriorsAndCavalry.Server.Lobby;
 
@@ -21,11 +21,11 @@ internal sealed class LobbyRegistry(int capacity)
     private readonly Dictionary<PlayerId, LobbyRoom> byPlayer = [];
 
     /// <summary>Opens a lobby hosted by <paramref name="host"/>; a blank name becomes "&lt;host&gt;'s game".</summary>
-    public Result<LobbyView> Create(Player host, string? name, uint seed)
+    public OperationResult<LobbyView> Create(Player host, string? name, uint seed)
     {
         lock (gate)
         {
-            if (byPlayer.ContainsKey(host.Id)) return Refusal.AlreadyInLobby;
+            if (byPlayer.ContainsKey(host.Id)) return OperationErrors.AlreadyInLobby;
             var lobby = new LobbyRoom(Guid.NewGuid(), CleanName(name, host), seed, host, capacity);
             lobbies.Add(lobby);
             byPlayer[host.Id] = lobby;
@@ -34,14 +34,14 @@ internal sealed class LobbyRegistry(int capacity)
     }
 
     /// <summary>Puts <paramref name="player"/> in lobby <paramref name="lobbyId"/>'s lowest free slot.</summary>
-    public Result<LobbyView> Join(Player player, Guid lobbyId)
+    public OperationResult<LobbyView> Join(Player player, Guid lobbyId)
     {
         lock (gate)
         {
-            if (byPlayer.ContainsKey(player.Id)) return Refusal.AlreadyInLobby;
-            if (lobbies.Find(each => each.Id == lobbyId) is not { } lobby) return Refusal.LobbyGone;
-            if (lobby.Host.BuildId != player.BuildId) return Refusal.BuildMismatch;
-            if (lobby.IsFull) return Refusal.LobbyFull;
+            if (byPlayer.ContainsKey(player.Id)) return OperationErrors.AlreadyInLobby;
+            if (lobbies.Find(each => each.Id == lobbyId) is not { } lobby) return OperationErrors.LobbyGone;
+            if (lobby.Host.BuildId != player.BuildId) return OperationErrors.BuildMismatch;
+            if (lobby.IsFull) return OperationErrors.LobbyFull;
             lobby.Add(player);
             byPlayer[player.Id] = lobby;
             return lobby.View();
@@ -71,13 +71,13 @@ internal sealed class LobbyRegistry(int capacity)
     /// Closes <paramref name="host"/>'s lobby to start its match: allowed for the host of a full lobby only. The
     /// lobby is returned with its members, who are then in no lobby.
     /// </summary>
-    public Result<LobbyRoom> Start(PlayerId host)
+    public OperationResult<LobbyRoom> Start(PlayerId host)
     {
         lock (gate)
         {
-            if (!byPlayer.TryGetValue(host, out var lobby)) return Refusal.LobbyGone;
-            if (lobby.Host.Id != host) return Refusal.NotHost;
-            if (!lobby.IsFull) return Refusal.NotEnoughPlayers;
+            if (!byPlayer.TryGetValue(host, out var lobby)) return OperationErrors.LobbyGone;
+            if (lobby.Host.Id != host) return OperationErrors.NotHost;
+            if (!lobby.IsFull) return OperationErrors.NotEnoughPlayers;
             Close(lobby);
             return lobby;
         }

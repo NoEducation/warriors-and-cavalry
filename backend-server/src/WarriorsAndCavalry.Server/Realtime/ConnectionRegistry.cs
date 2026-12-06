@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using WarriorsAndCavalry.Server.Players;
+using WarriorsAndCavalry.Shared.Players;
 
 namespace WarriorsAndCavalry.Server.Realtime;
 

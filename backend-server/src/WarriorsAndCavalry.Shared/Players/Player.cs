@@ -1,4 +1,4 @@
-namespace WarriorsAndCavalry.Server.Players;
+namespace WarriorsAndCavalry.Shared.Players;
 
 /// <summary>A player as every feature knows them: their id, the name they go by and the build they run.</summary>
 /// <param name="Id">The player's id.</param>

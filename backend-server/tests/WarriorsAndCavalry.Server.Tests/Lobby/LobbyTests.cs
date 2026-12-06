@@ -1,6 +1,6 @@
 using WarriorsAndCavalry.Server.Lobby;
-using WarriorsAndCavalry.Server.Players;
-using WarriorsAndCavalry.Server.Shared;
+using WarriorsAndCavalry.Shared.Players;
+using WarriorsAndCavalry.Shared.Results;
 
 namespace WarriorsAndCavalry.Server.Tests.Lobby;
 
@@ -38,7 +38,7 @@ public sealed class LobbyTests
     {
         registry.Create(ann, "", 1);
 
-        Assert.Equal(Refusal.AlreadyInLobby, registry.Create(ann, "", 2).Refusal);
+        Assert.Equal(OperationErrors.AlreadyInLobby, registry.Create(ann, "", 2).Error);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class LobbyTests
         var joined = registry.Join(bob, id).Value!;
 
         Assert.Equal([0, 1], joined.Members.Select(m => m.Slot));
-        Assert.Equal(Refusal.LobbyFull, registry.Join(cid, id).Refusal);
+        Assert.Equal(OperationErrors.LobbyFull, registry.Join(cid, id).Error);
     }
 
     [Fact]
@@ -58,10 +58,10 @@ public sealed class LobbyTests
         var id = registry.Create(ann, "", 1).Value!.LobbyId;
         var other = registry.Create(cid, "", 2).Value!.LobbyId;
 
-        Assert.Equal(Refusal.BuildMismatch, registry.Join(bob with { BuildId = "def456" }, id).Refusal);
-        Assert.Equal(Refusal.LobbyGone, registry.Join(bob, Guid.NewGuid()).Refusal);
-        Assert.Equal(Refusal.AlreadyInLobby, registry.Join(cid, id).Refusal);
-        Assert.Equal(Refusal.AlreadyInLobby, registry.Join(ann, other).Refusal);
+        Assert.Equal(OperationErrors.BuildMismatch, registry.Join(bob with { BuildId = "def456" }, id).Error);
+        Assert.Equal(OperationErrors.LobbyGone, registry.Join(bob, Guid.NewGuid()).Error);
+        Assert.Equal(OperationErrors.AlreadyInLobby, registry.Join(cid, id).Error);
+        Assert.Equal(OperationErrors.AlreadyInLobby, registry.Join(ann, other).Error);
     }
 
     [Fact]
@@ -102,10 +102,10 @@ public sealed class LobbyTests
     public void Start_IsForTheHostOfAFullLobby_AndClosesIt()
     {
         var id = registry.Create(ann, "", 4711).Value!.LobbyId;
-        Assert.Equal(Refusal.NotEnoughPlayers, registry.Start(ann.Id).Refusal);
+        Assert.Equal(OperationErrors.NotEnoughPlayers, registry.Start(ann.Id).Error);
         registry.Join(bob, id);
-        Assert.Equal(Refusal.NotHost, registry.Start(bob.Id).Refusal);
-        Assert.Equal(Refusal.LobbyGone, registry.Start(cid.Id).Refusal);
+        Assert.Equal(OperationErrors.NotHost, registry.Start(bob.Id).Error);
+        Assert.Equal(OperationErrors.LobbyGone, registry.Start(cid.Id).Error);
 
         var started = registry.Start(ann.Id).Value!;
 

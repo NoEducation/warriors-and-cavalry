@@ -1,7 +1,7 @@
 using WarriorsAndCavalry.Contracts.Lobby;
 using WarriorsAndCavalry.Server.Matches;
-using WarriorsAndCavalry.Server.Players;
-using WarriorsAndCavalry.Server.Shared;
+using WarriorsAndCavalry.Shared.Players;
+using WarriorsAndCavalry.Shared.Results;
 
 namespace WarriorsAndCavalry.Server.Lobby;
 
@@ -17,9 +17,9 @@ internal sealed class LobbyService(
 
     public IReadOnlyList<LobbySummary> List() => registry.Summaries();
 
-    public async Task<Result<LobbyView>> Create(Player host, string? name, uint seed)
+    public async Task<OperationResult<LobbyView>> Create(Player host, string? name, uint seed)
     {
-        if (matches.IsPlaying(host.Id)) return Refusal.AlreadyInMatch;
+        if (matches.IsPlaying(host.Id)) return OperationErrors.AlreadyInMatch;
         var created = registry.Create(host, name, seed);
         if (created.Value is not { } lobby) return created;
         log.LogInformation("Lobby {LobbyId} '{Name}' opened by {Host} on seed {Seed}", lobby.LobbyId, lobby.Name,
@@ -28,13 +28,13 @@ internal sealed class LobbyService(
         return lobby;
     }
 
-    public async Task<Result<LobbyView>> Join(Player player, Guid lobbyId)
+    public async Task<OperationResult<LobbyView>> Join(Player player, Guid lobbyId)
     {
-        if (matches.IsPlaying(player.Id)) return Refusal.AlreadyInMatch;
+        if (matches.IsPlaying(player.Id)) return OperationErrors.AlreadyInMatch;
         var joined = registry.Join(player, lobbyId);
         if (joined.Value is not { } lobby)
         {
-            log.LogWarning("{Player} could not join lobby {LobbyId}: {Code}", player.DisplayName, lobbyId, joined.Refusal?.Code);
+            log.LogWarning("{Player} could not join lobby {LobbyId}: {Code}", player.DisplayName, lobbyId, joined.Error?.Code);
             return joined;
         }
         log.LogInformation("{Player} joined lobby {LobbyId}", player.DisplayName, lobbyId);
@@ -60,14 +60,14 @@ internal sealed class LobbyService(
         await SendList();
     }
 
-    public async Task<Refusal?> Start(PlayerId host)
+    public async Task<OperationResult> Start(PlayerId host)
     {
         var started = registry.Start(host);
-        if (started.Value is not { } lobby) return started.Refusal;
+        if (started.Value is not { } lobby) return started.Error!;
         log.LogInformation("Lobby {LobbyId} starts its match", lobby.Id);
         await matches.Create(lobby.Seed, lobby.Members);
         await SendList();
-        return null;
+        return OperationResult.Ok();
     }
 
     public IReadOnlyList<LobbyView> Describe() => registry.Views();
