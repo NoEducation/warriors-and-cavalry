@@ -9,8 +9,10 @@ export class FakeHub {
   public startMode: StartMode = 'ok';
   public stopRejects = false;
   public invokeRejects = false;
-  /** What `invoke` answers with. */
+  /** What `invoke` answers with: the hub method's value, sent inside a hub result unless `envelope` is off. */
   public reply: unknown = null;
+  /** Off: `invoke` answers `reply`/`replies` exactly as given, for tests of the hub result itself. */
+  public envelope = true;
   public started = 0;
   public stopped = 0;
   /** True once a stop has finished; SignalR's stop finishes after the socket closed, a moment after it was called. */
@@ -21,8 +23,10 @@ export class FakeHub {
   private readonly closeHandlers: ((error?: Error) => void)[] = [];
   /** What `invoke` answers per method, overriding `reply`. */
   public readonly replies = new Map<string, unknown>();
-  /** Methods whose `invoke` rejects with the given text, as a refusing hub does. */
+  /** Methods the hub refuses: `invoke` answers `{ ok: false, error: <code> }`. */
   public readonly refusals = new Map<string, string>();
+  /** Methods whose `invoke` rejects with the given text, as a `ProtocolMismatch` or a lost connection does. */
+  public readonly rejections = new Map<string, string>();
 
   public start(): Promise<void> {
     this.started++;
@@ -46,10 +50,13 @@ export class FakeHub {
 
   public invoke(method: string, ...args: unknown[]): Promise<unknown> {
     this.invoked.push([method, ...args]);
-    const refusal = this.refusals.get(method);
-    if (refusal !== undefined) return Promise.reject(new Error(refusal));
+    const rejection = this.rejections.get(method);
+    if (rejection !== undefined) return Promise.reject(new Error(rejection));
     if (this.invokeRejects) return Promise.reject(new Error('Method does not exist'));
-    return Promise.resolve(this.replies.has(method) ? this.replies.get(method) : this.reply);
+    const refusal = this.refusals.get(method);
+    if (refusal !== undefined) return Promise.resolve({ ok: false, error: refusal });
+    const reply = this.replies.has(method) ? this.replies.get(method) : this.reply;
+    return Promise.resolve(this.envelope ? { ok: true, value: reply } : reply);
   }
 
   public on(method: string, handler: (message: unknown) => void): void {

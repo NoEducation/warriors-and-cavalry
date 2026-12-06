@@ -6,6 +6,7 @@ import { LobbyClosedNoticeSchema, LobbyListSchema, LobbyViewSchema } from '../sr
 import {
   DesyncNoticeSchema,
   HUB_PATH,
+  HubResultSchema,
   MatchAbortedNoticeSchema,
   MatchStartSchema,
   PlayerLeftNoticeSchema,
@@ -32,6 +33,32 @@ describe('PongResponseSchema', () => {
 
   it.each([{}, { echo: 'probe' }, { echo: 1, serverTimeUtc: 'x' }, null, 'pong'])('rejects %j', (value) => {
     expect(() => Schema.decodeUnknownSync(PongResponseSchema)(value)).toThrow();
+  });
+});
+
+describe('HubResultSchema, against the server fixtures', () => {
+  it('decodes a reply with a value', () => {
+    expect(Schema.decodeUnknownSync(HubResultSchema)(fixture('hub-result-value.json'))).toEqual({
+      ok: true,
+      value: { playerId: 'a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d' },
+    });
+  });
+
+  it('decodes a reply without a value', () => {
+    const result = Schema.decodeUnknownSync(HubResultSchema)(fixture('hub-result-empty.json'));
+    expect(result).toEqual({ ok: true });
+    expect(result.value).toBeUndefined();
+  });
+
+  it('decodes a refusal', () => {
+    expect(Schema.decodeUnknownSync(HubResultSchema)(fixture('hub-result-refused.json'))).toEqual({
+      ok: false,
+      error: 'LobbyFull',
+    });
+  });
+
+  it.each([42, null, {}, { ok: 'yes' }, { ok: false, error: 3 }])('rejects %j', (value) => {
+    expect(() => Schema.decodeUnknownSync(HubResultSchema)(value)).toThrow();
   });
 });
 
@@ -107,9 +134,9 @@ describe('server message schemas, against the server fixtures', () => {
 });
 
 describe('protocol constants', () => {
-  it('uses the relative hub path and protocol version 1', () => {
+  it('uses the relative hub path and protocol version 3', () => {
     expect(HUB_PATH).toBe('/hubs/game');
-    expect(PROTOCOL_VERSION).toBe(2);
+    expect(PROTOCOL_VERSION).toBe(3);
   });
 });
 

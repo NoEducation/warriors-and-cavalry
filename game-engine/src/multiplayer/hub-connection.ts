@@ -8,13 +8,17 @@ import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 import type * as Scope from 'effect/Scope';
 import { HubCallFailed, messageOf, ServerUnreachable } from './hub-errors';
+import { HubResultSchema } from './protocol';
 
 /** The part of a SignalR connection the service uses; tests pass a stand-in. */
 export type RawHub = Pick<signalR.HubConnection, 'start' | 'stop' | 'invoke' | 'on' | 'off' | 'onclose'>;
 
 /** One open connection to the hub, valid until the scope that opened it closes. */
 export interface HubSession {
-  /** Calls hub method `method` with `args` and decodes its reply with `reply`; fails with `HubCallFailed`. */
+  /**
+   * Calls hub method `method` with `args` and decodes the value in its hub result with `reply`. Fails with
+   * `HubCallFailed`: its message is the refusal code when the server refuses, or why the call or decoding failed.
+   */
   readonly invoke: <A>(reply: Schema.Decoder<A>, method: string, ...args: readonly unknown[]) => Effect.Effect<A, HubCallFailed>;
   /**
    * Hears every `method` message the server sends, for as long as the calling scope lasts: `onMessage` gets each one
@@ -36,6 +40,13 @@ export interface HubConnectionShape {
   readonly connect: (path: string) => Effect.Effect<HubSession, ServerUnreachable, Scope.Scope>;
 }
 
+/** Decodes `value` with `schema`; a value that does not decode fails `method`'s call with why. */
+function decodeOrFail<A>(schema: Schema.Decoder<A>, value: unknown, method: string): Effect.Effect<A, HubCallFailed> {
+  return Schema.decodeUnknownEffect(schema)(value).pipe(
+    Effect.mapError((error) => new HubCallFailed({ method, message: messageOf(error) })),
+  );
+}
+
 /** The session over `raw`, an already started connection. */
 function sessionOf(raw: RawHub): HubSession {
   let closedReason: string | null = null;
@@ -51,10 +62,11 @@ function sessionOf(raw: RawHub): HubSession {
         try: () => raw.invoke(method, ...args),
         catch: (error) => new HubCallFailed({ method, message: messageOf(error) }),
       }).pipe(
-        Effect.flatMap((value) =>
-          Schema.decodeUnknownEffect(reply)(value).pipe(
-            Effect.mapError((error) => new HubCallFailed({ method, message: messageOf(error) })),
-          ),
+        Effect.flatMap((answer) => decodeOrFail(HubResultSchema, answer, method)),
+        Effect.flatMap((result) =>
+          result.ok
+            ? decodeOrFail(reply, result.value, method)
+            : Effect.fail(new HubCallFailed({ method, message: result.error ?? 'Refused' })),
         ),
       ),
     on: (method, schema, onMessage, onMalformed) => {
