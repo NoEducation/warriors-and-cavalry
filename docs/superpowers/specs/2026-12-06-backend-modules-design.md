@@ -1,7 +1,7 @@
 # Backend modules
 
 Date: 2026-12-06
-Status: draft, awaiting the owner's review.
+Status: approved 2026-12-06 by the owner (option B, OperationResult adapted with codes, immutable, no SuccessMessage).
 Builds on: root `AGENTS.md`, `backend-server/AGENTS.md`, `2026-12-03-backend-server-scaffold-design.md`,
 `2026-12-05-online-multiplayer-design.md`. It replaces the scaffold's "one Server project with feature folders" layout.
 
