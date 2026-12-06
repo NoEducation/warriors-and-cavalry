@@ -4,9 +4,10 @@ import { worldChecksum } from '../sim/world-checksum';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import { LockstepInbox } from './lockstep-inbox';
-import { lockstepTicks } from './lockstep-pace';
+import { type LockstepClock, type LockstepPacing, STILL_CLOCK, lockstepCatchUp, lockstepRate, lockstepTicks } from './lockstep-pace';
 import type { LockstepSettings } from './lockstep-settings';
 import type { MatchRecorder } from './match-recorder';
+import { SpareWindow } from './spare-window';
 import { type Turn, TurnBuffer, type TurnReceipt } from './turn-buffer';
 
 /** A checksum of the world after tick `tick` (`world.tickCount` then), to compare with the other players'. */
@@ -21,14 +22,6 @@ export interface LockstepOutbox {
   readonly reportChecksum: (report: ChecksumReport) => void;
 }
 
-/** How hard a client catches up after falling behind the gate. */
-export interface CatchUpLimits {
-  /** Turns beyond the normal buffer tolerated before catching up. */
-  readonly slackTurns: number;
-  /** Most extra ticks run in one frame to catch up. */
-  readonly catchUpTicks: number;
-}
-
 export class LockstepMatch {
   private readonly turns: TurnBuffer;
   private isStopped = false;
@@ -36,6 +29,9 @@ export class LockstepMatch {
   private lastReport: ChecksumReport | null = null;
   private held = 0;
   private behind = 0;
+  private owed = 0;
+  private rate = 1;
+  private spareWindow: SpareWindow | null = null;
   /** The match's inbox: give it to the game in place of the local one. */
   public readonly inbox: LockstepInbox;
 
@@ -57,6 +53,16 @@ export class LockstepMatch {
     return this.turns.gateTick;
   }
 
+  /** How fast the frame loop's clock should run, as a multiple of real time: see `lockstepRate`. */
+  public get timeScale(): number {
+    return this.rate;
+  }
+
+  /** True while ticks the clock asked for wait for a turn: draw the world as it is, not on the way to the next tick. */
+  public get owesTicks(): boolean {
+    return this.owed > 0;
+  }
+
   /** The number of the last turn received; -1 before turn 0. */
   public get lastTurn(): number {
     return this.turns.lastTurn;
@@ -67,7 +73,10 @@ export class LockstepMatch {
     return this.isStopped;
   }
 
-  /** True when the last `run` wanted more ticks than the gate allowed: the game is waiting for turns. */
+  /**
+   * True when after the last `run` the gate held back as many ticks as are kept owed: the game is waiting for turns,
+   * longer than the moment a client close to the gate waits before each turn.
+   */
   public get heldAtGate(): boolean {
     return this.heldNow;
   }
@@ -116,24 +125,31 @@ export class LockstepMatch {
   }
 
   /**
-   * Runs up to `wanted` ticks of `world` (what real time asks for), never past the gate, plus a bounded catch-up
-   * when far behind it (see `lockstepTicks`). Before each tick applies the commands due; after each tick that ends a
-   * checksum period reports the checksum. Returns the ticks run; none once stopped. Call once per frame or background
-   * step.
+   * Runs `wanted` ticks of `world` (what the frame loop's clock asks for) and the ticks the gate held back before,
+   * never past the gate, catching up at once when far behind it (see `lockstepTicks`), then sets `timeScale` from the
+   * margin left (`clock` says what the clock did besides). Before each tick applies the commands due; after each tick
+   * that ends a checksum period reports the checksum. Returns the ticks run; none once stopped. Call once per frame
+   * or background step.
    */
-  public run(world: World, wanted: number, limits: CatchUpLimits): number {
+  public run(world: World, wanted: number, pacing: LockstepPacing, clock: LockstepClock = STILL_CLOCK): number {
     if (this.isStopped) return 0;
-    const { ticksPerTurn, inputDelayTurns, checksumEveryTurns } = this.settings;
-    const ticks = lockstepTicks({
+    const { ticksPerTurn, checksumEveryTurns } = this.settings;
+    const window = (this.spareWindow ??= new SpareWindow(pacing.spareWindowTicks));
+    window.advanced(clock.extra);
+    const toGate = this.turns.gateTick - world.tickCount;
+    const pace = lockstepTicks({
       wanted,
-      toGate: this.turns.gateTick - world.tickCount,
-      steadyBehind: (inputDelayTurns + 1) * ticksPerTurn,
-      slackTicks: limits.slackTurns * ticksPerTurn,
-      catchUpTicks: limits.catchUpTicks,
+      owed: this.owed,
+      toGate,
+      catchUp: lockstepCatchUp(window.spare, pacing),
+      owedTicks: pacing.owedTicks,
     });
-    this.heldNow = ticks < wanted;
+    const ticks = pace.ticks;
+    this.owed = pace.owed;
+    window.advanced(pace.extra);
+    this.heldNow = pace.owed >= pacing.owedTicks;
     this.held += Math.max(0, wanted - ticks);
-    this.behind = Math.max(this.behind, this.turns.gateTick - world.tickCount);
+    this.behind = Math.max(this.behind, toGate);
     const period = checksumEveryTurns * ticksPerTurn;
     for (let i = 0; i < ticks; i++) {
       this.inbox.applyDue(world);
@@ -144,6 +160,9 @@ export class LockstepMatch {
         this.recorder?.checksum(this.lastReport);
       }
     }
+    // The clock may run up to a whole tick into the gate's own tick before it has to wait for the next turn.
+    window.record(world.tickCount, this.turns.gateTick + 1 - world.tickCount - this.owed - clock.fraction);
+    this.rate = lockstepRate(window.spare, pacing);
     return ticks;
   }
 }

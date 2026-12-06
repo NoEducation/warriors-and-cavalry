@@ -2,7 +2,7 @@
 import * as Effect from 'effect/Effect';
 import type { CommandInbox } from '../multiplayer/command-inbox';
 import { LocalInbox } from '../multiplayer/local-inbox';
-import type { CatchUpLimits, LockstepMatch } from '../multiplayer/lockstep-match';
+import type { LockstepMatch } from '../multiplayer/lockstep-match';
 import { BuildingMeshFactory } from '../render/building-mesh-factory';
 import { OpeningPanel } from '../ui/opening-panel';
 import { CameraRig } from '../render/camera-rig';
@@ -31,6 +31,7 @@ import { runSelfTest } from './determinism-self-test';
 import { commandFailureText } from './failure-text';
 import { IdleRival } from './idle-rival';
 import { listen } from './listen';
+import { advanceLockstep, lockstepDrawFraction } from './lockstep-frame';
 import { GAME_CONFIG } from './game-config';
 import { GameInput } from './game-input';
 import { MapWidgets } from './map-widgets';
@@ -47,7 +48,6 @@ interface GameWidgets {
 }
 
 /** How an online match catches up after falling behind its gate. */
-const CATCH_UP: CatchUpLimits = { slackTurns: GAME_CONFIG.lockstepSlackTurns, catchUpTicks: GAME_CONFIG.lockstepCatchUpTicks };
 
 export class Game {
   private readonly worldView = new WorldView();
@@ -172,7 +172,7 @@ export class Game {
     const currentWorld = (): World => this.world;
     const placeOf = (world: World, unit: UnitView, out: THREE.Vector3): boolean => {
       const units = this.worldView.units;
-      if (units) units.placeOf(world, unit, this.runner.tickFraction, out);
+      if (units) units.placeOf(world, unit, this.drawFraction, out);
       return units !== null;
     };
     return new GameInput(canvas, buildBarRoot, { hud, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, send: senderFor(this.inbox), placeOf });
@@ -235,10 +235,10 @@ export class Game {
     this.rig.followGround((x, z) => groundHeightAt(this.world.map, x, z), dt);
     this.input.tileHover.update(this.rig.camera, this.world);
     this.input.wallTargetHover.update(this.rig.camera, this.world);
-    this.worldView.update(this.world, this.runner.tickFraction);
+    this.worldView.update(this.world, this.drawFraction);
     this.input.selection.prune(this.world);
-    this.rings.update(this.world, this.input.selection.selected, this.worldView.units, this.runner.tickFraction);
-    this.reachRings.update(this.world, this.input.selection.selected, this.worldView.units, this.runner.tickFraction);
+    this.rings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);
+    this.reachRings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);
     this.input.buildings.update(this.world);
     this.widgets.status.update(this.world);
     this.widgets.map.update(this.world, time);
@@ -249,15 +249,21 @@ export class Game {
 
   /**
    * Runs the ticks due for the real time since the last frame or background step, `time` being a `performance.now()`
-   * reading, at most `maxTicks`; in an online match never past the gate, plus catch-up. Returns the seconds that passed.
+   * reading, at most `maxTicks`; in an online match through `advanceLockstep`. Returns the seconds that passed.
    */
   private advance(time: number, maxTicks: number): number {
     const dt = this.lastFrameTime === null ? 0 : Math.max(0, time - this.lastFrameTime) / 1000;
     this.lastFrameTime = time;
-    const ticks = this.runner.ticksFor(dt, maxTicks);
-    if (this.lockstep) this.lockstep.run(this.world, ticks, CATCH_UP);
-    else for (let left = ticks; left > 0; left--) this.world.tick();
+    if (this.lockstep) {
+      const frame = { match: this.lockstep, runner: this.runner, world: this.world, pacing: GAME_CONFIG.lockstepPacing, ticksPerSecond: TICKS_PER_SECOND };
+      advanceLockstep(frame, dt, maxTicks);
+    } else for (let left = this.runner.ticksFor(dt, maxTicks); left > 0; left--) this.world.tick();
     return dt;
+  }
+
+  /** The fraction of a tick to draw the world at: see `lockstepDrawFraction` in an online match. */
+  private get drawFraction(): number {
+    return this.lockstep ? lockstepDrawFraction(this.lockstep, this.runner) : this.runner.tickFraction;
   }
 
   private readonly onResize = (): void => {

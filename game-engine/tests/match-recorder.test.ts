@@ -1,4 +1,5 @@
 import * as Schema from 'effect/Schema';
+import { GAME_CONFIG } from '../src/game/game-config';
 import { describe, expect, it } from 'vitest';
 import { MatchLogSchema } from '../src/multiplayer/match-log';
 import { LockstepMatch } from '../src/multiplayer/lockstep-match';
@@ -53,9 +54,9 @@ describe('MatchRecorder', () => {
     const log = recorder();
     const match = new LockstepMatch(LOCKSTEP_DEFAULTS, { sendCommand: () => {}, reportChecksum: () => {} }, log);
     const world = matchWorld();
-    for (let n = 0; n <= 12; n++) match.receive({ number: n, commands: n === 1 ? [KEEP] : [] });
-    match.run(world, 20, { slackTurns: 2, catchUpTicks: 20 });
-    expect(log.toLog().turnCount).toBe(13);
+    for (let n = 0; n <= 20; n++) match.receive({ number: n, commands: n === 1 ? [KEEP] : [] });
+    match.run(world, 20, GAME_CONFIG.lockstepPacing);
+    expect(log.toLog().turnCount).toBe(21);
     expect(log.toLog().turns.map((turn) => turn.number)).toEqual([1]);
     expect(log.toLog().checksums.map((report) => report.tick)).toEqual([20]);
   });

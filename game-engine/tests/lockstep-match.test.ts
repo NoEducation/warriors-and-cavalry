@@ -1,3 +1,4 @@
+import { GAME_CONFIG } from '../src/game/game-config';
 import { describe, expect, it } from 'vitest';
 import { type ChecksumReport, LockstepMatch } from '../src/multiplayer/lockstep-match';
 import { LOCKSTEP_DEFAULTS } from '../src/multiplayer/lockstep-settings';
@@ -6,7 +7,7 @@ import { worldChecksum } from '../src/sim/world-checksum';
 import type { WorldCommand } from '../src/sim/world-command';
 import { matchWorld } from './match-world';
 
-const LIMITS = { slackTurns: 2, catchUpTicks: 20 };
+const LIMITS = GAME_CONFIG.lockstepPacing;
 const KEEP_0: WorldCommand = { type: 'placeBuilding', kind: ObjectKind.Keep, tx: 22, ty: 22 };
 
 function setup(): { match: LockstepMatch; sent: WorldCommand[]; reports: ChecksumReport[] } {
@@ -28,8 +29,8 @@ describe('LockstepMatch', () => {
   it('waits before turn 0 at D × T', () => {
     const { match } = setup();
     const world = matchWorld();
-    expect(match.run(world, 10, LIMITS)).toBe(4);
-    expect(world.tickCount).toBe(4);
+    expect(match.run(world, 10, LIMITS)).toBe(2);
+    expect(world.tickCount).toBe(2);
     expect(match.run(world, 10, LIMITS)).toBe(0);
   });
 
@@ -51,12 +52,12 @@ describe('LockstepMatch', () => {
     expect(sent).toEqual([KEEP_0]);
     match.receive({ number: 0, commands: [] });
     match.receive({ number: 1, commands: [{ slot: 0, command: KEEP_0 }] });
-    match.run(world, 6, LIMITS);
-    expect(world.tickCount).toBe(6);
+    match.run(world, 3, LIMITS);
+    expect(world.tickCount).toBe(3);
     expect([...world.objects()]).toEqual([]);
     match.run(world, 1, LIMITS);
     expect([...world.objects()].map((object) => object.kind)).toEqual([ObjectKind.Keep]);
-    expect(match.inbox.log).toEqual([{ slot: 0, command: KEEP_0, tick: 6 }]);
+    expect(match.inbox.log).toEqual([{ slot: 0, command: KEEP_0, tick: 3 }]);
   });
 
   it('reports the world checksum every checksumEveryTurns × T ticks', () => {
@@ -68,7 +69,7 @@ describe('LockstepMatch', () => {
       reference.tick();
       if (reference.tickCount % 20 === 0) expected.push({ tick: reference.tickCount, checksum: worldChecksum(reference) });
     }
-    emptyTurns(match, 40);
+    emptyTurns(match, 60);
     while (world.tickCount < 60) match.run(world, 1, LIMITS);
     expect(reports.map((report) => report.tick)).toEqual([20, 40, 60]);
     expect(reports).toEqual(expected);
@@ -78,22 +79,47 @@ describe('LockstepMatch', () => {
     const { match } = setup();
     match.receive({ number: 0, commands: [] });
     expect(match.receive({ number: 2, commands: [] })).toEqual({ ok: false, expected: 1 });
-    expect(match.gateTick).toBe(6);
+    expect(match.gateTick).toBe(3);
   });
 
   it('catches up when far behind the gate, a bounded amount per frame', () => {
     const { match } = setup();
     const world = matchWorld();
-    emptyTurns(match, 49);
-    expect(match.gateTick).toBe(104);
-    expect(match.run(world, 1, LIMITS)).toBe(21);
-    let frames = 1;
-    while (match.gateTick - world.tickCount > 6 + 4 && frames < 100) {
+    emptyTurns(match, 99);
+    expect(match.gateTick).toBe(102);
+    expect(match.run(world, 1, LIMITS)).toBe(1);
+    expect(match.run(world, 1, LIMITS)).toBe(1 + 20);
+    let frames = 2;
+    while (match.gateTick - world.tickCount > LIMITS.slackTicks + 1 && frames < 100) {
       match.run(world, 1, LIMITS);
       frames++;
     }
     expect(frames).toBeLessThan(10);
-    expect(match.gateTick - world.tickCount).toBeLessThanOrEqual(10);
+  });
+
+  it('runs the ticks the gate held back as soon as the next turn arrives, up to the owed cap', () => {
+    const { match } = setup();
+    const world = matchWorld();
+    match.run(world, 2, LIMITS);
+    expect(match.run(world, 2, LIMITS)).toBe(0);
+    match.receive({ number: 0, commands: [] });
+    match.receive({ number: 1, commands: [] });
+    expect(match.run(world, 0, LIMITS)).toBe(2);
+    expect(match.run(world, 9, LIMITS)).toBe(0);
+    emptyTurns(match, 20);
+    expect(match.run(world, 0, LIMITS)).toBe(LIMITS.owedTicks);
+  });
+
+  it('runs its clock faster with margin to spare and slower while waiting at the gate', () => {
+    const { match } = setup();
+    const world = matchWorld();
+    expect(match.timeScale).toBe(1);
+    emptyTurns(match, 5);
+    match.run(world, 1, LIMITS);
+    expect(match.timeScale).toBeGreaterThan(1);
+    match.run(world, 20, LIMITS);
+    expect(match.owesTicks).toBe(true);
+    expect(match.timeScale).toBeLessThan(1);
   });
 
   it('says when the gate held the game, and runs nothing once stopped', () => {
@@ -107,7 +133,7 @@ describe('LockstepMatch', () => {
     match.stop();
     expect(match.stopped).toBe(true);
     expect(match.run(world, 10, LIMITS)).toBe(0);
-    expect(world.tickCount).toBe(4);
+    expect(world.tickCount).toBe(2);
   });
 
   it('remembers the last checksum it reported', () => {
@@ -138,17 +164,17 @@ describe('LockstepMatch', () => {
     emptyTurns(match, 2);
     match.receive({ number: 3, commands: [{ slot: 0, command: KEEP_0 }] });
     match.finish(world);
-    expect(match.inbox.log).toEqual([{ slot: 0, command: KEEP_0, tick: 10 }]);
+    expect(match.inbox.log).toEqual([{ slot: 0, command: KEEP_0, tick: 5 }]);
   });
 
   it('counts the ticks the gate held back and the farthest it was behind', () => {
     const { match } = setup();
     const world = matchWorld();
     match.run(world, 10, LIMITS);
-    expect(match.heldTicks).toBe(6);
+    expect(match.heldTicks).toBe(8);
     emptyTurns(match, 9);
     match.run(world, 1, LIMITS);
-    expect(match.heldTicks).toBe(6);
-    expect(match.maxBehind).toBe(match.gateTick - 4);
+    expect(match.heldTicks).toBe(8);
+    expect(match.maxBehind).toBe(match.gateTick - 2);
   });
 });

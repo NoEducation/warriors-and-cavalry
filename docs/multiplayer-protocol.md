@@ -15,12 +15,14 @@ source of truth for both sides**: the server's records in `WarriorsAndCavalry.Co
 | Name | Value | Meaning |
 | --- | --- | --- |
 | `tickMilliseconds` | 100 | One simulation tick; must equal the game's `1000 / TICKS_PER_SECOND` (a server test reads both) |
-| `ticksPerTurn` (T) | 2 | Simulation ticks per turn: a turn is 200 ms |
+| `ticksPerTurn` (T) | 1 | Simulation ticks per turn: a turn is 100 ms |
 | `inputDelayTurns` (D) | 2 | Turns between a turn closing and its commands taking effect |
-| `checksumEveryTurns` | 10 | Clients report a checksum every 10 turns (2 s) |
+| `checksumEveryTurns` | 20 | Clients report a checksum every 20 turns (2 s) |
 
 The server sends T, D and `checksumEveryTurns` in `MatchStarting`; they are server settings (`Matches` section of
-`appsettings.json`).
+`appsettings.json`). Short turns keep input lag low: a command waits at most one turn for its turn to close, and a
+client runs close to the gate rather than up to `(D + 1) × T` behind it, so `D` only sets the buffer it starts with
+(`docs/superpowers/specs/2026-12-06-input-lag-design.md`).
 
 ## Turns and ticks
 
@@ -35,7 +37,7 @@ The server sends T, D and `checksumEveryTurns` in `MatchStarting`; they are serv
 - After every tick that leaves `world.tickCount` a multiple of `checksumEveryTurns × T`, a client reports
   `worldChecksum(world)` for that tick.
 - A checksum tick still missing a player's report when another player reports a tick `ChecksumWindowTurns × T` ticks
-  later (300 turns: 60 s of game time) ends the match: `MatchAborted { reason: "ChecksumStalled" }` to every player. A
+  later (600 turns: 60 s of game time) ends the match: `MatchAborted { reason: "ChecksumStalled" }` to every player. A
   client cannot avoid desync detection by not reporting. (Phase 5)
 
 ## Client → server (hub methods)

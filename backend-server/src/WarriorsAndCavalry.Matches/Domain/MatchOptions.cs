@@ -17,7 +17,7 @@ public sealed class MatchOptions
 
     /// <summary>Simulation ticks per turn (T).</summary>
     [Range(1, 100)]
-    public int TicksPerTurn { get; set; } = 2;
+    public int TicksPerTurn { get; set; } = 1;
 
     /// <summary>Turns between a turn closing and its commands taking effect (D).</summary>
     [Range(0, 100)]
@@ -25,7 +25,7 @@ public sealed class MatchOptions
 
     /// <summary>Turns between checksum reports.</summary>
     [Range(1, 1000)]
-    public int ChecksumEveryTurns { get; set; } = 10;
+    public int ChecksumEveryTurns { get; set; } = 20;
 
     /// <summary>Seconds a match may wait for its players to be ready before it is aborted.</summary>
     [Range(1, 3600)]
@@ -40,11 +40,11 @@ public sealed class MatchOptions
     public int MaxCommandsPerTurn { get; set; } = 50;
 
     /// <summary>
-    /// Turns a checksum tick waits for every player's report (300 turns: 60 s); a tick still missing a report when another
+    /// Turns a checksum tick waits for every player's report (600 turns: 60 s); a tick still missing a report when another
     /// player has reported this much later ends the match as <c>ChecksumStalled</c>.
     /// </summary>
     [Range(1, 100_000)]
-    public int ChecksumWindowTurns { get; set; } = 300;
+    public int ChecksumWindowTurns { get; set; } = 600;
 
     /// <summary>How long one turn lasts.</summary>
     public TimeSpan TurnLength => TimeSpan.FromMilliseconds(TickMilliseconds * TicksPerTurn);

@@ -31,10 +31,19 @@ export const GAME_CONFIG = Object.freeze({
   /** Most ticks run in one step while the tab is hidden (a minute at 1x), so a throttled timer loses no time. */
   maxTicksInBackground: 600,
   /**
-   * Online matches: turns a client may fall behind its normal distance from the gate (the input delay plus one turn)
-   * before it runs extra ticks to catch up, e.g. after a stall or when its tab comes back from the background.
+   * Online matches: how a client keeps close to the gate, so a command takes effect soon after its turn closes, while
+   * units still move smoothly (see `LockstepPacing`): the clock runs between 0.9× and 1.2× real time to keep at least
+   * 0.2 of a tick before the gate over the last 10-20 ticks; a margin beyond 5 ticks (a stall, a background tab) is
+   * run at once, at most 20 ticks a frame; ticks held back at the gate, up to 3, run as soon as it opens.
    */
-  lockstepSlackTurns: 2,
-  /** Online matches: most extra ticks run in one frame while catching up. */
-  lockstepCatchUpTicks: 20,
+  lockstepPacing: Object.freeze({
+    owedTicks: 3,
+    spareWindowTicks: 10,
+    targetMargin: 0.2,
+    rateGain: 0.1,
+    minRate: 0.9,
+    maxRate: 1.2,
+    slackTicks: 5,
+    catchUpTicks: 20,
+  }),
 });
