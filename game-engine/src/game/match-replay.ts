@@ -2,11 +2,15 @@
 // received, and gives the checksums it reaches, to compare with the ones the player reported. Plain TypeScript, for
 // Node tests (tests/match-replay.test.ts; `MATCH_LOG=<file>` replays a downloaded log).
 import { type ChecksumReport, LockstepMatch } from '../multiplayer/lockstep-match';
+import type { LockstepPacing } from '../multiplayer/lockstep-pace';
 import type { MatchLog } from '../multiplayer/match-log';
 import type { Turn } from '../multiplayer/turn-buffer';
 import { GAME_CONFIG } from './game-config';
 import { WorldAssembler } from './world-assembler';
 import { WorldGenJob } from './world-gen-job';
+
+/** Replays run every tick to the gate in one go: nothing owed, drained or caught up. */
+const NO_PACING: LockstepPacing = { owedTicks: 0, spareWindowTicks: 1, drainRate: 0, slackTicks: 0, catchUpTicks: 0 };
 
 /** Every turn of `log` in order, the empty ones it leaves out filled in. */
 function allTurns(log: MatchLog): Turn[] {
@@ -25,7 +29,7 @@ export function replayMatchLog(log: MatchLog, slot: number): ReadonlyMap<number,
   const outbox = { sendCommand: (): void => {}, reportChecksum: (report: ChecksumReport): void => void checksums.set(report.tick, report.checksum) };
   const match = new LockstepMatch(log.settings, outbox);
   for (const turn of allTurns(log)) match.receive(turn);
-  match.run(world, match.gateTick - world.tickCount, { slackTurns: 0, catchUpTicks: 0 });
+  match.run(world, match.gateTick - world.tickCount, NO_PACING);
   return checksums;
 }
 

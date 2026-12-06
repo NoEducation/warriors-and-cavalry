@@ -9,7 +9,7 @@ import type { HomeArea } from '../src/sim/home-area';
 import { ObjectKind } from '../src/sim/object-kind';
 import type { World } from '../src/sim/world';
 
-const LIMITS = { slackTurns: 2, catchUpTicks: 20 };
+const LIMITS = { owedTicks: 3, spareWindowTicks: 10, drainRate: 0.2, slackTicks: 5, catchUpTicks: 20 };
 
 /** What a side's player does each frame: looks at its own world and submits commands through `send`. */
 export type Brain = (world: World, send: (command: WorldCommand) => void) => void;

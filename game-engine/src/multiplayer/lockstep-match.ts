@@ -4,9 +4,10 @@ import { worldChecksum } from '../sim/world-checksum';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import { LockstepInbox } from './lockstep-inbox';
-import { lockstepTicks } from './lockstep-pace';
+import { type LockstepPacing, lockstepTicks } from './lockstep-pace';
 import type { LockstepSettings } from './lockstep-settings';
 import type { MatchRecorder } from './match-recorder';
+import { SpareWindow } from './spare-window';
 import { type Turn, TurnBuffer, type TurnReceipt } from './turn-buffer';
 
 /** A checksum of the world after tick `tick` (`world.tickCount` then), to compare with the other players'. */
@@ -21,14 +22,6 @@ export interface LockstepOutbox {
   readonly reportChecksum: (report: ChecksumReport) => void;
 }
 
-/** How hard a client catches up after falling behind the gate. */
-export interface CatchUpLimits {
-  /** Turns beyond the normal buffer tolerated before catching up. */
-  readonly slackTurns: number;
-  /** Most extra ticks run in one frame to catch up. */
-  readonly catchUpTicks: number;
-}
-
 export class LockstepMatch {
   private readonly turns: TurnBuffer;
   private isStopped = false;
@@ -36,6 +29,9 @@ export class LockstepMatch {
   private lastReport: ChecksumReport | null = null;
   private held = 0;
   private behind = 0;
+  private owed = 0;
+  private drainCredit = 0;
+  private spareWindow: SpareWindow | null = null;
   /** The match's inbox: give it to the game in place of the local one. */
   public readonly inbox: LockstepInbox;
 
@@ -67,7 +63,10 @@ export class LockstepMatch {
     return this.isStopped;
   }
 
-  /** True when the last `run` wanted more ticks than the gate allowed: the game is waiting for turns. */
+  /**
+   * True when after the last `run` the gate held back as many ticks as are kept owed: the game is waiting for turns,
+   * longer than the moment a client close to the gate waits before each turn.
+   */
   public get heldAtGate(): boolean {
     return this.heldNow;
   }
@@ -116,24 +115,37 @@ export class LockstepMatch {
   }
 
   /**
-   * Runs up to `wanted` ticks of `world` (what real time asks for), never past the gate, plus a bounded catch-up
-   * when far behind it (see `lockstepTicks`). Before each tick applies the commands due; after each tick that ends a
-   * checksum period reports the checksum. Returns the ticks run; none once stopped. Call once per frame or background
-   * step.
+   * Runs `wanted` ticks of `world` (what real time asks for) and the ticks the gate held back before, never past the
+   * gate, a little faster while the client has buffer it never needed and all of it when that is beyond the slack
+   * (see `lockstepTicks`). Before each tick applies the commands due; after each tick that ends a checksum period
+   * reports the checksum. Returns the ticks run; none once stopped. Call once per frame or background step.
    */
-  public run(world: World, wanted: number, limits: CatchUpLimits): number {
+  public run(world: World, wanted: number, pacing: LockstepPacing): number {
     if (this.isStopped) return 0;
-    const { ticksPerTurn, inputDelayTurns, checksumEveryTurns } = this.settings;
-    const ticks = lockstepTicks({
+    const { ticksPerTurn, checksumEveryTurns } = this.settings;
+    const window = (this.spareWindow ??= new SpareWindow(pacing.spareWindowTicks));
+    const spare = window.spare;
+    this.drainCredit = spare > 0 ? Math.min(this.drainCredit + wanted * pacing.drainRate, pacing.catchUpTicks) : 0;
+    const toGate = this.turns.gateTick - world.tickCount;
+    const pace = lockstepTicks({
       wanted,
-      toGate: this.turns.gateTick - world.tickCount,
-      steadyBehind: (inputDelayTurns + 1) * ticksPerTurn,
-      slackTicks: limits.slackTurns * ticksPerTurn,
-      catchUpTicks: limits.catchUpTicks,
+      owed: this.owed,
+      toGate,
+      spare,
+      drain: Math.floor(this.drainCredit),
+      owedTicks: pacing.owedTicks,
+      slackTicks: pacing.slackTicks,
+      catchUpTicks: pacing.catchUpTicks,
     });
-    this.heldNow = ticks < wanted;
+    const ticks = pace.ticks;
+    this.owed = pace.owed;
+    if (pace.extra > 0) {
+      window.drained(pace.extra);
+      this.drainCredit = Math.max(0, this.drainCredit - pace.extra);
+    }
+    this.heldNow = pace.owed >= pacing.owedTicks;
     this.held += Math.max(0, wanted - ticks);
-    this.behind = Math.max(this.behind, this.turns.gateTick - world.tickCount);
+    this.behind = Math.max(this.behind, toGate);
     const period = checksumEveryTurns * ticksPerTurn;
     for (let i = 0; i < ticks; i++) {
       this.inbox.applyDue(world);
@@ -144,6 +156,9 @@ export class LockstepMatch {
         this.recorder?.checksum(this.lastReport);
       }
     }
+    // One more than the ticks left: the client drains until it waits at the gate for a moment before a turn, so the
+    // turn's tick runs as soon as it arrives rather than at the client's next tick.
+    window.record(world.tickCount, this.turns.gateTick - world.tickCount - this.owed + 1);
     return ticks;
   }
 }

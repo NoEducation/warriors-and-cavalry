@@ -2,7 +2,7 @@
 import * as Effect from 'effect/Effect';
 import type { CommandInbox } from '../multiplayer/command-inbox';
 import { LocalInbox } from '../multiplayer/local-inbox';
-import type { CatchUpLimits, LockstepMatch } from '../multiplayer/lockstep-match';
+import type { LockstepMatch } from '../multiplayer/lockstep-match';
 import { BuildingMeshFactory } from '../render/building-mesh-factory';
 import { OpeningPanel } from '../ui/opening-panel';
 import { CameraRig } from '../render/camera-rig';
@@ -47,7 +47,6 @@ interface GameWidgets {
 }
 
 /** How an online match catches up after falling behind its gate. */
-const CATCH_UP: CatchUpLimits = { slackTurns: GAME_CONFIG.lockstepSlackTurns, catchUpTicks: GAME_CONFIG.lockstepCatchUpTicks };
 
 export class Game {
   private readonly worldView = new WorldView();
@@ -249,13 +248,13 @@ export class Game {
 
   /**
    * Runs the ticks due for the real time since the last frame or background step, `time` being a `performance.now()`
-   * reading, at most `maxTicks`; in an online match never past the gate, plus catch-up. Returns the seconds that passed.
+   * reading, at most `maxTicks`; in an online match never past the gate, paced to keep close to it. Returns the seconds that passed.
    */
   private advance(time: number, maxTicks: number): number {
     const dt = this.lastFrameTime === null ? 0 : Math.max(0, time - this.lastFrameTime) / 1000;
     this.lastFrameTime = time;
     const ticks = this.runner.ticksFor(dt, maxTicks);
-    if (this.lockstep) this.lockstep.run(this.world, ticks, CATCH_UP);
+    if (this.lockstep) this.lockstep.run(this.world, ticks, GAME_CONFIG.lockstepPacing);
     else for (let left = ticks; left > 0; left--) this.world.tick();
     return dt;
   }
