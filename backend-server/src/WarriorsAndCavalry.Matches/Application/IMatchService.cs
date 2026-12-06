@@ -1,9 +1,10 @@
 using System.Text.Json;
 using WarriorsAndCavalry.Contracts.Matches;
+using WarriorsAndCavalry.Matches.Domain;
 using WarriorsAndCavalry.Shared.Players;
 using WarriorsAndCavalry.Shared.Results;
 
-namespace WarriorsAndCavalry.Server.Matches;
+namespace WarriorsAndCavalry.Matches.Application;
 
 /// <summary>
 /// Running matches: what the hub, the lobby (which makes matches) and the turn clock call. Speaks in

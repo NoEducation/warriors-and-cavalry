@@ -1,5 +1,5 @@
 using WarriorsAndCavalry.Contracts.Lobby;
-using WarriorsAndCavalry.Server.Matches;
+using WarriorsAndCavalry.Matches.Application;
 using WarriorsAndCavalry.Shared.Players;
 using WarriorsAndCavalry.Shared.Results;
 

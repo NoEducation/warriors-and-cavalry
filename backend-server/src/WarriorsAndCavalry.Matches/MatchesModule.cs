@@ -1,12 +1,18 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using WarriorsAndCavalry.Matches.Application;
+using WarriorsAndCavalry.Matches.Domain;
 
-namespace WarriorsAndCavalry.Server.Matches;
+namespace WarriorsAndCavalry.Matches;
 
 /// <summary>
 /// The matches feature: running matches and the turn clock. <c>Program.cs</c> calls <see cref="AddMatches"/> and
 /// <see cref="MapMatches"/>. Another feature implements <see cref="IMatchNotifier"/> (Realtime, over the hub).
 /// </summary>
-public static class MatchesFeature
+public static class MatchesModule
 {
     /// <summary>Registers the match options (validated at start), the registry, the service and the turn clock.</summary>
     /// <param name="services">The server's services.</param>

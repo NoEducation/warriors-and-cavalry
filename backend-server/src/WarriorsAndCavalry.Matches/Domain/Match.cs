@@ -3,7 +3,7 @@ using WarriorsAndCavalry.Contracts.Matches;
 using WarriorsAndCavalry.Shared.Players;
 using WarriorsAndCavalry.Shared.Results;
 
-namespace WarriorsAndCavalry.Server.Matches;
+namespace WarriorsAndCavalry.Matches.Domain;
 
 /// <summary>
 /// One match: its players by slot, its phase, the commands waiting for the next turn, the closed turns and the

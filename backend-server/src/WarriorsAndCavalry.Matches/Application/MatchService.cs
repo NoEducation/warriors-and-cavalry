@@ -1,10 +1,12 @@
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using WarriorsAndCavalry.Contracts.Matches;
+using WarriorsAndCavalry.Matches.Domain;
 using WarriorsAndCavalry.Shared.Players;
 using WarriorsAndCavalry.Shared.Results;
 
-namespace WarriorsAndCavalry.Server.Matches;
+namespace WarriorsAndCavalry.Matches.Application;
 
 /// <summary>Finds the match a call is about, calls it, and sends what it returns once its lock is released.</summary>
 internal sealed class MatchService(

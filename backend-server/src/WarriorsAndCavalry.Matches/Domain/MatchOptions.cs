@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace WarriorsAndCavalry.Server.Matches;
+namespace WarriorsAndCavalry.Matches.Domain;
 
 /// <summary>
 /// How matches are paced and limited: the <c>Matches</c> section of <c>appsettings.json</c>, validated at start.

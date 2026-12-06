@@ -1,7 +1,7 @@
 using WarriorsAndCavalry.Contracts.Matches;
 using WarriorsAndCavalry.Shared.Players;
 
-namespace WarriorsAndCavalry.Server.Matches;
+namespace WarriorsAndCavalry.Matches.Application;
 
 /// <summary>
 /// What a match tells its players. The Matches feature defines it and the Realtime feature implements it over the

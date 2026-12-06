@@ -1,6 +1,6 @@
 using WarriorsAndCavalry.Contracts.Matches;
 
-namespace WarriorsAndCavalry.Server.Matches;
+namespace WarriorsAndCavalry.Matches.Domain;
 
 /// <summary>
 /// Compares the checksums the players of one match report for each checksum tick. Not thread-safe: its match's lock

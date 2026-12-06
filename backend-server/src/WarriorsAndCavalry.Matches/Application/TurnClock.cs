@@ -1,6 +1,9 @@
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using WarriorsAndCavalry.Matches.Domain;
 
-namespace WarriorsAndCavalry.Server.Matches;
+namespace WarriorsAndCavalry.Matches.Application;
 
 /// <summary>
 /// One timer for every match, beating once per turn length: each beat closes and sends every running match's due turns

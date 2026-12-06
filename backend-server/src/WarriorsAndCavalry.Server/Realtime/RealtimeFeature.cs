@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using WarriorsAndCavalry.Server.Lobby;
-using WarriorsAndCavalry.Server.Matches;
+using WarriorsAndCavalry.Matches.Application;
 
 namespace WarriorsAndCavalry.Server.Realtime;
 

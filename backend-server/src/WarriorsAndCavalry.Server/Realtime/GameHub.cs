@@ -3,7 +3,7 @@ using WarriorsAndCavalry.Contracts.Lobby;
 using WarriorsAndCavalry.Contracts.Matches;
 using WarriorsAndCavalry.Contracts.Realtime;
 using WarriorsAndCavalry.Server.Lobby;
-using WarriorsAndCavalry.Server.Matches;
+using WarriorsAndCavalry.Matches.Application;
 using WarriorsAndCavalry.Shared.Players;
 using WarriorsAndCavalry.Shared.Results;
 

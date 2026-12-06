@@ -1,7 +1,8 @@
 using System.Collections.Concurrent;
+using WarriorsAndCavalry.Matches.Domain;
 using WarriorsAndCavalry.Shared.Players;
 
-namespace WarriorsAndCavalry.Server.Matches;
+namespace WarriorsAndCavalry.Matches.Application;
 
 /// <summary>Every match the server holds, by id, and the match each player is in. Thread-safe.</summary>
 internal sealed class MatchRegistry

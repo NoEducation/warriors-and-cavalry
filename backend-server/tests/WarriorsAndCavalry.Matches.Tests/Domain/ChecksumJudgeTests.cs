@@ -1,7 +1,7 @@
 using WarriorsAndCavalry.Contracts.Matches;
-using WarriorsAndCavalry.Server.Matches;
+using WarriorsAndCavalry.Matches.Domain;
 
-namespace WarriorsAndCavalry.Server.Tests.Matches;
+namespace WarriorsAndCavalry.Matches.Tests.Domain;
 
 public sealed class ChecksumJudgeTests
 {

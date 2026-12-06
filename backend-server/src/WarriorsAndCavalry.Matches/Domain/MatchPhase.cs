@@ -1,4 +1,4 @@
-namespace WarriorsAndCavalry.Server.Matches;
+namespace WarriorsAndCavalry.Matches.Domain;
 
 /// <summary>Where a match is in its life.</summary>
 public enum MatchPhase

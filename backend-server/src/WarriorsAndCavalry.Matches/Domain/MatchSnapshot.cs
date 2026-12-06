@@ -1,4 +1,4 @@
-namespace WarriorsAndCavalry.Server.Matches;
+namespace WarriorsAndCavalry.Matches.Domain;
 
 /// <summary>A running match as the development endpoint <c>GET /dev/matches</c> shows it.</summary>
 /// <param name="MatchId">The match.</param>

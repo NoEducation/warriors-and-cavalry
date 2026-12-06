@@ -1,6 +1,6 @@
 using WarriorsAndCavalry.Contracts.Matches;
 
-namespace WarriorsAndCavalry.Server.Matches;
+namespace WarriorsAndCavalry.Matches.Domain;
 
 /// <summary>
 /// What <see cref="ChecksumJudge"/> found wrong: the players' checksums for one tick differ (<see cref="Differing"/>),

@@ -1,10 +1,10 @@
 using System.Text.Json;
 using WarriorsAndCavalry.Contracts.Matches;
-using WarriorsAndCavalry.Server.Matches;
+using WarriorsAndCavalry.Matches.Domain;
 using WarriorsAndCavalry.Shared.Players;
 using WarriorsAndCavalry.Shared.Results;
 
-namespace WarriorsAndCavalry.Server.Tests.Matches;
+namespace WarriorsAndCavalry.Matches.Tests.Domain;
 
 public sealed class MatchTests
 {
