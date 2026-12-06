@@ -28,6 +28,6 @@ public sealed class GameHubTests(PostgresContainer postgres)
         await using var factory = new ServerFactory(postgres.ConnectionString);
         await using var connection = factory.CreateHubConnection();
         await connection.StartAsync(cancel);
-        return await connection.InvokeAsync<PongResponse>("Ping", new PingRequest(echo), cancel);
+        return await connection.Call<PongResponse>("Ping", new PingRequest(echo));
     }
 }

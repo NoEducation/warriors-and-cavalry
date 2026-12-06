@@ -9,13 +9,14 @@ public sealed class OperationErrorsTests
     public void Codes_MatchTheProtocol() =>
         Assert.Equal(
             ["HelloFirst", "NotInMatch", "MatchNotRunning", "CommandTooLarge", "TooManyCommands", "BadChecksumTick",
-             "AlreadyInMatch", "AlreadyInLobby", "LobbyFull", "LobbyGone", "NotHost", "NotEnoughPlayers", "BuildMismatch"],
+             "AlreadyInMatch", "AlreadyInLobby", "LobbyFull", "LobbyGone", "NotHost", "NotEnoughPlayers", "BuildMismatch",
+             "ServerError"],
             new[]
             {
                 OperationErrors.HelloFirst, OperationErrors.NotInMatch, OperationErrors.MatchNotRunning,
                 OperationErrors.CommandTooLarge, OperationErrors.TooManyCommands, OperationErrors.BadChecksumTick,
                 OperationErrors.AlreadyInMatch, OperationErrors.AlreadyInLobby, OperationErrors.LobbyFull,
                 OperationErrors.LobbyGone, OperationErrors.NotHost, OperationErrors.NotEnoughPlayers,
-                OperationErrors.BuildMismatch,
+                OperationErrors.BuildMismatch, OperationErrors.ServerError,
             }.Select(error => error.Code));
 }

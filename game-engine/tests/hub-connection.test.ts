@@ -2,7 +2,7 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import { HubConnection } from '../src/multiplayer/hub-connection';
-import { PongResponseSchema } from '../src/multiplayer/protocol';
+import { NoReplySchema, PongResponseSchema } from '../src/multiplayer/protocol';
 import { FakeHub } from './fake-hub';
 
 const pong = { echo: 'x', serverTimeUtc: '2026-12-05T10:00:00+00:00' };
@@ -63,6 +63,60 @@ describe('HubConnection', () => {
       const error = yield* Effect.flip(pingOnce);
       expect(error).toMatchObject({ _tag: 'HubCallFailed', method: 'Ping' });
       expect(fake.stopped).toBe(1);
+    }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
+  });
+
+  it.effect('decodes the value inside the hub result', () => {
+    const fake = new FakeHub();
+    fake.envelope = false;
+    fake.reply = { ok: true, value: pong };
+    return Effect.gen(function* () {
+      expect(yield* pingOnce).toEqual(pong);
+    }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
+  });
+
+  it.effect('succeeds on a hub result without a value', () => {
+    const fake = new FakeHub();
+    fake.envelope = false;
+    fake.reply = { ok: true };
+    return Effect.gen(function* () {
+      const reply = yield* Effect.scoped(
+        Effect.gen(function* () {
+          const session = yield* (yield* HubConnection).connect('/hubs/game');
+          return yield* session.invoke(NoReplySchema, 'LeaveLobby');
+        }),
+      );
+      expect(reply).toBeUndefined();
+    }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
+  });
+
+  it.effect('fails with HubCallFailed carrying the code when the server refuses', () => {
+    const fake = new FakeHub();
+    fake.envelope = false;
+    fake.reply = { ok: false, error: 'LobbyFull' };
+    return Effect.gen(function* () {
+      const error = yield* Effect.flip(pingOnce);
+      expect(error).toMatchObject({ _tag: 'HubCallFailed', method: 'Ping', message: 'LobbyFull' });
+    }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
+  });
+
+  it.effect('fails with HubCallFailed carrying the text when the call is rejected', () => {
+    const fake = new FakeHub();
+    fake.rejections.set('Ping', 'HubException: ProtocolMismatch:3');
+    return Effect.gen(function* () {
+      const error = yield* Effect.flip(pingOnce);
+      expect(error).toMatchObject({ _tag: 'HubCallFailed', method: 'Ping' });
+      expect(error.message).toContain('ProtocolMismatch:3');
+    }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
+  });
+
+  it.effect('fails with HubCallFailed when the reply is not a hub result', () => {
+    const fake = new FakeHub();
+    fake.envelope = false;
+    fake.reply = pong;
+    return Effect.gen(function* () {
+      const error = yield* Effect.flip(pingOnce);
+      expect(error).toMatchObject({ _tag: 'HubCallFailed', method: 'Ping' });
     }).pipe(Effect.provide(HubConnection.layerWith(() => fake.raw)));
   });
 

@@ -22,6 +22,12 @@ public class OperationResult
     [MemberNotNullWhen(false, nameof(Error))]
     public bool Success => Error is null;
 
+    /// <summary>
+    /// The value of an <see cref="OperationResult{T}"/>, typed as object; null on a result without a value or a failed
+    /// one. For code that does not know <c>T</c>, such as the hub filter putting results on the wire.
+    /// </summary>
+    public virtual object? BoxedValue => null;
+
     /// <summary>A successful result.</summary>
     /// <returns>The shared successful result.</returns>
     public static OperationResult Ok() => Succeeded;

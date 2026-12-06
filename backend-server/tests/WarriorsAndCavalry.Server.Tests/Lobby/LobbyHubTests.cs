@@ -58,13 +58,13 @@ public sealed class LobbyHubTests(PostgresContainer postgres) : IAsyncDisposable
         var lobby = await host.CreateLobby();
         await guest.JoinLobby(lobby.LobbyId);
 
-        var full = await Assert.ThrowsAsync<HubException>(() => late.JoinLobby(lobby.LobbyId));
-        var mismatch = await Assert.ThrowsAsync<HubException>(() => stranger.JoinLobby(lobby.LobbyId));
-        var gone = await Assert.ThrowsAsync<HubException>(() => late.JoinLobby(Guid.NewGuid()));
+        var full = await Assert.ThrowsAsync<Refused>(() => late.JoinLobby(lobby.LobbyId));
+        var mismatch = await Assert.ThrowsAsync<Refused>(() => stranger.JoinLobby(lobby.LobbyId));
+        var gone = await Assert.ThrowsAsync<Refused>(() => late.JoinLobby(Guid.NewGuid()));
 
-        Assert.Contains("LobbyFull", full.Message);
-        Assert.Contains("BuildMismatch", mismatch.Message);
-        Assert.Contains("LobbyGone", gone.Message);
+        Assert.Equal("LobbyFull", full.Code);
+        Assert.Equal("BuildMismatch", mismatch.Code);
+        Assert.Equal("LobbyGone", gone.Code);
     }
 
     [Fact]
@@ -74,16 +74,16 @@ public sealed class LobbyHubTests(PostgresContainer postgres) : IAsyncDisposable
         await using var guest = await TestPlayer.Connect(Factory, "Bob");
         var lobby = await host.CreateLobby();
 
-        var early = await Assert.ThrowsAsync<HubException>(() => host.Invoke("StartMatch"));
+        var early = await Assert.ThrowsAsync<Refused>(() => host.Invoke("StartMatch"));
         await guest.JoinLobby(lobby.LobbyId);
-        var notHost = await Assert.ThrowsAsync<HubException>(() => guest.Invoke("StartMatch"));
+        var notHost = await Assert.ThrowsAsync<Refused>(() => guest.Invoke("StartMatch"));
         await host.Invoke("StartMatch");
 
-        Assert.Contains("NotEnoughPlayers", early.Message);
-        Assert.Contains("NotHost", notHost.Message);
+        Assert.Equal("NotEnoughPlayers", early.Code);
+        Assert.Equal("NotHost", notHost.Code);
         Assert.Equal((await host.NextStart()).MatchId, (await guest.NextStart()).MatchId);
-        var inMatch = await Assert.ThrowsAsync<HubException>(() => host.CreateLobby());
-        Assert.Contains("AlreadyInMatch", inMatch.Message);
+        var inMatch = await Assert.ThrowsAsync<Refused>(() => host.CreateLobby());
+        Assert.Equal("AlreadyInMatch", inMatch.Code);
     }
 
     [Fact]

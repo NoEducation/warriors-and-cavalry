@@ -13,20 +13,26 @@ namespace WarriorsAndCavalry.Server.Realtime;
 public static class RealtimeFeature
 {
     /// <summary>
-    /// Registers SignalR, the clock the hubs use, the connection registry and the hub's lobby and match notifiers; and
+    /// Registers SignalR with its result filter (every hub answer is a <c>HubResult</c>), the clock the hubs use, the connection registry and the hub's lobby and match notifiers; and
     /// the simulated latency (<see cref="SimulatedLatencyOptions"/>, Development only) on every call and message.
     /// </summary>
     /// <param name="services">The server's services.</param>
     /// <returns>The same services, for chaining.</returns>
     public static IServiceCollection AddRealtime(this IServiceCollection services)
     {
-        services.AddSignalR(hub => hub.AddFilter<LatencyHubFilter>());
+        services.AddSignalR(hub =>
+        {
+            // First added runs outermost: the result filter also sees what the latency filter lets through.
+            hub.AddFilter<HubResultFilter>();
+            hub.AddFilter<LatencyHubFilter>();
+        });
         services.TryAddSingleton(TimeProvider.System);
         services.AddOptions<SimulatedLatencyOptions>().BindConfiguration(SimulatedLatencyOptions.Section).ValidateDataAnnotations().ValidateOnStart();
         services.AddSingleton(provider => SimulatedLatency.From(
             provider.GetRequiredService<IOptions<SimulatedLatencyOptions>>(),
             provider.GetRequiredService<IHostEnvironment>(),
             provider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(SimulatedLatency))));
+        services.AddSingleton<HubResultFilter>();
         services.AddSingleton<LatencyHubFilter>();
         services.AddSingleton<IClientOutbox>(provider =>
         {

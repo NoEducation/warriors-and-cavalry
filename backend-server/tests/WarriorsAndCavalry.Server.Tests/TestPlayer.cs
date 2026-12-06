@@ -46,7 +46,7 @@ public sealed class TestPlayer : IAsyncDisposable
     {
         var player = new TestPlayer(factory.CreateHubConnection());
         await player.Connection.StartAsync(TestContext.Current.CancellationToken);
-        await player.Connection.InvokeAsync<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current, build, name), TestContext.Current.CancellationToken);
+        await player.Connection.Call<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current, build, name));
         return player;
     }
 
@@ -57,13 +57,13 @@ public sealed class TestPlayer : IAsyncDisposable
     public Task<LobbyClosedNotice> NextLobbyClosed() => Next(lobbyCloses);
 
     public Task<IReadOnlyList<LobbySummary>> ListLobbies() =>
-        Connection.InvokeAsync<IReadOnlyList<LobbySummary>>("ListLobbies", TestContext.Current.CancellationToken);
+        Connection.Call<IReadOnlyList<LobbySummary>>("ListLobbies");
 
     public Task<LobbyView> CreateLobby(string name = "", uint seed = 4711) =>
-        Connection.InvokeAsync<LobbyView>("CreateLobby", new CreateLobbyRequest(name, seed), TestContext.Current.CancellationToken);
+        Connection.Call<LobbyView>("CreateLobby", new CreateLobbyRequest(name, seed));
 
     public Task<LobbyView> JoinLobby(Guid lobbyId) =>
-        Connection.InvokeAsync<LobbyView>("JoinLobby", new JoinLobbyRequest(lobbyId), TestContext.Current.CancellationToken);
+        Connection.Call<LobbyView>("JoinLobby", new JoinLobbyRequest(lobbyId));
 
     public async Task<MatchStart> NextStart()
     {
@@ -84,7 +84,7 @@ public sealed class TestPlayer : IAsyncDisposable
     public bool HasDesync => desyncs.Reader.TryPeek(out _);
 
     public Task Invoke(string method, params object[] args) =>
-        Connection.InvokeCoreAsync(method, args, TestContext.Current.CancellationToken);
+        Connection.Call(method, args);
 
     public Task Ready() => Invoke("MatchReady", new MatchReadyRequest(MatchId));
 

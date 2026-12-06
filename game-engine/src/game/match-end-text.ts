@@ -74,9 +74,10 @@ export function onlineFailureText(failure: OnlineFailure): string {
     case 'ServerUnreachable':
       return 'The game server could not be reached.';
     case 'HubCallFailed':
-      return failure.message.includes('ProtocolMismatch')
-        ? 'This game and the server are different versions.'
-        : `The server refused: ${failure.method}.`;
+      if (failure.message.includes('ProtocolMismatch')) return 'This game and the server are different versions.';
+      // The server failed and closes the connection right after (docs/multiplayer-protocol.md, Refusals).
+      if (failure.message === 'ServerError') return 'The connection to the game server was lost.';
+      return `The server refused: ${failure.method}.`;
     case 'ProtocolBroken':
       return 'The server sent something this game does not understand.';
     case 'ConnectionLost':

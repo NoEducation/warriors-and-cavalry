@@ -11,8 +11,8 @@ namespace WarriorsAndCavalry.Server.Realtime;
 
 /// <summary>
 /// The SignalR hub game clients connect to, at <see cref="Path"/>. Thin: each method finds the calling player, calls
-/// one feature, and turns a refusal into a <see cref="HubException"/>. The methods are listed in
-/// <c>docs/multiplayer-protocol.md</c>.
+/// one feature, and returns its <see cref="OperationResult"/>; <see cref="HubResultFilter"/> puts it on the wire as a
+/// <c>HubResult</c> and handles unexpected failures. The methods are listed in <c>docs/multiplayer-protocol.md</c>.
 /// </summary>
 /// <param name="clock">The server clock, stamped on pongs.</param>
 /// <param name="players">Which player each connection is.</param>
@@ -49,62 +49,91 @@ public sealed class GameHub(
     }
 
     /// <summary>The open lobbies; the caller then hears <c>LobbiesChanged</c> until they create or join one.</summary>
-    /// <returns>One summary per lobby, oldest first.</returns>
-    public async Task<IReadOnlyList<LobbySummary>> ListLobbies()
+    /// <returns>One summary per lobby, oldest first; or <c>HelloFirst</c>.</returns>
+    public async Task<OperationResult<IReadOnlyList<LobbySummary>>> ListLobbies()
     {
-        Caller();
+        if (Caller().Error is { } error) return error;
         await Groups.AddToGroupAsync(Context.ConnectionId, HubGroups.LobbyBrowser);
-        return lobbies.List();
+        return OperationResult<IReadOnlyList<LobbySummary>>.Ok(lobbies.List());
     }
 
     /// <summary>Opens a lobby with the caller as its host.</summary>
     /// <param name="request">The lobby's name and seed.</param>
-    /// <returns>The lobby.</returns>
-    public async Task<LobbyView> CreateLobby(CreateLobbyRequest request)
+    /// <returns>The lobby, or why not.</returns>
+    public async Task<OperationResult<LobbyView>> CreateLobby(CreateLobbyRequest request)
     {
-        var lobby = await OperationResults.Unwrap(lobbies.Create(Caller(), request.Name, request.Seed));
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.LobbyBrowser);
-        return lobby;
+        var caller = Caller();
+        if (!caller.Success) return caller.Error;
+        return await LeaveBrowser(await lobbies.Create(caller.Value!, request.Name, request.Seed));
     }
 
     /// <summary>Joins an open lobby.</summary>
     /// <param name="request">The lobby.</param>
-    /// <returns>The lobby.</returns>
-    public async Task<LobbyView> JoinLobby(JoinLobbyRequest request)
+    /// <returns>The lobby, or why not.</returns>
+    public async Task<OperationResult<LobbyView>> JoinLobby(JoinLobbyRequest request)
     {
-        var lobby = await OperationResults.Unwrap(lobbies.Join(Caller(), request.LobbyId));
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.LobbyBrowser);
-        return lobby;
+        var caller = Caller();
+        if (!caller.Success) return caller.Error;
+        return await LeaveBrowser(await lobbies.Join(caller.Value!, request.LobbyId));
     }
 
     /// <summary>Leaves the caller's lobby; the host leaving closes it.</summary>
-    /// <returns>A task that completes when the others are told.</returns>
-    public Task LeaveLobby() => lobbies.Leave(Caller().Id);
+    /// <returns>Done once the others are told, or <c>HelloFirst</c>.</returns>
+    public async Task<OperationResult> LeaveLobby()
+    {
+        var caller = Caller();
+        if (!caller.Success) return caller.Error;
+        await lobbies.Leave(caller.Value!.Id);
+        return OperationResult.Ok();
+    }
 
     /// <summary>The host starts the match of their full lobby; <c>MatchStarting</c> follows for every member.</summary>
-    /// <returns>A task that completes when the match is made.</returns>
-    public Task StartMatch() => OperationResults.Check(lobbies.Start(Caller().Id));
+    /// <returns>Done once the match is made, or why not.</returns>
+    public async Task<OperationResult> StartMatch()
+    {
+        var caller = Caller();
+        return caller.Success ? await lobbies.Start(caller.Value!.Id) : caller.Error;
+    }
 
     /// <summary>The world is made: ready for turn 0.</summary>
     /// <param name="request">The match.</param>
-    /// <returns>A task that completes when the call is handled.</returns>
-    public Task MatchReady(MatchReadyRequest request) => OperationResults.Check(matches.Ready(Caller().Id, request.MatchId));
+    /// <returns>Done, or why not.</returns>
+    public async Task<OperationResult> MatchReady(MatchReadyRequest request)
+    {
+        var caller = Caller();
+        return caller.Success ? await matches.Ready(caller.Value!.Id, request.MatchId) : caller.Error;
+    }
 
     /// <summary>A command for the next turn of the caller's match.</summary>
     /// <param name="request">The match and the command.</param>
-    public void SubmitCommand(SubmitCommandRequest request) =>
-        OperationResults.Check(matches.Submit(Caller().Id, request.MatchId, request.Command));
+    /// <returns>Done, or why not.</returns>
+    public OperationResult SubmitCommand(SubmitCommandRequest request)
+    {
+        var caller = Caller();
+        return caller.Success ? matches.Submit(caller.Value!.Id, request.MatchId, request.Command) : caller.Error;
+    }
 
     /// <summary>The caller's world checksum after a checksum tick.</summary>
     /// <param name="report">The match, the tick and the checksum.</param>
-    /// <returns>A task that completes when the call is handled.</returns>
-    public Task ReportChecksum(ChecksumReport report) =>
-        OperationResults.Check(matches.ReportChecksum(Caller().Id, report.MatchId, report.Tick, report.Checksum));
+    /// <returns>Done, or why not.</returns>
+    public async Task<OperationResult> ReportChecksum(ChecksumReport report)
+    {
+        var caller = Caller();
+        return caller.Success
+            ? await matches.ReportChecksum(caller.Value!.Id, report.MatchId, report.Tick, report.Checksum)
+            : caller.Error;
+    }
 
     /// <summary>The caller quits their match.</summary>
     /// <param name="request">The match.</param>
-    /// <returns>A task that completes when the others are told.</returns>
-    public Task LeaveMatch(LeaveMatchRequest request) => matches.Leave(Caller().Id, request.MatchId);
+    /// <returns>Done once the others are told, or <c>HelloFirst</c>.</returns>
+    public async Task<OperationResult> LeaveMatch(LeaveMatchRequest request)
+    {
+        var caller = Caller();
+        if (!caller.Success) return caller.Error;
+        await matches.Leave(caller.Value!.Id, request.MatchId);
+        return OperationResult.Ok();
+    }
 
     /// <summary>Takes a closed connection's player out of their lobby and ends their match.</summary>
     /// <param name="exception">Why the connection closed, if it failed.</param>
@@ -119,6 +148,14 @@ public sealed class GameHub(
         await base.OnDisconnectedAsync(exception);
     }
 
-    /// <summary>The calling player; a call before <c>Hello</c> is refused.</summary>
-    private Player Caller() => players.Find(Context.ConnectionId) ?? throw new HubException(OperationErrors.HelloFirst.Code);
+    /// <summary>The calling player; <c>HelloFirst</c> before <c>Hello</c>.</summary>
+    private OperationResult<Player> Caller() =>
+        players.Find(Context.ConnectionId) is { } player ? player : OperationErrors.HelloFirst;
+
+    /// <summary>Takes the caller out of the lobby browser group once <paramref name="joined"/> succeeded.</summary>
+    private async Task<OperationResult<LobbyView>> LeaveBrowser(OperationResult<LobbyView> joined)
+    {
+        if (joined.Success) await Groups.RemoveFromGroupAsync(Context.ConnectionId, HubGroups.LobbyBrowser);
+        return joined;
+    }
 }

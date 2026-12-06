@@ -14,6 +14,9 @@ public sealed class OperationResult<T> : OperationResult
     /// <summary>The value on success; default when failed.</summary>
     public T? Value { get; }
 
+    /// <inheritdoc/>
+    public override object? BoxedValue => Value;
+
     /// <summary>A successful result holding <paramref name="value"/>.</summary>
     /// <param name="value">The value; never null.</param>
     /// <returns>The result.</returns>

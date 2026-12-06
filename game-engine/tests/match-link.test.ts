@@ -47,7 +47,7 @@ describe('MatchLink', () => {
     return Effect.gen(function* () {
       const id = yield* withSession((session) => Effect.succeed(session.playerId));
       expect(id).toBe('p-1');
-      expect(fake.invoked[0]).toEqual(['Hello', { protocolVersion: 2, buildId: BUILD_ID, displayName: 'Tab B' }]);
+      expect(fake.invoked[0]).toEqual(['Hello', { protocolVersion: 3, buildId: BUILD_ID, displayName: 'Tab B' }]);
     }).pipe(Effect.provide(linkOver(fake)));
   });
 
@@ -55,7 +55,7 @@ describe('MatchLink', () => {
     const fake = new FakeHub();
     return Effect.gen(function* () {
       yield* withSession((session) => session.rename('Ann'));
-      expect(fake.invoked[1]).toEqual(['Hello', { protocolVersion: 2, buildId: BUILD_ID, displayName: 'Ann' }]);
+      expect(fake.invoked[1]).toEqual(['Hello', { protocolVersion: 3, buildId: BUILD_ID, displayName: 'Ann' }]);
     }).pipe(Effect.provide(linkOver(fake)));
   });
 
@@ -110,7 +110,7 @@ describe('MatchLink', () => {
 
   it.effect('fails with HubCallFailed when the server refuses Hello', () => {
     const fake = new FakeHub();
-    fake.refusals.set('Hello', 'HubException: ProtocolMismatch:2');
+    fake.rejections.set('Hello', 'HubException: ProtocolMismatch:3');
     return Effect.gen(function* () {
       const error = yield* Effect.flip(withSession(() => Effect.void));
       expect(error).toMatchObject({ _tag: 'HubCallFailed', method: 'Hello' });

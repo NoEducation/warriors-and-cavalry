@@ -8,7 +8,7 @@ import type { WorldCommand } from '../sim/world-command';
 export const HUB_PATH = '/hubs/game';
 
 /** The protocol version this client speaks; bumped on any incompatible change. */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 /** The `Ping` request: the server answers with the same `echo` text. */
 export interface PingRequest {
@@ -35,8 +35,21 @@ export interface ClientHello {
 /** The server's answer to `Hello`: the id this connection plays under. */
 export const HelloResultSchema = Schema.Struct({ playerId: Schema.String });
 
-/** A hub method that answers nothing (SignalR sends null or nothing). */
+/** A hub method that answers nothing: its hub result has no `value`. */
 export const NoReplySchema = Schema.Unknown;
+
+/**
+ * What every hub method answers (docs/multiplayer-protocol.md, *Refusals*): `ok` with the method's `value` (left out
+ * when it has none), or not `ok` with the refusal's `error` code.
+ */
+export const HubResultSchema = Schema.Struct({
+  ok: Schema.Boolean,
+  value: Schema.optional(Schema.Unknown),
+  error: Schema.optional(Schema.String),
+});
+
+/** A decoded hub result. */
+export type HubResult = typeof HubResultSchema.Type;
 
 /** An unsigned 32-bit whole number: seeds and checksums. */
 export const Uint32 = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 0xffffffff }));

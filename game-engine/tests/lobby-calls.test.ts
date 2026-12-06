@@ -88,7 +88,7 @@ describe('LobbyCalls', () => {
 
   it.effect('a refusal fails the call with its code in the message', () => {
     const fake = new FakeHub();
-    fake.refusals.set('JoinLobby', 'HubException: LobbyFull');
+    fake.refusals.set('JoinLobby', 'LobbyFull');
     return Effect.gen(function* () {
       const error = yield* Effect.flip(withSession((session) => session.lobby.join('l-1')));
       expect(error).toMatchObject({ _tag: 'HubCallFailed', method: 'JoinLobby' });

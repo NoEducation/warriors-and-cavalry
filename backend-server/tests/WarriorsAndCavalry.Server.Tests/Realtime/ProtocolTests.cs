@@ -21,9 +21,9 @@ public sealed partial class ProtocolTests(PostgresContainer postgres)
         await using var connection = factory.CreateHubConnection();
         await connection.StartAsync(Cancel);
 
-        var error = await Assert.ThrowsAsync<HubException>(() => connection.InvokeAsync("ListLobbies", Cancel));
+        var error = await Assert.ThrowsAsync<Refused>(() => connection.Call("ListLobbies"));
 
-        Assert.Contains("HelloFirst", error.Message);
+        Assert.Equal("HelloFirst", error.Code);
     }
 
     [Fact]
@@ -46,8 +46,8 @@ public sealed partial class ProtocolTests(PostgresContainer postgres)
         await using var a = await TestPlayer.Connect(factory, "A");
         await using var b = await TestPlayer.Connect(factory, "B");
 
-        var idA = await a.Connection.InvokeAsync<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current, "dev", "A again"), Cancel);
-        var idB = await b.Connection.InvokeAsync<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current, "dev", "B"), Cancel);
+        var idA = await a.Connection.Call<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current, "dev", "A again"));
+        var idB = await b.Connection.Call<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current, "dev", "B"));
 
         Assert.NotEqual(idA.PlayerId, idB.PlayerId);
     }
@@ -59,13 +59,13 @@ public sealed partial class ProtocolTests(PostgresContainer postgres)
         await using var player = await TestPlayer.Connect(factory, "A");
         var command = JsonDocument.Parse("{}").RootElement;
 
-        var notInMatch = await Assert.ThrowsAsync<HubException>(() =>
+        var notInMatch = await Assert.ThrowsAsync<Refused>(() =>
             player.Invoke("SubmitCommand", new SubmitCommandRequest(Guid.NewGuid(), command)));
         await player.CreateLobby();
-        var already = await Assert.ThrowsAsync<HubException>(() => player.CreateLobby());
+        var already = await Assert.ThrowsAsync<Refused>(() => player.CreateLobby());
 
-        Assert.Contains("NotInMatch", notInMatch.Message);
-        Assert.Contains("AlreadyInLobby", already.Message);
+        Assert.Equal("NotInMatch", notInMatch.Code);
+        Assert.Equal("AlreadyInLobby", already.Code);
     }
 
     [Fact]
