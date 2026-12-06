@@ -1,4 +1,4 @@
-using WarriorsAndCavalry.Server.Lobby;
+using WarriorsAndCavalry.Lobby;
 using WarriorsAndCavalry.Matches;
 using WarriorsAndCavalry.Server.Persistence;
 using WarriorsAndCavalry.Server.Realtime;

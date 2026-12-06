@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace WarriorsAndCavalry.Server.Lobby;
+namespace WarriorsAndCavalry.Lobby.Application;
 
 /// <summary>How lobbies are sized: the <c>Lobby</c> section of <c>appsettings.json</c>, validated at start.</summary>
 public sealed class LobbyOptions

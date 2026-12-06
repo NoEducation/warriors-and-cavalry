@@ -1,13 +1,18 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using WarriorsAndCavalry.Lobby.Application;
 
-namespace WarriorsAndCavalry.Server.Lobby;
+namespace WarriorsAndCavalry.Lobby;
 
 /// <summary>
 /// The lobby: rooms where players meet, choose a seed and start a match. <c>Program.cs</c> calls
 /// <see cref="AddLobby"/> and <see cref="MapLobby"/>. Another feature implements <see cref="ILobbyNotifier"/> (Realtime,
 /// over the hub); the matches feature makes the match.
 /// </summary>
-public static class LobbyFeature
+public static class LobbyModule
 {
     /// <summary>Registers the lobby options (validated at start), the registry and the service.</summary>
     /// <param name="services">The server's services.</param>

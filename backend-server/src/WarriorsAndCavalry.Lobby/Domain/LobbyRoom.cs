@@ -1,11 +1,11 @@
 using WarriorsAndCavalry.Contracts.Lobby;
 using WarriorsAndCavalry.Shared.Players;
 
-namespace WarriorsAndCavalry.Server.Lobby;
+namespace WarriorsAndCavalry.Lobby.Domain;
 
 /// <summary>
 /// One open lobby: its name and seed, and its members by slot, the host in slot 0. Not thread-safe:
-/// <see cref="LobbyRegistry"/> touches it only under its lock.
+/// <c>LobbyRegistry</c> touches it only under its lock.
 /// </summary>
 internal sealed class LobbyRoom
 {

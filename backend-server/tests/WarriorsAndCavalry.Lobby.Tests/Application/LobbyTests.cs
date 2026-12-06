@@ -1,8 +1,8 @@
-using WarriorsAndCavalry.Server.Lobby;
+using WarriorsAndCavalry.Lobby.Application;
 using WarriorsAndCavalry.Shared.Players;
 using WarriorsAndCavalry.Shared.Results;
 
-namespace WarriorsAndCavalry.Server.Tests.Lobby;
+namespace WarriorsAndCavalry.Lobby.Tests.Application;
 
 /// <summary>The lobby rules, on the registry as a plain class.</summary>
 public sealed class LobbyTests

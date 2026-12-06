@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The lobby module: rooms where players meet before a match. Domain/ holds the room in plain C#, Application/ the
+       live state and service, Infrastructure/ (later) the module's tables. Uses Matches only through IMatchService. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WarriorsAndCavalry.Contracts\WarriorsAndCavalry.Contracts.csproj" />
+    <ProjectReference Include="..\WarriorsAndCavalry.Matches\WarriorsAndCavalry.Matches.csproj" />
+    <ProjectReference Include="..\WarriorsAndCavalry.Shared\WarriorsAndCavalry.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WarriorsAndCavalry.Lobby.Tests" />
+    <InternalsVisibleTo Include="WarriorsAndCavalry.Server.Tests" />
+  </ItemGroup>
+</Project>

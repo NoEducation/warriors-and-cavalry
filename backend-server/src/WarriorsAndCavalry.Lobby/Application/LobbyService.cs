@@ -1,9 +1,11 @@
+using Microsoft.Extensions.Logging;
 using WarriorsAndCavalry.Contracts.Lobby;
+using WarriorsAndCavalry.Lobby.Domain;
 using WarriorsAndCavalry.Matches.Application;
 using WarriorsAndCavalry.Shared.Players;
 using WarriorsAndCavalry.Shared.Results;
 
-namespace WarriorsAndCavalry.Server.Lobby;
+namespace WarriorsAndCavalry.Lobby.Application;
 
 /// <summary>Applies each call to the registry, then tells the players what changed once its lock is released.</summary>
 internal sealed class LobbyService(

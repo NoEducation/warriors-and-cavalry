@@ -1,7 +1,7 @@
 using WarriorsAndCavalry.Contracts.Lobby;
 using WarriorsAndCavalry.Shared.Players;
 
-namespace WarriorsAndCavalry.Server.Lobby;
+namespace WarriorsAndCavalry.Lobby.Application;
 
 /// <summary>What the lobby tells players. Implemented by the realtime feature, over the game hub.</summary>
 public interface ILobbyNotifier

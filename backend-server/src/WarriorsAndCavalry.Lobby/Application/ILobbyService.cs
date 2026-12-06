@@ -2,7 +2,7 @@ using WarriorsAndCavalry.Contracts.Lobby;
 using WarriorsAndCavalry.Shared.Players;
 using WarriorsAndCavalry.Shared.Results;
 
-namespace WarriorsAndCavalry.Server.Lobby;
+namespace WarriorsAndCavalry.Lobby.Application;
 
 /// <summary>
 /// Rooms where players meet before a match: what the hub calls. Speaks in players and player ids; an expected "no"

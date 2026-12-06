@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\WarriorsAndCavalry.Lobby\WarriorsAndCavalry.Lobby.csproj" />
+  </ItemGroup>
+</Project>
