@@ -9,8 +9,17 @@ import { GAME_CONFIG } from './game-config';
 import { WorldAssembler } from './world-assembler';
 import { WorldGenJob } from './world-gen-job';
 
-/** Replays run every tick to the gate in one go: nothing owed, drained or caught up. */
-const NO_PACING: LockstepPacing = { owedTicks: 0, spareWindowTicks: 1, drainRate: 0, slackTicks: 0, catchUpTicks: 0 };
+/** Replays run every tick to the gate in one go: nothing owed or caught up. */
+const NO_PACING: LockstepPacing = {
+  owedTicks: 0,
+  spareWindowTicks: 1,
+  targetMargin: 0,
+  rateGain: 0,
+  minRate: 1,
+  maxRate: 1,
+  slackTicks: Infinity,
+  catchUpTicks: 0,
+};
 
 /** Every turn of `log` in order, the empty ones it leaves out filled in. */
 function allTurns(log: MatchLog): Turn[] {

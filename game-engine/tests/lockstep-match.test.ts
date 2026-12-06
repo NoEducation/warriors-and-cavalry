@@ -1,3 +1,4 @@
+import { GAME_CONFIG } from '../src/game/game-config';
 import { describe, expect, it } from 'vitest';
 import { type ChecksumReport, LockstepMatch } from '../src/multiplayer/lockstep-match';
 import { LOCKSTEP_DEFAULTS } from '../src/multiplayer/lockstep-settings';
@@ -6,7 +7,7 @@ import { worldChecksum } from '../src/sim/world-checksum';
 import type { WorldCommand } from '../src/sim/world-command';
 import { matchWorld } from './match-world';
 
-const LIMITS = { owedTicks: 3, spareWindowTicks: 10, drainRate: 0.2, slackTicks: 5, catchUpTicks: 20 };
+const LIMITS = GAME_CONFIG.lockstepPacing;
 const KEEP_0: WorldCommand = { type: 'placeBuilding', kind: ObjectKind.Keep, tx: 22, ty: 22 };
 
 function setup(): { match: LockstepMatch; sent: WorldCommand[]; reports: ChecksumReport[] } {
@@ -109,16 +110,16 @@ describe('LockstepMatch', () => {
     expect(match.run(world, 0, LIMITS)).toBe(LIMITS.owedTicks);
   });
 
-  it('drains buffer it never needed until it waits at the gate for a moment before each turn', () => {
+  it('runs its clock faster with margin to spare and slower while waiting at the gate', () => {
     const { match } = setup();
     const world = matchWorld();
+    expect(match.timeScale).toBe(1);
     emptyTurns(match, 5);
-    expect(match.gateTick - world.tickCount).toBe(8);
-    for (let frame = 0; frame < 200; frame++) {
-      match.run(world, 1, LIMITS);
-      match.receive({ number: match.lastTurn + 1, commands: [] });
-    }
-    expect(match.gateTick - world.tickCount).toBeLessThanOrEqual(1);
+    match.run(world, 1, LIMITS);
+    expect(match.timeScale).toBeGreaterThan(1);
+    match.run(world, 20, LIMITS);
+    expect(match.owesTicks).toBe(true);
+    expect(match.timeScale).toBeLessThan(1);
   });
 
   it('says when the gate held the game, and runs nothing once stopped', () => {

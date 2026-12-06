@@ -4,17 +4,17 @@ import { SpareWindow } from '../src/multiplayer/spare-window';
 describe('SpareWindow', () => {
   it('has no spare before the first reading, then the reading', () => {
     const window = new SpareWindow(10);
-    expect(window.spare).toBe(0);
-    window.record(0, 5);
-    expect(window.spare).toBe(5);
+    expect(window.spare).toBeNull();
+    window.record(0, 0.5);
+    expect(window.spare).toBe(0.5);
   });
 
-  it('is the smallest distance left to the gate over the last window', () => {
+  it('is the smallest margin over the last window or two, negative while waiting at the gate', () => {
     const window = new SpareWindow(10);
     for (let tick = 0; tick <= 20; tick++) window.record(tick, tick === 3 ? 4 : 6);
     expect(window.spare).toBe(6);
-    window.record(21, 2);
-    expect(window.spare).toBe(2);
+    window.record(21, -1.5);
+    expect(window.spare).toBe(-1.5);
   });
 
   it('forgets readings older than two windows', () => {
@@ -24,12 +24,12 @@ describe('SpareWindow', () => {
     expect(window.spare).toBe(5);
   });
 
-  it('lowers the readings by the ticks drained, never below zero', () => {
+  it('moves every reading by the ticks the clock ran ahead of or behind real time', () => {
     const window = new SpareWindow(10);
     for (let tick = 0; tick <= 20; tick++) window.record(tick, 4);
-    window.drained(3);
+    window.advanced(3);
     expect(window.spare).toBe(1);
-    window.drained(3);
-    expect(window.spare).toBe(0);
+    window.advanced(-0.5);
+    expect(window.spare).toBe(1.5);
   });
 });

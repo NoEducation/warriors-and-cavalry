@@ -1,6 +1,7 @@
 // Test helpers for lockstep without a network: two sides, each a world played from its own slot with its own
 // LockstepMatch, and a stand-in server that closes turns from the commands in arrival order and sends every turn to
 // both sides.
+import { GAME_CONFIG } from '../src/game/game-config';
 import { type ChecksumReport, LockstepMatch } from '../src/multiplayer/lockstep-match';
 import { LOCKSTEP_DEFAULTS } from '../src/multiplayer/lockstep-settings';
 import type { Turn } from '../src/multiplayer/turn-buffer';
@@ -9,7 +10,7 @@ import type { HomeArea } from '../src/sim/home-area';
 import { ObjectKind } from '../src/sim/object-kind';
 import type { World } from '../src/sim/world';
 
-const LIMITS = { owedTicks: 3, spareWindowTicks: 10, drainRate: 0.2, slackTicks: 5, catchUpTicks: 20 };
+const LIMITS = GAME_CONFIG.lockstepPacing;
 
 /** What a side's player does each frame: looks at its own world and submits commands through `send`. */
 export type Brain = (world: World, send: (command: WorldCommand) => void) => void;
