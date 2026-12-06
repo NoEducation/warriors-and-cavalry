@@ -84,8 +84,8 @@ backend-server/
                     Dispatcher, CqrsRegistration (AddCqrs(params Assembly[]))
       Players/      Player, PlayerId
     WarriorsAndCavalry.Matches            new
-      Domain/          Match, MatchPhase, ChecksumJudge, ChecksumVerdict, MatchSnapshot
-      Application/     IMatchService, MatchService, MatchRegistry, IMatchNotifier, MatchOptions, TurnClock
+      Domain/          Match, MatchPhase, ChecksumJudge, ChecksumVerdict, MatchSnapshot, MatchOptions
+      Application/     IMatchService, MatchService, MatchRegistry, IMatchNotifier, TurnClock
       Infrastructure/  empty for now (later: MatchesDb, entity configs, the background writer)
       MatchesModule.cs AddMatches(), MapMatches()
     WarriorsAndCavalry.Lobby              new, same shape
