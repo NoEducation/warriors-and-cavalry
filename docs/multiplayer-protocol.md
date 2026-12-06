@@ -7,8 +7,8 @@ source of truth for both sides**: the server's records in `WarriorsAndCavalry.Co
 
 - Transport: one SignalR hub, `GameHub`, at the **relative** path `/hubs/game` on the page's own origin; SignalR's
   JSON hub protocol; property names in camelCase.
-- `protocolVersion` is **2** (Phase 4: the lobby replaced the quick match and `Hello` carries `buildId`). Any incompatible change bumps it; the server refuses a client with another version.
-- Status column: **3** = built in Phase 3, **4** = Phase 4 (lobby), and so on.
+- `protocolVersion` is **3** (every hub method answers a `HubResult`, see *Refusals*; 2 was Phase 4: the lobby and `buildId`). Any incompatible change bumps it; the server refuses a client with another version.
+- Status column: **3** = built in Phase 3, **4** = Phase 4 (lobby), and so on; **6** = hub results (protocol 3).
 
 ## Lockstep numbers
 
@@ -41,7 +41,8 @@ The server sends T, D and `checksumEveryTurns` in `MatchStarting`; they are serv
 ## Client → server (hub methods)
 
 The server never trusts a slot or player id from a client: it takes them from the connection. Every method but
-`Ping` and `Hello` is refused with `HelloFirst` before `Hello`.
+`Ping` and `Hello` is refused with `HelloFirst` before `Hello`. Every reply below arrives inside a `HubResult` (see
+*Refusals*): "→ `X`" is its `value`, "→ nothing" means it has none.
 
 | Method | Request → reply | When | Status |
 | --- | --- | --- | --- |
@@ -92,8 +93,20 @@ shows each lobby's `hostBuildId`, so a client can mark lobbies it cannot join.
 
 ## Refusals
 
-An expected "no" reaches the client as a `HubException` whose message is the code (a `ProtocolMismatch` also carries
-the server's version: `ProtocolMismatch:1`).
+Every hub method answers a `HubResult`:
+
+| Shape | Meaning |
+| --- | --- |
+| `{ "ok": true, "value": … }` | Done; `value` is the method's reply |
+| `{ "ok": true }` | Done, for a method with no reply (`"value": null` means the same) |
+| `{ "ok": false, "error": "LobbyFull" }` | Refused; `error` is one code from the table below |
+
+Two exceptions:
+
+- `ProtocolMismatch` is not a `HubResult`, since a client on another version may not read one: the call is rejected
+  (a `HubException`) whose message carries the server's version, `ProtocolMismatch:3`. The connection stays open.
+- `ServerError` means the server failed while handling the call (a bug, the database down). It carries no detail, and
+  the server closes the connection straight after sending it; the client treats it as a lost connection.
 
 | Code | Meaning | Status |
 | --- | --- | --- |
@@ -111,10 +124,11 @@ the server's version: `ProtocolMismatch:1`).
 | `NotHost` | `StartMatch` by a member who is not the host | 4 |
 | `NotEnoughPlayers` | `StartMatch` before the lobby is full | 4 |
 | `BuildMismatch` | Joining a lobby whose host runs another build | 4 |
+| `ServerError` | The server failed handling the call; it then closes the connection | 6 |
 
 ## Fixtures
 
-`docs/multiplayer-protocol/fixtures/` holds one JSON file per server → client message, written by the server's
-records. `WarriorsAndCavalry.Contracts.Tests` checks that its sample records serialise to exactly those bytes
+`docs/multiplayer-protocol/fixtures/` holds one JSON file per server → client message, and three `hub-result-*.json`
+replies (with a value, empty, refused), written by the server's records. `WarriorsAndCavalry.Contracts.Tests` checks that its sample records serialise to exactly those bytes
 (run it with `UPDATE_FIXTURES=1` to rewrite them after a deliberate change), and the game's `tests/protocol.test.ts`
 decodes the same files, so both sides are tested against the same bytes.
