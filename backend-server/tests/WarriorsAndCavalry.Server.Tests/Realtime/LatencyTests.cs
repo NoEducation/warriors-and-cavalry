@@ -62,10 +62,10 @@ public sealed class LatencyTests(PostgresContainer postgres)
         });
         await using var connection = factory.CreateHubConnection();
         await connection.StartAsync(cancel);
-        await connection.InvokeAsync<PongResponse>("Ping", new PingRequest("warm"), cancel);
+        await connection.Call<PongResponse>("Ping", new PingRequest("warm"));
 
         var watch = Stopwatch.StartNew();
-        await connection.InvokeAsync<PongResponse>("Ping", new PingRequest("x"), cancel);
+        await connection.Call<PongResponse>("Ping", new PingRequest("x"));
 
         Assert.InRange(watch.ElapsedMilliseconds, 75, 5000);
     }

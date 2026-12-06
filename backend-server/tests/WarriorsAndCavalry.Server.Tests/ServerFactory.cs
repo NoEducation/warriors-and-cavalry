@@ -13,9 +13,14 @@ namespace WarriorsAndCavalry.Server.Tests;
 /// <summary>
 /// A real server host whose <c>gamedb</c> connection string points wherever the test says. Given a <see cref="TestClock"/>,
 /// the server runs on it and its turn clock is stopped: the test closes turns itself with <see cref="CloseDueTurns"/>.
-/// Extra <c>settings</c> are configuration keys and values for the server (e.g. <c>Realtime:SimulatedLatency:Milliseconds</c>).
+/// Extra <c>settings</c> are configuration keys and values for the server (e.g. <c>Realtime:SimulatedLatency:Milliseconds</c>);
+/// <c>services</c> changes the server's services (e.g. swaps in a stand-in).
 /// </summary>
-public sealed class ServerFactory(string connectionString, TestClock? clock = null, IReadOnlyDictionary<string, string>? settings = null)
+public sealed class ServerFactory(
+    string connectionString,
+    TestClock? clock = null,
+    IReadOnlyDictionary<string, string>? settings = null,
+    Action<IServiceCollection>? services = null)
     : WebApplicationFactory<Program>
 {
     /// <summary>A connection string to a port nothing listens on.</summary>
@@ -25,14 +30,15 @@ public sealed class ServerFactory(string connectionString, TestClock? clock = nu
     {
         builder.UseSetting("ConnectionStrings:gamedb", connectionString);
         foreach (var (key, value) in settings ?? new Dictionary<string, string>()) builder.UseSetting(key, value);
+        if (services is not null) builder.ConfigureTestServices(services);
         if (clock is null) return;
-        builder.ConfigureTestServices(services =>
+        builder.ConfigureTestServices(collection =>
         {
-            services.RemoveAll<TimeProvider>();
-            services.AddSingleton<TimeProvider>(clock);
-            var turnClock = services.Single(each =>
+            collection.RemoveAll<TimeProvider>();
+            collection.AddSingleton<TimeProvider>(clock);
+            var turnClock = collection.Single(each =>
                 each.ServiceType == typeof(IHostedService) && each.ImplementationType == typeof(TurnClock));
-            services.Remove(turnClock);
+            collection.Remove(turnClock);
         });
     }
 
