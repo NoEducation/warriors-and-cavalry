@@ -162,20 +162,32 @@ so only containers on the stack's `internal` network reach it. Endpoints mapped 
 | --- | --- |
 | `GET /ops/status` | `{ draining, openLobbies, runningMatches, connections }` |
 | `POST /ops/drain` | Enters drain mode (idempotent) |
+| `POST /ops/resume` | Leaves drain mode (idempotent): the server takes lobbies and matches again |
 
 In **drain mode** the server refuses `CreateLobby`, `JoinLobby` and `StartMatch` with the new code `ServerDraining`;
 matches already running go on to their end. Players already in a lobby stay there until they leave. The lobby list
 shows "The server is about to update. Try again in a few minutes." Drain mode lives in memory, so the new server
 starts without it.
 
+**How the deployment files reach the VM.** The VM holds no source and no git. Each deploy workflow copies the
+`deploy/` folder **of the commit being deployed** to `/opt/wac/<env>/` (over the same SSH connection, before running
+the script), so new images never run under an older compose file. The environment's `.env` is not in `deploy/` and
+is never overwritten. The edge files are copied the same way and Caddy is reloaded when they changed.
+
 The deploy script (`deploy/scripts/deploy.sh <env> <sha> [--force]`, run on the VM over SSH):
 
 1. Pull the new images.
 2. Unless `--force` or the environment has no drain wait: `POST /ops/drain`, then poll `GET /ops/status` until
-   `runningMatches` is 0 or the wait runs out. If it runs out, stop and report; nothing is swapped. (The calls go
-   through a container on the `internal` network; the builder picks how, e.g. `docker compose exec game wget`.)
+   `runningMatches` is 0 or the wait runs out. If it runs out, call `POST /ops/resume`, report, and exit with an
+   error; nothing is swapped and PROD takes players again. The script also resumes on any other failure or
+   interruption before the swap (a shell `trap`); if the SSH session itself is lost, the runbook says to run
+   `deploy.sh <env> --resume` by hand. (The calls go through a container on the `internal` network; the builder
+   picks how, e.g. `docker compose exec game wget`.)
 3. Set the image tag in the environment's `.env` and `docker compose up -d`; `migrate` runs, then the new `server`.
 4. Wait for `server` to report healthy (`/health` on 8080, from inside the network), then print the new build id.
+
+The TEST and PROD deploys share one Actions concurrency group per environment, so two deploys of one environment
+never overlap.
 
 ### Abuse limits
 
@@ -260,7 +272,7 @@ image and `__DEV_AIDS__`; the operations port, the new options and codes).
 - A PR shows both gates and the smoke test, green.
 - A merge to `main` deploys TEST by itself; promoting the commit deploys PROD after approval, waiting for running
   matches.
-- Rung 4 passes on PROD, noted in the PR.
+- Rung 4 passes on PROD, noted in the rung-4 docs PR (see *Delivery*).
 - Nothing but 22, 80 and 443 answers on the VM's address (checked with a port scan of the owner's own VM).
 
 ## Delivery
@@ -270,8 +282,11 @@ Suggested as three PRs, each with its own gates green:
 1. **Pipeline on PRs**: `pr.yml` with both gates (no images yet). Useful at once and independent of hosting.
 2. **Server and game changes**: `BUILD_ID`, `__DEV_AIDS__`, the operations port and drain, the abuse limits and codes,
    the protocol document.
-3. **Deployment**: Dockerfile, nginx, `deploy/`, the smoke test, `main.yml`, `promote.yml`, the runbook; then the
-   owner's runbook steps and rung 4.
+3. **Deployment**: Dockerfile, nginx, `deploy/`, the smoke test, `main.yml`, `promote.yml`, the runbook. It merges on
+   its gates and the smoke test: nothing can reach the VM before `main.yml` exists on `main`, and PROD only ever runs
+   a commit that `main.yml` built and deployed to TEST.
+4. **Rung 4**: after the owner's runbook steps, the first TEST deploy and the first promotion, a small docs PR records
+   the rung-4 results and marks Phase 6 built in the roadmap spec.
 
 ## Left to the builder
 
@@ -294,6 +309,8 @@ Suggested as three PRs, each with its own gates green:
 | Edge | Caddy, automatic HTTPS | My call |
 | Compose files | Hand-written in `deploy/`, Aspire kept for local runs | My call |
 | Images | Built in GitHub Actions, `ghcr.io`, SDK container support for .NET | My call |
-| Draining | Operations port 8081, deploy script waits up to 45 min on PROD | My call |
+| Draining | Operations port 8081, deploy script waits up to 45 min on PROD, resumes on timeout or failure | My call |
+| Deployment files on the VM | Copied from the deployed commit on every deploy; no git or source on the VM | My call |
+| Rung 4 | Recorded in a docs PR after the deployment PR merges; no branch deploys | My call |
 | Dev aids on TEST | Yes, via `__DEV_AIDS__` and a `-test` game image | My call |
 | Abuse limits | nginx per-IP limits plus server caps and three new codes | My call |
