@@ -1,6 +1,6 @@
 # Hub results: every call answers with a result
 
-Status: draft, awaiting the owner's approval.
+Status: approved by the owner, 2026-12-06.
 Touches: `backend-server/` (Contracts, Shared, Server) and `game-engine/` (`src/multiplayer/`), and the wire protocol
 (`docs/multiplayer-protocol.md`).
 
