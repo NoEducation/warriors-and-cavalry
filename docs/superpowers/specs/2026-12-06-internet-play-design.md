@@ -1,6 +1,6 @@
 # Online multiplayer, Phase 6: internet play — design
 
-Status: design, draft (2026-12-06), waiting for the owner's approval. Phase 6 of
+Status: design, approved (owner, 2026-12-06). Phase 6 of
 `docs/superpowers/specs/2026-12-05-online-multiplayer-design.md` (the roadmap spec), which left this phase to its own
 spec. Covers both projects and the new deployment files. `docs/multiplayer-protocol.md` stays the source of truth for
 the wire and gains the new refusal codes below.
