@@ -46,7 +46,7 @@ public sealed class MatchTests
         var match = Running();
         match.CloseDueTurns();
 
-        clock.AdvanceMilliseconds(199);
+        clock.AdvanceMilliseconds(99);
         Assert.Empty(match.CloseDueTurns());
         clock.AdvanceMilliseconds(1);
         Assert.Equal([1], match.CloseDueTurns().Select(turn => turn.Number));
@@ -60,7 +60,7 @@ public sealed class MatchTests
         match.Submit(1, Command());
         match.Submit(0, Command("""{"type":"demolish","objectId":2}"""));
 
-        clock.AdvanceMilliseconds(400);
+        clock.AdvanceMilliseconds(200);
         var turns = match.CloseDueTurns();
 
         Assert.Equal([1, 2], turns.Select(turn => turn.Number));
@@ -95,7 +95,7 @@ public sealed class MatchTests
         Assert.Equal(OperationErrors.TooManyCommands, match.Submit(0, Command()));
         Assert.Null(match.Submit(1, Command()));
 
-        clock.AdvanceMilliseconds(200);
+        clock.AdvanceMilliseconds(100);
         match.CloseDueTurns();
         Assert.Null(match.Submit(0, Command()));
     }
@@ -187,6 +187,6 @@ public sealed class MatchTests
         Assert.Equal(1, start.YourSlot);
         Assert.Equal(4711u, start.Seed);
         Assert.Equal([new MatchPlayer(0, "A"), new MatchPlayer(1, "B")], start.Players);
-        Assert.Equal((2, 2, 10), (start.TicksPerTurn, start.InputDelayTurns, start.ChecksumEveryTurns));
+        Assert.Equal((1, 2, 20), (start.TicksPerTurn, start.InputDelayTurns, start.ChecksumEveryTurns));
     }
 }

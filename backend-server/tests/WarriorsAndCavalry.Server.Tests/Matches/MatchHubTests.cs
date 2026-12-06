@@ -39,7 +39,7 @@ public sealed class MatchHubTests(PostgresContainer postgres) : IAsyncDisposable
 
     private async Task NextBeat()
     {
-        clock.AdvanceMilliseconds(200);
+        clock.AdvanceMilliseconds(100);
         await Factory.CloseDueTurns();
     }
 
@@ -65,7 +65,7 @@ public sealed class MatchHubTests(PostgresContainer postgres) : IAsyncDisposable
         Assert.Equal((4711u, 4711u), (startA.Seed, startB.Seed));
         Assert.Equal((0, 1), (startA.YourSlot, startB.YourSlot));
         Assert.Equal([new MatchPlayer(0, "Tab A"), new MatchPlayer(1, "Tab B")], startB.Players);
-        Assert.Equal((2, 2, 10), (startA.TicksPerTurn, startA.InputDelayTurns, startA.ChecksumEveryTurns));
+        Assert.Equal((1, 2, 20), (startA.TicksPerTurn, startA.InputDelayTurns, startA.ChecksumEveryTurns));
     }
 
     [Fact]

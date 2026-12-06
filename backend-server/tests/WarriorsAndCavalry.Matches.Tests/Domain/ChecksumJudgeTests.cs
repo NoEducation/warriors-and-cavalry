@@ -5,7 +5,7 @@ namespace WarriorsAndCavalry.Matches.Tests.Domain;
 
 public sealed class ChecksumJudgeTests
 {
-    // Two players, a window of 600 ticks (300 turns of 2 ticks), reports every 20 ticks.
+    // Two players, a window of 600 ticks (600 turns of 1 tick), reports every 20 ticks.
     private readonly ChecksumJudge judge = new(2, 600);
 
     [Fact]
