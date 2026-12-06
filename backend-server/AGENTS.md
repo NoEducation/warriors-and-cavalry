@@ -4,7 +4,7 @@ The repository-wide rules (commits, authorship, pull requests, design documents)
 
 ## Project
 
-The multiplayer web server for the game in `../game-engine/`: .NET 10, ASP.NET Core with SignalR, Postgres, orchestrated by Aspire. The design is in `../docs/superpowers/specs/2026-12-03-backend-server-scaffold-design.md`.
+The multiplayer web server for the game in `../game-engine/`: .NET 10, ASP.NET Core with SignalR, Postgres, orchestrated by Aspire. The design is in `../docs/superpowers/specs/2026-12-03-backend-server-scaffold-design.md`; the module layout in `../docs/superpowers/specs/2026-12-06-backend-modules-design.md`.
 
 Planned responsibilities: hosting the game site, accounts and lobby, creating matches, and relaying player commands between clients. The game simulation is deterministic (lockstep), so the server forwards and orders commands and checks world checksums; it does not run its own copy of the rules unless a spec says so.
 
@@ -16,16 +16,44 @@ Planned responsibilities: hosting the game site, accounts and lobby, creating ma
 | `src/WarriorsAndCavalry.ServiceDefaults` | OpenTelemetry, health checks (`/health`, `/alive`), resilience, service discovery |
 | `src/WarriorsAndCavalry.Contracts` | Records sent between server and clients; no ASP.NET dependency |
 | `src/WarriorsAndCavalry.Migrations` | Console app: waits for Postgres, applies `Scripts/*.sql` with DbUp, exits 0 or 1 |
-| `src/WarriorsAndCavalry.Server` | The ASP.NET Core host: one folder per feature (`Realtime/`, `Persistence/`, …) |
-| `tests/<Project>.Tests` | One test project per project above (ServiceDefaults is covered through Server) |
+| `src/WarriorsAndCavalry.Shared` | What every module and the host share: `OperationResult` and `OperationErrors`, `Player`/`PlayerId`, the command/query dispatcher (`Cqrs/`) |
+| `src/WarriorsAndCavalry.Matches` | The matches module: running matches, the turn clock, the checksum judge |
+| `src/WarriorsAndCavalry.Lobby` | The lobby module: rooms where players meet; makes matches through `IMatchService` |
+| `src/WarriorsAndCavalry.Server` | The ASP.NET Core host: `Program.cs`, `Realtime/` (the SignalR hub, notifiers, connections, simulated latency), `Persistence/` (`GameDb`, the database health check) |
+| `tests/WarriorsAndCavalry.Shared.Tests` | `OperationResult`, the error codes, the dispatcher |
+| `tests/WarriorsAndCavalry.Matches.Tests`, `tests/WarriorsAndCavalry.Lobby.Tests` | Each module's rules and services as plain classes, without a host |
+| `tests/WarriorsAndCavalry.Server.Tests` | The real host: hub, protocol, latency, health and development endpoints (ServiceDefaults is covered here) |
+| `tests/WarriorsAndCavalry.Contracts.Tests`, `tests/WarriorsAndCavalry.AppHost.Tests` | Serialisation of the contracts; the whole app started by Aspire (this also runs the real migrations) |
+
+Migrations have no test project of their own: the AppHost tests run `migrate` end to end.
 
 `WarriorsAndCavalry.slnx` lists every project. `Directory.Packages.props` holds every NuGet version, `global.json` pins the SDK and the test runner (Microsoft.Testing.Platform).
 
-## Features in the Server project
+## Modules
 
-- A feature lives in one folder with one entry point, `XxxFeature.cs`, exposing `AddXxx(...)` and `MapXxx(...)`. `Program.cs` calls only those.
-- A feature's types are `internal` unless another feature needs them; features talk through a small public interface, never through each other's tables.
-- A feature's tables live in its own Postgres schema (`lobby.*`, `matches.*`) and are mapped by its own `IEntityTypeConfiguration` classes in the one `GameDb`.
+The server is a modular monolith: one project per module (`WarriorsAndCavalry.Lobby`, `WarriorsAndCavalry.Matches`, later `Accounts` …), wired together by the `Server` host.
+
+- **Folders.** Each module has three folders, and the namespaces follow them (`WarriorsAndCavalry.Matches.Domain` …):
+  - `Domain/` holds the rules (`Match`, `LobbyRoom`, their options) in plain C#: only `System`, `Contracts` and `Shared`. No ASP.NET, EF Core, SignalR, `ILogger` or `IOptions`, and no reference to `Application/`.
+  - `Application/` holds the services, the in-memory registries of live state, the notifier interfaces, and the commands and queries (`Application/Commands/`, `Application/Queries/`: one file per request, one per handler).
+  - `Infrastructure/` holds what talks to the outside: the module's DbContext and entity configurations, background writers.
+- **Entry point.** One `XxxModule.cs` at the project root exposes `AddXxx(...)` and `MapXxx(...)`; `Program.cs` calls only those.
+- **Boundaries.** A module's types are `internal`, except its `XxxModule`, its service and notifier interfaces, its options and the records those use. Modules talk only through those public interfaces (Lobby uses `IMatchService`; Matches never references Lobby), never through each other's tables or internals. `InternalsVisibleTo` goes to the module's own test project and `WarriorsAndCavalry.Server.Tests`.
+- **References.** Modules reference `Shared`, `Contracts` and `<FrameworkReference Include="Microsoft.AspNetCore.App" />`, never the host. The host owns SignalR: modules declare notifier interfaces (`IMatchNotifier`), the host implements them over the hub.
+- **Tables.** A module's tables live in its own Postgres schema (`lobby.*`, `matches.*`), mapped by its own DbContext in `Infrastructure/` (`MatchesDb`, registered with `AddNpgsqlDbContext` on the `gamedb` connection). Until a module has tables, the host's empty `GameDb` carries the database health check.
+
+### Live state and stored data
+
+- **Live path.** A running match or an open lobby is an object in memory, owned by its module's registry and changed only by its service. The hub and the turn clock call service methods directly. This path runs many times a second per player: no dispatcher, no handler lookup and no database call on it.
+- **Stored path.** Reading or writing the database goes through `IDispatcher` from `Shared/Cqrs`: an `ICommand`, `ICommand<T>` or `IQuery<T>` with exactly one handler. Each module calls `services.AddCqrs(typeof(XxxModule).Assembly)`, which registers its handlers as scoped. The dispatcher opens a scope per call.
+- **Plain services** hold work that neither stores nor queries data (hashing, tokens, email).
+- **Persisting live state.** When live state reaches a point worth keeping (a match starts or ends), the service writes an event to a `Channel<T>` and returns at once. A `BackgroundService` in the module's `Infrastructure/` reads the channel and dispatches the command that stores it. Never await the database from the live path.
+
+### Saying no
+
+- An expected "no" is an `OperationError` from `Shared/Results`, never an exception. The codes are the static properties of `OperationErrors`. Each is part of the protocol and is listed in `../docs/multiplayer-protocol.md`, so never change one, and add new ones there too.
+- Services, commands and queries return `OperationResult` or `OperationResult<T>`. Both are immutable, made with `Ok(...)`/`Fail(...)` or implicitly from a value or an error. `Domain/` methods return `OperationError?` (null for yes), so an accepted command allocates nothing.
+- The hub turns a failed result into a `HubException` whose message is the code (`Realtime/OperationResults.cs`).
 
 ## Database migrations
 
