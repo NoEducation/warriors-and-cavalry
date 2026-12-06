@@ -11,6 +11,5 @@
     <!-- Embedded under the bare file name (0001_Initial.sql): that is the name DbUp's journal records, so renaming the
          project, namespace or folder never makes applied scripts look new. -->
     <EmbeddedResource Include="Scripts\*.sql" LogicalName="%(Filename)%(Extension)" />
-    <InternalsVisibleTo Include="WarriorsAndCavalry.Migrations.Tests" />
   </ItemGroup>
 </Project>
