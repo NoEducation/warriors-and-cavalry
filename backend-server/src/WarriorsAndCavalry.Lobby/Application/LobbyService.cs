@@ -17,10 +17,25 @@ internal sealed class LobbyService(
     /// <summary>One list sent at a time, each read when it is its turn, so the browsers never end on an old list.</summary>
     private readonly SemaphoreSlim listSending = new(1, 1);
 
+    private int draining;
+
+    public bool Draining => Volatile.Read(ref draining) == 1;
+
+    public void Drain()
+    {
+        if (Interlocked.Exchange(ref draining, 1) == 0) log.LogInformation("Draining: new lobbies and matches refused");
+    }
+
+    public void Resume()
+    {
+        if (Interlocked.Exchange(ref draining, 0) == 1) log.LogInformation("Resumed");
+    }
+
     public IReadOnlyList<LobbySummary> List() => registry.Summaries();
 
     public async Task<OperationResult<LobbyView>> Create(Player host, string? name, uint seed)
     {
+        if (Draining) return OperationErrors.ServerDraining;
         if (matches.IsPlaying(host.Id)) return OperationErrors.AlreadyInMatch;
         var created = registry.Create(host, name, seed);
         if (created.Value is not { } lobby) return created;
@@ -32,6 +47,7 @@ internal sealed class LobbyService(
 
     public async Task<OperationResult<LobbyView>> Join(Player player, Guid lobbyId)
     {
+        if (Draining) return OperationErrors.ServerDraining;
         if (matches.IsPlaying(player.Id)) return OperationErrors.AlreadyInMatch;
         var joined = registry.Join(player, lobbyId);
         if (joined.Value is not { } lobby)
@@ -64,6 +80,7 @@ internal sealed class LobbyService(
 
     public async Task<OperationResult> Start(PlayerId host)
     {
+        if (Draining) return OperationErrors.ServerDraining;
         var started = registry.Start(host);
         if (started.Value is not { } lobby) return started.Error!;
         log.LogInformation("Lobby {LobbyId} starts its match", lobby.Id);

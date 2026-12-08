@@ -7,7 +7,7 @@ namespace WarriorsAndCavalry.Lobby.Tests.Application;
 /// <summary>The lobby rules, on the registry as a plain class.</summary>
 public sealed class LobbyTests
 {
-    private readonly LobbyRegistry registry = new(capacity: 2);
+    private readonly LobbyRegistry registry = new(capacity: 2, maxOpenLobbies: 2);
     private readonly Player ann = new(PlayerId.New(), "Ann", "abc123");
     private readonly Player bob = new(PlayerId.New(), "Bob", "abc123");
     private readonly Player cid = new(PlayerId.New(), "Cid", "abc123");
@@ -31,6 +31,17 @@ public sealed class LobbyTests
     public void Create_CleansTheName(string name, string expected)
     {
         Assert.Equal(expected, registry.Create(ann, name, 1).Value!.Name);
+    }
+
+    [Fact]
+    public void Create_PastTheMaxOpenLobbies_IsServerFull()
+    {
+        registry.Create(ann, "", 1);
+        registry.Create(bob, "", 2);
+
+        Assert.Equal(OperationErrors.ServerFull, registry.Create(cid, "", 3).Error);
+        registry.Leave(ann.Id);
+        Assert.True(registry.Create(cid, "", 3).Success);
     }
 
     [Fact]

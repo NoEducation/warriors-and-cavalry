@@ -21,7 +21,11 @@ public static class LobbyModule
     public static IServiceCollection AddLobby(this IServiceCollection services)
     {
         services.AddOptions<LobbyOptions>().BindConfiguration(LobbyOptions.Section).ValidateDataAnnotations().ValidateOnStart();
-        services.AddSingleton(provider => new LobbyRegistry(provider.GetRequiredService<IOptions<LobbyOptions>>().Value.Capacity));
+        services.AddSingleton(provider =>
+        {
+            var options = provider.GetRequiredService<IOptions<LobbyOptions>>().Value;
+            return new LobbyRegistry(options.Capacity, options.MaxOpenLobbies);
+        });
         services.AddSingleton<ILobbyService, LobbyService>();
         services.AddCqrs(typeof(LobbyModule).Assembly);
         return services;

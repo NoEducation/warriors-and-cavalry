@@ -18,13 +18,13 @@ public interface ILobbyService
     /// <param name="host">The calling player.</param>
     /// <param name="name">The lobby's name; a blank one becomes "&lt;host&gt;'s game".</param>
     /// <param name="seed">The map seed of the match.</param>
-    /// <returns>The lobby, or why not (already in a lobby or a match).</returns>
+    /// <returns>The lobby, or why not (draining, too many lobbies open, already in a lobby or a match).</returns>
     Task<OperationResult<LobbyView>> Create(Player host, string? name, uint seed);
 
     /// <summary>Puts <paramref name="player"/> in the lobby's lowest free slot, and tells its members and the browsers.</summary>
     /// <param name="player">The calling player.</param>
     /// <param name="lobbyId">The lobby.</param>
-    /// <returns>The lobby, or why not (full, gone, another build, already in a lobby or a match).</returns>
+    /// <returns>The lobby, or why not (draining, full, gone, another build, already in a lobby or a match).</returns>
     Task<OperationResult<LobbyView>> Join(Player player, Guid lobbyId);
 
     /// <summary>
@@ -37,8 +37,20 @@ public interface ILobbyService
 
     /// <summary>Closes <paramref name="host"/>'s full lobby and makes its match, which tells every member.</summary>
     /// <param name="host">The calling player, who must be the host.</param>
-    /// <returns>Success, or why not (no lobby, not the host, not full).</returns>
+    /// <returns>Success, or why not (draining, no lobby, not the host, not full).</returns>
     Task<OperationResult> Start(PlayerId host);
+
+    /// <summary>
+    /// True while the server drains before an update: <see cref="Create"/>, <see cref="Join"/> and <see cref="Start"/>
+    /// answer <c>ServerDraining</c>; running matches play on. Lives in memory, so a new server starts undrained.
+    /// </summary>
+    bool Draining { get; }
+
+    /// <summary>Enters drain mode; calling it again changes nothing. Thread-safe.</summary>
+    void Drain();
+
+    /// <summary>Leaves drain mode, so lobbies and matches are taken again; calling it again changes nothing. Thread-safe.</summary>
+    void Resume();
 
     /// <summary>Every open lobby with its members, for the development endpoint.</summary>
     /// <returns>One view per lobby.</returns>
