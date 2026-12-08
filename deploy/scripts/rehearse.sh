@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Rehearses deploy.sh against a throwaway environment laid out like /opt/wac/test, from local images
-# wac/{game,server,migrate}:<tag> (and wac/game:<tag>-test), with a 5 s drain wait:
+# Rehearses deploy.sh against a throwaway copy laid out like /opt/wac on the VM, from local images
+# wac/{game,server,migrate}:<tag>, with a 5 s drain wait:
 #   1. the first deploy, with no server running yet, succeeds;
 #   2. a deploy while a match runs gives up after the wait, resumes, and the match is still there;
 #   3. a deploy whose SSH session goes away mid-drain (cancelled run, dropped connection) stops and resumes;
@@ -22,22 +22,21 @@ cleanup() {
 }
 trap cleanup EXIT
 
-cp "$root/deploy/compose.yaml" "$root/deploy/compose.smoke.yaml" "$dir/"
+cp "$root/deploy/compose.yaml" "$root/deploy/compose.smoke.yaml" "$root/deploy/Caddyfile" "$dir/"
 cp -r "$root/deploy/scripts" "$dir/scripts"
 cat > "$dir/.env" <<ENV
-COMPOSE_PROJECT_NAME=wac-test
+COMPOSE_PROJECT_NAME=wac-rehearse
 COMPOSE_FILE=compose.yaml:compose.smoke.yaml
 COMPOSE_PATH_SEPARATOR=:
+SITE_HOST=localhost
+ACME_EMAIL=rehearse@example.com
 IMAGE_REPO=wac
 IMAGE_TAG=0000000
-GAME_TAG=0000000-test
-ASPNETCORE_ENVIRONMENT=Staging
 POSTGRES_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')
-EDGE_ALIAS=wac-rehearse-game
 DRAIN_SECONDS=5
 ENV
 
-deploy() { bash "$dir/scripts/deploy.sh" test "$@"; }
+deploy() { bash "$dir/scripts/deploy.sh" "$@"; }
 ops() { (cd "$dir" && docker compose exec -T game wget -qO- "$@"); }
 status() { ops http://server:8081/ops/status; }
 check() { echo "rehearse: ok   $1"; }
@@ -60,7 +59,7 @@ check "timed out, resumed, match kept ($after)"
 echo "rehearse: 3. a deploy whose SSH session goes away mid-drain stops within a poll and resumes"
 sed -i 's/^DRAIN_SECONDS=.*/DRAIN_SECONDS=120/' "$dir/.env"
 mkfifo "$dir/session"
-bash "$dir/scripts/deploy.sh" test "$tag" > "$dir/session" 2>&1 &
+bash "$dir/scripts/deploy.sh" "$tag" > "$dir/session" 2>&1 &
 deployer=$!
 # The "SSH session": reads until the drain starts, then goes away, as a cancelled run or a dropped connection does.
 while read -r line; do [[ "$line" == *"draining, waiting"* ]] && break; done < "$dir/session"

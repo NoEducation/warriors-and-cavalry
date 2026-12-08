@@ -20,10 +20,9 @@ cat > "$env_file" <<ENV
 COMPOSE_PROJECT_NAME=wac-smoke
 IMAGE_REPO=wac
 IMAGE_TAG=$tag
-GAME_TAG=$tag
-ASPNETCORE_ENVIRONMENT=Staging
+SITE_HOST=localhost
+ACME_EMAIL=smoke@example.com
 POSTGRES_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')
-EDGE_ALIAS=wac-smoke-game
 DRAIN_SECONDS=0
 ENV
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Deploys one environment on the VM, from its directory's copy (/opt/wac/<env>/scripts/deploy.sh); it works in the
-# directory above it, where compose.yaml and .env are.
+# Deploys a new build on the VM. Run from its copy, /opt/wac/scripts/deploy.sh; it works in the directory above it,
+# where compose.yaml, the Caddyfile and .env are. GitHub Actions runs it over SSH after the owner approves.
 #
-#   deploy.sh <prod|test> <tag> [--force]   pull the images of <tag> (7-character short commit), drain, swap, check
-#   deploy.sh <prod|test> --resume          leave drain mode by hand (after an SSH session was lost mid-drain)
+#   deploy.sh <tag> [--force]   pull the images of <tag> (7-character short commit), drain, swap, check health
+#   deploy.sh --resume          leave drain mode by hand (only if a deploy was killed mid-drain and did not resume)
 #
 # Drain: unless --force, DRAIN_SECONDS is 0 or no server runs yet, the server stops taking new lobbies and matches and
 # the script waits up to DRAIN_SECONDS for running matches to end. If they do not, it resumes, swaps nothing and
@@ -11,12 +11,10 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: deploy.sh <prod|test> <tag> [--force] | deploy.sh <prod|test> --resume" >&2
+  echo "usage: deploy.sh <tag> [--force] | deploy.sh --resume" >&2
   exit 1
 }
 
-env_name="${1:-}"
-[[ "$env_name" == prod || "$env_name" == test ]] || usage
 cd "$(dirname "$0")/.."
 [[ -f compose.yaml && -f .env ]] || { echo "deploy: compose.yaml and .env must be in $(pwd)" >&2; exit 1; }
 
@@ -31,34 +29,28 @@ ops() {
   docker compose exec -T game wget -qO- "${post[@]}" "http://server:8081/ops/$1"
 }
 
-if [[ "${2:-}" == --resume ]]; then
+if [[ "${1:-}" == --resume ]]; then
   ops resume
   echo
   exit 0
 fi
 
-# The environment named must be this directory's: a TEST game image (dev aids on) must never land on PROD.
-project="$(setting COMPOSE_PROJECT_NAME)"
-[[ "$project" == "wac-$env_name" ]] || { echo "deploy: this directory's stack is '$project', not wac-$env_name" >&2; exit 1; }
-
-tag="${2:-}"
+tag="${1:-}"
 [[ "$tag" =~ ^[0-9a-f]{7}$ ]] || usage
 force=false
-case "${3:-}" in
+case "${2:-}" in
   "") ;;
   --force) force=true ;;
   *) usage ;;
 esac
-game_tag="$tag"
-[[ "$env_name" == test ]] && game_tag="$tag-test"
 drain_seconds="$(setting DRAIN_SECONDS)"
 drain_seconds="${drain_seconds:-0}"
 
-# 1. Pull the new images, under a copy of .env that names them.
+# 1. Pull the new images from ghcr.io, under a copy of .env that names them.
 next_env="$(mktemp .env.next.XXXXXX)"
 trap 'rm -f "$next_env"' EXIT
-grep -v -e '^IMAGE_TAG=' -e '^GAME_TAG=' .env > "$next_env" || true
-printf 'IMAGE_TAG=%s\nGAME_TAG=%s\n' "$tag" "$game_tag" >> "$next_env"
+grep -v '^IMAGE_TAG=' .env > "$next_env" || true
+printf 'IMAGE_TAG=%s\n' "$tag" >> "$next_env"
 echo "deploy: pulling $tag"
 docker compose --env-file "$next_env" pull --policy missing --quiet
 
@@ -68,7 +60,7 @@ docker compose ps --status running --services | grep -qx server && server_runnin
 if [[ "$force" == true ]]; then
   echo "deploy: --force, running matches will be cut"
 elif [[ "$drain_seconds" == 0 ]]; then
-  echo "deploy: no drain wait for $env_name"
+  echo "deploy: DRAIN_SECONDS is 0, no wait"
 elif [[ "$server_running" == false ]]; then
   echo "deploy: no server running yet, nothing to drain"
 else
@@ -96,7 +88,8 @@ else
   echo "deploy: no match running after $waited s"
 fi
 
-# 3. Swap: the new tags go into .env, migrate runs, then the new server.
+# 3. Swap: the new tag goes into .env, migrate runs, then the new server and game. Caddy is recreated only when its image
+# changes (which drops open connections); a changed Caddyfile is picked up by the reload below, which keeps them.
 cp "$next_env" .env
 docker compose up -d --remove-orphans
 
@@ -104,10 +97,13 @@ docker compose up -d --remove-orphans
 # still be draining; a new one never is).
 for _ in $(seq 1 60); do
   if [[ "$(docker compose exec -T game wget -qO- http://server:8080/health 2>/dev/null || true)" == *Healthy* ]]; then
+    # Picks up a changed Caddyfile; open connections stay (stream_close_delay). MSYS_NO_PATHCONV keeps the container
+    # path as it is under Git Bash on Windows (the rehearsal); it has no effect on Linux.
+    MSYS_NO_PATHCONV=1 docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
     ops resume >/dev/null
     trap - INT TERM HUP PIPE
     trap 'rm -f "$next_env"' EXIT
-    echo "deploy: deployed $env_name $tag"
+    echo "deploy: deployed $tag"
     exit 0
   fi
   sleep 2
