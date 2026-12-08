@@ -55,11 +55,17 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Keep the session alive through a long drain, and notice a dead one.
+          printf 'Host *\n  ServerAliveInterval 30\n  ServerAliveCountMax 6\n' > ~/.ssh/config
       - name: Copy the deployment files (never .env)
+        run: scp -r deploy/compose.yaml deploy/scripts "$SSH_USER@$SSH_HOST:/opt/wac/$ENV_DIR/"
+      # The edge serves both environments, so only a PROD deploy changes it: a TEST deploy must never touch PROD's
+      # connections. A reload keeps open WebSockets (stream_close_delay); a new Caddy image restarts the container and
+      # drops every connection of both environments.
+      - name: Refresh the edge (PROD only)
+        if: inputs.env_dir == 'prod'
         run: |
-          scp -r deploy/compose.yaml deploy/scripts "$SSH_USER@$SSH_HOST:/opt/wac/$ENV_DIR/"
           scp deploy/edge/compose.yaml deploy/edge/Caddyfile "$SSH_USER@$SSH_HOST:/opt/wac/edge/"
-      - name: Refresh the edge
-        run: ssh "$SSH_USER@$SSH_HOST" 'cd /opt/wac/edge && docker compose up -d && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile'
+          ssh "$SSH_USER@$SSH_HOST" 'cd /opt/wac/edge && docker compose up -d && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile'
       - name: Deploy (drains first)
         run: ssh "$SSH_USER@$SSH_HOST" "bash /opt/wac/$ENV_DIR/scripts/deploy.sh $ENV_DIR $TAG"

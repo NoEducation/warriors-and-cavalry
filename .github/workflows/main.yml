@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
 
+# One run at a time, in order, so TEST never ends on an older commit than the last merge.
+concurrency:
+  group: main
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -30,7 +35,7 @@ jobs:
           global-json-file: backend-server/global.json
       - name: Tag
         id: tag
-        run: echo "tag=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+        run: echo "tag=$(git rev-parse HEAD | cut -c1-7)" >> "$GITHUB_OUTPUT"
       - name: Log in to ghcr.io
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Game images (PROD, and TEST with dev aids)

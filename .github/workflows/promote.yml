@@ -33,7 +33,7 @@ jobs:
         run: |
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::give the full 40-character commit"; exit 1; }
           git merge-base --is-ancestor "$COMMIT" origin/main || { echo "::error::$COMMIT is not on main"; exit 1; }
-          tag="$(git rev-parse --short=7 "$COMMIT")"
+          tag="${COMMIT:0:7}"
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker manifest inspect "ghcr.io/noeducation/warriors-and-cavalry/game:$tag" > /dev/null \
             || { echo "::error::no game image for $tag: was it built by main.yml?"; exit 1; }

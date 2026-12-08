@@ -71,7 +71,7 @@ jobs:
         working-directory: game-engine
       - name: Tag
         id: tag
-        run: echo "tag=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+        run: echo "tag=$(git rev-parse HEAD | cut -c1-7)" >> "$GITHUB_OUTPUT"
       - name: Build the game images (PROD and TEST)
         run: |
           docker build --build-arg BUILD_ID=${{ steps.tag.outputs.tag }} --build-arg DEV_AIDS=false -t wac/game:${{ steps.tag.outputs.tag }} game-engine
