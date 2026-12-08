@@ -36,7 +36,7 @@ export function resolveBuildId(fromEnv: string | undefined, fromGit: () => strin
 
 /**
  * Whether the dev aids (`window.__debug`, the match log download, `?selftest`) are compiled in: always for the dev
- * server (and Vitest, which runs as `serve`), and in a build only when `DEV_AIDS` is exactly `true` (the TEST image).
+ * server (and Vitest, which runs as `serve`), and in a build only when `DEV_AIDS` is exactly `true` (a debug build by hand).
  */
 export function devAidsEnabled(command: 'serve' | 'build', flag: string | undefined): boolean {
   return command === 'serve' || flag === 'true';

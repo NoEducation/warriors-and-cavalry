@@ -5,6 +5,16 @@ Status: design, approved (owner, 2026-12-06). Phase 6 of
 spec. Covers both projects and the new deployment files. `docs/multiplayer-protocol.md` stays the source of truth for
 the wire and gains the new refusal codes below.
 
+> **Amended 2026-12-08 (owner): one environment.** TEST is dropped for now; only PROD runs, on `play.<domain>`. Where
+> this document describes PROD and TEST, read it as follows, and see `deploy/README.md` for what was built:
+> - Every merge to `main` runs the checks, pushes the three images and then **waits for the owner's approval** (the
+>   `production` environment's required reviewer) before deploying. `promote.yml` is replaced by `redeploy.yml`, which
+>   puts an earlier commit back (a rollback), also after approval.
+> - One compose project on the VM (`/opt/wac`): Caddy, game, server, migrate and Postgres together; no separate edge
+>   project, one `.env`.
+> - One game image per commit (`<sha>`), built without the dev aids; the `DEV_AIDS` flag stays for debug builds by hand.
+> - The connection string carries no password; Npgsql reads it from `PGPASSWORD`.
+
 ## Intent
 
 Phases 3–5 made online play work on one machine, on a home network and under simulated lag. Phase 6 puts it **on the
@@ -314,3 +324,4 @@ Suggested as three PRs, each with its own gates green:
 | Rung 4 | Recorded in a docs PR after the deployment PR merges; no branch deploys | My call |
 | Dev aids on TEST | Yes, via `__DEV_AIDS__` and a `-test` game image | My call |
 | Abuse limits | nginx per-IP limits plus server caps and three new codes | My call |
+| One environment | PROD only; every merge deploys after the owner's approval; Caddy in the same compose project | Owner, 2026-12-08 |

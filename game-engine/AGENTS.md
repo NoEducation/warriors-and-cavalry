@@ -84,7 +84,7 @@ enters the simulation, and everything asynchronous or with a lifetime at the edg
 ### Dev-only aids
 
 The aids are gated by `DEV_AIDS` (`src/game/dev-aids.ts`, from Vite's `__DEV_AIDS__`), never by
-`import.meta.env.DEV`: on in `npm run dev` (and Vitest) and in builds with `DEV_AIDS=true` (the TEST image), off in PROD
+`import.meta.env.DEV`: on in `npm run dev` (and Vitest) and in builds with `DEV_AIDS=true` (a debug build by hand), off in the production
 builds, where they never run and most of their code is dropped (an unused class method such as
 `Game.exposeDebugHandles` stays in the bundle, uncalled; CI greps PROD's `dist/` for "Download match log").
 
@@ -97,8 +97,8 @@ whose checksum must equal `SELF_TEST_EXPECTED` in every browser; change that num
 
 `Dockerfile` builds the game (`npm ci`, `npm run build`) and serves `dist/` with nginx (`deploy/nginx.conf`), which
 also forwards `/hubs/` to the stack's `server:8080` with per-address limits and never proxies anything else. Build args:
-`BUILD_ID` (the short commit CI passes; without it the game reports `dev`) and `DEV_AIDS` (`true` for the TEST image).
-The stacks that run it are in `../deploy/`.
+`BUILD_ID` (the short commit CI passes; without it the game reports `dev`) and `DEV_AIDS` (`true` only for a debug build by hand; production images are built without it).
+The stack that runs it is in `../deploy/`.
 
 ### Tests
 
