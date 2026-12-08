@@ -50,3 +50,41 @@ jobs:
       - name: dotnet test
         run: dotnet test
         working-directory: backend-server
+
+  images:
+    name: images
+    needs: [game, server]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend-server/global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: game-engine/package-lock.json
+      # The smoke test imports @microsoft/signalr from the game's node_modules.
+      - name: npm ci (game-engine)
+        run: npm ci
+        working-directory: game-engine
+      - name: Tag
+        id: tag
+        run: echo "tag=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Build the game images (PROD and TEST)
+        run: |
+          docker build --build-arg BUILD_ID=${{ steps.tag.outputs.tag }} --build-arg DEV_AIDS=false -t wac/game:${{ steps.tag.outputs.tag }} game-engine
+          docker build --build-arg BUILD_ID=${{ steps.tag.outputs.tag }} --build-arg DEV_AIDS=true -t wac/game:${{ steps.tag.outputs.tag }}-test game-engine
+      - name: Build the server and migrate images
+        working-directory: backend-server
+        run: |
+          dotnet publish src/WarriorsAndCavalry.Server -c Release -t:PublishContainer -p:ContainerRepository=wac/server -p:ContainerImageTags=${{ steps.tag.outputs.tag }}
+          dotnet publish src/WarriorsAndCavalry.Migrations -c Release -t:PublishContainer -p:ContainerRepository=wac/migrate -p:ContainerImageTags=${{ steps.tag.outputs.tag }}
+      - name: Edge files are valid
+        run: |
+          cp deploy/edge/.env.example deploy/edge/.env
+          docker compose -f deploy/edge/compose.yaml config -q
+          rm deploy/edge/.env
+      - name: Smoke test of the production stack
+        run: bash deploy/scripts/smoke.sh ${{ steps.tag.outputs.tag }}

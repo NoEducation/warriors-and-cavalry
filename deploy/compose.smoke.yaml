@@ -1,0 +1,11 @@
+# Override for the smoke test and the deploy rehearsal: the game is published on localhost:8080 and the edge network
+# is a plain network of this project, so no Caddy is needed.
+
+services:
+  game:
+    ports: ["8080:80"]
+
+networks:
+  edge:
+    name: wac-smoke-edge
+    external: false
