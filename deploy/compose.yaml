@@ -1,0 +1,74 @@
+# One environment's stack (PROD or TEST): the game on nginx, the server, the migrations and Postgres. Every value comes
+# from the .env next to this file on the VM (see .env.example); it is never committed. Only the game joins the shared
+# `edge` network, where Caddy finds it by EDGE_ALIAS; nothing publishes a port.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+x-gamedb: &gamedb Host=postgres;Port=5432;Username=postgres;Password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env};Database=game
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: game
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "game"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks: [internal]
+    logging: *logging
+
+  migrate:
+    image: ${IMAGE_REPO:?set IMAGE_REPO in .env}/migrate:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    environment:
+      ConnectionStrings__gamedb: *gamedb
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks: [internal]
+    logging: *logging
+
+  server:
+    image: ${IMAGE_REPO}/server:${IMAGE_TAG}
+    environment:
+      ConnectionStrings__gamedb: *gamedb
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?set ASPNETCORE_ENVIRONMENT in .env}
+      # 8080: the hub, through nginx. 8081: the operations port, reached only from inside this network.
+      ASPNETCORE_HTTP_PORTS: "8080;8081"
+      # Count players by their own address (from Caddy, through nginx), not nginx's.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks: [internal]
+    logging: *logging
+
+  game:
+    image: ${IMAGE_REPO}/game:${GAME_TAG:?set GAME_TAG in .env}
+    depends_on: [server]
+    restart: unless-stopped
+    networks:
+      internal: {}
+      edge:
+        aliases: ["${EDGE_ALIAS:?set EDGE_ALIAS in .env}"]
+    logging: *logging
+
+volumes:
+  pgdata: {}
+
+networks:
+  internal: {}
+  edge:
+    name: edge
+    external: true

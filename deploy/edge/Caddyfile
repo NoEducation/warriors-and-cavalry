@@ -1,0 +1,12 @@
+# Host names and the certificate email come from the edge's .env. Caddy sets X-Forwarded-For and X-Forwarded-Proto.
+{
+	email {$ACME_EMAIL}
+}
+
+{$PROD_HOST} {
+	reverse_proxy wac-prod-game:80
+}
+
+{$TEST_HOST} {
+	reverse_proxy wac-test-game:80
+}
