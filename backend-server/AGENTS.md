@@ -19,7 +19,7 @@ Planned responsibilities: hosting the game site, accounts and lobby, creating ma
 | `src/WarriorsAndCavalry.Shared` | What every module and the host share: `OperationResult` and `OperationErrors`, `Player`/`PlayerId`, the command/query dispatcher (`Cqrs/`) |
 | `src/WarriorsAndCavalry.Matches` | The matches module: running matches, the turn clock, the checksum judge |
 | `src/WarriorsAndCavalry.Lobby` | The lobby module: rooms where players meet; makes matches through `IMatchService` |
-| `src/WarriorsAndCavalry.Server` | The ASP.NET Core host: `Program.cs`, `Realtime/` (the SignalR hub, notifiers, connections, simulated latency), `Persistence/` (`GameDb`, the database health check) |
+| `src/WarriorsAndCavalry.Server` | The ASP.NET Core host: `Program.cs`, `Realtime/` (the SignalR hub, notifiers, connections and their limits, simulated latency), `Operations/` (`/ops/status`, `/ops/drain`, `/ops/resume` on port 8081 only, never published; 404 on any other port), `Persistence/` (`GameDb`, the database health check) |
 | `tests/WarriorsAndCavalry.Shared.Tests` | `OperationResult`, the error codes, the dispatcher |
 | `tests/WarriorsAndCavalry.Matches.Tests`, `tests/WarriorsAndCavalry.Lobby.Tests` | Each module's rules and services as plain classes, without a host |
 | `tests/WarriorsAndCavalry.Server.Tests` | The real host: hub, protocol, latency, health and development endpoints (ServiceDefaults is covered here) |
@@ -77,6 +77,21 @@ The server is a modular monolith: one project per module (`WarriorsAndCavalry.Lo
 - Configuration lives in `appsettings.json` and strongly typed options classes, never in scattered constants. Secrets never go in the repository: use user secrets or environment variables. Connection strings come from Aspire (`ConnectionStrings:gamedb`).
 - Tests exercise real behaviour (a real host via `WebApplicationFactory`, a real Postgres via Testcontainers, real serialisation) rather than mocks where that is practical.
 - No new NuGet packages without asking the owner.
+
+## Limits and operations
+
+Options validated at start, in `appsettings.json`:
+
+| Option | Default | Does |
+| --- | --- | --- |
+| `Realtime:MaxConnectionsPerIp` | 8 | Connections per client address, counted at `Hello`; past it `TooManyConnections` |
+| `Realtime:MaxConnections` | 500 | Connections in total; past it `ServerFull` |
+| `Lobby:MaxOpenLobbies` | 200 | Lobbies open at once; past it `CreateLobby` answers `ServerFull` |
+| `Operations:Port` | 8081 | The only port the `/ops` endpoints answer on |
+
+The client address is the forwarded one when `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` (set in `../deploy/compose.yaml`).
+Drain mode (`POST /ops/drain`) refuses `CreateLobby`, `JoinLobby` and `StartMatch` with `ServerDraining` while running
+matches play on; it lives in memory, so a restarted server is not draining.
 
 ## Simulated latency
 
