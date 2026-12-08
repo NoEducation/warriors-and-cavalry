@@ -40,12 +40,14 @@ public sealed class GameHub(
     /// renames the player. Refused with <c>ProtocolMismatch:N</c> (N the server's version) when the versions differ.
     /// </summary>
     /// <param name="hello">The client's version, build and name.</param>
-    /// <returns>The player's id.</returns>
-    public HelloResult Hello(ClientHello hello)
+    /// <returns>The player's id; or <c>ServerFull</c> or <c>TooManyConnections</c> for a new connection past a limit.</returns>
+    public OperationResult<HelloResult> Hello(ClientHello hello)
     {
         if (hello.ProtocolVersion != ProtocolVersion.Current)
             throw new HubException($"ProtocolMismatch:{ProtocolVersion.Current}");
-        return new HelloResult(players.Register(Context.ConnectionId, hello.DisplayName, hello.BuildId).Id.Value);
+        var address = Context.GetHttpContext()?.Connection.RemoteIpAddress;
+        var player = players.Register(Context.ConnectionId, hello.DisplayName, hello.BuildId, address);
+        return player.Success ? new HelloResult(player.Value!.Id.Value) : player.Error;
     }
 
     /// <summary>The open lobbies; the caller then hears <c>LobbiesChanged</c> until they create or join one.</summary>

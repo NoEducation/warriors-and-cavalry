@@ -41,14 +41,30 @@ public sealed class TestPlayer : IAsyncDisposable
 
     public Guid MatchId { get; private set; }
 
-    /// <summary>Connects to <paramref name="factory"/>'s hub and says Hello as <paramref name="name"/> running <paramref name="build"/>.</summary>
-    public static async Task<TestPlayer> Connect(ServerFactory factory, string name, string build = "dev")
+    /// <summary>
+    /// Connects to <paramref name="factory"/>'s hub and says Hello as <paramref name="name"/> running <paramref name="build"/>;
+    /// <paramref name="headers"/> go on every request of the connection.
+    /// </summary>
+    public static async Task<TestPlayer> Connect(
+        ServerFactory factory, string name, string build = "dev", IDictionary<string, string>? headers = null)
     {
-        var player = new TestPlayer(factory.CreateHubConnection());
+        var player = new TestPlayer(factory.CreateHubConnection(headers));
         await player.Connection.StartAsync(TestContext.Current.CancellationToken);
-        await player.Connection.Call<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current, build, name));
+        try
+        {
+            await player.Hello(name, build);
+        }
+        catch
+        {
+            await player.DisposeAsync();
+            throw;
+        }
         return player;
     }
+
+    /// <summary>Says Hello (again) as <paramref name="name"/>; the player's id.</summary>
+    public async Task<Guid> Hello(string name, string build = "dev") =>
+        (await Connection.Call<HelloResult>("Hello", new ClientHello(ProtocolVersion.Current, build, name))).PlayerId;
 
     public Task<IReadOnlyList<LobbySummary>> NextList() => Next(lists);
 

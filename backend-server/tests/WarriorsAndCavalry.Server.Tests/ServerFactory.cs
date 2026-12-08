@@ -45,13 +45,17 @@ public sealed class ServerFactory(
     /// <summary>What the turn clock does on a beat: closes and sends every running match's due turns.</summary>
     public Task CloseDueTurns() => Services.GetRequiredService<IMatchService>().CloseDueTurns();
 
-    /// <summary>A SignalR connection to the game hub, running over the in-memory test server.</summary>
-    public HubConnection CreateHubConnection() =>
+    /// <summary>
+    /// A SignalR connection to the game hub, running over the in-memory test server; <paramref name="headers"/> go on
+    /// every request it makes (e.g. <c>X-Forwarded-For</c>).
+    /// </summary>
+    public HubConnection CreateHubConnection(IDictionary<string, string>? headers = null) =>
         new HubConnectionBuilder()
             .WithUrl(new Uri(Server.BaseAddress, "hubs/game"), options =>
             {
                 options.HttpMessageHandlerFactory = _ => Server.CreateHandler();
                 options.Transports = HttpTransportType.LongPolling;
+                foreach (var (name, value) in headers ?? new Dictionary<string, string>()) options.Headers[name] = value;
             })
             .Build();
 }
