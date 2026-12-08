@@ -1,19 +1,12 @@
-# Deploys one commit to one environment on the VM: copies that commit's deploy/ files over SSH, refreshes the edge,
-# then runs deploy.sh (which drains first). Called by main.yml (TEST) and promote.yml (PROD). The secrets are the
-# GitHub environment's: SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS, SSH_HOST, SSH_USER.
+# Puts one commit on the VM: waits for the owner's approval (the `production` environment's required reviewer), copies
+# that commit's deploy files over SSH, then runs deploy.sh there, which pulls the images from ghcr.io, drains and swaps.
+# Called by main.yml after every merge, and by redeploy.yml to go back to an earlier commit. The secrets are the
+# environment's: SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS, SSH_HOST, SSH_USER.
 name: deploy
 
 on:
   workflow_call:
     inputs:
-      environment:
-        description: The GitHub environment (test or production)
-        required: true
-        type: string
-      env_dir:
-        description: The directory under /opt/wac on the VM, also deploy.sh's environment (test or prod)
-        required: true
-        type: string
       ref:
         description: The full commit being deployed
         required: true
@@ -28,19 +21,18 @@ permissions:
 
 jobs:
   deploy:
-    name: deploy ${{ inputs.env_dir }}
+    name: deploy
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
+    environment: production
     concurrency:
-      group: deploy-${{ inputs.env_dir }}
+      group: deploy
       cancel-in-progress: false
     env:
-      ENV_DIR: ${{ inputs.env_dir }}
       TAG: ${{ inputs.tag }}
       SSH_HOST: ${{ secrets.SSH_HOST }}
       SSH_USER: ${{ secrets.SSH_USER }}
     steps:
-      # The deployed commit's deploy/ files, so new images never run under an older compose file.
+      # The deployed commit's deploy files, so new images never run under an older compose file.
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
@@ -49,7 +41,6 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
-          [[ "$ENV_DIR" == prod || "$ENV_DIR" == test ]]
           [[ "$TAG" =~ ^[0-9a-f]{7}$ ]]
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
@@ -57,15 +48,7 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           # Keep the session alive through a long drain, and notice a dead one.
           printf 'Host *\n  ServerAliveInterval 30\n  ServerAliveCountMax 6\n' > ~/.ssh/config
-      - name: Copy the deployment files (never .env)
-        run: scp -r deploy/compose.yaml deploy/scripts "$SSH_USER@$SSH_HOST:/opt/wac/$ENV_DIR/"
-      # The edge serves both environments, so only a PROD deploy changes it: a TEST deploy must never touch PROD's
-      # connections. A reload keeps open WebSockets (stream_close_delay); a new Caddy image restarts the container and
-      # drops every connection of both environments.
-      - name: Refresh the edge (PROD only)
-        if: inputs.env_dir == 'prod'
-        run: |
-          scp deploy/edge/compose.yaml deploy/edge/Caddyfile "$SSH_USER@$SSH_HOST:/opt/wac/edge/"
-          ssh "$SSH_USER@$SSH_HOST" 'cd /opt/wac/edge && docker compose up -d && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile'
-      - name: Deploy (drains first)
-        run: ssh "$SSH_USER@$SSH_HOST" "bash /opt/wac/$ENV_DIR/scripts/deploy.sh $ENV_DIR $TAG"
+      - name: Copy the deploy files (never .env)
+        run: scp -r deploy/compose.yaml deploy/Caddyfile deploy/scripts "$SSH_USER@$SSH_HOST:/opt/wac/"
+      - name: Deploy (pulls the images, drains, swaps)
+        run: ssh "$SSH_USER@$SSH_HOST" "bash /opt/wac/scripts/deploy.sh $TAG"

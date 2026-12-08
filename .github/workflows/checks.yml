@@ -72,21 +72,14 @@ jobs:
       - name: Tag
         id: tag
         run: echo "tag=$(git rev-parse HEAD | cut -c1-7)" >> "$GITHUB_OUTPUT"
-      - name: Build the game images (PROD and TEST)
-        run: |
-          docker build --build-arg BUILD_ID=${{ steps.tag.outputs.tag }} --build-arg DEV_AIDS=false -t wac/game:${{ steps.tag.outputs.tag }} game-engine
-          docker build --build-arg BUILD_ID=${{ steps.tag.outputs.tag }} --build-arg DEV_AIDS=true -t wac/game:${{ steps.tag.outputs.tag }}-test game-engine
+      - name: Build the game image
+        run: docker build --build-arg BUILD_ID=${{ steps.tag.outputs.tag }} -t wac/game:${{ steps.tag.outputs.tag }} game-engine
       - name: Build the server and migrate images
         working-directory: backend-server
         run: |
           dotnet publish src/WarriorsAndCavalry.Server -c Release -t:PublishContainer -p:ContainerRepository=wac/server -p:ContainerImageTags=${{ steps.tag.outputs.tag }}
           dotnet publish src/WarriorsAndCavalry.Migrations -c Release -t:PublishContainer -p:ContainerRepository=wac/migrate -p:ContainerImageTags=${{ steps.tag.outputs.tag }}
-      - name: Edge files are valid
-        run: |
-          cp deploy/edge/.env.example deploy/edge/.env
-          docker compose -f deploy/edge/compose.yaml config -q
-          rm deploy/edge/.env
       - name: Smoke test of the production stack
         run: bash deploy/scripts/smoke.sh ${{ steps.tag.outputs.tag }}
-      - name: Rehearse the deploy script (first deploy, drain timeout, drain, resume)
+      - name: Rehearse the deploy script (first deploy, drain timeout, lost session, drain, resume)
         run: bash deploy/scripts/rehearse.sh ${{ steps.tag.outputs.tag }}

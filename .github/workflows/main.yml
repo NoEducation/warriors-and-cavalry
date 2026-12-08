@@ -1,11 +1,12 @@
-# Every push to main: both gates and the smoke test, then the images go to ghcr.io and TEST is deployed.
+# Every push to main: both gates and the smoke test; then the three images are built and pushed to ghcr.io; then the
+# deploy waits for the owner's approval (the `production` environment) and puts the commit on the VM.
 name: main
 
 on:
   push:
     branches: [main]
 
-# One run at a time, in order, so TEST never ends on an older commit than the last merge.
+# One run at a time, in order. A newer merge waiting here replaces an older one still waiting.
 concurrency:
   group: main
   cancel-in-progress: false
@@ -38,14 +39,12 @@ jobs:
         run: echo "tag=$(git rev-parse HEAD | cut -c1-7)" >> "$GITHUB_OUTPUT"
       - name: Log in to ghcr.io
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - name: Game images (PROD, and TEST with dev aids)
+      - name: Game image
         env:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          docker build --build-arg BUILD_ID="$TAG" --build-arg DEV_AIDS=false -t "$REPO/game:$TAG" game-engine
-          docker build --build-arg BUILD_ID="$TAG" --build-arg DEV_AIDS=true -t "$REPO/game:$TAG-test" game-engine
+          docker build --build-arg BUILD_ID="$TAG" -t "$REPO/game:$TAG" game-engine
           docker push "$REPO/game:$TAG"
-          docker push "$REPO/game:$TAG-test"
       - name: Server and migrate images
         working-directory: backend-server
         env:
@@ -58,12 +57,10 @@ jobs:
               -p:ContainerImageTags="$TAG"
           done
 
-  deploy-test:
+  deploy:
     needs: push
     uses: ./.github/workflows/deploy.yml
     with:
-      environment: test
-      env_dir: test
       ref: ${{ github.sha }}
       tag: ${{ needs.push.outputs.tag }}
     secrets: inherit
