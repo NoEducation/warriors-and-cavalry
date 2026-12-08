@@ -1,0 +1,64 @@
+# Every push to main: both gates and the smoke test, then the images go to ghcr.io and TEST is deployed.
+name: main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  push:
+    name: push images
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    env:
+      REPO: ghcr.io/noeducation/warriors-and-cavalry
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend-server/global.json
+      - name: Tag
+        id: tag
+        run: echo "tag=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Game images (PROD, and TEST with dev aids)
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          docker build --build-arg BUILD_ID="$TAG" --build-arg DEV_AIDS=false -t "$REPO/game:$TAG" game-engine
+          docker build --build-arg BUILD_ID="$TAG" --build-arg DEV_AIDS=true -t "$REPO/game:$TAG-test" game-engine
+          docker push "$REPO/game:$TAG"
+          docker push "$REPO/game:$TAG-test"
+      - name: Server and migrate images
+        working-directory: backend-server
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          for project in Server:server Migrations:migrate; do
+            dotnet publish "src/WarriorsAndCavalry.${project%%:*}" -c Release -t:PublishContainer \
+              -p:ContainerRegistry=ghcr.io \
+              -p:ContainerRepository="noeducation/warriors-and-cavalry/${project##*:}" \
+              -p:ContainerImageTags="$TAG"
+          done
+
+  deploy-test:
+    needs: push
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: test
+      env_dir: test
+      ref: ${{ github.sha }}
+      tag: ${{ needs.push.outputs.tag }}
+    secrets: inherit

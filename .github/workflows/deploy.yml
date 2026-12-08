@@ -1,0 +1,65 @@
+# Deploys one commit to one environment on the VM: copies that commit's deploy/ files over SSH, refreshes the edge,
+# then runs deploy.sh (which drains first). Called by main.yml (TEST) and promote.yml (PROD). The secrets are the
+# GitHub environment's: SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS, SSH_HOST, SSH_USER.
+name: deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: The GitHub environment (test or production)
+        required: true
+        type: string
+      env_dir:
+        description: The directory under /opt/wac on the VM, also deploy.sh's environment (test or prod)
+        required: true
+        type: string
+      ref:
+        description: The full commit being deployed
+        required: true
+        type: string
+      tag:
+        description: Its 7-character short form, the image tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: deploy ${{ inputs.env_dir }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.env_dir }}
+      cancel-in-progress: false
+    env:
+      ENV_DIR: ${{ inputs.env_dir }}
+      TAG: ${{ inputs.tag }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+    steps:
+      # The deployed commit's deploy/ files, so new images never run under an older compose file.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: SSH key and the VM's pinned host key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          [[ "$ENV_DIR" == prod || "$ENV_DIR" == test ]]
+          [[ "$TAG" =~ ^[0-9a-f]{7}$ ]]
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Copy the deployment files (never .env)
+        run: |
+          scp -r deploy/compose.yaml deploy/scripts "$SSH_USER@$SSH_HOST:/opt/wac/$ENV_DIR/"
+          scp deploy/edge/compose.yaml deploy/edge/Caddyfile "$SSH_USER@$SSH_HOST:/opt/wac/edge/"
+      - name: Refresh the edge
+        run: ssh "$SSH_USER@$SSH_HOST" 'cd /opt/wac/edge && docker compose up -d && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile'
+      - name: Deploy (drains first)
+        run: ssh "$SSH_USER@$SSH_HOST" "bash /opt/wac/$ENV_DIR/scripts/deploy.sh $ENV_DIR $TAG"
