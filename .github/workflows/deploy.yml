@@ -1,0 +1,54 @@
+# Puts one commit on the VM: waits for the owner's approval (the `production` environment's required reviewer), copies
+# that commit's deploy files over SSH, then runs deploy.sh there, which pulls the images from ghcr.io, drains and swaps.
+# Called by main.yml after every merge, and by redeploy.yml to go back to an earlier commit. The secrets are the
+# environment's: SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS, SSH_HOST, SSH_USER.
+name: deploy
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The full commit being deployed
+        required: true
+        type: string
+      tag:
+        description: Its 7-character short form, the image tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      TAG: ${{ inputs.tag }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+    steps:
+      # The deployed commit's deploy files, so new images never run under an older compose file.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: SSH key and the VM's pinned host key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          [[ "$TAG" =~ ^[0-9a-f]{7}$ ]]
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Keep the session alive through a long drain, and notice a dead one.
+          printf 'Host *\n  ServerAliveInterval 30\n  ServerAliveCountMax 6\n' > ~/.ssh/config
+      - name: Copy the deploy files (never .env)
+        run: scp -r deploy/compose.yaml deploy/Caddyfile deploy/scripts "$SSH_USER@$SSH_HOST:/opt/wac/"
+      - name: Deploy (pulls the images, drains, swaps)
+        run: ssh "$SSH_USER@$SSH_HOST" "bash /opt/wac/scripts/deploy.sh $TAG"

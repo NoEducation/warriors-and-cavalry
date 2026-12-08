@@ -1,0 +1,93 @@
+# The whole production system on the VM, in one compose project: Caddy (HTTPS, ports 80/443), the game on nginx, the
+# server, the migrations and Postgres. Every value comes from the .env next to this file on the VM (see .env.example);
+# it is never committed. Only Caddy publishes ports; Postgres and the server are reachable only inside.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+# How the server and the migrations reach Postgres. The password is not in it: Npgsql reads PGPASSWORD.
+x-database: &database
+  ConnectionStrings__gamedb: Host=postgres;Port=5432;Username=postgres;Database=game
+  PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+
+services:
+  caddy:
+    image: caddy:2.11-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_HOST: ${SITE_HOST:?set SITE_HOST in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [game]
+    restart: unless-stopped
+    networks: [edge]
+    logging: *logging
+
+  game:
+    image: ${IMAGE_REPO:?set IMAGE_REPO in .env}/game:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    depends_on: [server]
+    restart: unless-stopped
+    networks: [edge, internal]
+    logging: *logging
+
+  server:
+    image: ${IMAGE_REPO}/server:${IMAGE_TAG}
+    environment:
+      <<: *database
+      ASPNETCORE_ENVIRONMENT: Production
+      # 8080: the hub, through nginx. 8081: the operations port, reached only from inside this network.
+      ASPNETCORE_HTTP_PORTS: "8080;8081"
+      # Count players by their own address (from Caddy, through nginx), not nginx's.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks: [internal]
+    logging: *logging
+
+  migrate:
+    image: ${IMAGE_REPO}/migrate:${IMAGE_TAG}
+    environment: *database
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks: [internal]
+    logging: *logging
+
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: game
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "game"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks: [internal]
+    logging: *logging
+
+volumes:
+  pgdata: {}
+  caddy_data: {}
+  caddy_config: {}
+
+networks:
+  # Caddy and the game.
+  edge: {}
+  # The game, the server, the migrations and Postgres.
+  internal: {}

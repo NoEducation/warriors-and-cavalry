@@ -50,3 +50,36 @@ jobs:
       - name: dotnet test
         run: dotnet test
         working-directory: backend-server
+
+  images:
+    name: images
+    needs: [game, server]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend-server/global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: game-engine/package-lock.json
+      # The smoke test imports @microsoft/signalr from the game's node_modules.
+      - name: npm ci (game-engine)
+        run: npm ci
+        working-directory: game-engine
+      - name: Tag
+        id: tag
+        run: echo "tag=$(git rev-parse HEAD | cut -c1-7)" >> "$GITHUB_OUTPUT"
+      - name: Build the game image
+        run: docker build --build-arg BUILD_ID=${{ steps.tag.outputs.tag }} -t wac/game:${{ steps.tag.outputs.tag }} game-engine
+      - name: Build the server and migrate images
+        working-directory: backend-server
+        run: |
+          dotnet publish src/WarriorsAndCavalry.Server -c Release -t:PublishContainer -p:ContainerRepository=wac/server -p:ContainerImageTags=${{ steps.tag.outputs.tag }}
+          dotnet publish src/WarriorsAndCavalry.Migrations -c Release -t:PublishContainer -p:ContainerRepository=wac/migrate -p:ContainerImageTags=${{ steps.tag.outputs.tag }}
+      - name: Smoke test of the production stack
+        run: bash deploy/scripts/smoke.sh ${{ steps.tag.outputs.tag }}
+      - name: Rehearse the deploy script (first deploy, drain timeout, lost session, drain, resume)
+        run: bash deploy/scripts/rehearse.sh ${{ steps.tag.outputs.tag }}
