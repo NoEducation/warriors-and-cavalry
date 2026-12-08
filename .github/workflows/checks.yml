@@ -88,3 +88,5 @@ jobs:
           rm deploy/edge/.env
       - name: Smoke test of the production stack
         run: bash deploy/scripts/smoke.sh ${{ steps.tag.outputs.tag }}
+      - name: Rehearse the deploy script (first deploy, drain timeout, drain, resume)
+        run: bash deploy/scripts/rehearse.sh ${{ steps.tag.outputs.tag }}
