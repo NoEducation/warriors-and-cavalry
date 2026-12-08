@@ -77,6 +77,8 @@ export function onlineFailureText(failure: OnlineFailure): string {
       if (failure.message.includes('ProtocolMismatch')) return 'This game and the server are different versions.';
       // The server failed and closes the connection right after (docs/multiplayer-protocol.md, Refusals).
       if (failure.message === 'ServerError') return 'The connection to the game server was lost.';
+      if (failure.message.includes('TooManyConnections')) return 'Too many connections from your network. Close another tab and try again.';
+      if (failure.message.includes('ServerFull')) return 'The server is full right now. Try again later.';
       return `The server refused: ${failure.method}.`;
     case 'ProtocolBroken':
       return 'The server sent something this game does not understand.';

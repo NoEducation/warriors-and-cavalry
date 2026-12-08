@@ -10,6 +10,8 @@ const REFUSALS: Readonly<Record<string, string>> = Object.freeze({
   AlreadyInLobby: 'You are already in a lobby.',
   AlreadyInMatch: 'You are already playing a match.',
   ServerError: 'The server failed; reconnect to keep playing.',
+  ServerDraining: 'The server is about to update. Try again in a few minutes.',
+  ServerFull: 'The server is full right now. Try again later.',
 });
 
 /** The sentence for a lobby call that failed with `message` (a hub error carries the refusal code in its text). */

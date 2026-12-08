@@ -8,7 +8,7 @@ source of truth for both sides**: the server's records in `WarriorsAndCavalry.Co
 - Transport: one SignalR hub, `GameHub`, at the **relative** path `/hubs/game` on the page's own origin; SignalR's
   JSON hub protocol; property names in camelCase.
 - `protocolVersion` is **3** (every hub method answers a `HubResult`, see *Refusals*; 2 was Phase 4: the lobby and `buildId`). Any incompatible change bumps it; the server refuses a client with another version.
-- Status column: **3** = built in Phase 3, **4** = Phase 4 (lobby), and so on; **6** = hub results (protocol 3).
+- Status column: **3** = built in Phase 3, **4** = Phase 4 (lobby), and so on; **6** = hub results (protocol 3); **P6** = Phase 6, internet play.
 
 ## Lockstep numbers
 
@@ -127,6 +127,12 @@ Two exceptions:
 | `NotEnoughPlayers` | `StartMatch` before the lobby is full | 4 |
 | `BuildMismatch` | Joining a lobby whose host runs another build | 4 |
 | `ServerError` | The server failed handling the call; it then closes the connection | 6 |
+| `ServerDraining` | `CreateLobby`, `JoinLobby` or `StartMatch` while the server drains before an update | P6 |
+| `ServerFull` | `Hello` past the server's total connections, or `CreateLobby` past its open lobbies | P6 |
+| `TooManyConnections` | `Hello` from an address that already has the most connections allowed | P6 |
+
+The three P6 codes need no protocol version bump: an older client shows its generic sentence for a code it does not
+know.
 
 ## Fixtures
 
