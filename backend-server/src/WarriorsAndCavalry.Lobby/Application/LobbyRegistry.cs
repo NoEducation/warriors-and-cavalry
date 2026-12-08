@@ -9,18 +9,22 @@ namespace WarriorsAndCavalry.Lobby.Application;
 /// Every open lobby and which lobby each player is in, behind one lock. Each call checks the rules, changes the
 /// lobbies and returns what happened; <see cref="LobbyService"/> sends the news after the lock is released.
 /// </summary>
-internal sealed class LobbyRegistry(int capacity)
+internal sealed class LobbyRegistry(int capacity, int maxOpenLobbies)
 {
     private readonly Lock gate = new();
     private readonly List<LobbyRoom> lobbies = [];
     private readonly Dictionary<PlayerId, LobbyRoom> byPlayer = [];
 
-    /// <summary>Opens a lobby hosted by <paramref name="host"/>; a blank name becomes "&lt;host&gt;'s game".</summary>
+    /// <summary>
+    /// Opens a lobby hosted by <paramref name="host"/>; a blank name becomes "&lt;host&gt;'s game". Refused with
+    /// <c>ServerFull</c> when <c>maxOpenLobbies</c> are already open.
+    /// </summary>
     public OperationResult<LobbyView> Create(Player host, string? name, uint seed)
     {
         lock (gate)
         {
             if (byPlayer.ContainsKey(host.Id)) return OperationErrors.AlreadyInLobby;
+            if (lobbies.Count >= maxOpenLobbies) return OperationErrors.ServerFull;
             var lobby = new LobbyRoom(Guid.NewGuid(), CleanName(name, host), seed, host, capacity);
             lobbies.Add(lobby);
             byPlayer[host.Id] = lobby;

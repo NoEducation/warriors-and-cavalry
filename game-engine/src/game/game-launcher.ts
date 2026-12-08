@@ -7,6 +7,7 @@ import type { MatchLinkShape } from '../multiplayer/match-link';
 import { probeServer, type ServerStatus } from '../multiplayer/server-probe';
 import { LoadingOverlay } from '../ui/loading-overlay';
 import { StartMenu } from '../ui/start-menu';
+import { DEV_AIDS } from './dev-aids';
 import { Game } from './game';
 import type { GameElements } from './game-elements';
 import { OnlineMatch } from './online-match';
@@ -57,7 +58,7 @@ export class GameLauncher {
    */
   public start(): void {
     document.body.classList.add('in-menu');
-    if (import.meta.env.DEV && isSelfTestPage(location.search)) {
+    if (DEV_AIDS && isSelfTestPage(location.search)) {
       Effect.runFork(selfTestPage(this.overlay));
       return;
     }

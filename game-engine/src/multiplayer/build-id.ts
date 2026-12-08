@@ -1,5 +1,6 @@
-// Which build of the game this is, so a lobby admits only players who simulate exactly alike. Vite puts the git commit
-// in `__BUILD_ID__` when it starts or builds (vite.config.ts); without it (no git) the build is "dev".
+// Which build of the game this is, so a lobby admits only players who simulate exactly alike. Vite puts the build id
+// in `__BUILD_ID__` when it starts or builds (vite.config.ts): `BUILD_ID` when CI passes it (the short commit), else the
+// git commit; without either (no git) the build is "dev".
 
 declare const __BUILD_ID__: string | undefined;
 

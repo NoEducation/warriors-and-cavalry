@@ -13,7 +13,7 @@ namespace WarriorsAndCavalry.Server.Realtime;
 public static class RealtimeFeature
 {
     /// <summary>
-    /// Registers SignalR with its result filter (every hub answer is a <c>HubResult</c>), the clock the hubs use, the connection registry and the hub's lobby and match notifiers; and
+    /// Registers SignalR with its result filter (every hub answer is a <c>HubResult</c>), the clock the hubs use, the connection registry with its limits (<see cref="ConnectionLimitsOptions"/>) and the hub's lobby and match notifiers; and
     /// the simulated latency (<see cref="SimulatedLatencyOptions"/>, Development only) on every call and message.
     /// </summary>
     /// <param name="services">The server's services.</param>
@@ -43,6 +43,7 @@ public static class RealtimeFeature
                 connection => hub.Clients.Client(connection), group => hub.Clients.Group(group), latency,
                 provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<LatencyOutbox>>());
         });
+        services.AddOptions<ConnectionLimitsOptions>().BindConfiguration(ConnectionLimitsOptions.Section).ValidateDataAnnotations().ValidateOnStart();
         services.AddSingleton<ConnectionRegistry>();
         services.AddSingleton<ILobbyNotifier, HubLobbyNotifier>();
         services.AddSingleton<IMatchNotifier, HubMatchNotifier>();

@@ -59,4 +59,13 @@ describe('onlineFailureText', () => {
       'The connection to the game server was lost.',
     );
   });
+
+  it('explains a Hello refused for too many connections or a full server', () => {
+    expect(onlineFailureText({ _tag: 'HubCallFailed', method: 'Hello', message: 'TooManyConnections' })).toBe(
+      'Too many connections from your network. Close another tab and try again.',
+    );
+    expect(onlineFailureText({ _tag: 'HubCallFailed', method: 'Hello', message: 'ServerFull' })).toBe(
+      'The server is full right now. Try again later.',
+    );
+  });
 });

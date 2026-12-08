@@ -107,6 +107,12 @@ public sealed class HubResultFilterTests(PostgresContainer postgres)
 
         public Task<OperationResult> Start(PlayerId host) => throw new NotSupportedException();
 
+        public bool Draining => false;
+
+        public void Drain() => throw new NotSupportedException();
+
+        public void Resume() => throw new NotSupportedException();
+
         public IReadOnlyList<LobbyView> Describe() => [];
     }
 

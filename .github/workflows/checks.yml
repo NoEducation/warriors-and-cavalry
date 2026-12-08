@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: PROD build has no dev aids
+        run: '! grep -rq "Download match log" dist'
 
   server:
     name: server

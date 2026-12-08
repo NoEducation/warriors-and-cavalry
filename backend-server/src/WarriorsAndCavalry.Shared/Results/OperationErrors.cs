@@ -47,4 +47,13 @@ public static class OperationErrors
 
     /// <summary>The server failed while handling the call; the connection is then closed.</summary>
     public static OperationError ServerError { get; } = new("ServerError");
+
+    /// <summary>Creating, joining or starting while the server drains before an update.</summary>
+    public static OperationError ServerDraining { get; } = new("ServerDraining");
+
+    /// <summary>A connection or a lobby over the server's total limit.</summary>
+    public static OperationError ServerFull { get; } = new("ServerFull");
+
+    /// <summary>A Hello from an address that already has the most connections allowed.</summary>
+    public static OperationError TooManyConnections { get; } = new("TooManyConnections");
 }

@@ -25,7 +25,27 @@ export function buildId(): string {
   }
 }
 
-export default defineConfig({
-  define: { __BUILD_ID__: JSON.stringify(buildId()) },
+/**
+ * The build id to bake in: `BUILD_ID` when CI sets it (a Docker build has no `.git`), else what git says. Blank counts
+ * as unset, so an empty variable never makes every build report the same id.
+ */
+export function resolveBuildId(fromEnv: string | undefined, fromGit: () => string): string {
+  const trimmed = fromEnv?.trim();
+  return trimmed ? trimmed : fromGit();
+}
+
+/**
+ * Whether the dev aids (`window.__debug`, the match log download, `?selftest`) are compiled in: always for the dev
+ * server (and Vitest, which runs as `serve`), and in a build only when `DEV_AIDS` is exactly `true` (the TEST image).
+ */
+export function devAidsEnabled(command: 'serve' | 'build', flag: string | undefined): boolean {
+  return command === 'serve' || flag === 'true';
+}
+
+export default defineConfig(({ command }) => ({
+  define: {
+    __BUILD_ID__: JSON.stringify(resolveBuildId(process.env.BUILD_ID, buildId)),
+    __DEV_AIDS__: JSON.stringify(devAidsEnabled(command, process.env.DEV_AIDS)),
+  },
   server: { proxy: hubProxy(process.env.services__server__http__0) },
-});
+}));

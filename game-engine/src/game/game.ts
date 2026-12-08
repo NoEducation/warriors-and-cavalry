@@ -23,6 +23,7 @@ import type { World } from '../sim/world';
 import type { OutcomeView } from '../sim/world-command';
 import { Hud } from '../ui/hud';
 import { ResourceBar } from '../ui/resource-bar';
+import { DEV_AIDS } from './dev-aids';
 import { BackgroundClock } from './background-clock';
 import { FpsDisplay } from './fps-display';
 import type { GameElements, WorldSource } from './game-elements';
@@ -125,7 +126,7 @@ export class Game {
    */
   public start(): void {
     this.onResize();
-    if (import.meta.env.DEV) this.exposeDebugHandles();
+    if (DEV_AIDS) this.exposeDebugHandles();
     Effect.runFork(this.live());
     requestAnimationFrame(this.onFrame);
   }
