@@ -3,8 +3,9 @@
 # wac/{game,server,migrate}:<tag> (and wac/game:<tag>-test), with a 5 s drain wait:
 #   1. the first deploy, with no server running yet, succeeds;
 #   2. a deploy while a match runs gives up after the wait, resumes, and the match is still there;
-#   3. once the match ends, the deploy succeeds;
-#   4. --resume leaves drain mode.
+#   3. a deploy whose SSH session goes away mid-drain (cancelled run, dropped connection) stops and resumes;
+#   4. once the match ends, the deploy succeeds;
+#   5. --resume leaves drain mode.
 # Usage: bash deploy/scripts/rehearse.sh <tag>   (tag: 7-character short commit)
 set -euo pipefail
 
@@ -24,7 +25,7 @@ trap cleanup EXIT
 cp "$root/deploy/compose.yaml" "$root/deploy/compose.smoke.yaml" "$dir/"
 cp -r "$root/deploy/scripts" "$dir/scripts"
 cat > "$dir/.env" <<ENV
-COMPOSE_PROJECT_NAME=wac-rehearse
+COMPOSE_PROJECT_NAME=wac-test
 COMPOSE_FILE=compose.yaml:compose.smoke.yaml
 COMPOSE_PATH_SEPARATOR=:
 IMAGE_REPO=wac
@@ -56,14 +57,29 @@ after="$(status)"
 [[ "$after" == *'"draining":false'* && "$after" == *'"runningMatches":1'* ]] || fail "after the timeout: $after"
 check "timed out, resumed, match kept ($after)"
 
-echo "rehearse: 3. the match ends, the deploy goes ahead"
+echo "rehearse: 3. a deploy whose SSH session goes away mid-drain stops within a poll and resumes"
+sed -i 's/^DRAIN_SECONDS=.*/DRAIN_SECONDS=120/' "$dir/.env"
+mkfifo "$dir/session"
+bash "$dir/scripts/deploy.sh" test "$tag" > "$dir/session" 2>&1 &
+deployer=$!
+# The "SSH session": reads until the drain starts, then goes away, as a cancelled run or a dropped connection does.
+while read -r line; do [[ "$line" == *"draining, waiting"* ]] && break; done < "$dir/session"
+for _ in $(seq 1 15); do kill -0 "$deployer" 2>/dev/null || break; sleep 1; done
+kill -0 "$deployer" 2>/dev/null && { kill "$deployer"; fail "deploy.sh kept waiting after its session went away"; }
+wait "$deployer" 2>/dev/null || true
+sed -i 's/^DRAIN_SECONDS=.*/DRAIN_SECONDS=5/' "$dir/.env"
+after="$(status)"
+[[ "$after" == *'"draining":false'* ]] || fail "after the session went away: $after"
+check "stopped and resumed after the session went away ($after)"
+
+echo "rehearse: 4. the match ends, the deploy goes ahead"
 kill "$holder"
 wait "$holder" 2>/dev/null || true
 holder=""
 deploy "$tag" || fail "the deploy failed after the match ended"
 check "deployed after the match"
 
-echo "rehearse: 4. --resume leaves drain mode"
+echo "rehearse: 5. --resume leaves drain mode"
 ops --post-data= http://server:8081/ops/drain >/dev/null
 deploy --resume >/dev/null
 after="$(status)"

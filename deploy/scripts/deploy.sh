@@ -37,6 +37,10 @@ if [[ "${2:-}" == --resume ]]; then
   exit 0
 fi
 
+# The environment named must be this directory's: a TEST game image (dev aids on) must never land on PROD.
+project="$(setting COMPOSE_PROJECT_NAME)"
+[[ "$project" == "wac-$env_name" ]] || { echo "deploy: this directory's stack is '$project', not wac-$env_name" >&2; exit 1; }
+
 tag="${2:-}"
 [[ "$tag" =~ ^[0-9a-f]{7}$ ]] || usage
 force=false
@@ -68,9 +72,12 @@ elif [[ "$drain_seconds" == 0 ]]; then
 elif [[ "$server_running" == false ]]; then
   echo "deploy: no server running yet, nothing to drain"
 else
+  # Resume on any way out before the swap: a failure, a timeout, Ctrl-C, or the SSH session going away (a cancelled
+  # run or a dropped connection: the next progress line then fails to write, SIGPIPE). Set before the drain call, so a
+  # drain that reached the server but answered badly is undone too.
+  trap 'trap "" PIPE; ops resume >/dev/null 2>&1 || true; rm -f "$next_env"' EXIT
+  trap 'exit 1' INT TERM HUP PIPE
   ops drain >/dev/null
-  trap 'ops resume >/dev/null || true; rm -f "$next_env"' EXIT
-  trap 'exit 1' INT TERM
   echo "deploy: draining, waiting up to $drain_seconds s for running matches to end"
   waited=0
   # Ask after a beat, not at once: a match starting as the drain lands is counted only once it is made.
@@ -83,6 +90,8 @@ else
       echo "deploy: matches still running after $waited s; resumed, nothing deployed ($status)" >&2
       exit 1
     fi
+    # One line per poll: keeps the SSH session busy, and notices at once when nobody reads any more.
+    echo "deploy: still draining after $waited s ($status)"
   done
   echo "deploy: no match running after $waited s"
 fi
@@ -96,6 +105,7 @@ docker compose up -d --remove-orphans
 for _ in $(seq 1 60); do
   if [[ "$(docker compose exec -T game wget -qO- http://server:8080/health 2>/dev/null || true)" == *Healthy* ]]; then
     ops resume >/dev/null
+    trap - INT TERM HUP PIPE
     trap 'rm -f "$next_env"' EXIT
     echo "deploy: deployed $env_name $tag"
     exit 0
