@@ -25,7 +25,16 @@ export function buildId(): string {
   }
 }
 
+/**
+ * The build id to bake in: `BUILD_ID` when CI sets it (a Docker build has no `.git`), else what git says. Blank counts
+ * as unset, so an empty variable never makes every build report the same id.
+ */
+export function resolveBuildId(fromEnv: string | undefined, fromGit: () => string): string {
+  const trimmed = fromEnv?.trim();
+  return trimmed ? trimmed : fromGit();
+}
+
 export default defineConfig({
-  define: { __BUILD_ID__: JSON.stringify(buildId()) },
+  define: { __BUILD_ID__: JSON.stringify(resolveBuildId(process.env.BUILD_ID, buildId)) },
   server: { proxy: hubProxy(process.env.services__server__http__0) },
 });
