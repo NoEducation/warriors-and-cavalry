@@ -1,197 +1,299 @@
 # Deployment runbook
 
-How Warriors and Cavalry runs on the internet, and the one-time steps to set it up. The design is in
-`../docs/superpowers/specs/2026-12-06-internet-play-design.md`.
+How Warriors and Cavalry runs on the internet, and the one-time steps to set it up. There is one environment,
+production, on one Hetzner VM. The design is in `../docs/superpowers/specs/2026-12-06-internet-play-design.md`.
 
+## How a change reaches players
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Dev as Owner
+    participant GH as GitHub (repository)
+    participant R as GitHub Actions runner<br/>(throwaway Linux VM)
+    participant REG as ghcr.io<br/>(image registry)
+    participant VM as Hetzner VM<br/>(/opt/wac)
+
+    Dev->>GH: open a pull request
+    GH->>R: pr.yml: run the checks
+    Note over R: game tests + build, server build + tests,<br/>build the 3 images locally,<br/>smoke test + deploy rehearsal (no push)
+    R-->>GH: checks green or red
+    Dev->>GH: merge to main
+    GH->>R: main.yml: the same checks again
+    R->>R: build game, server, migrate images,<br/>tagged with the 7-character commit
+    R->>REG: docker push (game:abc1234, server:abc1234, migrate:abc1234)
+    R->>Dev: "deploy" waits for approval
+    Dev->>GH: Review deployments → Approve
+    GH->>R: deploy.yml starts
+    R->>VM: scp compose.yaml, Caddyfile, scripts/ (never .env)
+    R->>VM: ssh: scripts/deploy.sh abc1234
+    VM->>REG: docker compose pull (downloads the abc1234 images)
+    Note over VM: drain: no new matches,<br/>wait up to 45 min for running ones to end
+    VM->>VM: docker compose up -d (migrate runs, new server and game start)
+    VM->>VM: wait for /health, reload Caddy, take players again
+    VM-->>R: "deployed abc1234"
 ```
-Internet ──80/443──► edge: Caddy ──┬─ play.<domain> ──► wac-prod-game:80
-                                   └─ test.<domain> ──► wac-test-game:80
-Each stack (wac-prod, wac-test): game (nginx: dist/ + /hubs → server:8080), server (:8080, ops :8081),
-migrate (runs once), postgres (named volume). Only Caddy publishes ports.
+
+The images are built **on GitHub's runner**, stored in **ghcr.io** (GitHub's container registry), and only
+**downloaded** by the VM. The VM holds no source code and builds nothing: it runs exactly the bytes CI tested.
+
+What runs on the VM, all in one Docker Compose project (`wac`) in `/opt/wac`:
+
+```mermaid
+flowchart LR
+    P["Players (browser)"] -->|"HTTPS :443"| C["caddy<br/>certificates, HTTPS"]
+    C -->|"edge network"| G["game<br/>nginx: the game files,<br/>/hubs → server"]
+    G -->|"internal network"| S["server<br/>:8080 hub, :8081 operations"]
+    M["migrate<br/>runs once per deploy"] --> DB[("postgres<br/>volume wac_pgdata")]
+    S --> DB
 ```
+
+Only Caddy has ports open to the internet (80, 443). Postgres, the server and its operations port are reachable only
+from inside the Docker networks.
 
 | File | Holds |
 | --- | --- |
-| `compose.yaml` | One environment's stack, configured by its `.env` (`.env.example` lists every key) |
-| `compose.smoke.yaml` | Override for the smoke test and the rehearsal: the game on `localhost:8080`, no Caddy |
-| `edge/compose.yaml`, `edge/Caddyfile` | The edge proxy; host names and the certificate email from `edge/.env` |
-| `scripts/deploy.sh` | The deploy: pull, drain, swap, health check |
-| `scripts/smoke.sh`, `scripts/rehearse.sh` | CI's checks of the stack and of `deploy.sh`, runnable locally (Git Bash, Docker) |
-
-How a change reaches players: a merge to `main` runs `main.yml` (checks, then images pushed to `ghcr.io` as
-`<7-char commit>`, and the game also as `<commit>-test` with the dev aids, then **TEST** deployed). After trying it on
-TEST, the owner runs **Promote** with the same commit; once approved, **PROD** is deployed, waiting up to 45 minutes
-for running matches to end.
+| `compose.yaml` | The five containers and how they connect; values from `.env` |
+| `Caddyfile` | The site's host name and HTTPS |
+| `.env.example` | Every setting `.env` on the VM needs (the real `.env` is never committed) |
+| `scripts/deploy.sh` | Runs on the VM: pull, drain, swap, health check |
+| `compose.smoke.yaml`, `scripts/smoke.sh`, `scripts/rehearse.sh` | CI's checks of the stack and of `deploy.sh`; also runnable locally (Git Bash, Docker) |
 
 ## One-time setup
 
-Do the steps in order. Commands run on your own machine unless they say "on the VM".
+Do the steps in order. Each command has a note: what it does, and why it is needed. Commands run on your own machine
+unless the block says **on the VM**.
 
 ### 1. Hetzner Cloud
 
-1. Create an account at Hetzner. Pay by PayPal or SEPA direct debit; before signing up, ask Hetzner support whether
-   a new account can be verified without a payment card.
-2. Create an SSH key for yourself if you have none: `ssh-keygen -t ed25519 -C "you@wac"`. Add the public half
-   (`~/.ssh/id_ed25519.pub`) in the console under **Security → SSH keys**.
-3. Create a server: **CX23** (2 vCPU, 4 GB), image **Ubuntu 24.04**, location Falkenstein, Nuremberg or Helsinki,
-   IPv4 (IPv6 too if you like, but see step 2), your SSH key. Note its IPv4 and IPv6 addresses.
-4. **Firewalls → Create firewall**, inbound rules only: TCP 22 (better: only from your own IP), TCP 80, TCP 443,
-   UDP 443 (HTTP/3). Apply it to the server. Do not use `ufw`: Docker writes its own iptables rules and goes around it.
+In the Hetzner Cloud console (no commands):
+
+1. Create an account. Pay by PayPal or SEPA direct debit; before signing up, ask Hetzner support whether a new account
+   can be verified without a payment card.
+2. Create a server: **CX23** (2 vCPU, 4 GB RAM, about €6 a month), image **Ubuntu 24.04**, location Falkenstein,
+   Nuremberg or Helsinki, with IPv4. Add your SSH public key (next step) while creating it.
+3. **Firewalls → Create firewall** with inbound rules only for TCP 22 (better: only from your own IP), TCP 80, TCP 443
+   and UDP 443. Apply it to the server. This is what keeps everything else closed; do not rely on `ufw`, because Docker
+   writes its own firewall rules and goes around it.
+
+Your own SSH key, if you have none yet:
+
+```bash
+# Creates a key pair in ~/.ssh/id_ed25519 (private) and ~/.ssh/id_ed25519.pub (public).
+# Why: the VM lets you in with this key instead of a password. Paste the .pub file into Hetzner (Security → SSH keys).
+ssh-keygen -t ed25519 -C "you@wac"
+```
 
 ### 2. Domain
 
-Use a domain you own (or a free dynamic-DNS name). Add DNS records pointing at the VM's **IPv4** address:
+At your domain's DNS provider, add one record:
 
 | Name | Type | Value |
 | --- | --- | --- |
-| `play` | A | the VM's IPv4 |
-| `test` | A | the VM's IPv4 |
-
-**No AAAA (IPv6) records.** Docker's networks here are IPv4 only, so a player arriving over IPv6 would reach Caddy
-through Docker's proxy and be seen as the Docker gateway's address: every IPv6 player would share one address, and the
-per-address limits (8 connections) would refuse the ninth of them anywhere in the world. Add AAAA records only after
-enabling IPv6 in Docker (`/etc/docker/daemon.json`: `{"ipv6": true, "ip6tables": true}`, `enable_ipv6: true` on the
-`edge` network, `set_real_ip_from fd00::/8;` in nginx) and checking that the server logs real IPv6 client addresses.
-
-Check: `nslookup play.<domain>` answers the VM's IPv4 address.
-
-### 3. The VM
-
-Log in as root once: `ssh root@<vm-ip>`. Then, **on the VM**:
+| `play` (or any name you like) | A | the VM's IPv4 address |
 
 ```bash
-# A user for everything from now on, with your key.
+# Asks DNS for the name's address. Why: Caddy can only get an HTTPS certificate once the name points at the VM.
+nslookup play.<domain>
+```
+
+**No AAAA (IPv6) record.** Docker's networks here are IPv4 only, so a player arriving over IPv6 would be seen as the
+Docker gateway's address: every IPv6 player would share one address, and the per-address limit (8 connections) would
+refuse the ninth of them anywhere in the world. Add AAAA only after enabling IPv6 in Docker
+(`/etc/docker/daemon.json`: `{"ipv6": true, "ip6tables": true}`, `enable_ipv6: true` on the networks,
+`set_real_ip_from fd00::/8;` in nginx) and checking that the server logs real IPv6 client addresses.
+
+### 3. The VM: user and SSH
+
+```bash
+# Logs in as root, once. Why: a fresh Hetzner VM only has root; you create your everyday user next.
+ssh root@<vm-ip>
+```
+
+**On the VM** (as root):
+
+```bash
+# Creates the user "deploy", without a password login. Why: never work (or deploy) as root.
 adduser --disabled-password --gecos "" deploy
+
+# Gives "deploy" your SSH key (copied from root). Why: so you can log in as deploy with the same key.
 install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
 cp /root/.ssh/authorized_keys /home/deploy/.ssh/authorized_keys
 chown deploy:deploy /home/deploy/.ssh/authorized_keys
-usermod -aG sudo deploy && passwd deploy        # a password for sudo only; SSH stays key-only
 
-# SSH: keys only, no root.
-# The file name sorts before cloud-init's 50-cloud-init.conf: sshd keeps the first value it reads.
+# Lets "deploy" use sudo, and sets the password sudo asks for. Why: admin tasks without logging in as root.
+# This password is for sudo only; SSH stays key-only.
+usermod -aG sudo deploy
+passwd deploy
+
+# Turns off SSH password logins and root logins. Why: only someone with your key can get in.
+# The file name starts with 01 so it is read before cloud-init's 50-cloud-init.conf (sshd keeps the first value).
 cat > /etc/ssh/sshd_config.d/01-hardening.conf <<'EOF'
 PasswordAuthentication no
 PermitRootLogin no
 EOF
-systemctl restart ssh
-sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin) '   # must say: no, no
 
-# Security updates by themselves, and a 2 GB swap file.
-apt-get update && apt-get install -y unattended-upgrades
-dpkg-reconfigure -f noninteractive unattended-upgrades
-fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
-echo '/swapfile none swap sw 0 0' >> /etc/fstab
+# Restarts SSH with the new settings, then prints them. Why: check they are active; both lines must end in "no".
+systemctl restart ssh
+sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin) '
 ```
 
-In a second terminal, check `ssh deploy@<vm-ip>` works before closing the root session.
-
-Docker Engine and the compose plugin from Docker's apt repository (**on the VM**, as `deploy` with `sudo`):
+Before closing the root session, check in a **second terminal** that the new user works (if it does not, you can still
+fix things in the first one):
 
 ```bash
+# Logs in as deploy with your key. Why: proves you are not locked out before root login is gone.
+ssh deploy@<vm-ip>
+```
+
+### 4. The VM: updates, swap, Docker
+
+**On the VM** (as `deploy`):
+
+```bash
+# Installs automatic security updates and turns them on. Why: the VM is on the internet; patches apply by themselves.
+sudo apt-get update
+sudo apt-get install -y unattended-upgrades
+sudo dpkg-reconfigure -f noninteractive unattended-upgrades
+
+# Creates and turns on a 2 GB swap file, also after reboots. Why: a safety margin if memory runs short (4 GB RAM).
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+# Adds Docker's own package repository and its signing key. Why: Ubuntu's own Docker package is older and lacks
+# the compose plugin version the deploy script uses.
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
   | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-sudo apt-get update && sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-sudo usermod -aG docker deploy     # log out and in again
+
+# Installs Docker Engine and Docker Compose. Why: everything on the VM runs as containers.
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+# Lets "deploy" run docker without sudo. Why: the deploy script runs as deploy. Log out and in again afterwards.
+sudo usermod -aG docker deploy
+
+# Prints the compose version. Why: checks the install worked (after logging in again).
 docker compose version
 ```
 
-The directories and the three `.env` files (**on the VM**, as `deploy`). Copy the `.env.example` contents from this
-repository and fill them in:
+### 5. The VM: the app's folder and settings
+
+**On the VM** (as `deploy`):
 
 ```bash
-sudo install -d -o deploy -g deploy /opt/wac /opt/wac/edge /opt/wac/prod /opt/wac/test
-openssl rand -base64 32    # run once per environment: the POSTGRES_PASSWORD
-nano /opt/wac/prod/.env && nano /opt/wac/test/.env && nano /opt/wac/edge/.env
-chmod 600 /opt/wac/*/.env
+# Creates /opt/wac, owned by deploy. Why: the deploy copies compose.yaml, the Caddyfile and scripts/ here.
+sudo install -d -o deploy -g deploy /opt/wac
+
+# Prints a random password. Why: you paste it into .env as POSTGRES_PASSWORD.
+openssl rand -hex 32
+
+# Opens the settings file in an editor; paste the contents of deploy/.env.example and fill it in (table below).
+# Why: every secret and host-specific value lives only here, never in the repository.
+nano /opt/wac/.env
+
+# Makes .env readable by deploy only. Why: it holds the database password.
+chmod 600 /opt/wac/.env
 ```
 
-| Key | `/opt/wac/prod/.env` | `/opt/wac/test/.env` |
-| --- | --- | --- |
-| `COMPOSE_PROJECT_NAME` | `wac-prod` | `wac-test` |
-| `IMAGE_REPO` | `ghcr.io/noeducation/warriors-and-cavalry` | same |
-| `IMAGE_TAG` / `GAME_TAG` | `0000000` / `0000000` (the first deploy writes them) | `0000000` / `0000000-test` |
-| `ASPNETCORE_ENVIRONMENT` | `Production` | `Staging` |
-| `POSTGRES_PASSWORD` | its own `openssl rand` value | another one |
-| `EDGE_ALIAS` | `wac-prod-game` | `wac-test-game` |
-| `DRAIN_SECONDS` | `2700` | `0` |
+| Key in `/opt/wac/.env` | Value |
+| --- | --- |
+| `COMPOSE_PROJECT_NAME` | `wac` |
+| `SITE_HOST` | `play.<domain>` (the name from step 2) |
+| `ACME_EMAIL` | your email (Let's Encrypt writes to it about the certificate) |
+| `IMAGE_REPO` | `ghcr.io/noeducation/warriors-and-cavalry` |
+| `IMAGE_TAG` | `0000000` (the first deploy writes the real one) |
+| `POSTGRES_PASSWORD` | the `openssl rand` value |
+| `DRAIN_SECONDS` | `2700` (45 minutes) |
 
-`/opt/wac/edge/.env`: `PROD_HOST=play.<domain>`, `TEST_HOST=test.<domain>`, `ACME_EMAIL=<your email>`.
+### 6. GitHub: deploy key and approval
 
-### 4. The edge, first
-
-From your machine, copy the edge files once, then start Caddy **on the VM**:
+On your machine:
 
 ```bash
-scp deploy/edge/compose.yaml deploy/edge/Caddyfile deploy@<vm-ip>:/opt/wac/edge/
-ssh deploy@<vm-ip> 'cd /opt/wac/edge && docker compose up -d && docker network ls | grep edge'
+# Creates a second key pair, only for GitHub's deploys (files wac-deploy and wac-deploy.pub).
+# Why: GitHub's runner logs in to the VM with it; it is separate from your own key and can be replaced on its own.
+ssh-keygen -t ed25519 -f wac-deploy -N "" -C "wac deploy"
+
+# Adds the deploy key's public half to deploy's allowed keys on the VM. Why: lets the runner log in as deploy.
+ssh deploy@<vm-ip> 'cat >> ~/.ssh/authorized_keys' < wac-deploy.pub
+
+# Prints the VM's host key (its identity). Why: GitHub pins it, so the runner refuses to talk to an impostor.
+ssh-keyscan -t ed25519 <vm-ip>
+
+# Prints that host key's fingerprint. Why: compare it with the VM's own (next block) before trusting it.
+ssh-keyscan -t ed25519 <vm-ip> | ssh-keygen -lf -
 ```
 
-The `edge` network must be listed: both stacks join it. Until a stack runs, Caddy answers 502 for its host name.
+In the Hetzner web console (**Server → Console**, log in as deploy), not over the network:
 
-### 5. GitHub
+```bash
+# Prints the VM's host key fingerprint from the VM itself. Why: it must equal the one above; if not, stop.
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
 
-1. A key pair used only for deploys (on your machine): `ssh-keygen -t ed25519 -f wac-deploy -N "" -C "wac deploy"`.
-   Append `wac-deploy.pub` to `/home/deploy/.ssh/authorized_keys` on the VM.
-2. The VM's host key, to pin: `ssh-keyscan -t ed25519 <vm-ip>`. Check it is really the VM's: compare its fingerprint
-   (`ssh-keyscan -t ed25519 <vm-ip> | ssh-keygen -lf -`) with the one the VM itself shows in the Hetzner web console
-   (**Server → Console**, log in, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), not over the network.
-3. Repository **Settings → Environments**: create `test` and `production`. On `production` add yourself as a
-   **required reviewer**, and under **Deployment branches and tags** allow `main` only (so Promote cannot run a
-   workflow file from another branch). In **each** environment add the secrets:
+Then on GitHub, repository **Settings**:
 
-   | Secret | Value |
-   | --- | --- |
-   | `SSH_PRIVATE_KEY` | the contents of `wac-deploy` (the private half) |
-   | `SSH_KNOWN_HOSTS` | the `ssh-keyscan` line from step 2 |
-   | `SSH_HOST` | the VM's IPv4 address |
-   | `SSH_USER` | `deploy` |
+1. **Environments → New environment** `production`:
+   - **Required reviewers**: yourself. This is the approval step: no deploy runs until you click **Approve**.
+   - **Deployment branches and tags**: `main` only. A workflow file from another branch can then never deploy.
+   - **Environment secrets**:
 
-   Then delete the local `wac-deploy` private key file, or keep it somewhere safe.
-4. **Settings → Branches**: `checks / game`, `checks / server` and `checks / images` as required status checks on
-   `main`.
+     | Secret | Value |
+     | --- | --- |
+     | `SSH_PRIVATE_KEY` | the contents of the file `wac-deploy` (the private half) |
+     | `SSH_KNOWN_HOSTS` | the line `ssh-keyscan -t ed25519 <vm-ip>` printed |
+     | `SSH_HOST` | the VM's IPv4 address |
+     | `SSH_USER` | `deploy` |
 
-### 6. First deploy
+2. **Branches → branch protection on `main`**: require the status checks `checks / game`, `checks / server` and
+   `checks / images`.
 
-1. Merge a pull request to `main` (or re-run the latest `main` workflow). `main.yml` pushes the images and deploys TEST.
-   A `main` run before steps 1–5 were done (for example the merge of the pull request that added these files) fails
-   at **deploy test**: that is expected; re-run its failed job once the setup is done.
-2. After that first run, make the three packages public: GitHub → your profile → **Packages** →
-   `warriors-and-cavalry/game`, `/server`, `/migrate` → **Package settings → Change visibility → Public**. Re-run the
-   failed deploy job if it ran before this (the VM pulls without logging in).
-3. Open `https://test.<domain>`: the game loads, and **Play online** lists lobbies.
-4. **Actions → promote → Run workflow**, with the full commit TEST runs (`git rev-parse <short>`). Approve the
-   `production` deployment when GitHub asks. Open `https://play.<domain>`.
+Afterwards delete the local `wac-deploy` private key file (GitHub holds it now), or keep it somewhere safe.
+
+### 7. First deploy
+
+1. Merge a pull request to `main`, or re-run the latest **main** workflow (**Actions → main → Re-run all jobs**). A
+   `main` run from before this setup (for example the merge of the pull request that added these files) fails at
+   **deploy**: that is expected; re-run it.
+2. When **push images** is done, make the three packages public: GitHub → your profile → **Packages** →
+   `warriors-and-cavalry/game`, `/server`, `/migrate` → **Package settings → Change visibility → Public**. Why: the
+   VM downloads them without logging in.
+3. The run shows **deploy: Waiting for review**. Click **Review deployments → production → Approve and deploy**.
+4. Open `https://play.<domain>`: the game loads, and **Play online** lists lobbies.
+
+From then on every merge to `main` stops at that approval; nothing reaches players until you approve.
 
 ## Day to day
 
-All **on the VM**, in `/opt/wac/prod` (or `/opt/wac/test`):
+**On the VM**, in `/opt/wac`:
 
-| Task | Command |
+| Command | What it does | When |
+| --- | --- | --- |
+| `docker compose ps` | Lists the containers and whether they run | Check everything is up |
+| `docker compose logs -f server` | Follows the server's log (also `game`, `caddy`, `migrate`, `postgres`) | Find out what went wrong |
+| `docker compose exec -T game wget -qO- http://server:8081/ops/status` | Shows `draining`, open lobbies, running matches, connections | Before a deploy, or to see who plays |
+| `docker compose exec postgres psql -U postgres -d game` | Opens a SQL prompt on the database | Look at stored data |
+| `scripts/deploy.sh --resume` | Makes the server take new matches again | Only if a deploy was killed mid-drain and players see "about to update" |
+| `scripts/deploy.sh <tag> --force` | Deploys without waiting for matches (**cuts them**) | An urgent fix, on purpose |
+
+On GitHub:
+
+| Action | What it does |
 | --- | --- |
-| Logs | `docker compose logs -f server` (also `game`, `migrate`, `postgres`) |
-| What runs | `docker compose ps` |
-| Server status | `docker compose exec -T game wget -qO- http://server:8081/ops/status` |
-| Leave drain mode after an SSH session was lost mid-deploy | `scripts/deploy.sh prod --resume` |
-| Deploy without waiting for matches (**cuts them**) | `scripts/deploy.sh prod <tag> --force` |
-| Roll back | **Promote** the earlier commit (its images are still in `ghcr.io`) |
-| Change the edge (Caddyfile, Caddy image) | Only a PROD deploy (Promote) copies `edge/` and reloads Caddy. A reload keeps open matches; a new Caddy image restarts it and drops every connection of **both** environments, so promote such a change when no one plays |
+| **Actions → redeploy → Run workflow** with a full commit from `main` | Deploys that earlier commit again (a rollback); its images are still in ghcr.io. Asks for approval like every deploy |
+| Approving while matches run | The deploy waits up to 45 minutes for them; if they outlast it, nothing changes, the server takes players again, and you approve a re-run later |
 
-A deploy that waited the full 45 minutes and gave up has already resumed: PROD takes players again and nothing
-changed. Try again later, or use `--force` on purpose.
-
-Optional: the Aspire dashboard for traces and logs, bound to the VM's loopback only (**on the VM**):
-
-```bash
-docker run -d --name aspire-dashboard --restart unless-stopped -p 127.0.0.1:18888:18888 \
-  mcr.microsoft.com/dotnet/aspire-dashboard:13.3
-```
-
-Set `OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889` on the server to send it data (attach the dashboard
-to the stack's internal network first), and open it through a tunnel: `ssh -L 18888:127.0.0.1:18888 deploy@<vm-ip>`,
-then `http://localhost:18888`. Never publish it on a public port.
+A changed Caddyfile is applied by a reload that keeps open matches. A new Caddy image restarts Caddy and drops every
+open connection, so deploy such a change when no one plays.
 
 ## Check from outside
 
-From another network (a phone hotspot): `nmap -Pn <vm-ip>`. Only 22, 80 and 443 may be open.
+```bash
+# Scans the VM's ports from another network (e.g. a phone hotspot). Why: only 22, 80 and 443 may be open.
+nmap -Pn <vm-ip>
+```
