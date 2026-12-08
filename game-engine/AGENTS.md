@@ -85,7 +85,8 @@ enters the simulation, and everything asynchronous or with a lifetime at the edg
 
 The aids are gated by `DEV_AIDS` (`src/game/dev-aids.ts`, from Vite's `__DEV_AIDS__`), never by
 `import.meta.env.DEV`: on in `npm run dev` (and Vitest) and in builds with `DEV_AIDS=true` (the TEST image), off in PROD
-builds, which drop their code (CI greps PROD's `dist/` for "Download match log").
+builds, where they never run and most of their code is dropped (an unused class method such as
+`Game.exposeDebugHandles` stays in the bundle, uncalled; CI greps PROD's `dist/` for "Download match log").
 
 `window.__debug` holds the world, runner and game; in an online match `__debug.match` adds the lockstep
 readings, `desync()` (makes this player's world differ on purpose, the one place game code changes a world directly)
