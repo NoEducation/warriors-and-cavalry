@@ -12,6 +12,7 @@ import type { MatchLinkShape, OnlineSession } from '../multiplayer/match-link';
 import type { MatchStart, TurnClosed } from '../multiplayer/protocol';
 import { wellFormedTurn } from '../multiplayer/turn-commands';
 import type { LoadingOverlay } from '../ui/loading-overlay';
+import { DEV_AIDS } from './dev-aids';
 import { Game } from './game';
 import { backToMenu } from './back-to-menu';
 import { GAME_CONFIG } from './game-config';
@@ -86,7 +87,7 @@ export class OnlineMatch {
       const game = new Game(self.elements, loaded, () => Effect.void, match);
       self.game = game;
       game.start();
-      if (import.meta.env.DEV) {
+      if (DEV_AIDS) {
         exposeMatchDebug(match, start.yourSlot, game, {
           pingMs: () => self.status.pingMs,
           droppedCommands: () => self.droppedCommands,
@@ -138,7 +139,7 @@ export class OnlineMatch {
     this.overlay.show(text.title);
     this.overlay.showError(text.detail);
     this.overlay.setAction('Back to menu', backToMenu);
-    if (import.meta.env.DEV && withLog) this.overlay.setSecondaryAction('Download match log', () => downloadMatchLog(this.recorder.toLog()));
+    if (DEV_AIDS && withLog) this.overlay.setSecondaryAction('Download match log', () => downloadMatchLog(this.recorder.toLog()));
   }
 
   /** Ends the match once the game's own rules decide it for this player, and leaves it on the server. */

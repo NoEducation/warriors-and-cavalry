@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hubProxy, resolveBuildId } from '../vite.config';
+import { devAidsEnabled, hubProxy, resolveBuildId } from '../vite.config';
 
 describe('hubProxy', () => {
   it('adds no proxy when the game runs without the AppHost', () => {
@@ -23,5 +23,18 @@ describe('resolveBuildId', () => {
     expect(resolveBuildId(undefined, () => 'f00ba12')).toBe('f00ba12');
     expect(resolveBuildId('', () => 'f00ba12')).toBe('f00ba12');
     expect(resolveBuildId('   ', () => 'f00ba12')).toBe('f00ba12');
+  });
+});
+
+describe('devAidsEnabled', () => {
+  it('turns the dev aids on for the dev server', () => {
+    expect(devAidsEnabled('serve', undefined)).toBe(true);
+  });
+
+  it('leaves them off in a build unless DEV_AIDS is exactly true', () => {
+    expect(devAidsEnabled('build', undefined)).toBe(false);
+    expect(devAidsEnabled('build', 'true')).toBe(true);
+    expect(devAidsEnabled('build', 'false')).toBe(false);
+    expect(devAidsEnabled('build', 'yes')).toBe(false);
   });
 });
