@@ -34,20 +34,26 @@ Do the steps in order. Commands run on your own machine unless they say "on the 
 2. Create an SSH key for yourself if you have none: `ssh-keygen -t ed25519 -C "you@wac"`. Add the public half
    (`~/.ssh/id_ed25519.pub`) in the console under **Security → SSH keys**.
 3. Create a server: **CX23** (2 vCPU, 4 GB), image **Ubuntu 24.04**, location Falkenstein, Nuremberg or Helsinki,
-   IPv4 and IPv6, your SSH key. Note its IPv4 and IPv6 addresses.
+   IPv4 (IPv6 too if you like, but see step 2), your SSH key. Note its IPv4 and IPv6 addresses.
 4. **Firewalls → Create firewall**, inbound rules only: TCP 22 (better: only from your own IP), TCP 80, TCP 443,
    UDP 443 (HTTP/3). Apply it to the server. Do not use `ufw`: Docker writes its own iptables rules and goes around it.
 
 ### 2. Domain
 
-Use a domain you own (or a free dynamic-DNS name). Add DNS records pointing at the VM:
+Use a domain you own (or a free dynamic-DNS name). Add DNS records pointing at the VM's **IPv4** address:
 
 | Name | Type | Value |
 | --- | --- | --- |
-| `play` | A / AAAA | the VM's IPv4 / IPv6 |
-| `test` | A / AAAA | the VM's IPv4 / IPv6 |
+| `play` | A | the VM's IPv4 |
+| `test` | A | the VM's IPv4 |
 
-Check: `nslookup play.<domain>` answers the VM's address.
+**No AAAA (IPv6) records.** Docker's networks here are IPv4 only, so a player arriving over IPv6 would reach Caddy
+through Docker's proxy and be seen as the Docker gateway's address: every IPv6 player would share one address, and the
+per-address limits (8 connections) would refuse the ninth of them anywhere in the world. Add AAAA records only after
+enabling IPv6 in Docker (`/etc/docker/daemon.json`: `{"ipv6": true, "ip6tables": true}`, `enable_ipv6: true` on the
+`edge` network, `set_real_ip_from fd00::/8;` in nginx) and checking that the server logs real IPv6 client addresses.
+
+Check: `nslookup play.<domain>` answers the VM's IPv4 address.
 
 ### 3. The VM
 
@@ -62,11 +68,13 @@ chown deploy:deploy /home/deploy/.ssh/authorized_keys
 usermod -aG sudo deploy && passwd deploy        # a password for sudo only; SSH stays key-only
 
 # SSH: keys only, no root.
-cat > /etc/ssh/sshd_config.d/50-hardening.conf <<'EOF'
+# The file name sorts before cloud-init's 50-cloud-init.conf: sshd keeps the first value it reads.
+cat > /etc/ssh/sshd_config.d/01-hardening.conf <<'EOF'
 PasswordAuthentication no
 PermitRootLogin no
 EOF
 systemctl restart ssh
+sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin) '   # must say: no, no
 
 # Security updates by themselves, and a 2 GB swap file.
 apt-get update && apt-get install -y unattended-upgrades
@@ -126,10 +134,12 @@ The `edge` network must be listed: both stacks join it. Until a stack runs, Cadd
 
 1. A key pair used only for deploys (on your machine): `ssh-keygen -t ed25519 -f wac-deploy -N "" -C "wac deploy"`.
    Append `wac-deploy.pub` to `/home/deploy/.ssh/authorized_keys` on the VM.
-2. The VM's host key, to pin: `ssh-keyscan -t ed25519 <vm-ip>`. Compare its fingerprint
-   (`ssh-keyscan -t ed25519 <vm-ip> | ssh-keygen -lf -`) with the one `ssh deploy@<vm-ip>` showed you the first time.
+2. The VM's host key, to pin: `ssh-keyscan -t ed25519 <vm-ip>`. Check it is really the VM's: compare its fingerprint
+   (`ssh-keyscan -t ed25519 <vm-ip> | ssh-keygen -lf -`) with the one the VM itself shows in the Hetzner web console
+   (**Server → Console**, log in, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), not over the network.
 3. Repository **Settings → Environments**: create `test` and `production`. On `production` add yourself as a
-   **required reviewer**. In **each** environment add the secrets:
+   **required reviewer**, and under **Deployment branches and tags** allow `main` only (so Promote cannot run a
+   workflow file from another branch). In **each** environment add the secrets:
 
    | Secret | Value |
    | --- | --- |
@@ -145,6 +155,8 @@ The `edge` network must be listed: both stacks join it. Until a stack runs, Cadd
 ### 6. First deploy
 
 1. Merge a pull request to `main` (or re-run the latest `main` workflow). `main.yml` pushes the images and deploys TEST.
+   A `main` run before steps 1–5 were done (for example the merge of the pull request that added these files) fails
+   at **deploy test**: that is expected; re-run its failed job once the setup is done.
 2. After that first run, make the three packages public: GitHub → your profile → **Packages** →
    `warriors-and-cavalry/game`, `/server`, `/migrate` → **Package settings → Change visibility → Public**. Re-run the
    failed deploy job if it ran before this (the VM pulls without logging in).
@@ -164,6 +176,7 @@ All **on the VM**, in `/opt/wac/prod` (or `/opt/wac/test`):
 | Leave drain mode after an SSH session was lost mid-deploy | `scripts/deploy.sh prod --resume` |
 | Deploy without waiting for matches (**cuts them**) | `scripts/deploy.sh prod <tag> --force` |
 | Roll back | **Promote** the earlier commit (its images are still in `ghcr.io`) |
+| Change the edge (Caddyfile, Caddy image) | Only a PROD deploy (Promote) copies `edge/` and reloads Caddy. A reload keeps open matches; a new Caddy image restarts it and drops every connection of **both** environments, so promote such a change when no one plays |
 
 A deploy that waited the full 45 minutes and gave up has already resumed: PROD takes players again and nothing
 changed. Try again later, or use `--force` on purpose.
