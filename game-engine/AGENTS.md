@@ -93,6 +93,13 @@ readings, `desync()` (makes this player's world differ on purpose, the one place
 and the match log (`downloadMatchLog()`). `?selftest` runs the determinism self-test (`src/game/determinism-self-test.ts`),
 whose checksum must equal `SELF_TEST_EXPECTED` in every browser; change that number only for a deliberate rule change.
 
+### The game image
+
+`Dockerfile` builds the game (`npm ci`, `npm run build`) and serves `dist/` with nginx (`deploy/nginx.conf`), which
+also forwards `/hubs/` to the stack's `server:8080` with per-address limits and never proxies anything else. Build args:
+`BUILD_ID` (the short commit CI passes; without it the game reports `dev`) and `DEV_AIDS` (`true` for the TEST image).
+The stacks that run it are in `../deploy/`.
+
 ### Tests
 
 - Tests live in `tests/`, one file per unit, and exercise real behaviour (a real `World`, real three.js geometry in Node) rather than mocks.
