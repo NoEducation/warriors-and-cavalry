@@ -7,6 +7,7 @@ Warriors and Cavalry is a browser strategy game in the spirit of Stronghold, wit
 | `game-engine/` | The game: deterministic simulation, three.js rendering, input, HTML UI | TypeScript, Vite, three.js, Effect, Vitest | `game-engine/AGENTS.md` |
 | `backend-server/` | The multiplayer web server: SignalR hubs, Postgres, Aspire orchestration; the lobby, matches and relaying commands | .NET (C#), ASP.NET Core, Aspire, DbUp | `backend-server/AGENTS.md` |
 | `docs/` | Design documents, plans and reports shared by both projects | Markdown | — |
+| `.github/` | GitHub Actions: checks on PRs, deploys (Phase 6) | YAML | — |
 | `.claude/` | Claude Code settings, the `pr-description` skill, the preview server config | — | — |
 
 ## Rules for the whole repository

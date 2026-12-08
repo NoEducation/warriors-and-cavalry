@@ -1,0 +1,50 @@
+# Both projects' gates. Called by pr.yml (every pull request) and main.yml (every push to main).
+name: checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  game:
+    name: game
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: game-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: game-engine/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  server:
+    name: server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend-server/global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: game-engine/package-lock.json
+      # The AppHost test starts the game's dev server.
+      - name: npm ci (game-engine)
+        run: npm ci
+        working-directory: game-engine
+      - name: dotnet build
+        run: dotnet build
+        working-directory: backend-server
+      - name: dotnet test
+        run: dotnet test
+        working-directory: backend-server
