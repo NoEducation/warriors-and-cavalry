@@ -1,9 +1,11 @@
 # Override for the smoke test and the deploy rehearsal on a developer machine or a CI runner: Caddy publishes nothing
 # (it serves "localhost" with its own internal certificate, asking no one), and the game is published on
-# localhost:8080 instead.
+# localhost:8080 instead. The dashboard publishes nothing either (the checks reach it from inside the stack).
 
 services:
   caddy:
     ports: !reset []
   game:
     ports: ["8080:80"]
+  dashboard:
+    ports: !reset []

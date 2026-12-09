@@ -1,0 +1,91 @@
+# Builds images of a commit on main and pushes them to ghcr.io, started by hand from the Actions tab: tick the services
+# to build. The tag is the commit's 7-character short form; every image carries the label wac.protocol, which
+# deploy.sh compares before running a game and a server side by side. The commit already passed the checks on its way
+# to main (main.yml). Deploying is a separate run (deploy.yml).
+name: build
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The commit on main to build (blank = the head of main)
+        type: string
+        required: false
+      game:
+        description: The game (nginx with the built client)
+        type: boolean
+        default: true
+      server:
+        description: The server and its migrations
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'main' }}
+          fetch-depth: 0
+      - name: A commit on main; its tag and protocol versions
+        id: tag
+        env:
+          GAME: ${{ inputs.game }}
+          SERVER: ${{ inputs.server }}
+        run: |
+          [[ "$GAME" == true || "$SERVER" == true ]] || { echo "::error::tick at least one service"; exit 1; }
+          git merge-base --is-ancestor HEAD origin/main || { echo "::error::$(git rev-parse HEAD) is not on main"; exit 1; }
+          {
+            echo "tag=$(git rev-parse HEAD | cut -c1-7)"
+            echo "game_protocol=$(bash deploy/scripts/protocol-version.sh game)"
+            echo "server_protocol=$(bash deploy/scripts/protocol-version.sh server)"
+            echo "repo=ghcr.io/${GITHUB_REPOSITORY,,}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Log in to ghcr.io
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Game image
+        if: inputs.game
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          PROTOCOL: ${{ steps.tag.outputs.game_protocol }}
+          REPO: ${{ steps.tag.outputs.repo }}
+        run: |
+          docker build --build-arg BUILD_ID="$TAG" --label wac.protocol="$PROTOCOL" -t "$REPO/game:$TAG" game-engine
+          docker push "$REPO/game:$TAG"
+      - uses: actions/setup-dotnet@v4
+        if: inputs.server
+        with:
+          global-json-file: backend-server/global.json
+      - name: Server and migrate images
+        if: inputs.server
+        working-directory: backend-server
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          PROTOCOL: ${{ steps.tag.outputs.server_protocol }}
+          REPO: ${{ steps.tag.outputs.repo }}
+        run: |
+          for project in Server:server Migrations:migrate; do
+            dotnet publish "src/WarriorsAndCavalry.${project%%:*}" -c Release -t:PublishContainer \
+              -p:ContainerRegistry=ghcr.io \
+              -p:ContainerRepository="${REPO#ghcr.io/}/${project##*:}" \
+              -p:ContainerImageTags="$TAG" -p:WacProtocol="$PROTOCOL"
+          done
+      - name: Summary
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          GAME: ${{ inputs.game }}
+          SERVER: ${{ inputs.server }}
+        run: |
+          {
+            echo "### Built \`$TAG\`"
+            [[ "$GAME" == true ]] && echo "- game → deploy with \`game_tag: $TAG\`"
+            [[ "$SERVER" == true ]] && echo "- server and migrate → deploy with \`server_tag: $TAG\`"
+          } >> "$GITHUB_STEP_SUMMARY"

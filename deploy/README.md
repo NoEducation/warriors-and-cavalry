@@ -19,20 +19,33 @@ sequenceDiagram
     Note over R: game tests + build, server build + tests,<br/>build the 3 images locally,<br/>smoke test + deploy rehearsal (no push)
     R-->>GH: checks green or red
     Dev->>GH: merge to main
-    GH->>R: main.yml: the same checks again
-    R->>R: build game, server, migrate images,<br/>tagged with the 7-character commit
-    R->>REG: docker push (game:abc1234, server:abc1234, migrate:abc1234)
-    R->>Dev: "deploy" waits for approval
-    Dev->>GH: Review deployments → Approve
-    GH->>R: deploy.yml starts
-    R->>VM: scp compose.yaml, Caddyfile, scripts/ (never .env)
-    R->>VM: ssh: scripts/deploy.sh abc1234
-    VM->>REG: docker compose pull (downloads the abc1234 images)
-    Note over VM: drain: no new matches,<br/>wait up to 45 min for running ones to end
-    VM->>VM: docker compose up -d (migrate runs, new server and game start)
-    VM->>VM: wait for /health, reload Caddy, take players again
-    VM-->>R: "deployed abc1234"
+    GH->>R: main.yml: the same checks again (nothing is built for the VM)
+    Dev->>GH: Actions → build: tick game and/or server
+    R->>REG: docker push (game:abc1234, server:abc1234, migrate:abc1234),<br/>each labelled wac.protocol
+    Dev->>GH: Actions → deploy: game_tag / server_tag abc1234
+    Note over R: production environment:<br/>its secrets and variables (approval first, if set)
+    R->>VM: scp compose.yaml, Caddyfile, scripts/ (from main)
+    R->>VM: ssh: scripts/deploy.sh game=abc1234 server=abc1234,<br/>the settings on standard input
+    VM->>REG: docker compose pull (the images that change)
+    Note over VM: protocol check, then drain: no new matches,<br/>wait up to 45 min for running ones to end
+    VM->>VM: migrate, then only the services asked for
+    VM->>VM: wait for /health, take players again
+    VM-->>R: "game … -> abc1234, server … -> abc1234"
 ```
+
+- **Three pipelines, all started by hand** (**Actions** tab):
+  - **build** builds a commit of `main` into images, for the services you tick. The tag is the commit's 7-character
+    short form.
+  - **deploy** puts tags on the VM: a tag per service, blank keeps the one running. Each service deploys on its own; a
+    rollback is a deploy of an older tag.
+  - **tools** applies Caddy (its image, its Caddyfile) and the Aspire Dashboard.
+- **No settings file on the VM.** Every setting and secret lives in the GitHub `production` environment (setup step
+  6). A run sends them to `deploy.sh` over the SSH session's standard input; they are never written to the VM's disk.
+- **The deploy files come from `main` as it is now**, whatever the tags: a rollback runs today's `compose.yaml` with
+  older images.
+- **Game and server must speak one protocol.** Every image carries the label `wac.protocol`, and `deploy.sh` refuses to
+  run a game and a server whose labels differ (also with `force`). Ship a protocol change by deploying both tags at
+  once.
 
 The images are built **on GitHub's runner**, stored in **ghcr.io** (GitHub's container registry), and only
 **downloaded** by the VM. The VM holds no source code and builds nothing: it runs exactly the bytes CI tested.
@@ -44,20 +57,24 @@ flowchart LR
     P["Players (browser)"] -->|"HTTPS :443"| C["caddy<br/>certificates, HTTPS"]
     C -->|"edge network"| G["game<br/>nginx: the game files,<br/>/hubs → server"]
     G -->|"internal network"| S["server<br/>:8080 hub, :8081 operations"]
-    M["migrate<br/>runs once per deploy"] --> DB[("postgres<br/>volume wac_pgdata")]
+    M["migrate<br/>runs once per server deploy"] --> DB[("postgres<br/>volume wac_pgdata")]
     S --> DB
+    S -->|"OTLP :18889"| D["dashboard<br/>Aspire Dashboard"]
+    M -->|"OTLP"| D
+    O["Owner, SSH tunnel"] -->|"127.0.0.1:18888"| D
 ```
 
-Only Caddy has ports open to the internet (80, 443). Postgres, the server and its operations port are reachable only
-from inside the Docker networks.
+Only Caddy has ports open to the internet (80, 443). The dashboard's UI listens on the VM's loopback only. Postgres,
+the server and its operations port are reachable only from inside the Docker networks.
 
 | File | Holds |
 | --- | --- |
-| `compose.yaml` | The five containers and how they connect; values from `.env` |
+| `compose.yaml` | The six containers and how they connect; values from the deploy run's environment |
 | `Caddyfile` | The site's host name and HTTPS |
-| `.env.example` | Every setting `.env` on the VM needs (the real `.env` is never committed) |
-| `scripts/deploy.sh` | Runs on the VM: pull, drain, swap, health check |
+| `scripts/deploy.sh` | Runs on the VM: settings from standard input, pull, protocol check, drain, swap, health check |
+| `scripts/protocol-version.sh` | Reads the protocol version from the source, for the `wac.protocol` label |
 | `compose.smoke.yaml`, `scripts/smoke.sh`, `scripts/rehearse.sh` | CI's checks of the stack and of `deploy.sh`; also runnable locally (Git Bash, Docker) |
+| `../.github/workflows/build.yml`, `deploy.yml`, `tools.yml` | The three pipelines; `../.github/actions/deploy-to-vm` is the SSH part `deploy` and `tools` share |
 
 ## One-time setup
 
@@ -181,36 +198,17 @@ sudo usermod -aG docker deploy
 docker compose version
 ```
 
-### 5. The VM: the app's folder and settings
+### 5. The VM: the app's folder
 
 **On the VM** (as `deploy`):
 
 ```bash
 # Creates /opt/wac, owned by deploy. Why: the deploy copies compose.yaml, the Caddyfile and scripts/ here.
+# Nothing else goes in it: the settings live in GitHub (next step).
 sudo install -d -o deploy -g deploy /opt/wac
-
-# Prints a random password. Why: you paste it into .env as POSTGRES_PASSWORD.
-openssl rand -hex 32
-
-# Opens the settings file in an editor; paste the contents of deploy/.env.example and fill it in (table below).
-# Why: every secret and host-specific value lives only here, never in the repository.
-nano /opt/wac/.env
-
-# Makes .env readable by deploy only. Why: it holds the database password.
-chmod 600 /opt/wac/.env
 ```
 
-| Key in `/opt/wac/.env` | Value |
-| --- | --- |
-| `COMPOSE_PROJECT_NAME` | `wac` |
-| `SITE_HOST` | `play.<domain>` (the name from step 2) |
-| `ACME_EMAIL` | your email (Let's Encrypt writes to it about the certificate) |
-| `IMAGE_REPO` | `ghcr.io/noeducation/warriors-and-cavalry` |
-| `IMAGE_TAG` | `0000000` (the first deploy writes the real one) |
-| `POSTGRES_PASSWORD` | the `openssl rand` value |
-| `DRAIN_SECONDS` | `2700` (45 minutes) |
-
-### 6. GitHub: deploy key and approval
+### 6. GitHub: deploy key, settings and approval
 
 On your machine:
 
@@ -239,9 +237,10 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 Then on GitHub, repository **Settings**:
 
 1. **Environments → New environment** `production`:
-   - **Required reviewers**: yourself. This is the approval step: no deploy runs until you click **Approve**.
+   - **Required reviewers**: yourself, if you want a second click after starting a run. The runs are started by hand
+     already, so this is optional; with it, no deploy or tools run touches the VM until you click **Approve**.
    - **Deployment branches and tags**: `main` only. A workflow file from another branch can then never deploy.
-   - **Environment secrets**:
+   - **Environment secrets** (a secret can be replaced but never read back):
 
      | Secret | Value |
      | --- | --- |
@@ -249,6 +248,21 @@ Then on GitHub, repository **Settings**:
      | `SSH_KNOWN_HOSTS` | the line `ssh-keyscan -t ed25519 <vm-ip>` printed |
      | `SSH_HOST` | the VM's IPv4 address |
      | `SSH_USER` | `deploy` |
+     | `POSTGRES_PASSWORD` | a random value: `openssl rand -hex 32`. Postgres takes it only when its volume is first made; to change it later, see **Rotate the database password** |
+     | `DASHBOARD_TOKEN` | a random value: `openssl rand -hex 32`. The Aspire Dashboard's login token |
+
+   - **Environment variables** (visible, not secret):
+
+     | Variable | Value |
+     | --- | --- |
+     | `SITE_HOST` | `play.<domain>` (the name from step 2) |
+     | `ACME_EMAIL` | your email (Let's Encrypt writes to it about the certificate) |
+     | `DRAIN_SECONDS` | `2700` (45 minutes: how long a deploy waits for running matches) |
+     | `ASPNETCORE_ENVIRONMENT` | `Production` (picks `appsettings.Production.json`; see **Settings per environment**) |
+     | `COMPOSE_PROJECT_NAME` | `wac` (names the containers: `wac-server-1` …) |
+     | `DEPLOY_DIR` | `/opt/wac` |
+
+   The image repository is not a setting: the pipelines use `ghcr.io/<owner>/<repository>`, in lower case.
 
 2. **Branches → branch protection on `main`**: require the status checks `checks / game`, `checks / server` and
    `checks / images`.
@@ -257,39 +271,123 @@ Afterwards delete the local `wac-deploy` private key file (GitHub holds it now),
 
 ### 7. First deploy
 
-1. Merge a pull request to `main`, or re-run the latest **main** workflow (**Actions → main → Re-run all jobs**). A
-   `main` run from before this setup (for example the merge of the pull request that added these files) fails at
-   **deploy**: that is expected; re-run it.
-2. When **push images** is done, make the three packages public: GitHub → your profile → **Packages** →
-   `warriors-and-cavalry/game`, `/server`, `/migrate` → **Package settings → Change visibility → Public**. Why: the
-   VM downloads them without logging in.
-3. The run shows **deploy: Waiting for review**. Click **Review deployments → production → Approve and deploy**.
+1. **Actions → build → Run workflow**: leave `ref` blank (the head of `main`), tick **game** and **server**. The
+   summary prints the tag, e.g. `abc1234`.
+2. Make the three packages public: GitHub → your profile → **Packages** → `warriors-and-cavalry/game`, `/server`,
+   `/migrate` → **Package settings → Change visibility → Public**. Why: the VM downloads them without logging in.
+3. **Actions → deploy → Run workflow**: `game_tag` and `server_tag` both `abc1234` (a first deploy must name every
+   service). Approve it if you set a required reviewer.
 4. Open `https://play.<domain>`: the game loads, and **Play online** lists lobbies.
 
-From then on every merge to `main` stops at that approval; nothing reaches players until you approve.
+The first deploy also starts Postgres, Caddy and the dashboard. Later deploys only make sure they run; changing them
+is the **tools** pipeline's job.
+
+### Moving a VM that still has `/opt/wac/.env` (once)
+
+A VM set up before the settings moved to GitHub runs images without the `wac.protocol` label, and keeps its settings
+in `/opt/wac/.env`.
+
+1. Add the new secrets and variables of step 6 to the `production` environment: copy `SITE_HOST`, `ACME_EMAIL`,
+   `DRAIN_SECONDS` and **the same** `POSTGRES_PASSWORD` from `/opt/wac/.env` (the database keeps its password; see
+   **Rotate the database password**); add `DASHBOARD_TOKEN`, `ASPNETCORE_ENVIRONMENT`, `COMPOSE_PROJECT_NAME`,
+   `DEPLOY_DIR`.
+2. **build** with both services ticked.
+3. **deploy** with both tags at once: the running images have no protocol label, so a deploy of one service alone is
+   refused. This also starts the dashboard.
+4. **tools**, to apply the current Caddyfile.
+5. **On the VM**: `rm /opt/wac/.env`. Why: it is no longer read, and it holds the database password.
+
+## Settings per environment
+
+The server reads its configuration in layers; a later one overrides an earlier one:
+
+1. `appsettings.json` (in `backend-server/src/WarriorsAndCavalry.Server/`): the defaults every environment shares;
+2. `appsettings.{ASPNETCORE_ENVIRONMENT}.json`: only the entries that differ, e.g. `appsettings.Production.json`, or
+   `appsettings.Staging.json` for a test environment. A missing file is skipped;
+3. environment variables (`Section__Key`): only what `compose.yaml` passes (the database, telemetry, the environment's
+   name).
+
+So:
+
+- **A setting that differs per environment and is not secret** (a limit, a timeout, a log level) goes in that
+  environment's `appsettings.{Environment}.json`, in the repository, through a pull request. Every server image holds
+  all of these files and `ASPNETCORE_ENVIRONMENT` picks one at start, so the same tag can run in any environment.
+  To change one: edit the file, merge, **build** with only **server** ticked, **deploy** with that `server_tag`. Only
+  the server is recreated.
+- **A secret or a host-specific value** (a password, a token, a host name) goes in the GitHub environment, under the
+  same name in each environment, and reaches the containers through `compose.yaml`.
+
+A second environment (TEST) later: a GitHub environment `test` with the same names (`ASPNETCORE_ENVIRONMENT=Staging`,
+`COMPOSE_PROJECT_NAME=wac-test`, `DEPLOY_DIR=/opt/wac-test`, its own `SITE_HOST` …), `test` added to the
+`environment` choice of `deploy.yml` and `tools.yml`, its folder and DNS name made once.
+
+## Aspire Dashboard: live logs and metrics
+
+The dashboard shows what the server and the migrations send over OpenTelemetry, live: **structured logs** (filter by
+level, text, a match or a connection), **traces** (each hub call and HTTP request, with its timing) and **metrics**
+(requests, connections, .NET runtime: memory, GC, thread pool).
+
+**Open it** — from your own machine:
+
+```bash
+# Forwards your local port 18888 to the dashboard on the VM, through SSH; keep this terminal open.
+# Why: the dashboard listens only on the VM's loopback (127.0.0.1); nothing outside the VM reaches it otherwise.
+ssh -N -L 18888:127.0.0.1:18888 deploy@<vm-ip>
+```
+
+Then open `http://localhost:18888` and log in with the `DASHBOARD_TOKEN` value. GitHub never shows a secret again,
+so keep a copy in your password manager; if it is lost, set a new one and run **tools** (it recreates the dashboard).
+
+What to know:
+
+- **In memory only.** It keeps up to 20,000 log entries, 5,000 traces and its metrics, and loses them when its
+  container restarts (a **tools** run that changes it, a VM reboot). It is for looking at what happens now, not an
+  archive.
+- **Memory limit 512 MB** (`mem_limit` in `compose.yaml`), so it cannot starve the game on the 4 GB VM.
+- **Not in it:** Caddy, nginx (the game container) and Postgres do not speak OpenTelemetry. Their logs:
+  `docker logs -f wac-caddy-1`, `wac-game-1`, `wac-postgres-1`.
+- **If it is down**, the server drops its telemetry and plays on; nothing else depends on it.
+- Its telemetry API (`/api/telemetry/…`) takes the same token as the key `x-api-key`; the smoke test uses it.
+- Its version is pinned in `compose.yaml`; to update it, change the tag in a pull request and run **tools**.
+
+## Rotate the database password
+
+Postgres reads `POSTGRES_PASSWORD` only when its volume is first made, so changing the secret alone does nothing to
+the database. In order:
+
+```bash
+# On the VM. Sets the new password in the database. Why: the server and migrate log in with it from now on.
+# psql prompts for it (no password on the command line or in the shell history).
+docker exec -it wac-postgres-1 psql -U postgres -d game -c '\password postgres'
+```
+
+1. Then set the same value as the `POSTGRES_PASSWORD` secret on GitHub.
+2. **deploy** with `server_tag` set to the tag running now (the run prints it as `server abc1234 -> …`, or see
+   `docker ps`): the server and migrate start with the new password.
+
+Until step 2, the running server keeps its open connections; a new database connection in between fails.
 
 ## Day to day
 
-**On the VM**, in `/opt/wac`:
+**On the VM**: no settings are there, so use `docker` itself rather than `docker compose`:
 
 | Command | What it does | When |
 | --- | --- | --- |
-| `docker compose ps` | Lists the containers and whether they run | Check everything is up |
-| `docker compose logs -f server` | Follows the server's log (also `game`, `caddy`, `migrate`, `postgres`) | Find out what went wrong |
-| `docker compose exec -T game wget -qO- http://server:8081/ops/status` | Shows `draining`, open lobbies, running matches, connections | Before a deploy, or to see who plays |
-| `docker compose exec postgres psql -U postgres -d game` | Opens a SQL prompt on the database | Look at stored data |
-| `scripts/deploy.sh --resume` | Makes the server take new matches again | Only if a deploy was killed mid-drain and players see "about to update" |
-| `scripts/deploy.sh <tag> --force` | Deploys without waiting for matches (**cuts them**) | An urgent fix, on purpose |
+| `docker ps` | Lists the containers, their images (with tags) and whether they run | Check everything is up, see which tag runs |
+| `docker logs -f wac-server-1` | Follows the server's log (also `wac-game-1`, `wac-caddy-1`, `wac-migrate-1`, `wac-postgres-1`, `wac-dashboard-1`) | Find out what went wrong |
+| `docker exec wac-game-1 wget -qO- http://server:8081/ops/status` | Shows `draining`, open lobbies, running matches, connections | Before a deploy, or to see who plays |
+| `docker exec -it wac-postgres-1 psql -U postgres -d game` | Opens a SQL prompt on the database | Look at stored data |
+| `bash /opt/wac/scripts/deploy.sh --resume` | Makes the server take new matches again | Only if a deploy was killed mid-drain and players see "about to update" |
 
-On GitHub:
+On GitHub (**Actions**):
 
-| Action | What it does |
+| Pipeline | What it does |
 | --- | --- |
-| **Actions → redeploy → Run workflow** with a full commit from `main` | Deploys that earlier commit again (a rollback); its images are still in ghcr.io. Asks for approval like every deploy |
-| Approving while matches run | The deploy waits up to 45 minutes for them; if they outlast it, nothing changes, the server takes players again, and you approve a re-run later |
-
-A changed Caddyfile is applied by a reload that keeps open matches. A new Caddy image restarts Caddy and drops every
-open connection, so deploy such a change when no one plays.
+| **build** | Builds the ticked services of a commit on `main` and pushes them |
+| **deploy** with a tag per service | Puts those tags on the VM; blank keeps what runs. An older tag is a rollback (its images stay in ghcr.io) |
+| **deploy** with **force** | Deploys without waiting for matches (**cuts them**): an urgent fix, on purpose |
+| **tools** | Applies a new Caddy image (drains first, then restarts Caddy) and the dashboard. A changed Caddyfile is applied by every **tools** and **deploy** run, by a reload: matches keep going |
+| A deploy while matches run | It waits up to `DRAIN_SECONDS` for them; if they outlast it, nothing changes, the server takes players again, and you run it again later |
 
 ## Check from outside
 

@@ -14,4 +14,9 @@
     <!-- The tests drive Match, the registry and the turn clock as plain classes. -->
     <InternalsVisibleTo Include="WarriorsAndCavalry.Server.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The protocol this server speaks; the deploy refuses to run it beside a game image that says another. The
+         pipelines pass -p:WacProtocol (deploy/scripts/protocol-version.sh server); local builds leave the label out. -->
+    <ContainerLabel Include="wac.protocol" Value="$(WacProtocol)" Condition="'$(WacProtocol)' != ''" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,51 @@
+# Applies the technical tools on the VM, started by hand from the Actions tab: Caddy (its image in compose.yaml, its
+# Caddyfile) and the Aspire Dashboard, as main has them now. A Caddyfile change only reloads Caddy, which keeps running
+# matches; a new Caddy image drains first, like a deploy. The app services keep the tags they run.
+name: tools
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to apply them
+        type: choice
+        options: [production]
+        default: production
+      force:
+        description: Cut running matches instead of waiting for them to end (only when Caddy is recreated)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One run per environment at a time, shared with deploy.yml; a second waits.
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  tools:
+    name: tools
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: ./.github/actions/deploy-to-vm
+        with:
+          arguments: ${{ inputs.force && '--force tools' || 'tools' }}
+          files: compose.yaml Caddyfile scripts
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+          ssh-known-hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
+          ssh-host: ${{ secrets.SSH_HOST }}
+          ssh-user: ${{ secrets.SSH_USER }}
+          deploy-dir: ${{ vars.DEPLOY_DIR }}
+          compose-project-name: ${{ vars.COMPOSE_PROJECT_NAME }}
+          site-host: ${{ vars.SITE_HOST }}
+          acme-email: ${{ vars.ACME_EMAIL }}
+          postgres-password: ${{ secrets.POSTGRES_PASSWORD }}
+          dashboard-token: ${{ secrets.DASHBOARD_TOKEN }}
+          aspnetcore-environment: ${{ vars.ASPNETCORE_ENVIRONMENT }}
+          drain-seconds: ${{ vars.DRAIN_SECONDS }}
