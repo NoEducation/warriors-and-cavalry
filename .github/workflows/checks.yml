@@ -69,16 +69,27 @@ jobs:
       - name: npm ci (game-engine)
         run: npm ci
         working-directory: game-engine
-      - name: Tag
+      - name: Tag and protocol versions
         id: tag
-        run: echo "tag=$(git rev-parse HEAD | cut -c1-7)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "tag=$(git rev-parse HEAD | cut -c1-7)" >> "$GITHUB_OUTPUT"
+          echo "game_protocol=$(bash deploy/scripts/protocol-version.sh game)" >> "$GITHUB_OUTPUT"
+          echo "server_protocol=$(bash deploy/scripts/protocol-version.sh server)" >> "$GITHUB_OUTPUT"
+      # Labelled like build.yml's images, so the smoke test and the rehearsal see what a deploy sees.
       - name: Build the game image
-        run: docker build --build-arg BUILD_ID=${{ steps.tag.outputs.tag }} -t wac/game:${{ steps.tag.outputs.tag }} game-engine
+        run: >-
+          docker build --build-arg BUILD_ID=${{ steps.tag.outputs.tag }}
+          --label wac.protocol=${{ steps.tag.outputs.game_protocol }}
+          -t wac/game:${{ steps.tag.outputs.tag }} game-engine
       - name: Build the server and migrate images
         working-directory: backend-server
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          PROTOCOL: ${{ steps.tag.outputs.server_protocol }}
         run: |
-          dotnet publish src/WarriorsAndCavalry.Server -c Release -t:PublishContainer -p:ContainerRepository=wac/server -p:ContainerImageTags=${{ steps.tag.outputs.tag }}
-          dotnet publish src/WarriorsAndCavalry.Migrations -c Release -t:PublishContainer -p:ContainerRepository=wac/migrate -p:ContainerImageTags=${{ steps.tag.outputs.tag }}
+          for project in Server:server Migrations:migrate; do
+            dotnet publish "src/WarriorsAndCavalry.${project%%:*}" -c Release -t:PublishContainer               -p:ContainerRepository="wac/${project##*:}" -p:ContainerImageTags="$TAG" -p:WacProtocol="$PROTOCOL"
+          done
       - name: Smoke test of the production stack
         run: bash deploy/scripts/smoke.sh ${{ steps.tag.outputs.tag }}
       - name: Rehearse the deploy script (first deploy, drain timeout, lost session, drain, resume)
