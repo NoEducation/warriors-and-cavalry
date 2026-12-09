@@ -1,6 +1,9 @@
 # The whole production system on the VM, in one compose project: Caddy (HTTPS, ports 80/443), the game on nginx, the
-# server, the migrations and Postgres. Every value comes from the .env next to this file on the VM (see .env.example);
-# it is never committed. Only Caddy publishes ports; Postgres and the server are reachable only inside.
+# server, the migrations, Postgres and the Aspire Dashboard. There is no settings file: every value comes from the
+# environment of the deploy run (deploy/scripts/deploy.sh reads them from the GitHub environment, over SSH), and
+# COMPOSE_PROJECT_NAME names the project. Each service built here has its own tag (GAME_TAG; SERVER_TAG for the server
+# and its migrations), so each deploys on its own. Only Caddy publishes ports to the world; the dashboard's UI is on the
+# VM's loopback only; Postgres and the server are reachable only inside.
 
 x-logging: &logging
   driver: json-file
@@ -11,7 +14,13 @@ x-logging: &logging
 # How the server and the migrations reach Postgres. The password is not in it: Npgsql reads PGPASSWORD.
 x-database: &database
   ConnectionStrings__gamedb: Host=postgres;Port=5432;Username=postgres;Database=game
-  PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+  PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+
+# Where the server and the migrations send their logs, metrics and traces: the dashboard, inside the network. When the
+# dashboard is down the exporter drops them and the server carries on.
+x-telemetry: &telemetry
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://dashboard:18889
+  OTEL_EXPORTER_OTLP_PROTOCOL: grpc
 
 services:
   caddy:
@@ -21,8 +30,8 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      SITE_HOST: ${SITE_HOST:?set SITE_HOST in .env}
-      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      SITE_HOST: ${SITE_HOST:?set SITE_HOST}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -33,17 +42,19 @@ services:
     logging: *logging
 
   game:
-    image: ${IMAGE_REPO:?set IMAGE_REPO in .env}/game:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    image: ${IMAGE_REPO:?set IMAGE_REPO}/game:${GAME_TAG:?set GAME_TAG}
     depends_on: [server]
     restart: unless-stopped
     networks: [edge, internal]
     logging: *logging
 
   server:
-    image: ${IMAGE_REPO}/server:${IMAGE_TAG}
+    image: ${IMAGE_REPO}/server:${SERVER_TAG:?set SERVER_TAG}
     environment:
-      <<: *database
-      ASPNETCORE_ENVIRONMENT: Production
+      <<: [*database, *telemetry]
+      OTEL_SERVICE_NAME: server
+      # Picks appsettings.{Environment}.json: Production, or Staging for a test environment.
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?set ASPNETCORE_ENVIRONMENT}
       # 8080: the hub, through nginx. 8081: the operations port, reached only from inside this network.
       ASPNETCORE_HTTP_PORTS: "8080;8081"
       # Count players by their own address (from Caddy, through nginx), not nginx's.
@@ -56,8 +67,10 @@ services:
     logging: *logging
 
   migrate:
-    image: ${IMAGE_REPO}/migrate:${IMAGE_TAG}
-    environment: *database
+    image: ${IMAGE_REPO}/migrate:${SERVER_TAG}
+    environment:
+      <<: [*database, *telemetry]
+      OTEL_SERVICE_NAME: migrate
     depends_on:
       postgres:
         condition: service_healthy
@@ -77,6 +90,28 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+    restart: unless-stopped
+    networks: [internal]
+    logging: *logging
+
+  # Live logs, metrics and traces of the server and the migrations, in memory only (a restart empties it). The UI is
+  # on the VM's loopback: open it through an SSH tunnel (deploy/README.md) and log in with DASHBOARD_TOKEN, which is
+  # also the key of its telemetry API. OTLP (18889) is reached only inside the network.
+  dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:13.6.5
+    environment:
+      Dashboard__Frontend__AuthMode: BrowserToken
+      Dashboard__Frontend__BrowserToken: ${DASHBOARD_TOKEN:?set DASHBOARD_TOKEN}
+      Dashboard__Api__AuthMode: ApiKey
+      Dashboard__Api__PrimaryApiKey: ${DASHBOARD_TOKEN}
+      Dashboard__Otlp__AuthMode: Unsecured
+      # Bounds on what it keeps, so it stays inside its memory limit.
+      Dashboard__TelemetryLimits__MaxLogCount: "20000"
+      Dashboard__TelemetryLimits__MaxTraceCount: "5000"
+      Dashboard__TelemetryLimits__MaxMetricsCount: "20000"
+    ports:
+      - "127.0.0.1:18888:18888"
+    mem_limit: 512m
     restart: unless-stopped
     networks: [internal]
     logging: *logging
