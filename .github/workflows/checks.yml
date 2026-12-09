@@ -92,5 +92,5 @@ jobs:
           done
       - name: Smoke test of the production stack
         run: bash deploy/scripts/smoke.sh ${{ steps.tag.outputs.tag }}
-      - name: Rehearse the deploy script (first deploy, drain timeout, lost session, drain, resume)
+      - name: Rehearse the deploy script (first deploy, drain timeout, lost session, tools, one service at a time, protocol mismatch, settings)
         run: bash deploy/scripts/rehearse.sh ${{ steps.tag.outputs.tag }}
