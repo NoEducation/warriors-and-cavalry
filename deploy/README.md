@@ -354,6 +354,53 @@ What to know:
 - Its telemetry API (`/api/telemetry/…`) takes the same token as the key `x-api-key`; the smoke test uses it.
 - Its version is pinned in `compose.yaml`; to update it, change the tag in a pull request and run **tools**.
 
+## Connect to an environment's database
+
+Each environment has its own Postgres: the container `<COMPOSE_PROJECT_NAME>-postgres-1` (`wac-postgres-1` in
+production, `wac-test-postgres-1` in a TEST environment) with its own volume, on that environment's VM. It publishes
+no port, not even on the VM's loopback; you reach it over SSH.
+
+| What | Value |
+| --- | --- |
+| Database | `game` |
+| User | `postgres` |
+| Password | the `POSTGRES_PASSWORD` secret of that GitHub environment (GitHub never shows it again: keep a copy in your password manager; if it is lost, set a new one, see **Rotate the database password**) |
+| Host and port | through the tunnel below: `localhost` and the local port you pick |
+
+**A SQL prompt on the VM**, the quickest way (no password asked: `psql` inside the container is trusted):
+
+```bash
+# On the VM. Opens psql inside the environment's Postgres container. Why: nothing to forward, nothing to install.
+# Swap wac for the environment's COMPOSE_PROJECT_NAME (wac-test …).
+docker exec -it wac-postgres-1 psql -U postgres -d game
+```
+
+**A client on your own machine** (DBeaver, DataGrip, pgAdmin, a local `psql`): forward a local port through SSH to
+the container's address on the VM's Docker network.
+
+```bash
+# Prints the Postgres container's address on its Docker network, e.g. 172.18.0.3.
+# Why: Postgres listens only there; the address can change when the container is recreated, so ask again then.
+ssh deploy@<vm-ip> "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' wac-postgres-1"
+
+# Forwards your local port 15432 to that address, port 5432, through SSH; keep this terminal open.
+# Why: the VM's firewall lets only SSH in; the tunnel carries the database connection inside it.
+# Pick a different local port per environment (e.g. 15433 for TEST) so two tunnels can be open at once.
+ssh -N -L 15432:<container-ip>:5432 deploy@<vm-ip>
+```
+
+Then connect to `localhost:15432`, database `game`, user `postgres`, with that environment's password, SSL off (the
+tunnel already encrypts it). As a connection string:
+`Host=localhost;Port=15432;Username=postgres;Database=game;Password=…`.
+
+What to know:
+
+- **It is the live database.** The user is `postgres`, a superuser: a stray `UPDATE` or `DROP` hits the players at
+  once. Prefer read-only sessions (DBeaver: **Read-only connection**; `psql`: `SET default_transaction_read_only = on;`).
+- **Schema changes go through migrations** (`backend-server/`, DbUp), never by hand: the next deploy's migrate would
+  not know about them.
+- **Close the tunnel** (Ctrl+C) when done.
+
 ## Rotate the database password
 
 Postgres reads `POSTGRES_PASSWORD` only when its volume is first made, so changing the secret alone does nothing to
