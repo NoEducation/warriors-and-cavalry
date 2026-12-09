@@ -16,6 +16,9 @@ The owner wants three things from the deploy, now that it runs:
   images, one **deploys** a built tag. The technical tools (Caddy, the Aspire Dashboard) get a pipeline of their own.
 - **Services deployed separately**, the game without the server and the other way round, and room for more services
   later that deploy on their own too (owner, 2026-12-09).
+- **Ready for a second environment.** TEST is dropped for now, but when it returns, changing one server setting for
+  PROD or TEST only must be a matter of one file in the repo, and adding TEST must not reshape the pipelines
+  (owner, 2026-12-09).
 - **Live logs and metrics** from the server, through the Aspire Dashboard, with the setup written in
   `deploy/README.md`. (ELK was weighed and set aside: it needs 2–3 GB of the VM's 4 GB.)
 
@@ -29,6 +32,8 @@ The owner wants three things from the deploy, now that it runs:
 - `tools` pipeline: by hand, applies Caddy (image or Caddyfile) and the Aspire Dashboard.
 - Adding a service later means: a compose entry with its own `<NAME>_TAG`, a checkbox in `build`, an input in
   `deploy`, a line in the deploy script's service list.
+- Settings that differ per environment live in `appsettings.{Environment}.json` in the repo; the same server image
+  runs in every environment. Each pipeline that touches the VM takes the environment as an input.
 - The Aspire Dashboard on the VM receives the server's and the migrations' logs, metrics and traces, and the owner
   opens it through an SSH tunnel, behind a login token.
 
@@ -39,6 +44,11 @@ The owner wants three things from the deploy, now that it runs:
 - Postgres upgrades through a pipeline: the deploy only makes sure Postgres runs.
 - Building images from branches other than `main`.
 - Game-specific metrics (running matches, players online): a later change adds a `Meter` to the server.
+- Building TEST itself: no `test` GitHub environment, no second stack on the VM yet. Only what makes adding it later
+  a matter of settings.
+- Per-environment settings of the game client: Vite bakes them in at build time (`DEV_AIDS`, the build id). A TEST
+  client needs its own image or a runtime config file served by nginx; decided when TEST comes back.
+- Overriding a server setting from GitHub without a rebuild, beyond the names below.
 
 ## Anti-goals
 
@@ -90,9 +100,12 @@ the owner chose **separately**, with future services in mind.
 | `DASHBOARD_TOKEN` | secret | the Aspire Dashboard's login token (`openssl rand -hex 32`) |
 | `SITE_HOST`, `ACME_EMAIL` | variables | as today |
 | `DRAIN_SECONDS` | variable | as today (2700) |
+| `ASPNETCORE_ENVIRONMENT` | variable | `Production` (a TEST environment: `Staging`) |
+| `COMPOSE_PROJECT_NAME` | variable | `wac` (TEST: `wac-test`); container names follow it (`wac-server-1`) |
+| `DEPLOY_DIR` | variable | `/opt/wac` (TEST: `/opt/wac-test`) |
 
-`IMAGE_REPO` is derived in the workflow (`ghcr.io/<owner>/<repo>`, lower-cased). `COMPOSE_PROJECT_NAME` becomes the
-top-level `name: wac` in `compose.yaml`.
+`IMAGE_REPO` is derived in the workflow (`ghcr.io/<owner>/<repo>`, lower-cased). The three new variables are what
+makes a second environment a matter of settings: the same names, other values, in another GitHub environment.
 
 **How the values reach the VM.** The workflow sends them as `NAME=value` lines on the SSH session's standard input:
 `ssh … 'bash /opt/wac/scripts/deploy.sh <arguments>' <<< "$settings"`. `deploy.sh` reads standard input before
@@ -104,12 +117,37 @@ configuration, where Docker keeps them as today.
 secret later does not change the database's password; the runbook gets a "rotate the database password" section
 (`ALTER USER postgres PASSWORD …` inside the container, then the secret, then a server deploy).
 
+### Settings per environment
+
+ASP.NET Core layers its configuration; a later layer overrides an earlier one:
+
+1. `appsettings.json` — the defaults every environment shares (as today);
+2. `appsettings.{ASPNETCORE_ENVIRONMENT}.json` — only the entries that differ: `appsettings.Production.json`, later
+   `appsettings.Staging.json`;
+3. environment variables (`Section__Key`) — only the values the deploy passes (the database, telemetry, the
+   environment's name).
+
+The rule:
+
+- **A setting that differs per environment and is not secret** (limits, timeouts, log levels) goes in
+  `appsettings.{Environment}.json`, in the repo, reviewed in a pull request. Every server image holds all of these
+  files; `ASPNETCORE_ENVIRONMENT`, from the GitHub environment, picks one when the container starts. So one tag can be
+  tried on TEST and then deployed to PROD unchanged.
+- **A secret or a host-specific value** (passwords, tokens, host names) goes in the GitHub environment, under the same
+  name in each environment, and reaches the containers as an environment variable through `compose.yaml`.
+- Changing one entry for one environment: edit its `appsettings.{Environment}.json`, merge, `build` with `server`
+  ticked, `deploy` to that environment with the new `server_tag`. Only the server is recreated.
+
+`compose.yaml` sets `ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?…}` instead of the fixed `Production`.
+`appsettings.Production.json` is not created until it has an entry; .NET skips a missing file.
+
 **Commands by hand on the VM.** `docker compose ps|logs|exec` would fail without the values (the `:?` checks). The
 runbook switches to `docker ps`, `docker logs wac-server-1`, `docker exec wac-postgres-1 …`, which need nothing.
 
 ### `compose.yaml`
 
-- `name: wac` at the top.
+- No top-level `name:`: the project name comes from `COMPOSE_PROJECT_NAME`, so two stacks can sit side by side.
+- `ASPNETCORE_ENVIRONMENT` from the settings (above).
 - One tag per service built here: `GAME_TAG` for `game`, `SERVER_TAG` for `server` **and** `migrate` (the migrations
   belong to the server's schema). Future services: `<NAME>_TAG`.
 - `IMAGE_REPO` stays a variable (set by the workflow; `wac` in the smoke test and rehearsal).
@@ -132,7 +170,7 @@ In order:
 
 1. **Read the settings** from standard input (known names only); fail if a required one is missing.
 2. **Work out every tag.** For each app service in its list (`game`, `server`), the tag is the one given, else the one
-   its running container runs (`docker inspect wac-<service>-1`, the image's tag). A service with neither fails the
+   its running container runs (`docker inspect <project>-<service>-1`, the image's tag). A service with neither fails the
    run: "first deploy: give every service a tag".
 3. **Pull** the images that change.
 4. **Protocol check.** Read the label `wac.protocol` of the game image and the server image that will run (new or
@@ -165,11 +203,13 @@ The checks' `images` job builds with the same labels, so the smoke test and the 
 | `pr.yml` | every PR | unchanged: `checks.yml` |
 | `main.yml` | every push to `main` | `checks.yml` only; builds and deploys nothing |
 | `build.yml` (new) | by hand: `ref` (a commit on `main`, default its head), ticks `game`, `server` | refuses a commit not on `main`; builds and pushes the ticked images as `<short sha>` with the protocol label; prints the tag. `server` builds `server` and `migrate` |
-| `deploy.yml` (reworked) | by hand: `game_tag`, `server_tag` (blank = keep), `force` | `production` environment; checks each tag's images exist in ghcr.io; copies `compose.yaml`, `Caddyfile`, `scripts/` from the run's `main` checkout; runs `deploy.sh game=… server=…` with the settings on standard input |
-| `tools.yml` (new) | by hand: `force` | `production` environment; same copy; runs `deploy.sh tools` |
+| `deploy.yml` (reworked) | by hand: `environment` (choice: `production`), `game_tag`, `server_tag` (blank = keep), `force` | that GitHub environment; checks each tag's images exist in ghcr.io; copies `compose.yaml`, `Caddyfile`, `scripts/` from the run's `main` checkout to `DEPLOY_DIR`; runs `deploy.sh game=… server=…` with the settings on standard input |
+| `tools.yml` (new) | by hand: `environment` (choice: `production`), `force` | that GitHub environment; same copy; runs `deploy.sh tools` |
 | `redeploy.yml` | — | removed: a rollback is `deploy` with an older tag |
 
-`deploy` and `tools` share the concurrency group `deploy`, so they never overlap. Both stay in the `production`
+Adding TEST later: a `test` GitHub environment with the same names, `test` added to the `environment` choice, its
+directory and DNS name made once by the runbook. `deploy` and `tools` share the concurrency group
+`deploy-<environment>`, so runs on one environment never overlap. Both stay in the `production`
 environment, which holds the secrets; whether it also keeps its required reviewer is the owner's choice in GitHub
 (the run is already started by hand).
 
@@ -251,4 +291,6 @@ run `tools`, run `deploy` with both tags, then delete `/opt/wac/.env`.
 | Protocol guard | Image label `wac.protocol`, checked before draining, not skippable | My call |
 | Deploy files | From `main` at the time of the run | My call |
 | Dashboard access | Loopback port, SSH tunnel, browser token | My call |
+| Settings per environment | Non-secret differences in `appsettings.{Environment}.json` in the repo; secrets and host values in the GitHub environment; one image for every environment | Owner, 2026-12-09 |
+| Ready for TEST | `ASPNETCORE_ENVIRONMENT`, `COMPOSE_PROJECT_NAME`, `DEPLOY_DIR` from the GitHub environment; an `environment` input on `deploy` and `tools` | Owner, 2026-12-09 |
 | Dashboard version | `13.6.5`, the newest dashboard image (no 17.x image exists) | My call |
