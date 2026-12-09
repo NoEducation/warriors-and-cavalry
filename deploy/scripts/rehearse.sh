@@ -174,7 +174,10 @@ out="$(deploy tools 2>&1)" || { echo "$out" >&2; fail "tools failed"; }
 check "drained, Caddy recreated"
 
 echo "rehearse: 13. an app deploy applies a changed Caddyfile"
-sed -i 's|reverse_proxy game:80 {|header X-Rehearsal reloaded\n\treverse_proxy game:80 {|' "$dir/Caddyfile"
+# Rewritten in place, as scp does: the Caddyfile is a single-file bind mount, which on Linux keeps pointing at the
+# file it was made with; `sed -i` would put a new file at the path and Caddy would never see it.
+edited="$(sed 's|reverse_proxy game:80 {|header X-Rehearsal reloaded\n\treverse_proxy game:80 {|' "$dir/Caddyfile")"
+printf '%s\n' "$edited" > "$dir/Caddyfile"
 grep -q X-Rehearsal "$dir/Caddyfile" || fail "the rehearsal could not edit the Caddyfile"
 deploy "game=$tag" >/dev/null || fail "the game deploy failed"
 docker exec "$project-caddy-1" wget -qO- http://127.0.0.1:2019/config/ | grep -q X-Rehearsal \

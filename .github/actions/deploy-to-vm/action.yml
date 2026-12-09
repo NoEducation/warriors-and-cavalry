@@ -64,6 +64,8 @@ runs:
       run: |
         [[ "$DEPLOY_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]] || { echo "::error::DEPLOY_DIR must be an absolute path"; exit 1; }
         read -ra files <<< "$FILES"
+        # scp rewrites an existing file in place. That matters for the Caddyfile: it is a single-file bind mount, which
+        # keeps pointing at the file it was made with, so it must never be replaced by a new file (mv, sed -i, rsync).
         scp -r "${files[@]}" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/"
 
     - name: Run deploy.sh with the settings on standard input
