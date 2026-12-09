@@ -1,7 +1,7 @@
-# Deploys built images to the VM, started by hand from the Actions tab: a tag per service (blank keeps the one
-# running), built beforehand by build.yml. A rollback is a deploy of an older tag. Runs in the chosen GitHub
-# environment, which holds the secrets and variables (deploy/README.md) and may ask for approval first. The deploy
-# files (compose.yaml, the Caddyfile, scripts/) come from main as it is now, whatever the tags.
+# Deploys built images to the VM, started by hand from the Actions tab: tick the services to deploy at one tag, built
+# beforehand by build.yml; the others keep the tag they run. A rollback is a deploy of an older tag. Runs in the chosen
+# GitHub environment, which holds the secrets and variables (deploy/README.md) and may ask for approval first. The
+# deploy files (compose.yaml, the Caddyfile, scripts/) come from main as it is now, whatever the tag.
 name: deploy
 
 on:
@@ -12,14 +12,18 @@ on:
         type: choice
         options: [production]
         default: production
-      game_tag:
-        description: The game's tag (7-character short commit); blank keeps the one running
+      tag:
+        description: The tag to deploy, a commit on main built by build (blank = the head of main)
         type: string
         required: false
-      server_tag:
-        description: The server's tag, also its migrations'; blank keeps the one running
-        type: string
-        required: false
+      game:
+        description: The game
+        type: boolean
+        default: true
+      server:
+        description: The server and its migrations
+        type: boolean
+        default: true
       force:
         description: Cut running matches instead of waiting for them to end
         type: boolean
@@ -43,35 +47,34 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: The tags, and their images in ghcr.io
-        id: arguments
+      - name: The tag, and its images in ghcr.io
+        id: command
         env:
-          GAME_TAG: ${{ inputs.game_tag }}
-          SERVER_TAG: ${{ inputs.server_tag }}
+          TAG: ${{ inputs.tag }}
+          GAME: ${{ inputs.game }}
+          SERVER: ${{ inputs.server }}
           FORCE: ${{ inputs.force }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          services=() images=()
+          [[ "$GAME" == true ]] && services+=(game) images+=(game)
+          [[ "$SERVER" == true ]] && services+=(server) images+=(server migrate)
+          (( ${#services[@]} > 0 )) || { echo "::error::tick at least one service"; exit 1; }
+          # A short or a full commit; the images are tagged with its first 7 characters.
+          tag="${TAG:-$(git rev-parse HEAD)}"
+          [[ "$tag" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::give a commit (7 to 40 hex characters)"; exit 1; }
+          tag="${tag:0:7}"
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           repo="ghcr.io/${GITHUB_REPOSITORY,,}"
-          arguments=()
-          [[ "$FORCE" == true ]] && arguments+=(--force)
-          given=0
-          for pair in "game:$GAME_TAG:game" "server:$SERVER_TAG:server migrate"; do
-            IFS=: read -r service tag images <<< "$pair"
-            [[ -z "$tag" ]] && continue
-            [[ "$tag" =~ ^[0-9a-f]{7}$ ]] || { echo "::error::$service: give a 7-character short commit"; exit 1; }
-            for image in $images; do
-              docker manifest inspect "$repo/$image:$tag" > /dev/null \
-                || { echo "::error::no $image image for $tag: build it first (Actions → build)"; exit 1; }
-            done
-            arguments+=("$service=$tag")
-            given=$((given + 1))
+          for image in "${images[@]}"; do
+            docker manifest inspect "$repo/$image:$tag" > /dev/null || { echo "::error::no $image image for $tag: build it first (Actions → build)"; exit 1; }
           done
-          (( given > 0 )) || { echo "::error::give at least one tag"; exit 1; }
-          echo "arguments=${arguments[*]}" >> "$GITHUB_OUTPUT"
+          command="deploy.sh"
+          [[ "$FORCE" == true ]] && command+=" --force"
+          echo "command=$command $tag ${services[*]}" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/deploy-to-vm
         with:
-          arguments: ${{ steps.arguments.outputs.arguments }}
+          command: ${{ steps.command.outputs.command }}
           files: compose.yaml Caddyfile scripts
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
           ssh-known-hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
