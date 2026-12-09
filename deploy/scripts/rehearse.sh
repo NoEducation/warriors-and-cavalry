@@ -14,7 +14,9 @@
 #   9. a server image speaking another protocol than the game is refused before any drain, also with --force;
 #  10. an unknown setting is refused by name, its value never printed;
 #  11. no file in the deploy directory holds the database password;
-#  12. `tools` with a new Caddy image drains first, then recreates Caddy.
+#  12. `tools` with a new Caddy image drains first, then recreates Caddy;
+#  13. an app deploy applies a changed Caddyfile (a reload), so the file on disk never differs from what Caddy runs;
+#  14. `tools` whose dry-run of Caddy fails (here: dies of SIGPIPE) never skips the drain silently.
 # Usage: bash deploy/scripts/rehearse.sh <tag>   (tag: 7-character short commit)
 set -euo pipefail
 
@@ -170,4 +172,29 @@ out="$(deploy tools 2>&1)" || { echo "$out" >&2; fail "tools failed"; }
 [[ "$out" == *"draining, waiting"* ]] || fail "tools did not drain for a new Caddy image: $out"
 [[ "$(id_of caddy)" != "$caddy_before" ]] || fail "tools did not recreate Caddy"
 check "drained, Caddy recreated"
+
+echo "rehearse: 13. an app deploy applies a changed Caddyfile"
+sed -i 's|reverse_proxy game:80 {|header X-Rehearsal reloaded\n\treverse_proxy game:80 {|' "$dir/Caddyfile"
+grep -q X-Rehearsal "$dir/Caddyfile" || fail "the rehearsal could not edit the Caddyfile"
+deploy "game=$tag" >/dev/null || fail "the game deploy failed"
+docker exec "$project-caddy-1" wget -qO- http://127.0.0.1:2019/config/ | grep -q X-Rehearsal \
+  || fail "Caddy does not run the Caddyfile on disk after an app deploy"
+check "Caddy runs the Caddyfile on disk"
+
+echo "rehearse: 14. tools whose Caddy dry-run fails"
+# A docker that answers the dry-run with "Recreate" and then dies as a closed pipe would kill it; everything else is
+# the real docker.
+real_docker="$(command -v docker)"
+mkdir -p "$secrets/bin"
+cat > "$secrets/bin/docker" <<SHIM
+#!/usr/bin/env bash
+if [[ " \$* " == *" --dry-run "* ]]; then echo "Container $project-caddy-1 Recreate"; exit 141; fi
+exec "$real_docker" "\$@"
+SHIM
+chmod +x "$secrets/bin/docker"
+if out="$(PATH="$secrets/bin:$PATH" deploy tools 2>&1)"; then
+  [[ "$out" == *"draining, waiting"* ]] || fail "tools skipped the drain after a failed dry-run: $out"
+fi
+[[ "$out" != *"nothing to drain"* ]] || fail "tools took a failed dry-run for 'Caddy stays': $out"
+check "no silent skip of the drain"
 echo "rehearse: passed"

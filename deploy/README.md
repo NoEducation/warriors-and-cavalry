@@ -386,7 +386,7 @@ On GitHub (**Actions**):
 | **build** | Builds the ticked services of a commit on `main` and pushes them |
 | **deploy** with a tag per service | Puts those tags on the VM; blank keeps what runs. An older tag is a rollback (its images stay in ghcr.io) |
 | **deploy** with **force** | Deploys without waiting for matches (**cuts them**): an urgent fix, on purpose |
-| **tools** | Applies a changed Caddyfile (a reload: matches keep going), a new Caddy image (drains first, then restarts Caddy), the dashboard |
+| **tools** | Applies a new Caddy image (drains first, then restarts Caddy) and the dashboard. A changed Caddyfile is applied by every **tools** and **deploy** run, by a reload: matches keep going |
 | A deploy while matches run | It waits up to `DRAIN_SECONDS` for them; if they outlast it, nothing changes, the server takes players again, and you run it again later |
 
 ## Check from outside

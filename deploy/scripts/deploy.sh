@@ -166,7 +166,11 @@ docker compose up -d --no-deps --no-recreate caddy dashboard
 # WebSockets; the server runs them); `tools` does only when Caddy would be recreated (a reload keeps them).
 needs_drain=true
 if [[ "$tools" == true ]]; then
-  docker compose up --dry-run -d --no-deps caddy 2>&1 | grep -q Recreate || needs_drain=false
+  # Captured, then matched: a pipe into `grep -q` could end compose early (SIGPIPE) and, under pipefail, read as "no
+  # recreate". A failed dry-run stops the run rather than skip the drain.
+  plan="$(docker compose up --dry-run -d --no-deps caddy 2>&1)" \
+    || { echo "deploy: the dry-run of Caddy failed; nothing changed: $plan" >&2; exit 1; }
+  [[ "$plan" == *Recreate* ]] || needs_drain=false
 fi
 server_running=false
 [[ "$(docker inspect --format '{{.State.Running}}' "$(container server)" 2>/dev/null || true)" == true ]] && server_running=true
@@ -221,11 +225,10 @@ fi
 # still be draining; a new one never is).
 for _ in $(seq 1 60); do
   if [[ "$(docker exec "$(container game)" wget -qO- http://server:8080/health 2>/dev/null || true)" == *Healthy* ]]; then
-    if [[ "$tools" == true ]]; then
-      # Picks up a changed Caddyfile; open connections stay (stream_close_delay). MSYS_NO_PATHCONV keeps the
-      # container path as it is under Git Bash on Windows (the rehearsal); it has no effect on Linux.
-      MSYS_NO_PATHCONV=1 docker exec "$(container caddy)" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
-    fi
+    # Every run copies the Caddyfile, so every run applies it: the file on disk never differs from what Caddy runs
+    # (a later restart would otherwise apply it unseen). Open connections stay (stream_close_delay). MSYS_NO_PATHCONV
+    # keeps the container path as it is under Git Bash on Windows (the rehearsal); it has no effect on Linux.
+    MSYS_NO_PATHCONV=1 docker exec "$(container caddy)" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
     ops resume >/dev/null
     trap - EXIT INT TERM HUP PIPE
     for service in "${app_services[@]}"; do
