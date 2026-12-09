@@ -1,0 +1,95 @@
+# Copies deploy files to the VM over SSH and runs deploy.sh there, with the environment's settings on the session's
+# standard input (NAME=value lines): nothing is written to the VM's disk, nothing is on a command line. Used by
+# deploy.yml and tools.yml, inside a job that runs in the GitHub environment holding the secrets and variables.
+name: deploy to the VM
+description: Copy deploy files to the VM and run deploy.sh with the settings on standard input
+
+inputs:
+  arguments:
+    description: deploy.sh's arguments, already checked by the caller (e.g. "game=abc1234", "--force tools")
+    required: true
+  files:
+    description: Paths under deploy/ to copy to the deploy directory, separated by spaces
+    required: true
+  ssh-private-key:
+    required: true
+  ssh-known-hosts:
+    required: true
+  ssh-host:
+    required: true
+  ssh-user:
+    required: true
+  deploy-dir:
+    description: The deploy directory on the VM (/opt/wac)
+    required: true
+  compose-project-name:
+    required: true
+  site-host:
+    required: true
+  acme-email:
+    required: true
+  postgres-password:
+    required: true
+  dashboard-token:
+    required: true
+  aspnetcore-environment:
+    required: true
+  drain-seconds:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: SSH key and the VM's pinned host key
+      shell: bash
+      env:
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
+        SSH_KNOWN_HOSTS: ${{ inputs.ssh-known-hosts }}
+      run: |
+        install -d -m 700 ~/.ssh
+        printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+        chmod 600 ~/.ssh/id_ed25519
+        printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        # Keep the session alive through a long drain, and notice a dead one.
+        printf 'Host *\n  ServerAliveInterval 30\n  ServerAliveCountMax 6\n' > ~/.ssh/config
+
+    - name: Copy the deploy files
+      shell: bash
+      working-directory: deploy
+      env:
+        SSH_HOST: ${{ inputs.ssh-host }}
+        SSH_USER: ${{ inputs.ssh-user }}
+        DEPLOY_DIR: ${{ inputs.deploy-dir }}
+        FILES: ${{ inputs.files }}
+      run: |
+        [[ "$DEPLOY_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]] || { echo "::error::DEPLOY_DIR must be an absolute path"; exit 1; }
+        read -ra files <<< "$FILES"
+        scp -r "${files[@]}" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/"
+
+    - name: Run deploy.sh with the settings on standard input
+      shell: bash
+      env:
+        SSH_HOST: ${{ inputs.ssh-host }}
+        SSH_USER: ${{ inputs.ssh-user }}
+        DEPLOY_DIR: ${{ inputs.deploy-dir }}
+        ARGUMENTS: ${{ inputs.arguments }}
+        COMPOSE_PROJECT_NAME: ${{ inputs.compose-project-name }}
+        SITE_HOST: ${{ inputs.site-host }}
+        ACME_EMAIL: ${{ inputs.acme-email }}
+        POSTGRES_PASSWORD: ${{ inputs.postgres-password }}
+        DASHBOARD_TOKEN: ${{ inputs.dashboard-token }}
+        ASPNETCORE_ENVIRONMENT: ${{ inputs.aspnetcore-environment }}
+        DRAIN_SECONDS: ${{ inputs.drain-seconds }}
+      run: |
+        # The images live next to this repository in ghcr.io; registry paths are lower case.
+        image_repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+        printf '%s\n' \
+          "COMPOSE_PROJECT_NAME=$COMPOSE_PROJECT_NAME" \
+          "IMAGE_REPO=$image_repo" \
+          "SITE_HOST=$SITE_HOST" \
+          "ACME_EMAIL=$ACME_EMAIL" \
+          "POSTGRES_PASSWORD=$POSTGRES_PASSWORD" \
+          "DASHBOARD_TOKEN=$DASHBOARD_TOKEN" \
+          "ASPNETCORE_ENVIRONMENT=$ASPNETCORE_ENVIRONMENT" \
+          "DRAIN_SECONDS=$DRAIN_SECONDS" \
+          | ssh "$SSH_USER@$SSH_HOST" "bash $DEPLOY_DIR/scripts/deploy.sh $ARGUMENTS"

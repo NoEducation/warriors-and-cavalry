@@ -1,54 +1,87 @@
-# Puts one commit on the VM: waits for the owner's approval (the `production` environment's required reviewer), copies
-# that commit's deploy files over SSH, then runs deploy.sh there, which pulls the images from ghcr.io, drains and swaps.
-# Called by main.yml after every merge, and by redeploy.yml to go back to an earlier commit. The secrets are the
-# environment's: SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS, SSH_HOST, SSH_USER.
+# Deploys built images to the VM, started by hand from the Actions tab: a tag per service (blank keeps the one
+# running), built beforehand by build.yml. A rollback is a deploy of an older tag. Runs in the chosen GitHub
+# environment, which holds the secrets and variables (deploy/README.md) and may ask for approval first. The deploy
+# files (compose.yaml, the Caddyfile, scripts/) come from main as it is now, whatever the tags.
 name: deploy
 
 on:
-  workflow_call:
+  workflow_dispatch:
     inputs:
-      ref:
-        description: The full commit being deployed
-        required: true
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [production]
+        default: production
+      game_tag:
+        description: The game's tag (7-character short commit); blank keeps the one running
         type: string
-      tag:
-        description: Its 7-character short form, the image tag
-        required: true
+        required: false
+      server_tag:
+        description: The server's tag, also its migrations'; blank keeps the one running
         type: string
+        required: false
+      force:
+        description: Cut running matches instead of waiting for them to end
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  packages: read
+
+# One run per environment at a time, shared with tools.yml; a second waits.
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
 
 jobs:
   deploy:
     name: deploy
     runs-on: ubuntu-latest
-    environment: production
-    concurrency:
-      group: deploy
-      cancel-in-progress: false
-    env:
-      TAG: ${{ inputs.tag }}
-      SSH_HOST: ${{ secrets.SSH_HOST }}
-      SSH_USER: ${{ secrets.SSH_USER }}
+    environment: ${{ inputs.environment }}
     steps:
-      # The deployed commit's deploy files, so new images never run under an older compose file.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
-      - name: SSH key and the VM's pinned host key
+          ref: main
+      - name: The tags, and their images in ghcr.io
+        id: arguments
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          GAME_TAG: ${{ inputs.game_tag }}
+          SERVER_TAG: ${{ inputs.server_tag }}
+          FORCE: ${{ inputs.force }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          [[ "$TAG" =~ ^[0-9a-f]{7}$ ]]
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          # Keep the session alive through a long drain, and notice a dead one.
-          printf 'Host *\n  ServerAliveInterval 30\n  ServerAliveCountMax 6\n' > ~/.ssh/config
-      - name: Copy the deploy files (never .env)
-        run: scp -r deploy/compose.yaml deploy/Caddyfile deploy/scripts "$SSH_USER@$SSH_HOST:/opt/wac/"
-      - name: Deploy (pulls the images, drains, swaps)
-        run: ssh "$SSH_USER@$SSH_HOST" "bash /opt/wac/scripts/deploy.sh $TAG"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          arguments=()
+          [[ "$FORCE" == true ]] && arguments+=(--force)
+          given=0
+          for pair in "game:$GAME_TAG:game" "server:$SERVER_TAG:server migrate"; do
+            IFS=: read -r service tag images <<< "$pair"
+            [[ -z "$tag" ]] && continue
+            [[ "$tag" =~ ^[0-9a-f]{7}$ ]] || { echo "::error::$service: give a 7-character short commit"; exit 1; }
+            for image in $images; do
+              docker manifest inspect "$repo/$image:$tag" > /dev/null \
+                || { echo "::error::no $image image for $tag: build it first (Actions → build)"; exit 1; }
+            done
+            arguments+=("$service=$tag")
+            given=$((given + 1))
+          done
+          (( given > 0 )) || { echo "::error::give at least one tag"; exit 1; }
+          echo "arguments=${arguments[*]}" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/deploy-to-vm
+        with:
+          arguments: ${{ steps.arguments.outputs.arguments }}
+          files: compose.yaml Caddyfile scripts
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+          ssh-known-hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
+          ssh-host: ${{ secrets.SSH_HOST }}
+          ssh-user: ${{ secrets.SSH_USER }}
+          deploy-dir: ${{ vars.DEPLOY_DIR }}
+          compose-project-name: ${{ vars.COMPOSE_PROJECT_NAME }}
+          site-host: ${{ vars.SITE_HOST }}
+          acme-email: ${{ vars.ACME_EMAIL }}
+          postgres-password: ${{ secrets.POSTGRES_PASSWORD }}
+          dashboard-token: ${{ secrets.DASHBOARD_TOKEN }}
+          aspnetcore-environment: ${{ vars.ASPNETCORE_ENVIRONMENT }}
+          drain-seconds: ${{ vars.DRAIN_SECONDS }}

@@ -72,9 +72,11 @@ jobs:
       - name: Tag and protocol versions
         id: tag
         run: |
-          echo "tag=$(git rev-parse HEAD | cut -c1-7)" >> "$GITHUB_OUTPUT"
-          echo "game_protocol=$(bash deploy/scripts/protocol-version.sh game)" >> "$GITHUB_OUTPUT"
-          echo "server_protocol=$(bash deploy/scripts/protocol-version.sh server)" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=$(git rev-parse HEAD | cut -c1-7)"
+            echo "game_protocol=$(bash deploy/scripts/protocol-version.sh game)"
+            echo "server_protocol=$(bash deploy/scripts/protocol-version.sh server)"
+          } >> "$GITHUB_OUTPUT"
       # Labelled like build.yml's images, so the smoke test and the rehearsal see what a deploy sees.
       - name: Build the game image
         run: >-
