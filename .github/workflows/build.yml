@@ -1,7 +1,7 @@
 # Builds images of a commit on main and pushes them to ghcr.io, started by hand from the Actions tab: tick the services
 # to build. The tag is the commit's 7-character short form; every image carries the label wac.protocol, which
 # deploy.sh compares before running a game and a server side by side. The commit already passed the checks on its way
-# to main (main.yml). Deploying is a separate run (deploy.yml).
+# to main (checks.yml). Deploying is a separate run (deploy.yml).
 name: build
 
 on:

@@ -1,8 +1,18 @@
-# Both projects' gates. Called by pr.yml (every pull request) and main.yml (every push to main).
+# Both projects' gates, the smoke test of the production stack and the deploy rehearsal, on every pull request to main
+# and every push to main. No secrets: forks run this too. Nothing is built for the VM or deployed here: images are built
+# by hand (build.yml) and deployed by hand (deploy.yml).
 name: checks
 
 on:
-  workflow_call:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A newer push to a pull request cancels its older run; runs on main always finish.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
