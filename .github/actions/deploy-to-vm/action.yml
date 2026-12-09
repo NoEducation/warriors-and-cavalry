@@ -1,12 +1,12 @@
-# Copies deploy files to the VM over SSH and runs deploy.sh there, with the environment's settings on the session's
+# Copies deploy files to the VM over SSH and runs a script of deploy/scripts there (deploy.sh, tools.sh), with the environment's settings on the session's
 # standard input (NAME=value lines): nothing is written to the VM's disk, nothing is on a command line. Used by
 # deploy.yml and tools.yml, inside a job that runs in the GitHub environment holding the secrets and variables.
 name: deploy to the VM
-description: Copy deploy files to the VM and run deploy.sh with the settings on standard input
+description: Copy deploy files to the VM and run deploy.sh or tools.sh with the settings on standard input
 
 inputs:
-  arguments:
-    description: deploy.sh's arguments, already checked by the caller (e.g. "game=abc1234", "--force tools")
+  command:
+    description: The script under scripts/ and its arguments, already checked by the caller (e.g. "deploy.sh abc1234 game", "tools.sh --force")
     required: true
   files:
     description: Paths under deploy/ to copy to the deploy directory, separated by spaces
@@ -68,13 +68,13 @@ runs:
         # keeps pointing at the file it was made with, so it must never be replaced by a new file (mv, sed -i, rsync).
         scp -r "${files[@]}" "$SSH_USER@$SSH_HOST:$DEPLOY_DIR/"
 
-    - name: Run deploy.sh with the settings on standard input
+    - name: Run the script with the settings on standard input
       shell: bash
       env:
         SSH_HOST: ${{ inputs.ssh-host }}
         SSH_USER: ${{ inputs.ssh-user }}
         DEPLOY_DIR: ${{ inputs.deploy-dir }}
-        ARGUMENTS: ${{ inputs.arguments }}
+        COMMAND: ${{ inputs.command }}
         COMPOSE_PROJECT_NAME: ${{ inputs.compose-project-name }}
         SITE_HOST: ${{ inputs.site-host }}
         ACME_EMAIL: ${{ inputs.acme-email }}
@@ -94,4 +94,4 @@ runs:
           "DASHBOARD_TOKEN=$DASHBOARD_TOKEN" \
           "ASPNETCORE_ENVIRONMENT=$ASPNETCORE_ENVIRONMENT" \
           "DRAIN_SECONDS=$DRAIN_SECONDS" \
-          | ssh "$SSH_USER@$SSH_HOST" "bash $DEPLOY_DIR/scripts/deploy.sh $ARGUMENTS"
+          | ssh "$SSH_USER@$SSH_HOST" "bash $DEPLOY_DIR/scripts/$COMMAND"

@@ -86,6 +86,7 @@ jobs:
         run: |
           {
             echo "### Built \`$TAG\`"
-            [[ "$GAME" == true ]] && echo "- game → deploy with \`game_tag: $TAG\`"
-            [[ "$SERVER" == true ]] && echo "- server and migrate → deploy with \`server_tag: $TAG\`"
+            [[ "$GAME" == true ]] && echo "- game"
+            [[ "$SERVER" == true ]] && echo "- server and migrate"
+            echo "Deploy: Actions → deploy, \`tag: $TAG\`, tick the same services."
           } >> "$GITHUB_STEP_SUMMARY"

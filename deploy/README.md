@@ -15,17 +15,17 @@ sequenceDiagram
     participant VM as Hetzner VM<br/>(/opt/wac)
 
     Dev->>GH: open a pull request
-    GH->>R: pr.yml: run the checks
+    GH->>R: checks.yml: run the checks
     Note over R: game tests + build, server build + tests,<br/>build the 3 images locally,<br/>smoke test + deploy rehearsal (no push)
     R-->>GH: checks green or red
     Dev->>GH: merge to main
-    GH->>R: main.yml: the same checks again (nothing is built for the VM)
+    GH->>R: checks.yml: the same checks again (nothing is built for the VM)
     Dev->>GH: Actions → build: tick game and/or server
     R->>REG: docker push (game:abc1234, server:abc1234, migrate:abc1234),<br/>each labelled wac.protocol
-    Dev->>GH: Actions → deploy: game_tag / server_tag abc1234
+    Dev->>GH: Actions → deploy: tag abc1234, tick game and/or server
     Note over R: production environment:<br/>its secrets and variables (approval first, if set)
     R->>VM: scp compose.yaml, Caddyfile, scripts/ (from main)
-    R->>VM: ssh: scripts/deploy.sh game=abc1234 server=abc1234,<br/>the settings on standard input
+    R->>VM: ssh: scripts/deploy.sh abc1234 game server,<br/>the settings on standard input
     VM->>REG: docker compose pull (the images that change)
     Note over VM: protocol check, then drain: no new matches,<br/>wait up to 45 min for running ones to end
     VM->>VM: migrate, then only the services asked for
@@ -33,18 +33,20 @@ sequenceDiagram
     VM-->>R: "game … -> abc1234, server … -> abc1234"
 ```
 
-- **Three pipelines, all started by hand** (**Actions** tab):
+- **Four pipelines.** **checks** runs by itself on every pull request and every push to `main`: the tests of both
+  projects, the smoke test and the deploy rehearsal. It builds nothing for the VM. The other three are started by hand
+  (**Actions** tab):
   - **build** builds a commit of `main` into images, for the services you tick. The tag is the commit's 7-character
     short form.
-  - **deploy** puts tags on the VM: a tag per service, blank keeps the one running. Each service deploys on its own; a
-    rollback is a deploy of an older tag.
+  - **deploy** puts one tag on the VM for the services you tick (blank tag = the head of `main`); the others keep the
+    tag they run. A rollback is a deploy of an older tag.
   - **tools** applies Caddy (its image, its Caddyfile) and the Aspire Dashboard.
 - **No settings file on the VM.** Every setting and secret lives in the GitHub `production` environment (setup step
   6). A run sends them to `deploy.sh` over the SSH session's standard input; they are never written to the VM's disk.
 - **The deploy files come from `main` as it is now**, whatever the tags: a rollback runs today's `compose.yaml` with
   older images.
 - **Game and server must speak one protocol.** Every image carries the label `wac.protocol`, and `deploy.sh` refuses to
-  run a game and a server whose labels differ (also with `force`). Ship a protocol change by deploying both tags at
+  run a game and a server whose labels differ (also with `force`). Ship a protocol change by deploying both services at
   once.
 
 The images are built **on GitHub's runner**, stored in **ghcr.io** (GitHub's container registry), and only
@@ -71,10 +73,12 @@ the server and its operations port are reachable only from inside the Docker net
 | --- | --- |
 | `compose.yaml` | The six containers and how they connect; values from the deploy run's environment |
 | `Caddyfile` | The site's host name and HTTPS |
-| `scripts/deploy.sh` | Runs on the VM: settings from standard input, pull, protocol check, drain, swap, health check |
+| `scripts/deploy.sh` | Runs on the VM for **deploy**: pull, protocol check, drain, swap, health check |
+| `scripts/tools.sh` | Runs on the VM for **tools**: pull, drain only if Caddy is recreated, swap, health check |
+| `scripts/lib.sh` | What both share: settings from standard input, the drain, the health check and Caddy reload |
 | `scripts/protocol-version.sh` | Reads the protocol version from the source, for the `wac.protocol` label |
-| `compose.smoke.yaml`, `scripts/smoke.sh`, `scripts/rehearse.sh` | CI's checks of the stack and of `deploy.sh`; also runnable locally (Git Bash, Docker) |
-| `../.github/workflows/build.yml`, `deploy.yml`, `tools.yml` | The three pipelines; `../.github/actions/deploy-to-vm` is the SSH part `deploy` and `tools` share |
+| `compose.smoke.yaml`, `scripts/smoke.sh`, `scripts/rehearse.sh` | CI's checks of the stack and of the deploy scripts; also runnable locally (Git Bash, Docker) |
+| `../.github/workflows/checks.yml`, `build.yml`, `deploy.yml`, `tools.yml` | The four pipelines; `../.github/actions/deploy-to-vm` is the SSH part `deploy` and `tools` share |
 
 ## One-time setup
 
@@ -264,8 +268,8 @@ Then on GitHub, repository **Settings**:
 
    The image repository is not a setting: the pipelines use `ghcr.io/<owner>/<repository>`, in lower case.
 
-2. **Branches → branch protection on `main`**: require the status checks `checks / game`, `checks / server` and
-   `checks / images`.
+2. **Branches → branch protection on `main`**: require the status checks `game`, `server` and `images` (from
+   the **checks** pipeline).
 
 Afterwards delete the local `wac-deploy` private key file (GitHub holds it now), or keep it somewhere safe.
 
@@ -275,8 +279,8 @@ Afterwards delete the local `wac-deploy` private key file (GitHub holds it now),
    summary prints the tag, e.g. `abc1234`.
 2. Make the three packages public: GitHub → your profile → **Packages** → `warriors-and-cavalry/game`, `/server`,
    `/migrate` → **Package settings → Change visibility → Public**. Why: the VM downloads them without logging in.
-3. **Actions → deploy → Run workflow**: `game_tag` and `server_tag` both `abc1234` (a first deploy must name every
-   service). Approve it if you set a required reviewer.
+3. **Actions → deploy → Run workflow**: `tag` `abc1234` (or blank), **game** and **server** both ticked (a first
+   deploy must name every service). Approve it if you set a required reviewer.
 4. Open `https://play.<domain>`: the game loads, and **Play online** lists lobbies.
 
 The first deploy also starts Postgres, Caddy and the dashboard. Later deploys only make sure they run; changing them
@@ -292,7 +296,7 @@ in `/opt/wac/.env`.
    **Rotate the database password**); add `DASHBOARD_TOKEN`, `ASPNETCORE_ENVIRONMENT`, `COMPOSE_PROJECT_NAME`,
    `DEPLOY_DIR`.
 2. **build** with both services ticked.
-3. **deploy** with both tags at once: the running images have no protocol label, so a deploy of one service alone is
+3. **deploy** with both services ticked: the running images have no protocol label, so a deploy of one service alone is
    refused. This also starts the dashboard.
 4. **tools**, to apply the current Caddyfile.
 5. **On the VM**: `rm /opt/wac/.env`. Why: it is no longer read, and it holds the database password.
@@ -312,7 +316,7 @@ So:
 - **A setting that differs per environment and is not secret** (a limit, a timeout, a log level) goes in that
   environment's `appsettings.{Environment}.json`, in the repository, through a pull request. Every server image holds
   all of these files and `ASPNETCORE_ENVIRONMENT` picks one at start, so the same tag can run in any environment.
-  To change one: edit the file, merge, **build** with only **server** ticked, **deploy** with that `server_tag`. Only
+  To change one: edit the file, merge, **build** with only **server** ticked, **deploy** that tag with only **server** ticked. Only
   the server is recreated.
 - **A secret or a host-specific value** (a password, a token, a host name) goes in the GitHub environment, under the
   same name in each environment, and reaches the containers through `compose.yaml`.
@@ -362,7 +366,7 @@ docker exec -it wac-postgres-1 psql -U postgres -d game -c '\password postgres'
 ```
 
 1. Then set the same value as the `POSTGRES_PASSWORD` secret on GitHub.
-2. **deploy** with `server_tag` set to the tag running now (the run prints it as `server abc1234 -> …`, or see
+2. **deploy** with only **server** ticked and `tag` set to the one running now (the run prints it as `server abc1234 -> …`, or see
    `docker ps`): the server and migrate start with the new password.
 
 Until step 2, the running server keeps its open connections; a new database connection in between fails.
@@ -384,7 +388,7 @@ On GitHub (**Actions**):
 | Pipeline | What it does |
 | --- | --- |
 | **build** | Builds the ticked services of a commit on `main` and pushes them |
-| **deploy** with a tag per service | Puts those tags on the VM; blank keeps what runs. An older tag is a rollback (its images stay in ghcr.io) |
+| **deploy** with a tag and ticked services | Puts that tag on the VM for the ticked services; the others keep theirs. An older tag is a rollback (its images stay in ghcr.io) |
 | **deploy** with **force** | Deploys without waiting for matches (**cuts them**): an urgent fix, on purpose |
 | **tools** | Applies a new Caddy image (drains first, then restarts Caddy) and the dashboard. A changed Caddyfile is applied by every **tools** and **deploy** run, by a reload: matches keep going |
 | A deploy while matches run | It waits up to `DRAIN_SECONDS` for them; if they outlast it, nothing changes, the server takes players again, and you run it again later |

@@ -35,7 +35,7 @@ jobs:
           ref: main
       - uses: ./.github/actions/deploy-to-vm
         with:
-          arguments: ${{ inputs.force && '--force tools' || 'tools' }}
+          command: ${{ inputs.force && 'tools.sh --force' || 'tools.sh' }}
           files: compose.yaml Caddyfile scripts
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
           ssh-known-hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
