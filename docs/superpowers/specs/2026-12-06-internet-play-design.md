@@ -14,6 +14,12 @@ the wire and gains the new refusal codes below.
 >   project, one `.env`.
 > - One game image per commit (`<sha>`), built without the dev aids; the `DEV_AIDS` flag stays for debug builds by hand.
 > - The connection string carries no password; Npgsql reads it from `PGPASSWORD`.
+>
+> **Amended 2026-12-09 (owner): deploys on demand.** `docs/superpowers/specs/2026-12-09-deploy-pipelines-design.md`
+> replaces the pipeline and the settings file described here: no `/opt/wac/.env` (every setting lives in the GitHub
+> `production` environment and reaches `deploy.sh` on standard input); `build`, `deploy` and `tools` are started by
+> hand, `main` runs the checks only, `redeploy.yml` is gone; the game and the server deploy separately, guarded by the
+> `wac.protocol` image label; the Aspire Dashboard runs on the VM.
 
 ## Intent
 
