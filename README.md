@@ -1,5 +1,5 @@
 # ⚔️ Warriors and Cavalry 🐎
-
+[![deploy](https://github.com/NoEducation/warriors-and-cavalry/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/NoEducation/warriors-and-cavalry/actions/workflows/deploy.yml)
 > *Build a castle. Raise an army. Accidentally leave the gate open.*
 
 * https://wojownicy.online/
