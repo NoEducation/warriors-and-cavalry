@@ -2,6 +2,8 @@
 
 > *Build a castle. Raise an army. Accidentally leave the gate open.*
 
+* https://wojownicy.online/
+
 **Warriors and Cavalry** is a browser strategy game about castles, armies and the noble art of storming your friend's walls. Lay out your keep, keep your peasants fed (they get grumpy), train your troops, and send the cavalry thundering across the map.
 
 And yes, it's **multiplayer** 🎉 Your friends can now ruin your carefully planned economy in person.
