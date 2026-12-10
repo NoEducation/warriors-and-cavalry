@@ -1,6 +1,6 @@
 # Languages: English and Polish, switched live from the menu
 
-Status: **draft**, waiting for the owner's review. The open questions are at the end.
+Status: **decided**. The owner's decisions are at the end.
 
 ## Intent
 
@@ -268,13 +268,9 @@ because the game translates them.
   | English | Polish |
   | --- | --- |
   | Keep | twierdza |
+  | Hovel | chata |
   | Woodcutter's hut | chata drwala |
   | Stockpile | skład |
   | seed | ziarno mapy |
 
 - **The language switch is on the start menu only** (2026-12-10). No in-game options panel in this change.
-
-## Open questions for the owner
-
-1. **Hovel in Polish.** The owner's answer gave "chata drwala", which is already the Woodcutter's hut. The Hovel
-   (the peasants' house) needs its own word: *chata* or *lepianka*.
