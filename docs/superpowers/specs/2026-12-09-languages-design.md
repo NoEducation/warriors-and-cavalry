@@ -76,7 +76,7 @@ The Polish files are typed with the English shape:
 // src/i18n/pl/menu.ts
 import type { Messages } from '../messages';
 export const menu: Messages['menu'] = {
-  title: 'Wojownicy i Kawaleria',
+  title: 'Wojownicy',
   tagline: 'Wznieś twierdzę, zatrudnij swoich ludzi, utrzymaj ziemię.',
   mapSeed: 'Ziarno mapy',
   // …
@@ -258,12 +258,15 @@ because the game translates them.
 5. `tests/player-text.test.ts`, then the `AGENTS.md` changes.
 6. A layout check in Polish, with screenshots for the PR.
 
+## Owner decisions
+
+- **The game's name in Polish is "Wojownicy"** (2026-12-10). It is used for the start menu title and for
+  `document.title` when the language is Polish. In English the name stays "Warriors and Cavalry".
+
 ## Open questions for the owner
 
-1. **The game's name in Polish.** Translate the title ("Wojownicy i Kawaleria") or keep "Warriors and Cavalry" in
-   both languages as a brand name?
-2. **Terminology.** Some words have more than one fitting Polish term: *Keep* (twierdza / donżon / zamek),
+1. **Terminology.** Some words have more than one fitting Polish term: *Keep* (twierdza / donżon / zamek),
    *Hovel* (chata / lepianka), *Stockpile* (skład / magazyn), *seed* (ziarno / kod mapy). The owner picks; the
    chosen terms go in a short glossary at the top of the `pl/` folder, so later entries stay consistent.
-3. **Switch only on the start menu?** Or also in the in-game menu in this change? The mechanism supports both; the
+2. **Switch only on the start menu?** Or also in the in-game menu in this change? The mechanism supports both; the
    extra work is the panel itself.
