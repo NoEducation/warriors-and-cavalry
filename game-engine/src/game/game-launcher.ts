@@ -2,6 +2,7 @@
 // world source the Game loads later maps from, behind the same loader.
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
+import type { Translator } from '../i18n/translator';
 import { HubConnection, type HubConnectionShape } from '../multiplayer/hub-connection';
 import type { MatchLinkShape } from '../multiplayer/match-link';
 import { probeServer, type ServerStatus } from '../multiplayer/server-probe';
@@ -40,13 +41,15 @@ export class GameLauncher {
 
   /**
    * Prepares the loading overlay inside `elements.loadingRoot`, making worlds with `loader`, checking the game server
-   * through `hub` and playing online matches through `link`; nothing shows until `start`.
+   * through `hub`, playing online matches through `link` and showing text in `translator`'s language; nothing shows
+   * until `start`.
    */
   public constructor(
     private readonly elements: LauncherElements,
     private readonly loader: WorldLoaderShape,
     private readonly hub: HubConnectionShape,
     private readonly link: MatchLinkShape,
+    private readonly translator: Translator,
   ) {
     this.overlay = new LoadingOverlay(elements.loadingRoot);
   }

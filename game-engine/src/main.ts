@@ -5,6 +5,9 @@ import './ui/ui.css';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import { GameLauncher, type LauncherElements } from './game/game-launcher';
+import { followPageLanguage, savedLanguage } from './game/page-language';
+import { chooseLanguage } from './i18n/language';
+import { Translator } from './i18n/translator';
 import { WorldLoader } from './game/world-loader';
 import { HubConnection } from './multiplayer/hub-connection';
 import { MatchLink } from './multiplayer/match-link';
@@ -34,14 +37,25 @@ function findElements(): LauncherElements {
 }
 
 /**
- * Starts the launcher with the world loader, the hub connection and the match link, and keeps their services for the
- * life of the page.
+ * Starts the launcher in the player's language with the world loader, the hub connection and the match link, and
+ * keeps their services for the life of the page.
  */
 const app: Effect.Effect<never, never, WorldLoader | HubConnection | MatchLink> = Effect.gen(function* () {
   const loader = yield* WorldLoader;
   const hub = yield* HubConnection;
   const link = yield* MatchLink;
-  new GameLauncher(findElements(), loader, hub, link).start();
+  const translator = new Translator(chooseLanguage(savedLanguage(localStorage), navigator.language));
+  followPageLanguage(translator, {
+    root: document.documentElement,
+    get title(): string {
+      return document.title;
+    },
+    set title(text: string) {
+      document.title = text;
+    },
+    storage: localStorage,
+  });
+  new GameLauncher(findElements(), loader, hub, link, translator).start();
   return yield* Effect.never;
 });
 
