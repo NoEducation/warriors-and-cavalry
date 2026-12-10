@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { EN, PL } from '../src/i18n/messages';
 import type { ProductionStatus } from '../src/sim/production';
 import { peasantCountText, productionStatusText } from '../src/ui/status-text';
 
@@ -22,7 +23,12 @@ describe('productionStatusText', () => {
       workerCannotReach: 'worker cannot reach',
     };
     for (const [status, text] of Object.entries(expected)) {
-      expect(productionStatusText(status as ProductionStatus)).toBe(text);
+      expect(productionStatusText(status as ProductionStatus)(EN)).toBe(text);
     }
+  });
+
+  it('names them in Polish too', () => {
+    expect(productionStatusText('workerOnTheWay')(PL)).toBe('pracownik w drodze');
+    expect(productionStatusText('storageFull')(PL)).toBe('skład pełny');
   });
 });

@@ -18,7 +18,8 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 | `src/sim/` | Deterministic game state and rules: `GameMap`, `MapGenerator`, `World`, commands, `Footprint`, trees, game time, `Economy`, `Production`, peasants (`Population`, `Jobs`, `WorkerTrips`), `PathFinder`, walls (`WallBuilder`), `ObjectLifecycle` | nothing outside `src/sim/` |
 | `src/render/` | three.js drawing: terrain, water, trees, buildings, peasants, ghost, highlight, camera | `src/sim/` |
 | `src/input/` | Keyboard and pointer state, click-versus-drag | — |
-| `src/ui/` | HTML widgets: `Hud`, `BuildBar`, `ResourceBar`, the start menu and lobby screens; the build tool table (`BuildTool`) | `src/sim/` types and read-only data |
+| `src/ui/` | HTML widgets: `Hud`, `BuildBar`, `ResourceBar`, the start menu and lobby screens; the build tool table (`BuildTool`) | `src/sim/` types and read-only data; `src/i18n/` |
+| `src/i18n/` | Player-facing text in English and Polish: the messages (`en/`, `pl/`), `Translator`, `TextScope`, plurals | `src/sim/` types and kind constants |
 | `src/game/` | The frame loop and the wiring between the layers: `Game`, `SimulationRunner`, `BuildController`, `TileHover`; `OnlineLobby`, the lobby browser and room until a match starts, and `OnlineMatch`, which plays an online match from connecting to its end | all of the above |
 | `src/multiplayer/` | Connecting players: `CommandInbox`, the one entry point for every player's commands (`LocalInbox` applies at once; `LockstepInbox` applies only from turns); lockstep (`TurnBuffer`, `LockstepMatch`: ticks never past the gate, checksum reports; plain TypeScript, it runs every tick); `HubConnection`, the SignalR connection to the game server, and `MatchLink`, a player's session over it (Effect services) with its `LobbyCalls`; `BUILD_ID`; the wire protocol's schemas (`docs/multiplayer-protocol.md` is their source of truth) | `src/sim/` |
 | `src/ai/` | The computer player (from PR 3) | `src/sim/` |
@@ -42,6 +43,21 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 - **CSS colours live in `src/ui/colors.css`.** Every colour in CSS (`ui.css`, the `<style>` in `index.html`) is a `var(--name)` defined there; never write a hex, `rgb()` or `hsl()` value anywhere else. Add a new colour as a variable in `colors.css`, and derive translucent shades of an existing colour with `color-mix(in srgb, var(--base) N%, transparent)`. Colours drawn from code stay in code: icon colours in `icon-shapes.ts`, scene colours in `src/render/`.
 - No image, model or audio asset files yet: shapes are built in code.
 - No new dependencies without asking the owner.
+
+### Player-facing text
+
+- **Every name and sentence shown to the player has an English and a Polish entry** in `src/i18n/en/` and
+  `src/i18n/pl/`. Adding a building, unit, resource, terrain, button, hint or message means adding both entries
+  in the same change. The Polish files are typed with the English shape, so a missing entry fails the build.
+- Never write player-facing text in a widget. Read it from `translator.messages`. Text set once is bound with
+  the widget's `TextScope` (`texts.bind(el, (m) => m.menu.start)`), so it follows a language change. A widget
+  disposes its scope when it is removed. (`tests/player-text.test.ts` enforces this.)
+- Messages that hold values are functions (`seed: (seed: number) => …`), not placeholder strings. Counted words
+  use `plural()`, because Polish has three forms.
+- A message already on screen is stored as what happened (a code, a reason, values), not as a finished sentence,
+  so it can be rewritten in the new language.
+- `src/sim/` holds no display text: kinds are named in `src/i18n/`, keyed by the kind.
+- Developer-only text (the self-test page, debug tools, console output) stays English only.
 
 ### Effect
 

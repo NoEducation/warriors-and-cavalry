@@ -19,12 +19,13 @@ export function selfTestText(final: number, millis: number): string {
 /** Runs the self-test behind `overlay` and shows the result there; a failure to run is shown as an error. */
 export function selfTestPage(overlay: LoadingOverlay): Effect.Effect<void> {
   return Effect.gen(function* () {
-    overlay.show('Self-test');
-    overlay.setStage(`Playing map ${SELF_TEST.seed} for ${SELF_TEST.ticks} ticks`);
+    overlay.show(() => 'Self-test');
+    overlay.setStage(() => `Playing map ${SELF_TEST.seed} for ${SELF_TEST.ticks} ticks`);
     // Let the loader paint before the main thread is busy for seconds.
     yield* Effect.sleep(Duration.millis(100));
     const result = yield* Effect.try(() => runSelfTest(() => performance.now()));
     console.info('Self-test checksums:', result.checksums);
-    overlay.showDone(selfTestText(result.final, result.millis));
-  }).pipe(Effect.catch((error) => Effect.sync(() => overlay.showError(`The self-test failed: ${String(error)}`))));
+    const done = selfTestText(result.final, result.millis);
+    overlay.showDone(() => done);
+  }).pipe(Effect.catch((error) => Effect.sync(() => overlay.showError(() => `The self-test failed: ${String(error)}`))));
 }

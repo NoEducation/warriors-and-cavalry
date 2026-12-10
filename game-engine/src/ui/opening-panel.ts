@@ -1,7 +1,7 @@
 // The opening stage's panel at the top of the screen: what to raise, what already stands, and the time left.
-import { OBJECT_KINDS } from '../sim/object-kind';
 import { OPENING_KINDS, type OpeningView } from '../sim/opening';
-import { OPENING_TITLE, openingClockText } from './opening-text';
+import type { TextScope } from '../i18n/text-scope';
+import { openingClockText } from './opening-text';
 
 /** Under this many ticks left, the clock turns to the danger colour. */
 const URGENT_TICKS = 300;
@@ -13,16 +13,19 @@ export class OpeningPanel {
   /** What the panel last showed, so the DOM changes only when it does. */
   private shown = '';
 
-  /** Builds the panel, hidden, inside `root` (the element the HUD and banners sit in). Create once at setup. */
-  public constructor(root: HTMLElement) {
+  /**
+   * Builds the panel, hidden, inside `root` (the element the HUD and banners sit in), its words bound in `texts`.
+   * Create once at setup.
+   */
+  public constructor(root: HTMLElement, texts: TextScope) {
     this.element = root.appendChild(document.createElement('div'));
     this.element.className = 'panel opening-panel';
     this.element.hidden = true;
-    this.element.appendChild(document.createElement('h2')).textContent = OPENING_TITLE;
+    texts.bind(this.element.appendChild(document.createElement('h2')), (m) => m.hud.opening.title);
     const list = this.element.appendChild(document.createElement('ul'));
     for (const kind of OPENING_KINDS) {
       const row = list.appendChild(document.createElement('li'));
-      row.textContent = OBJECT_KINDS[kind].name;
+      texts.bind(row, (m) => m.names.objects[kind]);
       this.rows.push(row);
     }
     this.clock = this.element.appendChild(document.createElement('div'));

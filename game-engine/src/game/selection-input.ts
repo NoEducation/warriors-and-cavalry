@@ -10,6 +10,7 @@ import type { BuildingInput } from './building-input';
 import type { BuildController } from './build-controller';
 import type { SelectionController } from './selection-controller';
 import { type DrawnUnit, unitsInBox } from './unit-pick';
+import type { TextPick } from '../i18n/messages';
 
 const LEFT_BUTTON = 0;
 const RIGHT_BUTTON = 2;
@@ -27,7 +28,7 @@ export interface SelectionTargets {
   readonly orderTile: () => TileCoord | null;
   /** Where `unit` is drawn this frame, into `out`; false while no unit layer is shown. */
   readonly placeOf: (world: World, unit: UnitView, out: THREE.Vector3) => boolean;
-  readonly onMessage: (text: string) => void;
+  readonly onMessage: (text: TextPick) => void;
 }
 
 export class SelectionInput {
@@ -105,7 +106,7 @@ export class SelectionInput {
       const target = this.targets.orderTile();
       if (this.toolAtRightPress || !target) return;
       const result = this.targets.selection.orderAt(world, target);
-      if (result && !result.ok) this.targets.onMessage('Cannot order: no way there');
+      if (result && !result.ok) this.targets.onMessage((m) => m.failures.cannotOrder);
       return;
     }
     if (button !== LEFT_BUTTON || !this.noTool || !tile) return;

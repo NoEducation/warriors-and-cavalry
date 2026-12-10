@@ -33,7 +33,6 @@ export interface ProductionInfo {
 
 /** Static description of an object kind. The footprint is `width` x `height` tiles from the object's (tx, ty). */
 export interface ObjectKindInfo {
-  readonly name: string;
   readonly width: number;
   readonly height: number;
   /** True when players may place it with a `placeBuilding` command (and demolish it). */
@@ -87,11 +86,10 @@ function deepFreeze<T extends object>(value: T): T {
 
 /** Frozen all the way down (entries and their cost, storage and production); tune by editing the source. */
 export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
-  [ObjectKind.Tree]: { ...PLAIN, hitPoints: 0, name: 'Tree', width: 1, height: 1, buildable: false, cost: NO_RESOURCES },
+  [ObjectKind.Tree]: { ...PLAIN, hitPoints: 0, width: 1, height: 1, buildable: false, cost: NO_RESOURCES },
   [ObjectKind.Keep]: {
     ...PLAIN,
     hitPoints: 600,
-    name: 'Keep',
     width: 4,
     height: 4,
     buildable: true,
@@ -101,7 +99,6 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
   [ObjectKind.Hovel]: {
     ...PLAIN,
     hitPoints: 80,
-    name: 'Hovel',
     width: 2,
     height: 2,
     buildable: true,
@@ -111,7 +108,6 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
   [ObjectKind.WoodcutterHut]: {
     ...PLAIN,
     hitPoints: 80,
-    name: "Woodcutter's hut",
     width: 2,
     height: 2,
     buildable: true,
@@ -122,7 +118,6 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
   [ObjectKind.Stockpile]: {
     ...PLAIN,
     hitPoints: 80,
-    name: 'Stockpile',
     width: 3,
     height: 3,
     buildable: true,
@@ -132,7 +127,6 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
   [ObjectKind.Granary]: {
     ...PLAIN,
     hitPoints: 120,
-    name: 'Granary',
     width: 3,
     height: 3,
     buildable: true,
@@ -142,7 +136,6 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
   [ObjectKind.Quarry]: {
     ...PLAIN,
     hitPoints: 120,
-    name: 'Quarry',
     width: 3,
     height: 3,
     buildable: true,
@@ -154,7 +147,6 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
   [ObjectKind.WheatFarm]: {
     ...PLAIN,
     hitPoints: 80,
-    name: 'Wheat farm',
     width: 4,
     height: 4,
     buildable: true,
@@ -163,14 +155,13 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     gathering: true,
     production: { resource: ResourceKind.Food, cycleTicks: 200, yield: 3, treeRadius: null },
   },
-  [ObjectKind.Wall]: { ...CASTLE, hitPoints: 150, name: 'Wall', width: 1, height: 1, cost: resources(0, 2, 0) },
-  [ObjectKind.Gate]: { ...CASTLE, hitPoints: 200, name: 'Gate', width: 1, height: 1, cost: resources(0, 6, 0) },
-  [ObjectKind.Tower]: { ...CASTLE, hitPoints: 400, name: 'Tower', width: 2, height: 2, cost: resources(0, 20, 0) },
-  [ObjectKind.Stump]: { ...PLAIN, hitPoints: 0, name: 'Stump', width: 1, height: 1, buildable: false, cost: NO_RESOURCES },
+  [ObjectKind.Wall]: { ...CASTLE, hitPoints: 150, width: 1, height: 1, cost: resources(0, 2, 0) },
+  [ObjectKind.Gate]: { ...CASTLE, hitPoints: 200, width: 1, height: 1, cost: resources(0, 6, 0) },
+  [ObjectKind.Tower]: { ...CASTLE, hitPoints: 400, width: 2, height: 2, cost: resources(0, 20, 0) },
+  [ObjectKind.Stump]: { ...PLAIN, hitPoints: 0, width: 1, height: 1, buildable: false, cost: NO_RESOURCES },
   [ObjectKind.Barracks]: {
     ...PLAIN,
     hitPoints: 200,
-    name: 'Barracks',
     width: 3,
     height: 3,
     buildable: true,
@@ -180,7 +171,6 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
   [ObjectKind.IronMine]: {
     ...PLAIN,
     hitPoints: 100,
-    name: 'Iron mine',
     width: 2,
     height: 2,
     buildable: true,
@@ -189,5 +179,5 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     gathering: true,
     production: { resource: ResourceKind.Iron, cycleTicks: 200, yield: 4, treeRadius: null },
   },
-  [ObjectKind.Stairs]: { ...CASTLE, hitPoints: 60, name: 'Stairs', width: 1, height: 1, cost: resources(0, 3, 0), needsWall: true },
+  [ObjectKind.Stairs]: { ...CASTLE, hitPoints: 60, width: 1, height: 1, cost: resources(0, 3, 0), needsWall: true },
 });

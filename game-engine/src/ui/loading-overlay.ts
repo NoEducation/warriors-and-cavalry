@@ -1,5 +1,11 @@
 // Full-screen loader shown while a map is made: a spinning wheel, a title, the current step and, when needed, one
-// button or two (Back to menu, and Download match log in dev builds, when an online match is over).
+// button or two (Back to menu, and Download match log in dev builds, when an online match is over). Its words are
+// bound in a TextScope, so they follow a change of language.
+import type { TextPick } from '../i18n/messages';
+import type { TextScope } from '../i18n/text-scope';
+
+/** An empty text. */
+const NO_TEXT: TextPick = () => '';
 
 export class LoadingOverlay {
   private readonly titleLine: HTMLDivElement;
@@ -9,8 +15,11 @@ export class LoadingOverlay {
   private onAction: (() => void) | null = null;
   private onSecondary: (() => void) | null = null;
 
-  /** Builds the loader inside `root` (hidden until `show`). `root` should cover the window. */
-  public constructor(private readonly root: HTMLElement) {
+  /** Builds the loader inside `root` (hidden until `show`), its words bound in `texts`. `root` should cover the window. */
+  public constructor(
+    private readonly root: HTMLElement,
+    private readonly texts: TextScope,
+  ) {
     root.hidden = true;
     root.setAttribute('role', 'status');
     root.setAttribute('aria-live', 'polite');
@@ -26,16 +35,16 @@ export class LoadingOverlay {
   }
 
   /** Shows a button labelled `label` that runs `onClick`; null takes it away. `show` takes it away too. */
-  public setAction(label: string | null, onClick: () => void = () => {}): void {
+  public setAction(label: TextPick | null, onClick: () => void = () => {}): void {
     this.action.hidden = label === null;
-    this.action.textContent = label ?? '';
+    this.texts.bind(this.action, label ?? NO_TEXT);
     this.onAction = label === null ? null : onClick;
   }
 
   /** Shows a second button labelled `label` that runs `onClick`; null takes it away. `show` takes it away too. */
-  public setSecondaryAction(label: string | null, onClick: () => void = () => {}): void {
+  public setSecondaryAction(label: TextPick | null, onClick: () => void = () => {}): void {
     this.secondary.hidden = label === null;
-    this.secondary.textContent = label ?? '';
+    this.texts.bind(this.secondary, label ?? NO_TEXT);
     this.onSecondary = label === null ? null : onClick;
   }
 
@@ -45,9 +54,9 @@ export class LoadingOverlay {
   }
 
   /** Shows the loader with `title` (e.g. which map) and an empty step line, covering and blocking the game. */
-  public show(title: string): void {
-    this.titleLine.textContent = title;
-    this.stageLine.textContent = '';
+  public show(title: TextPick): void {
+    this.texts.bind(this.titleLine, title);
+    this.texts.bind(this.stageLine, NO_TEXT);
     this.root.classList.remove('failed', 'done');
     this.setAction(null);
     this.setSecondaryAction(null);
@@ -55,20 +64,20 @@ export class LoadingOverlay {
   }
 
   /** Shows `text` as the current step, e.g. `Shaping the land`. Call as each step starts. */
-  public setStage(text: string): void {
-    this.stageLine.textContent = `${text}…`;
+  public setStage(text: TextPick): void {
+    this.texts.bind(this.stageLine, (m) => `${text(m)}…`);
   }
 
   /** Shows `text` as an error and stops the wheel; the loader stays up. Call when a load fails. */
-  public showError(text: string): void {
+  public showError(text: TextPick): void {
     this.root.classList.add('failed');
-    this.stageLine.textContent = text;
+    this.texts.bind(this.stageLine, text);
   }
 
   /** Shows `text` as the result of finished work and stops the wheel; the loader stays up. */
-  public showDone(text: string): void {
+  public showDone(text: TextPick): void {
     this.root.classList.add('done');
-    this.stageLine.textContent = text;
+    this.texts.bind(this.stageLine, text);
   }
 
   /** Takes the loader off the screen. */

@@ -11,6 +11,7 @@ import { resources } from '../src/sim/resource-kind';
 import type { TileCoord } from '../src/sim/tile-coord';
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/world';
+import { Translator } from '../src/i18n/translator';
 
 const LEFT = 0;
 const RIGHT = 2;
@@ -35,6 +36,8 @@ class FakeElement extends EventTarget {
   public insertAdjacentHTML(): void {}
 
   public blur(): void {}
+
+  public setAttribute(): void {}
 }
 
 /** A 100 × 100 px canvas stand-in at the page origin that supports pointer capture. */
@@ -83,7 +86,7 @@ function setup(): Setup {
   const pointer = new Pointer(canvas as unknown as HTMLCanvasElement);
   const bar = new FakeElement() as unknown as HTMLElement;
   const cursor: { tile: TileCoord | null } = { tile: START };
-  const input = new BuildInput(builder, bar, keys, pointer, () => ({ world, tile: cursor.tile }));
+  const input = new BuildInput(builder, bar, keys, pointer, () => ({ world, tile: cursor.tile }), new Translator('en').scope());
   keys.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Digit8' })); // the Wall tool
   return { world, canvas, keys, builder, input, cursor };
 }

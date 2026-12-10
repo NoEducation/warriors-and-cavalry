@@ -5,6 +5,8 @@ import type { World } from '../sim/world';
 import { markColor, MINIMAP_MARKS } from './minimap-colors';
 import { type MinimapWindow, minimapWindow, nextZoom } from './minimap-math';
 import { MinimapTerrain } from './minimap-terrain';
+import type { TextPick } from '../i18n/messages';
+import type { TextScope } from '../i18n/text-scope';
 
 /** Where the camera looks, as the minimap shows it. */
 export interface MinimapCamera {
@@ -30,7 +32,11 @@ export class Minimap {
   private window: MinimapWindow = { x0: 0, y0: 0, size: 1 };
 
   /** Builds the minimap inside `parent`; `onJump(x, z)` runs when the player clicks a point on it. Create once. */
-  public constructor(parent: HTMLElement, onJump: (x: number, z: number) => void) {
+  public constructor(
+    parent: HTMLElement,
+    private readonly texts: TextScope,
+    onJump: (x: number, z: number) => void,
+  ) {
     const root = parent.appendChild(document.createElement('div'));
     root.className = 'minimap panel';
     this.canvas = root.appendChild(document.createElement('canvas'));
@@ -48,9 +54,9 @@ export class Minimap {
     }, { passive: false });
     const bar = root.appendChild(document.createElement('div'));
     bar.className = 'zoom';
-    this.addButton(bar, '−', 'Zoom the minimap out', () => this.zoomBy(-1));
+    this.addButton(bar, '−', (m) => m.build.minimap.zoomOut, () => this.zoomBy(-1));
     this.zoomLabel = bar.appendChild(document.createElement('span'));
-    this.addButton(bar, '+', 'Zoom the minimap in', () => this.zoomBy(1));
+    this.addButton(bar, '+', (m) => m.build.minimap.zoomIn, () => this.zoomBy(1));
     this.zoomLabel.textContent = '1×';
   }
 
@@ -119,11 +125,11 @@ export class Minimap {
     this.zoomLabel.textContent = `${this.zoom}×`;
   }
 
-  private addButton(parent: HTMLElement, text: string, title: string, onClick: () => void): void {
+  private addButton(parent: HTMLElement, text: string, title: TextPick, onClick: () => void): void {
     const button = parent.appendChild(document.createElement('button'));
     button.type = 'button';
     button.textContent = text;
-    button.title = title;
+    this.texts.bindAttribute(button, 'title', title);
     button.addEventListener('click', () => {
       button.blur();
       onClick();

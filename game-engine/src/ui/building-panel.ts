@@ -5,7 +5,8 @@ import type { UnitKind } from '../sim/unit-kind';
 import { BUILD_TOOLS } from './build-tool';
 import { type BuildingInfoView, buildingInfoLines } from './building-text';
 import { iconSvg } from './icons';
-import { setText, TrainingSection, type TrainingView } from './training-section';
+import { TrainingSection, type TrainingView } from './training-section';
+import type { TextScope } from '../i18n/text-scope';
 
 /** What the panel shows of its building; `training` is null for anything but a Barracks. */
 export interface BuildingPanelView {
@@ -22,8 +23,16 @@ export class BuildingPanel {
   /** The kind whose picture and name the title shows; null before the first `show`. */
   private shownKind: ObjectKind | null = null;
 
-  /** Builds the hidden panel inside `parent`; `onTrain` runs when a soldier button is clicked, `onClose` on ✕. */
-  public constructor(parent: HTMLElement, onTrain: (kind: UnitKind) => void, onClose: () => void) {
+  /**
+   * Builds the hidden panel inside `parent`, its words bound in `texts`; `onTrain` runs when a soldier button is
+   * clicked, `onClose` on ✕.
+   */
+  public constructor(
+    parent: HTMLElement,
+    private readonly texts: TextScope,
+    onTrain: (kind: UnitKind) => void,
+    onClose: () => void,
+  ) {
     this.root = parent.appendChild(document.createElement('div'));
     this.root.className = 'panel building-panel';
     this.root.hidden = true;
@@ -40,7 +49,7 @@ export class BuildingPanel {
     close.addEventListener('click', () => onClose());
     this.lines = this.root.appendChild(document.createElement('div'));
     this.lines.className = 'info';
-    this.training = new TrainingSection(this.root, onTrain);
+    this.training = new TrainingSection(this.root, texts, onTrain);
   }
 
   /** True while the panel is shown. */
@@ -53,7 +62,7 @@ export class BuildingPanel {
     if (kind !== this.shownKind) {
       const icon = BUILD_TOOLS.find((e) => e.tool?.type === 'build' && e.tool.kind === kind)?.icon;
       this.portrait.innerHTML = icon ? iconSvg(icon) : '';
-      this.name.textContent = OBJECT_KINDS[kind].name;
+      this.texts.bind(this.name, (m) => m.names.objects[kind]);
       this.shownKind = kind;
     }
     this.root.hidden = false;
@@ -67,9 +76,13 @@ export class BuildingPanel {
   /** Shows `view`. Cheap to call every frame: the DOM changes only when the text does. */
   public update(view: BuildingPanelView): void {
     const lines = buildingInfoLines(view.info);
-    while (this.lines.children.length > lines.length) this.lines.lastElementChild?.remove();
+    while (this.lines.children.length > lines.length) {
+      const last = this.lines.lastElementChild as HTMLElement;
+      this.texts.unbind(last);
+      last.remove();
+    }
     while (this.lines.children.length < lines.length) this.lines.appendChild(document.createElement('div'));
-    lines.forEach((text, i) => setText(this.lines.children[i] as HTMLElement, text));
+    lines.forEach((text, i) => this.texts.bind(this.lines.children[i] as HTMLElement, text));
     this.training.update(view.training);
   }
 }

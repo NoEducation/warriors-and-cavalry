@@ -1,0 +1,43 @@
+// The HUD, banners and warnings in Polish.
+import type { Messages } from '../messages';
+import { plural } from '../plural';
+
+const RAIDERS = { one: 'najeźdźca', few: 'najeźdźcy', many: 'najeźdźców' };
+
+export const hud: Messages['hud'] = {
+  newMap: 'Nowa mapa',
+  clock: (day, time) => `Dzień ${day} · ${time}`,
+  paused: 'Pauza',
+  onlineClockHint: 'W meczach online pauza i prędkość są stałe',
+  seed: (seed) => `Ziarno mapy: ${seed}`,
+  tileNone: 'Pole: —',
+  tile: (tx, ty, terrain, height) => `Pole: ${tx}, ${ty} ${terrain} h=${height}`,
+  fpsNone: 'FPS: —',
+  fps: (fps) => `FPS: ${fps}`,
+  raidNow: (raiders) => `Najazd! ${raiders} ${plural('pl', raiders, RAIDERS)}`,
+  raidNext: (clock) => `Najeźdźcy za ${clock}`,
+  raidWarning: (raiders, from) =>
+    `${raiders} ${plural('pl', raiders, { one: 'najeźdźca nadciąga', few: 'najeźdźcy nadciągają', many: 'najeźdźców nadciąga' })} ${from}!`,
+  compass: {
+    north: 'z północy',
+    'north-east': 'z północnego wschodu',
+    east: 'ze wschodu',
+    'south-east': 'z południowego wschodu',
+    south: 'z południa',
+    'south-west': 'z południowego zachodu',
+    west: 'z zachodu',
+    'north-west': 'z północnego zachodu',
+  },
+  keepFallen: 'Twoja twierdza upadła',
+  opening: { title: 'Wznieś swój zamek', lost: 'Twój zamek nie powstał na czas' },
+  outcome: { victory: 'Zwycięstwo! Twierdza rywala upadła', draw: 'Remis: nie stoi żaden zamek', defeat: 'Porażka' },
+  production: {
+    working: 'pracuje',
+    noTrees: 'brak drzew w pobliżu',
+    storageFull: 'skład pełny',
+    noWorker: 'brak pracownika',
+    workerOnTheWay: 'pracownik w drodze',
+    workerDelivering: 'pracownik dostarcza',
+    workerCannotReach: 'pracownik nie może dotrzeć',
+  },
+};

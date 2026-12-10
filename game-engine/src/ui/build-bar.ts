@@ -7,6 +7,7 @@ import { BuildButton } from './build-button';
 import { iconSvg } from './icons';
 import { OPENING_KINDS, type OpeningView } from '../sim/opening';
 import { toolAllowed } from './tool-allowed';
+import type { TextScope } from '../i18n/text-scope';
 
 export class BuildBar {
   private readonly buttons: BuildButton[] = [];
@@ -16,8 +17,11 @@ export class BuildBar {
   /** The tab of the first building the opening still asks for; null outside the opening. */
   private suggestedCategory: BuildCategory | null = null;
 
-  /** Builds the tabs and buttons inside `root`; `onSelect` receives the clicked tool, or null when the active one is clicked. */
-  public constructor(root: HTMLElement, onSelect: (tool: BuildTool) => void) {
+  /**
+   * Builds the tabs and buttons inside `root`, their words bound in `texts`; `onSelect` receives the clicked tool, or
+   * null when the active one is clicked.
+   */
+  public constructor(root: HTMLElement, texts: TextScope, onSelect: (tool: BuildTool) => void) {
     const tabRow = root.appendChild(document.createElement('div'));
     tabRow.className = 'tabs';
     const tray = root.appendChild(document.createElement('div'));
@@ -26,11 +30,11 @@ export class BuildBar {
       const tab = tabRow.appendChild(document.createElement('button'));
       tab.type = 'button';
       tab.className = 'tab';
-      tab.title = category.label;
+      texts.bindAttribute(tab, 'title', category.label);
       tab.insertAdjacentHTML('beforeend', iconSvg(category.icon));
       const label = tab.appendChild(document.createElement('span'));
       label.className = 'label';
-      label.textContent = category.label;
+      texts.bind(label, category.label);
       tab.addEventListener('click', () => {
         tab.blur();
         this.openCategory(category.id);
@@ -39,7 +43,7 @@ export class BuildBar {
     }
     for (const entry of BUILD_TOOLS) {
       const parent = entry.category === undefined ? tabRow : tray;
-      const button = new BuildButton(entry, parent, () =>
+      const button = new BuildButton(entry, parent, texts, () =>
         onSelect(sameTool(this.active, entry.tool) ? null : entry.tool),
       );
       if (entry.category === undefined) button.element.classList.add('demolish');

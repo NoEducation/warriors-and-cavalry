@@ -58,7 +58,7 @@ export class BuildingMeshFactory {
     if (kind === ObjectKind.Stairs) return this.stairs.build(facing);
     if (kind === ObjectKind.Wall) return this.wall.build(joins, parapets);
     const shape = this.shapes.get(kind);
-    if (!shape) throw new Error(`${OBJECT_KINDS[kind]?.name ?? kind} is not a building`);
+    if (!shape) throw new Error(`object kind ${kind} is not a building`);
     const mesh = shape.build();
     if (kind === ObjectKind.Tower && facing !== undefined && facing !== 'south') {
       const { width, height } = OBJECT_KINDS[kind];

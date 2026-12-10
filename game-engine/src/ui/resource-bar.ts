@@ -3,10 +3,12 @@
 import type { SoldierSummary } from '../sim/army';
 import type { EconomyView } from '../sim/economy';
 import type { PopulationSummary } from '../sim/population';
-import { RESOURCE_KINDS, RESOURCE_NAMES, type ResourceKind } from '../sim/resource-kind';
+import { RESOURCE_KINDS, type ResourceKind } from '../sim/resource-kind';
 import { type IconName, RESOURCE_ICONS, iconSvg } from './icons';
 import { soldierCountText } from './raid-text';
 import { peasantCountText } from './status-text';
+import type { TextPick } from '../i18n/messages';
+import type { TextScope } from '../i18n/text-scope';
 
 /** One slot's elements and what it last showed. */
 interface Slot {
@@ -21,14 +23,16 @@ export class ResourceBar {
   private readonly peasants: Slot;
   private readonly soldiers: Slot;
 
-  /** Builds one slot per resource and one for the workers inside `root`. Create once at setup. */
-  public constructor(private readonly root: HTMLElement) {
+  /** Builds one slot per resource and one for the workers inside `root`, their hints bound in `texts`. Create once. */
+  public constructor(
+    private readonly root: HTMLElement,
+    private readonly texts: TextScope,
+  ) {
     for (const kind of RESOURCE_KINDS) {
-      const name = RESOURCE_NAMES[kind];
-      this.resources.set(kind, this.addSlot(RESOURCE_ICONS[kind], name.charAt(0).toUpperCase() + name.slice(1)));
+      this.resources.set(kind, this.addSlot(RESOURCE_ICONS[kind], (m) => capitalised(m.names.resources[kind])));
     }
-    this.peasants = this.addSlot('peasant', 'Workers / worker limit');
-    this.soldiers = this.addSlot('soldier', 'Soldiers / room in the barracks');
+    this.peasants = this.addSlot('peasant', (m) => m.build.resourceBar.workersTip);
+    this.soldiers = this.addSlot('soldier', (m) => m.build.resourceBar.soldiersTip);
   }
 
   /**
@@ -45,10 +49,10 @@ export class ResourceBar {
     this.show(this.soldiers, soldierCountText(soldiers), false);
   }
 
-  private addSlot(icon: IconName, title: string): Slot {
+  private addSlot(icon: IconName, title: TextPick): Slot {
     const element = this.root.appendChild(document.createElement('span'));
     element.className = 'slot';
-    element.title = title;
+    this.texts.bindAttribute(element, 'title', title);
     element.insertAdjacentHTML('beforeend', iconSvg(icon));
     const value = element.appendChild(document.createElement('span'));
     return { element, value, text: '', full: false };
@@ -64,4 +68,9 @@ export class ResourceBar {
       slot.element.classList.toggle('full', full);
     }
   }
+}
+
+/** `text` with its first letter in capitals: `Wood` for `wood`. */
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

@@ -2,6 +2,7 @@
 // world source the Game loads later maps from, behind the same loader.
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
+import type { Translator } from '../i18n/translator';
 import { HubConnection, type HubConnectionShape } from '../multiplayer/hub-connection';
 import type { MatchLinkShape } from '../multiplayer/match-link';
 import { probeServer, type ServerStatus } from '../multiplayer/server-probe';
@@ -40,15 +41,17 @@ export class GameLauncher {
 
   /**
    * Prepares the loading overlay inside `elements.loadingRoot`, making worlds with `loader`, checking the game server
-   * through `hub` and playing online matches through `link`; nothing shows until `start`.
+   * through `hub`, playing online matches through `link` and showing text in `translator`'s language; nothing shows
+   * until `start`.
    */
   public constructor(
     private readonly elements: LauncherElements,
     private readonly loader: WorldLoaderShape,
     private readonly hub: HubConnectionShape,
     private readonly link: MatchLinkShape,
+    private readonly translator: Translator,
   ) {
-    this.overlay = new LoadingOverlay(elements.loadingRoot);
+    this.overlay = new LoadingOverlay(elements.loadingRoot, translator.scope());
   }
 
   /**
@@ -69,6 +72,8 @@ export class GameLauncher {
       gameTypes: GAME_TYPE_CHOICES,
       initialGameType: parseGameType(location.search),
       onStart: (seed, type) => void Effect.runFork(this.begin(seed, type)),
+      texts: this.translator.scope(),
+      language: { current: this.translator.language, choose: (language) => this.translator.setLanguage(language) },
     });
     menu.setChoiceEnabled('online', false);
     Effect.runFork(this.checkServer(menu));
@@ -96,13 +101,13 @@ export class GameLauncher {
     return Effect.suspend(() => {
       writeGameTypeToUrl(type);
       if (type === 'online') {
-        return new OnlineMatch(this.elements, this.loader, this.link, this.overlay, this.elements.menuRoot, seed).play();
+        return new OnlineMatch(this.elements, this.loader, this.link, this.overlay, this.elements.menuRoot, seed, this.translator).play();
       }
       this.gameType = type;
       writeSeedToUrl(seed);
       return this.loadWorld(seed, (loaded) => {
         document.body.classList.remove('in-menu');
-        this.game = new Game(this.elements, loaded, this.loadWorld);
+        this.game = new Game(this.elements, loaded, this.loadWorld, this.translator.scope());
         this.game.start();
       });
     });
@@ -111,7 +116,7 @@ export class GameLauncher {
   /** The world source: shows the loader, makes the world off the main thread, hands it to `show`, hides the loader. */
   private readonly loadWorld = (seed: number, show: (loaded: LoadedWorld) => void): Effect.Effect<void> =>
     Effect.suspend(() => {
-      this.overlay.show(`Making map ${seed}`);
+      this.overlay.show((m) => m.match.makingMap(seed));
       const params = { seed, width: GAME_CONFIG.mapSize, height: GAME_CONFIG.mapSize };
       const onStage = (stage: WorldGenStage): void => this.overlay.setStage(WORLD_GEN_STAGES[stage]);
       return this.loader.load(params, onStage, this.gameType).pipe(
@@ -126,7 +131,7 @@ export class GameLauncher {
   private loadFailed(error: WorldGenFailed): Effect.Effect<void> {
     return Effect.suspend(() => {
       console.error(error);
-      this.overlay.showError('The map could not be made.');
+      this.overlay.showError((m) => m.match.mapFailed);
       // Before the first map the error stays up.
       if (!this.game) return Effect.void;
       const hideLater = Effect.andThen(Effect.sleep(FAILED_LOAD_TIME), Effect.sync(() => this.overlay.hide()));
@@ -140,7 +145,7 @@ export class GameLauncher {
       Effect.catch((error) =>
         Effect.sync(() => {
           console.error(error);
-          this.elements.showError('WebGL is not available in this browser.');
+          this.elements.showError(this.translator.messages.match.noWebGl);
         }),
       ),
       Effect.andThen(Effect.sync(() => this.overlay.hide())),

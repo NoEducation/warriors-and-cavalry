@@ -6,6 +6,7 @@ import type { TrainingQueueView } from '../sim/training';
 import { UNIT_KIND_LIST, type UnitKind, UNIT_KINDS } from '../sim/unit-kind';
 import { iconSvg, UNIT_ICONS } from './icons';
 import { soldierCountText, trainButtonText } from './raid-text';
+import type { TextScope } from '../i18n/text-scope';
 
 /** What the training section shows of its Barracks. */
 export interface TrainingView {
@@ -20,8 +21,12 @@ export class TrainingSection {
   private readonly queueLine: HTMLDivElement;
   private readonly soldierLine: HTMLDivElement;
 
-  /** Builds the hidden section inside `parent`; `onTrain` runs when a soldier button is clicked. */
-  public constructor(parent: HTMLElement, onTrain: (kind: UnitKind) => void) {
+  /** Builds the hidden section inside `parent`, its words bound in `texts`; `onTrain` runs when a soldier button is clicked. */
+  public constructor(
+    parent: HTMLElement,
+    private readonly texts: TextScope,
+    onTrain: (kind: UnitKind) => void,
+  ) {
     this.root = parent.appendChild(document.createElement('div'));
     this.root.className = 'training';
     this.root.hidden = true;
@@ -30,7 +35,7 @@ export class TrainingSection {
       button.type = 'button';
       button.className = 'train';
       button.innerHTML = `<span class="portrait">${iconSvg(UNIT_ICONS[kind])}</span>`;
-      button.appendChild(document.createElement('span')).textContent = trainButtonText(kind);
+      texts.bind(button.appendChild(document.createElement('span')), trainButtonText(kind));
       button.addEventListener('click', () => {
         button.blur();
         onTrain(kind);
@@ -52,14 +57,13 @@ export class TrainingSection {
     const full = soldiers.count + queue.kinds.length >= soldiers.room;
     for (const [kind, button] of this.buttons) button.classList.toggle('unaffordable', full || !economy.canAfford(UNIT_KINDS[kind].cost));
     const front = queue.kinds[0];
-    const training = front === undefined ? 'Nobody in training' : `Training ${UNIT_KINDS[front].name} ${Math.floor((100 * queue.progress) / UNIT_KINDS[front].trainTicks)}%`;
-    const queued = queue.kinds.length > 1 ? ` · ${queue.kinds.length - 1} waiting` : '';
-    setText(this.queueLine, training + queued);
-    setText(this.soldierLine, `Soldiers ${soldierCountText(soldiers)}`);
+    const percent = front === undefined ? 0 : Math.floor((100 * queue.progress) / UNIT_KINDS[front].trainTicks);
+    const waiting = queue.kinds.length - 1;
+    this.texts.bind(this.queueLine, (m) => {
+      const training = front === undefined ? m.panel.nobodyTraining : m.panel.training(m.names.units[front], percent);
+      return waiting > 0 ? training + m.panel.waiting(waiting) : training;
+    });
+    const count = soldierCountText(soldiers);
+    this.texts.bind(this.soldierLine, (m) => m.panel.soldiers(count));
   }
-}
-
-/** Sets `element`'s text only when it changed, so per-frame updates leave the DOM alone. */
-export function setText(element: HTMLElement, text: string): void {
-  if (element.textContent !== text) element.textContent = text;
 }

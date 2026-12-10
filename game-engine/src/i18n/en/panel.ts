@@ -1,0 +1,19 @@
+// The building panel and its training section, in English.
+import { plural } from '../plural';
+
+export const panel = {
+  health: (current: number, max: number): string => `Health ${current}/${max}`,
+  /** `amount` already carries its resource: `4 wood`. */
+  makes: (amount: string, seconds: number): string => `Makes ${amount} every ${seconds} s`,
+  worker: (status: string, progress: number | null): string => `Worker: ${status}${progress === null ? '' : ` · ${progress}%`}`,
+  noWorker: 'Needs a peasant: build more housing',
+  workerCannotReach: 'No peasant can reach it from the Keep',
+  houses: (housing: number, peasants: string): string => `Houses ${housing} · Peasants ${peasants}`,
+  stores: (list: string): string => `Stores ${list}`,
+  soldierRoom: (room: number): string => `Room for ${room} ${plural('en', room, { one: 'soldier', many: 'soldiers' })}`,
+  trainButton: (unit: string, cost: string): string => `${unit} · ${cost}`,
+  nobodyTraining: 'Nobody in training',
+  training: (unit: string, percent: number): string => `Training ${unit} ${percent}%`,
+  waiting: (count: number): string => ` · ${count} waiting`,
+  soldiers: (count: string): string => `Soldiers ${count}`,
+};

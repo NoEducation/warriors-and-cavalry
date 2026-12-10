@@ -3,6 +3,7 @@ import { type BuildToolEntry, keyLabel } from './build-tool';
 import { OBJECT_KINDS } from '../sim/object-kind';
 import { costParts, costText } from './cost-text';
 import { RESOURCE_ICONS, iconSvg } from './icons';
+import type { TextScope } from '../i18n/text-scope';
 
 export class BuildButton {
   public readonly element: HTMLButtonElement;
@@ -11,29 +12,36 @@ export class BuildButton {
   private allowed = true;
   private suggested = false;
 
-  /** Builds the button for `entry` inside `parent`; `onClick` runs on each click, after the button drops focus. */
+  /**
+   * Builds the button for `entry` inside `parent`, its words bound in `texts`; `onClick` runs on each click, after the
+   * button drops focus.
+   */
   public constructor(
     public readonly entry: BuildToolEntry,
     parent: HTMLElement,
+    texts: TextScope,
     onClick: () => void,
   ) {
     const button = parent.appendChild(document.createElement('button'));
     button.type = 'button';
     button.className = 'tool';
     button.insertAdjacentHTML('beforeend', iconSvg(entry.icon));
-    this.addSpan(button, 'name', entry.label);
+    texts.bind(this.addSpan(button, 'name', ''), entry.label);
     this.addSpan(button, 'key', keyLabel(entry.key));
+    const key = keyLabel(entry.key);
     if (entry.tool.type === 'build') {
-      const { name, cost } = OBJECT_KINDS[entry.tool.kind];
+      const { kind } = entry.tool;
+      const { cost } = OBJECT_KINDS[kind];
       const costLine = this.addSpan(button, 'cost', '');
+      texts.bindAttribute(costLine, 'data-free', (m) => m.build.free);
       for (const part of costParts(cost)) {
         const piece = this.addSpan(costLine, '', String(part.amount));
         piece.insertAdjacentHTML('afterbegin', iconSvg(RESOURCE_ICONS[part.kind]));
       }
-      if (costLine.childElementCount === 0) costLine.textContent = 'free';
-      button.title = `${name} (${keyLabel(entry.key)}): ${costText(cost)}`;
+      if (costLine.childElementCount === 0) texts.bind(costLine, (m) => m.build.free);
+      texts.bindAttribute(button, 'title', (m) => m.build.buildTip(m.names.objects[kind], key, costText(m, cost)));
     } else {
-      button.title = `${entry.label} (${keyLabel(entry.key)})`;
+      texts.bindAttribute(button, 'title', (m) => m.build.toolTip(entry.label(m), key));
     }
     button.addEventListener('click', () => {
       // Drop focus so Space/Enter or digit keys later do not press the button again.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { OPENING_DEFEAT_TEXT, OPENING_TITLE, openingClockText } from '../src/ui/opening-text';
+import { EN, PL } from '../src/i18n/messages';
+import { openingClockText } from '../src/ui/opening-text';
 
 describe('openingText', () => {
   it('shows the time left as minutes and seconds, rounding seconds up', () => {
@@ -10,7 +11,7 @@ describe('openingText', () => {
   });
 
   it('names the stage and its defeat', () => {
-    expect(OPENING_TITLE).toBe('Raise your castle');
-    expect(OPENING_DEFEAT_TEXT).toBe('Your castle was not raised in time');
+    expect(EN.hud.opening).toEqual({ title: 'Raise your castle', lost: 'Your castle was not raised in time' });
+    expect(PL.hud.opening).toEqual({ title: 'Wznieś swój zamek', lost: 'Twój zamek nie powstał na czas' });
   });
 });

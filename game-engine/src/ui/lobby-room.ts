@@ -1,5 +1,7 @@
 // A lobby from the inside: its name and seed, the players by slot, Leave, and Start match for the host.
-import { menuButton } from './menu-parts';
+import type { TextPick } from '../i18n/messages';
+import type { TextScope } from '../i18n/text-scope';
+import { menuButton, unbindChildren } from './menu-parts';
 
 /** A lobby as its members see it (the server's `LobbyView`). */
 export interface LobbyRoomView {
@@ -16,6 +18,8 @@ export interface LobbyRoomOptions {
   readonly playerId: string;
   readonly onLeave: () => void;
   readonly onStart: () => void;
+  /** The room's text bindings; whoever replaces the room disposes them. */
+  readonly texts: TextScope;
 }
 
 export class LobbyRoom {
@@ -45,8 +49,8 @@ export class LobbyRoom {
     this.status.className = 'hint';
     const buttons = panel.appendChild(document.createElement('div'));
     buttons.className = 'lobby-buttons';
-    this.leave = buttons.appendChild(menuButton('Leave', () => options.onLeave()));
-    this.start = buttons.appendChild(menuButton('Start match', () => options.onStart()));
+    this.leave = buttons.appendChild(menuButton((m) => m.lobby.leave, () => options.onLeave(), options.texts));
+    this.start = buttons.appendChild(menuButton((m) => m.lobby.startMatch, () => options.onStart(), options.texts));
     this.start.classList.add('primary');
     root.replaceChildren(panel);
     root.hidden = false;
@@ -57,18 +61,25 @@ export class LobbyRoom {
   public show(view: LobbyRoomView): void {
     this.view = view;
     this.title.textContent = view.name;
-    this.seedLine.textContent = `Map seed ${view.seed}`;
+    const { seed } = view;
+    this.options.texts.bind(this.seedLine, (m) => m.lobby.mapSeed(seed));
+    unbindChildren(this.options.texts, this.members);
     this.members.replaceChildren(
       ...Array.from({ length: view.capacity }, (_, slot) => this.memberLine(view.members.find((each) => each.slot === slot))),
     );
-    this.status.textContent = this.isHost ? (this.isFull ? '' : 'Waiting for a second player…') : 'Waiting for the host to start…';
+    const status: TextPick = this.isHost
+      ? this.isFull
+        ? (): string => ''
+        : (m) => m.lobby.waitingForSecond
+      : (m) => m.lobby.waitingForHost;
+    this.options.texts.bind(this.status, status);
     this.start.hidden = !this.isHost;
     this.refreshButtons();
   }
 
   /** Shows `text` (a refusal) under the players. */
-  public setMessage(text: string): void {
-    this.status.textContent = text;
+  public setMessage(text: TextPick): void {
+    this.options.texts.bind(this.status, text);
   }
 
   /** Disables the buttons while a call to the server is under way. */
@@ -94,12 +105,22 @@ export class LobbyRoom {
     const line = document.createElement('li');
     if (!member) {
       line.className = 'open';
-      line.textContent = 'Open slot';
+      this.slotLabel(line);
+      this.options.texts.bind(line, (m) => m.lobby.openSlot);
       return line;
     }
-    const marks = [member.playerId === this.view.hostPlayerId ? 'host' : null, member.playerId === this.options.playerId ? 'you' : null];
-    const suffix = marks.filter((mark) => mark !== null).join(', ');
-    line.textContent = suffix ? `${member.displayName} (${suffix})` : member.displayName;
+    const isHost = member.playerId === this.view.hostPlayerId;
+    const isYou = member.playerId === this.options.playerId;
+    this.slotLabel(line);
+    this.options.texts.bind(line, (m) => {
+      const suffix = [isHost ? m.lobby.hostMark : null, isYou ? m.lobby.youMark : null].filter((mark) => mark !== null).join(', ');
+      return suffix ? `${member.displayName} (${suffix})` : member.displayName;
+    });
     return line;
+  }
+
+  /** Gives `line` the word its numbered `Slot` label shows (CSS writes it before the line's text). */
+  private slotLabel(line: HTMLLIElement): void {
+    this.options.texts.bindAttribute(line, 'data-slot', (m) => m.lobby.slot);
   }
 }

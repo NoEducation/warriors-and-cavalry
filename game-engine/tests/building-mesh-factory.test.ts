@@ -4,6 +4,7 @@ import { BuildingMeshFactory } from '../src/render/building-mesh-factory';
 import { StockpileShape } from '../src/render/buildings/stockpile-shape';
 import { WheatFarmShape } from '../src/render/buildings/wheat-farm-shape';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
+import { EN } from '../src/i18n/messages';
 
 /** Float32 rounding slack for shapes that fill their footprint exactly (walls and gates). */
 const EPSILON = 1e-6;
@@ -56,26 +57,26 @@ describe('BuildingMeshFactory', () => {
     for (const kind of BUILDABLE_KINDS) {
       const info = OBJECT_KINDS[kind];
       const group = factory.create(kind);
-      expect(meshCount(group), info.name).toBeGreaterThan(0);
-      expect(triangleCount(group), info.name).toBeLessThanOrEqual(triangleBudget(kind));
+      expect(meshCount(group), EN.names.objects[kind]).toBeGreaterThan(0);
+      expect(triangleCount(group), EN.names.objects[kind]).toBeLessThanOrEqual(triangleBudget(kind));
       const box = new THREE.Box3().setFromObject(group);
-      expect(box.min.x, info.name).toBeGreaterThanOrEqual(-EPSILON);
-      expect(box.min.z, info.name).toBeGreaterThanOrEqual(-EPSILON);
-      expect(box.max.x, info.name).toBeLessThanOrEqual(info.width + EPSILON);
-      expect(box.max.z, info.name).toBeLessThanOrEqual(info.height + EPSILON);
+      expect(box.min.x, EN.names.objects[kind]).toBeGreaterThanOrEqual(-EPSILON);
+      expect(box.min.z, EN.names.objects[kind]).toBeGreaterThanOrEqual(-EPSILON);
+      expect(box.max.x, EN.names.objects[kind]).toBeLessThanOrEqual(info.width + EPSILON);
+      expect(box.max.z, EN.names.objects[kind]).toBeLessThanOrEqual(info.height + EPSILON);
     }
   });
 
   it('reaches at least 1.5 below the floor with every shape', () => {
     for (const kind of BUILDABLE_KINDS) {
       const box = new THREE.Box3().setFromObject(factory.create(kind));
-      expect(box.min.y, OBJECT_KINDS[kind].name).toBeLessThanOrEqual(-1.5);
+      expect(box.min.y, EN.names.objects[kind]).toBeLessThanOrEqual(-1.5);
     }
   });
 
   it('makes each building one mesh: one merged geometry with vertex colours, one flat-shaded Lambert material', () => {
     for (const kind of BUILDABLE_KINDS) {
-      const name = OBJECT_KINDS[kind].name;
+      const name = EN.names.objects[kind];
       const model = factory.create(kind);
       expect(meshCount(model), name).toBe(1);
       const meshes: THREE.Mesh[] = [];
@@ -157,7 +158,7 @@ const DETAIL_FLOOR: ReadonlyArray<readonly [ObjectKind, number]> = [
 
 describe('building detail', () => {
   for (const [kind, floor] of DETAIL_FLOOR) {
-    it(`gives the ${OBJECT_KINDS[kind].name} at least ${floor} triangles of detail`, () => {
+    it(`gives the ${EN.names.objects[kind]} at least ${floor} triangles of detail`, () => {
       expect(triangleCount(new BuildingMeshFactory().create(kind))).toBeGreaterThanOrEqual(floor);
     });
   }

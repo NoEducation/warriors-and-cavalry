@@ -2,9 +2,9 @@
 import { gameTimeAt } from '../sim/game-time';
 import type { World } from '../sim/world';
 import type { Hud } from '../ui/hud';
-import { DEFEAT_TEXT, raidLineText } from '../ui/raid-text';
+import type { TextPick } from '../i18n/messages';
+import { raidLineText } from '../ui/raid-text';
 import type { OpeningPanel } from '../ui/opening-panel';
-import { OPENING_DEFEAT_TEXT } from '../ui/opening-text';
 import { outcomeBanner } from '../ui/outcome-text';
 import type { ResourceBar } from '../ui/resource-bar';
 import type { BuildInput } from './build-input';
@@ -42,7 +42,8 @@ export class StatusDisplay {
       const outcome = outcomeBanner(world.outcome, world.homeSlot);
       return this.hud.setRaid(raidLineText(raids), outcome?.text ?? null, outcome?.kind);
     }
-    const banner = opening?.phase === 'lost' ? OPENING_DEFEAT_TEXT : raids.keepFallen ? DEFEAT_TEXT : null;
+    const banner: TextPick | null =
+      opening?.phase === 'lost' ? (m) => m.hud.opening.lost : raids.keepFallen ? (m) => m.hud.keepFallen : null;
     this.hud.setRaid(raidLineText(raids), banner);
   }
 

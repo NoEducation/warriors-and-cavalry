@@ -25,7 +25,7 @@ describe('IdleRival', () => {
     expect(world.openingOf(1)?.phase).toBe('playing');
     run(world, 110);
     expect(world.outcome.out).toEqual([0]); // slot 0 never built: only it is out
-  });
+  }, 30_000); // a whole 512 × 512 map: slow when the suite runs in parallel
 
   it('does nothing outside a war match', () => {
     const world = playingWorld();

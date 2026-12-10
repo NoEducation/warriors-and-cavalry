@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { decidedEnd, matchEndText, onlineFailureText } from '../src/game/match-end-text';
+import { decidedEnd, type EndText, matchEndText as endTextOf, onlineFailureText as failureTextOf, type OnlineFailure } from '../src/game/match-end-text';
+import { EN, PL } from '../src/i18n/messages';
+import type { MatchEnd } from '../src/multiplayer/match-events';
+
+/** `text` read in English. */
+function read(text: EndText): { title: string; detail: string } {
+  return { title: text.title(EN), detail: text.detail(EN) };
+}
+
+/** The end panel's English text for `end`. */
+function matchEndText(end: MatchEnd): { title: string; detail: string } {
+  return read(endTextOf(end));
+}
+
+/** The English sentence for `failure`. */
+function onlineFailureText(failure: OnlineFailure): string {
+  return failureTextOf(failure)(EN);
+}
 
 describe('matchEndText', () => {
   it('names each way a match ends, with a title', () => {
@@ -67,5 +84,15 @@ describe('onlineFailureText', () => {
     expect(onlineFailureText({ _tag: 'HubCallFailed', method: 'Hello', message: 'ServerFull' })).toBe(
       'The server is full right now. Try again later.',
     );
+  });
+});
+
+describe('match end text in Polish', () => {
+  it('says how the match ended', () => {
+    const victory = endTextOf({ kind: 'decided', outcome: 'victory' });
+    expect([victory.title(PL), victory.detail(PL)]).toEqual(['Zwycięstwo', 'Zwycięstwo! Twierdza rywala upadła']);
+    expect(endTextOf({ kind: 'desynced', tick: 40 }).detail(PL)).toContain('40');
+    expect(endTextOf({ kind: 'aborted', reason: 'Odd' }).detail(PL)).toContain('Odd');
+    expect(failureTextOf({ _tag: 'ServerUnreachable', message: 'x' })(PL)).toBe('Nie można połączyć się z serwerem gry.');
   });
 });

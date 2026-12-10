@@ -40,6 +40,7 @@ import { randomSeed, writeSeedToUrl } from './seed';
 import { SimulationRunner } from './simulation-runner';
 import { StatusDisplay } from './status-display';
 import type { LoadedWorld } from './world-assembler';
+import type { TextScope } from '../i18n/text-scope';
 
 /** The status widgets the frame loop refreshes. */
 interface GameWidgets {
@@ -86,6 +87,7 @@ export class Game {
     elements: GameElements,
     first: LoadedWorld,
     private readonly loadWorld: WorldSource,
+    private readonly texts: TextScope,
     private readonly lockstep: LockstepMatch | null = null,
   ) {
     const { canvas, hudRoot, resourceRoot, buildBarRoot } = elements;
@@ -93,7 +95,7 @@ export class Game {
     this.world = first.world;
     this.inbox = lockstep?.inbox ?? new LocalInbox();
     if (!lockstep) this.rival.build(this.world, this.inbox);
-    this.hud = new Hud(hudRoot, () => this.onNewMap());
+    this.hud = new Hud(hudRoot, texts, () => this.onNewMap());
     if (lockstep) this.joinLockstep(lockstep);
     this.input = this.createInput(canvas, buildBarRoot);
     this.widgets = this.createWidgets(resourceRoot, hudRoot.parentElement ?? hudRoot);
@@ -161,7 +163,7 @@ export class Game {
   /** Fixes pause and speed, and shows the home player's commands that failed when their turn was applied. */
   private joinLockstep(lockstep: LockstepMatch): void {
     this.runner.lockToRealTime();
-    this.hud.setClockHint('Pause and speed are fixed in online matches');
+    this.hud.setClockHint((m) => m.hud.onlineClockHint);
     lockstep.inbox.onHomeFailure((command, result) =>
       this.hud.showMessage(commandFailureText(this.world, command, result.reason), GAME_CONFIG.messageSeconds),
     );
@@ -169,14 +171,14 @@ export class Game {
 
   /** Creates the keyboard, pointer and canvas input, acting on the HUD, hover outline, ghosts, camera and runner. */
   private createInput(canvas: HTMLCanvasElement, buildBarRoot: HTMLElement): GameInput {
-    const { hud, highlight, ghost, wallGhost, wallTarget, rig, runner } = this;
+    const { hud, texts, highlight, ghost, wallGhost, wallTarget, rig, runner } = this;
     const currentWorld = (): World => this.world;
     const placeOf = (world: World, unit: UnitView, out: THREE.Vector3): boolean => {
       const units = this.worldView.units;
       if (units) units.placeOf(world, unit, this.drawFraction, out);
       return units !== null;
     };
-    return new GameInput(canvas, buildBarRoot, { hud, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, send: senderFor(this.inbox), placeOf });
+    return new GameInput(canvas, buildBarRoot, { hud, texts, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, send: senderFor(this.inbox), placeOf });
   }
 
   /** Creates the FPS reading, the clock, resource bar and affordability display, the minimap and raid warning. Call after `createInput`. */
@@ -185,12 +187,12 @@ export class Game {
       fpsDisplay: new FpsDisplay(this.hud, GAME_CONFIG.fpsSamples, GAME_CONFIG.fpsUpdateMs),
       status: new StatusDisplay(
         this.hud,
-        new ResourceBar(resourceRoot),
+        new ResourceBar(resourceRoot, this.texts),
         this.input.buildInput,
         this.runner,
-        new OpeningPanel(overlayRoot),
+        new OpeningPanel(overlayRoot, this.texts),
       ),
-      map: new MapWidgets(overlayRoot, this.rig),
+      map: new MapWidgets(overlayRoot, this.rig, this.texts),
     };
   }
 

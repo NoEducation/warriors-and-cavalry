@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GameMap } from '../src/sim/game-map';
-import { TILE_NAMES, TileType } from '../src/sim/tiles';
+import { TileType } from '../src/sim/tiles';
 
 // 2x2 tiles -> 3x3 corners with heights 0..8, row-major.
 function makeMap(): GameMap {
@@ -8,15 +8,6 @@ function makeMap(): GameMap {
   const tiles = new Uint8Array([0, 1, 2, 3]);
   return new GameMap(2, 2, 123, heights, tiles);
 }
-
-describe('TileType', () => {
-  it('names every tile type', () => {
-    expect(TILE_NAMES[TileType.Water]).toBe('Water');
-    expect(TILE_NAMES[TileType.Sand]).toBe('Sand');
-    expect(TILE_NAMES[TileType.Grass]).toBe('Grass');
-    expect(TILE_NAMES[TileType.Rock]).toBe('Rock');
-  });
-});
 
 describe('GameMap', () => {
   it('stores its dimensions and seed', () => {

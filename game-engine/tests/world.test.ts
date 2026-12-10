@@ -6,6 +6,7 @@ import { NO_RESOURCES, RESOURCE_KINDS, ResourceKind } from '../src/sim/resource-
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/world';
 import type { CommandResult, ObjectCommandResult, WorldChange, WorldCommand } from '../src/sim/world-command';
+import { EN } from '../src/i18n/messages';
 
 const SIZE = 16;
 
@@ -33,8 +34,8 @@ function recordChanges(world: World): WorldChange[] {
 describe('OBJECT_KINDS', () => {
   it('describes footprints and buildability', () => {
     const rows = Object.values(ObjectKind).map((kind) => {
-      const { name, width, height, buildable } = OBJECT_KINDS[kind];
-      return [name, width, height, buildable];
+      const { width, height, buildable } = OBJECT_KINDS[kind];
+      return [EN.names.objects[kind], width, height, buildable];
     });
     expect(rows).toEqual([
       ['Tree', 1, 1, false],
@@ -134,10 +135,10 @@ describe('World.canPlace', () => {
       const { width } = OBJECT_KINDS[kind];
       const edge = flatMap();
       setCorner(edge, 3 + width, 3 + width, okRange);
-      expect(new World(edge).canPlace(kind, 3, 3), `${OBJECT_KINDS[kind].name} at ${okRange}`).toEqual({ ok: true });
+      expect(new World(edge).canPlace(kind, 3, 3), `${EN.names.objects[kind]} at ${okRange}`).toEqual({ ok: true });
       const steep = flatMap();
       setCorner(steep, 3 + width, 3 + width, steepRange);
-      expect(new World(steep).canPlace(kind, 3, 3), `${OBJECT_KINDS[kind].name} at ${steepRange}`).toEqual({
+      expect(new World(steep).canPlace(kind, 3, 3), `${EN.names.objects[kind]} at ${steepRange}`).toEqual({
         ok: false,
         reason: 'TooSteep',
       });
@@ -169,7 +170,7 @@ describe('World.canPlace', () => {
     const site = flatMap();
     setTile(site, 4, 4, TileType.Quarry);
     for (const kind of [ObjectKind.Hovel, ObjectKind.Stockpile, ObjectKind.Wall, ObjectKind.Tower]) {
-      expect(new World(site).canPlace(kind, 4, 4), OBJECT_KINDS[kind].name).toEqual({ ok: false, reason: 'BadTerrain' });
+      expect(new World(site).canPlace(kind, 4, 4), EN.names.objects[kind]).toEqual({ ok: false, reason: 'BadTerrain' });
     }
   });
 
@@ -186,7 +187,7 @@ describe('World.canPlace', () => {
     const site = flatMap();
     setTile(site, 4, 4, TileType.IronOre);
     for (const kind of [ObjectKind.Hovel, ObjectKind.Stockpile, ObjectKind.Wall, ObjectKind.Tower]) {
-      expect(new World(site).canPlace(kind, 4, 4), OBJECT_KINDS[kind].name).toEqual({ ok: false, reason: 'BadTerrain' });
+      expect(new World(site).canPlace(kind, 4, 4), EN.names.objects[kind]).toEqual({ ok: false, reason: 'BadTerrain' });
     }
     const quarry = flatMap(TileType.Quarry);
     expect(new World(quarry).canPlace(ObjectKind.IronMine, 4, 4)).toEqual({ ok: false, reason: 'NeedsIronOre' });

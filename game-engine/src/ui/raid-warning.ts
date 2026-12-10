@@ -1,5 +1,6 @@
 // The warning near the bottom of the screen when a raider wave appears: an arrow pointing toward the raiders, turned
 // with the camera, and where they come from in words.
+import type { TextScope } from '../i18n/text-scope';
 import type { CompassName } from './compass-math';
 
 export class RaidWarning {
@@ -9,8 +10,11 @@ export class RaidWarning {
   /** The arrow's angle as last written, rounded to whole degrees; the DOM changes only when it does. */
   private shownAngle = NaN;
 
-  /** Builds the hidden warning inside `parent`. Create once at setup. */
-  public constructor(parent: HTMLElement) {
+  /** Builds the hidden warning inside `parent`, its words bound in `texts`. Create once at setup. */
+  public constructor(
+    parent: HTMLElement,
+    private readonly texts: TextScope,
+  ) {
     this.root = parent.appendChild(document.createElement('div'));
     this.root.className = 'raid-warning panel';
     this.root.hidden = true;
@@ -23,7 +27,7 @@ export class RaidWarning {
 
   /** Shows the warning for `raiders` raiders coming from `from`; turn the arrow with `pointAt`. Call on a new wave. */
   public show(from: CompassName, raiders: number): void {
-    this.text.textContent = `${raiders} raider${raiders === 1 ? '' : 's'} approach from the ${from}!`;
+    this.texts.bind(this.text, (m) => m.hud.raidWarning(raiders, m.hud.compass[from]));
     this.root.hidden = false;
   }
 

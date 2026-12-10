@@ -570,12 +570,13 @@ body.in-menu .defeat-banner {
 #buildbar .tool.suggested {
   box-shadow: 0 0 0 2px var(--gold), 0 0 10px color-mix(in srgb, var(--gold) 70%, transparent);
 }
-/* They are free during the opening: show "free" instead of their usual cost, never dimmed as unaffordable. */
+/* They are free during the opening: show "free" (the cost line's data-free, in the player's language) instead of
+   their usual cost, never dimmed as unaffordable. */
 #buildbar .tool.suggested .cost > * {
   display: none;
 }
 #buildbar .tool.suggested .cost::after {
-  content: 'free';
+  content: attr(data-free);
   color: var(--gold);
 }
 #buildbar .tool.suggested.unaffordable > :not(.cost) {
@@ -857,7 +858,7 @@ body.in-menu .online-badge {
 }
 .lobby-panel .lobby-members li::before {
   counter-increment: slot;
-  content: 'Slot ' counter(slot);
+  content: attr(data-slot) ' ' counter(slot);
   min-width: 52px;
   color: var(--parchment-dim);
 }

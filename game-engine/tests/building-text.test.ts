@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { EN, PL } from '../src/i18n/messages';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
-import { buildingInfoLines, type BuildingInfoView } from '../src/ui/building-text';
+import { buildingInfoLines as linesOf, type BuildingInfoView } from '../src/ui/building-text';
+
+/** The panel's lines for `view` in English. */
+function buildingInfoLines(view: BuildingInfoView): string[] {
+  return linesOf(view).map((line) => line(EN));
+}
 
 const base: Omit<BuildingInfoView, 'kind'> = {
   hitPoints: null,
@@ -39,5 +45,21 @@ describe('buildingInfoLines', () => {
   it('shows storage and soldier room', () => {
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Stockpile })[0]).toMatch(/^Stores \d+ wood/);
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Barracks })).toContain('Room for 8 soldiers');
+  });
+
+  it('says it all in Polish too', () => {
+    const lines = linesOf({
+      ...base,
+      kind: ObjectKind.WoodcutterHut,
+      hitPoints: { current: 40, max: 80 },
+      production: { status: 'noWorker', progress: 0, cycleTicks: 100 },
+    }).map((line) => line(PL));
+    expect(lines).toEqual([
+      'Wytrzymałość 40/80',
+      'Wytwarza 4 drewna co 10 s',
+      'Pracownik: brak pracownika',
+      'Potrzebny chłop: zbuduj więcej chat',
+    ]);
+    expect(linesOf({ ...base, kind: ObjectKind.Barracks }).map((line) => line(PL))).toContain('Miejsce dla 8 żołnierzy');
   });
 });

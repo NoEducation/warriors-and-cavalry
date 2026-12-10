@@ -37,9 +37,9 @@ export function gameTimeAt(tick: number): GameTime {
   };
 }
 
-/** Formats `time` for the HUD, e.g. `Day 1 · 06:00`. */
-export function formatGameTime(time: GameTime): string {
-  return `Day ${time.day} · ${twoDigits(time.hour)}:${twoDigits(time.minute)}`;
+/** `06:00`: the time of day of `time`, in numbers only; the HUD puts the day around it in the player's language. */
+export function timeOfDayText(time: GameTime): string {
+  return `${twoDigits(time.hour)}:${twoDigits(time.minute)}`;
 }
 
 function twoDigits(value: number): string {

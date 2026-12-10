@@ -23,10 +23,14 @@ import type { SimulationRunner } from './simulation-runner';
 import { TileHover } from './tile-hover';
 import { TimeInput } from './time-input';
 import { WallTargetHover } from './wall-target-hover';
+import type { TextPick } from '../i18n/messages';
+import type { TextScope } from '../i18n/text-scope';
 
 /** What the input acts on. Game owns all of it; `currentWorld` returns the world shown right now. */
 export interface GameInputTargets {
   readonly hud: Hud;
+  /** Where the input's widgets bind their words. */
+  readonly texts: TextScope;
   readonly highlight: TileHighlight;
   readonly ghost: PlacementGhost;
   readonly wallGhost: WallLineGhost;
@@ -65,14 +69,14 @@ export class GameInput {
   ) {
     const pointer = new Pointer(canvas);
     const { hud, highlight, ghost, wallGhost, rig, runner } = targets;
-    const message = (text: string): void => hud.showMessage(text, GAME_CONFIG.messageSeconds);
+    const message = (text: TextPick): void => hud.showMessage(text, GAME_CONFIG.messageSeconds);
     this.selection = new SelectionController(targets.send);
     const builder = new BuildController(message, targets.send);
     const picker = new TilePicker();
     this.tileHover = new TileHover(pointer, picker, highlight, ghost, wallGhost, hud, builder);
     const commanding = (): boolean => !this.selection.isEmpty && builder.tool === null;
     this.wallTargetHover = new WallTargetHover(pointer, picker, targets.wallTarget, highlight, commanding);
-    this.buildings = new BuildingInput(canvas.parentElement ?? document.body, targets.currentWorld, message, targets.send);
+    this.buildings = new BuildingInput(canvas.parentElement ?? document.body, targets.currentWorld, message, targets.send, targets.texts);
     // Before BuildInput, so a right press that drops a build tool is seen with the tool still chosen.
     this.selectionInput = new SelectionInput(canvas, pointer, window, {
       selection: this.selection,
@@ -86,7 +90,7 @@ export class GameInput {
       placeOf: targets.placeOf,
       onMessage: message,
     });
-    this.buildInput = new BuildInput(builder, buildBarRoot, window, pointer, () => this.mapClickTarget());
+    this.buildInput = new BuildInput(builder, buildBarRoot, window, pointer, () => this.mapClickTarget(), targets.texts);
     this.cameraDragInput = new CameraDragInput(pointer, rig);
     this.timeInput = new TimeInput(window, runner);
     this.listenToCanvas(canvas);
