@@ -38,3 +38,9 @@ export const CREST =
   path('M2 1 L14 1 L14 7 Q14 13 8 15 Q2 13 2 7 Z', C.gold) +
   path('M3.3 2.3 L12.7 2.3 L12.7 7 Q12.7 12 8 13.6 Q3.3 12 3.3 7 Z', C.banner) +
   path('M4 9 L8 5.5 L12 9 L12 10.6 L8 7.1 L4 10.6 Z', C.gold);
+
+/** A speaker sending out two sound waves. */
+export const SPEAKER =
+  path('M2 6 L5 6 L9 2.5 L9 13.5 L5 10 L2 10 Z', C.parchment) +
+  `<path d="M11 5.5 Q12.8 8 11 10.5" fill="none" stroke="${C.gold}" stroke-width="1.2"/>` +
+  `<path d="M12.6 3.5 Q15.6 8 12.6 12.5" fill="none" stroke="${C.gold}" stroke-width="1.2"/>`;

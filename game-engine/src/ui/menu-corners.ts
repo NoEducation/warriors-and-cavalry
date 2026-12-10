@@ -4,6 +4,7 @@ import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 import { iconSvg } from './icons';
 import { type LanguageChoice, LanguageSwitch } from './language-switch';
+import { type SoundChoice, SoundControl } from './sound-control';
 
 /** A `tag` element of class `className` inside `parent`, showing `text` when given. */
 function part<K extends keyof HTMLElementTagNameMap>(
@@ -30,8 +31,8 @@ export function menuTitle(texts: TextScope): HTMLElement {
   return header;
 }
 
-/** The player: a crest, `playerName`, the guest line and the language switch for `language`. */
-export function menuPlayer(playerName: TextPick, language: LanguageChoice, texts: TextScope): HTMLElement {
+/** The player: a crest, `playerName`, the guest line, the language switch for `language` and the sound control. */
+export function menuPlayer(playerName: TextPick, language: LanguageChoice, sound: SoundChoice, texts: TextScope): HTMLElement {
   const section = document.createElement('section');
   section.className = 'menu-player plaque';
   part(section, 'span', 'crest', texts).innerHTML = iconSvg('crest');
@@ -39,6 +40,7 @@ export function menuPlayer(playerName: TextPick, language: LanguageChoice, texts
   part(who, 'div', 'player-name', texts, playerName);
   part(who, 'div', 'guest', texts, (m) => m.menu.guest);
   section.appendChild(new LanguageSwitch(language, texts).element);
+  section.appendChild(new SoundControl(sound, texts).element);
   return section;
 }
 

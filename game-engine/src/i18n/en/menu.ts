@@ -12,6 +12,7 @@ export const menu = {
   random: 'Random',
   seedHint: 'A seed is a whole number from 0 to 4294967295.',
   language: 'Language',
+  sound: { button: 'Sound', mute: 'Mute', music: 'Music', effects: 'Effects' },
   server: {
     checking: 'Server: checking…',
     connected: (pingMs: number): string => `Server connected · ${pingMs} ms`,

@@ -81,12 +81,14 @@ interface Built {
   readonly root: FakeElement;
   readonly started: [number, Type][];
   readonly chosen: Language[];
+  readonly sounds: { muted: boolean; music: number; effects: number }[];
 }
 
 function menu(translator: Translator, focused: Type = 'computer'): Built {
   const root = new FakeElement('div');
   const started: [number, Type][] = [];
   const chosen: Language[] = [];
+  const sounds: { muted: boolean; music: number; effects: number }[] = [];
   const start = new StartMenu<Type>(root as unknown as HTMLElement, {
     initialSeed: 7,
     parseSeed: (text) => (/^\d+$/.test(text) ? Number(text) : null),
@@ -97,8 +99,9 @@ function menu(translator: Translator, focused: Type = 'computer'): Built {
     texts: translator.scope(),
     language: { current: translator.language, choose: (language) => chosen.push(language) },
     playerName: (m) => m.lobby.defaultPlayer,
+    sound: { current: { muted: false, music: 0.5, effects: 0.8 }, change: (settings) => sounds.push({ ...settings }) },
   });
-  return { start, root, started, chosen };
+  return { start, root, started, chosen, sounds };
 }
 
 function submit(by: FakeElement | null): void {
@@ -121,6 +124,28 @@ describe('StartMenu', () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('has a sound control whose mute switch and sliders report the new settings', () => {
+    const { sounds } = menu(new Translator('pl'));
+    const button = all('button').find((e) => e.className === 'sound-button')!;
+    const panel = all('div').find((e) => e.className === 'sound-panel')!;
+    expect(button.attributes['aria-label']).toBe(PL.menu.sound.button);
+    expect(panel.hidden).toBe(true);
+    button.dispatchEvent(new Event('click'));
+    expect(panel.hidden).toBe(false);
+    const inputs = all('input');
+    const mute = inputs.find((e) => e.type === 'checkbox')!;
+    const [music, effects] = inputs.filter((e) => e.type === 'range');
+    expect([music.value, effects.value]).toEqual(['50', '80']);
+    mute.checked = true;
+    mute.dispatchEvent(new Event('change'));
+    music.value = '20';
+    music.dispatchEvent(new Event('input'));
+    expect(sounds).toEqual([
+      { muted: true, music: 0.5, effects: 0.8 },
+      { muted: true, music: 0.2, effects: 0.8 },
+    ]);
   });
 
   it('pressing an entry starts its game type with the typed seed', () => {

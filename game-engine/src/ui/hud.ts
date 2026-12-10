@@ -1,5 +1,6 @@
 // HTML overlay: game clock, raid line, seed, hovered tile, FPS, a message line and a "New map" button; and the
 // defeat banner across the screen. Every line is in the player's language and follows a change of it.
+import { type SoundChoice, SoundControl } from './sound-control';
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 import { type GameTime, timeOfDayText } from '../sim/game-time';
@@ -31,11 +32,15 @@ export class Hud {
   /** True while the message line shows a `setLiveMessage` text rather than a timed message. */
   private liveMessage = false;
 
-  /** Builds the HUD inside `root` with its text bound in `texts`; `onNewMap` runs when the player clicks "New map". */
+  /**
+   * Builds the HUD inside `root` with its text bound in `texts`; `onNewMap` runs when the player clicks "New map", and
+   * `sound` drives the sound control beside it.
+   */
   public constructor(
     private readonly root: HTMLElement,
     private readonly texts: TextScope,
     onNewMap: () => void,
+    sound: SoundChoice,
   ) {
     this.clockLine = this.addLine();
     this.raidLine = this.addLine();
@@ -56,6 +61,8 @@ export class Hud {
       button.blur();
       onNewMap();
     });
+
+    root.appendChild(new SoundControl(sound, texts).element);
 
     texts.bind(this.tileLine, (m) => m.hud.tileNone);
     texts.bind(this.fpsLine, (m) => m.hud.fpsNone);
