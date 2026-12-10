@@ -51,6 +51,7 @@ The server is a modular monolith: one project per module (`WarriorsAndCavalry.Lo
 
 ### Saying no
 
+- Player-facing results and refusals are codes, never sentences: the game translates them into English and Polish (`game-engine/src/i18n/`).
 - An expected "no" is an `OperationError` from `Shared/Results`, never an exception. The codes are the static properties of `OperationErrors`. Each is part of the protocol and is listed in `../docs/multiplayer-protocol.md`, so never change one, and add new ones there too.
 - Services, commands and queries return `OperationResult` or `OperationResult<T>`. Both are immutable, made with `Ok(...)`/`Fail(...)` or implicitly from a value or an error. `Domain/` methods return `OperationError?` (null for yes), so an accepted command allocates nothing.
 - Hub methods return the service's result as it is. `Realtime/HubResultFilter.cs`, the outermost hub filter, sends every

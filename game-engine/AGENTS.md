@@ -44,6 +44,21 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 - No image, model or audio asset files yet: shapes are built in code.
 - No new dependencies without asking the owner.
 
+### Player-facing text
+
+- **Every name and sentence shown to the player has an English and a Polish entry** in `src/i18n/en/` and
+  `src/i18n/pl/`. Adding a building, unit, resource, terrain, button, hint or message means adding both entries
+  in the same change. The Polish files are typed with the English shape, so a missing entry fails the build.
+- Never write player-facing text in a widget. Read it from `translator.messages`. Text set once is bound with
+  the widget's `TextScope` (`texts.bind(el, (m) => m.menu.start)`), so it follows a language change. A widget
+  disposes its scope when it is removed. (`tests/player-text.test.ts` enforces this.)
+- Messages that hold values are functions (`seed: (seed: number) => …`), not placeholder strings. Counted words
+  use `plural()`, because Polish has three forms.
+- A message already on screen is stored as what happened (a code, a reason, values), not as a finished sentence,
+  so it can be rewritten in the new language.
+- `src/sim/` holds no display text: kinds are named in `src/i18n/`, keyed by the kind.
+- Developer-only text (the self-test page, debug tools, console output) stays English only.
+
 ### Effect
 
 The game uses [Effect](https://effect.website/) (`effect` 4.x) where it pays: describing and checking data that

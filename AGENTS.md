@@ -20,4 +20,7 @@ Warriors and Cavalry is a browser strategy game in the spirit of Stronghold, wit
 - Larger changes start from a design document in `docs/superpowers/specs/` and a plan in `docs/superpowers/plans/`. A change that spans both projects (for example the multiplayer protocol) gets one spec covering both sides.
 - Keep the projects independent: neither imports the other's source. What they share — the wire protocol, command formats — is written down in `docs/` and implemented on each side.
 - No new dependencies (npm packages, NuGet packages) without asking the owner.
+- **Two languages.** Everything shown to the player — names of buildings, units, resources and terrain, buttons,
+  labels, hints, messages and errors — has an English and a Polish version. The game holds the text
+  (`game-engine/src/i18n/`). The server sends codes, never sentences, and the game turns them into text.
 - TypeScript file names are kebab-case (`world-loader.ts`, never `WorldLoader.ts` or `worldLoader.ts`); `game-engine/AGENTS.md` has the details.
