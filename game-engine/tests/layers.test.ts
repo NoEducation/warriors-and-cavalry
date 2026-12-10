@@ -13,6 +13,7 @@ const FORBIDDEN: Readonly<Record<string, readonly string[]>> = {
   multiplayer: ['render', 'game', 'ui', 'input', 'ai', 'i18n'],
   ai: ['render', 'game', 'ui', 'input', 'multiplayer', 'i18n'],
   i18n: ['render', 'game', 'ui', 'input', 'multiplayer', 'ai'],
+  audio: ['game', 'ui', 'input', 'multiplayer', 'ai', 'i18n'],
 };
 
 /** Every `.ts` file under `dir`, recursively. */
@@ -51,6 +52,21 @@ describe('layer boundaries', () => {
 
   it('keeps sim and input on their own, render on sim only, ui on sim and i18n, and i18n on sim', () => {
     expect(violations()).toEqual([]);
+  });
+
+  it('lets src/audio read only the three-free peasant pose from src/render', () => {
+    const audioDir = join(SRC_DIR, 'audio');
+    const audioFiles = sourceFiles(audioDir);
+    expect(audioFiles.length).toBeGreaterThan(0);
+    for (const file of audioFiles) {
+      const source = readFileSync(file, 'utf8');
+      expect(source).not.toMatch(/from\s*['"]three['"]/);
+      for (const match of source.matchAll(/\bfrom\s*['"](\.[^'"]*)['"]/g)) {
+        const target = relative(SRC_DIR, resolve(dirname(file), match[1])).split(sep).join('/');
+        if (target.startsWith('render/')) expect(target).toBe('render/peasant-pose');
+      }
+    }
+    expect(readFileSync(join(SRC_DIR, 'render', 'peasant-pose.ts'), 'utf8')).not.toMatch(/from\s*['"]three['"]/);
   });
 
   it('keeps src/game from applying commands to a world directly; they go through the command inbox', () => {

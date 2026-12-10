@@ -1,6 +1,10 @@
 // How a peasant's body is posed this frame: joint angles for walking, carrying, working and standing idle.
 
+import { hash2 } from '../sim/rng';
+
 const DEG = Math.PI / 180;
+/** Seeds each peasant's work phase, so peasants do not swing in lockstep. */
+const PHASE_SEED = 0x9a5e;
 
 /** Pose tuning: lengths in tiles, angles in radians, times in seconds. Frozen; tune by editing the source. */
 export const PEASANT_POSE_CONFIG = Object.freeze({
@@ -87,6 +91,22 @@ export function peasantPose(input: PoseInput, out: Pose): Pose {
     out.rightArm = -sway;
   }
   return out;
+}
+
+/** The peasant `peasantId`'s phase in [0, 1): where in its work and idle cycles it starts. Same id, same phase. */
+export function workPhase(peasantId: number): number {
+  return hash2(PHASE_SEED, peasantId, 0);
+}
+
+/**
+ * How many times a worker with `phase` brings its tool down (the moment the raise ends and the strike begins)
+ * between `fromSeconds` (excluded) and `toSeconds` (included) of game time. Sound uses it to knock in time with the
+ * drawn swing.
+ */
+export function workStrikesBetween(fromSeconds: number, toSeconds: number, phase: number): number {
+  const c = PEASANT_POSE_CONFIG;
+  const shift = phase - c.workRaiseShare;
+  return Math.max(0, Math.floor(toSeconds / c.workPeriod + shift) - Math.floor(fromSeconds / c.workPeriod + shift));
 }
 
 function fraction(x: number): number {

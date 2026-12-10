@@ -23,6 +23,7 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 | `src/game/` | The frame loop and the wiring between the layers: `Game`, `SimulationRunner`, `BuildController`, `TileHover`; `OnlineLobby`, the lobby browser and room until a match starts, and `OnlineMatch`, which plays an online match from connecting to its end | all of the above |
 | `src/multiplayer/` | Connecting players: `CommandInbox`, the one entry point for every player's commands (`LocalInbox` applies at once; `LockstepInbox` applies only from turns); lockstep (`TurnBuffer`, `LockstepMatch`: ticks never past the gate, checksum reports; plain TypeScript, it runs every tick); `HubConnection`, the SignalR connection to the game server, and `MatchLink`, a player's session over it (Effect services) with its `LobbyCalls`; `BUILD_ID`; the wire protocol's schemas (`docs/multiplayer-protocol.md` is their source of truth) | `src/sim/` |
 | `src/ai/` | The computer player (from PR 3) | `src/sim/` |
+| `src/audio/` | Sound: noticing sound moments in the world (`SoundCues`), the mixer and its budget, soldier voices, music and ambience; the sound settings | `src/sim/` (read only); from `src/render/` only the three-free `peasant-pose.ts`, so the axe knock and the drawn swing share one timing |
 
 - **Simulation purity.** Nothing under `src/sim/` may import `three`, touch `document`/`window`, use `Date`, `performance`, `crypto`, or any `Math` member other than `floor`, `sqrt`, `abs`, `min`, `max`, `imul`. `tests/sim-purity.test.ts` enforces this, and `tests/layers.test.ts` enforces the layer table. Randomness comes only from the seed (`rng.ts`, `noise.ts`).
 - **One way to change the world.** After generation, the world changes only through `World.apply(command, slot)` (the slot whose command it is; by default the home slot) and `World.tick()`. Game code never calls `apply` itself: it sends commands through a `CommandSender` into the `CommandInbox` (`src/multiplayer/`), which applies every player's commands to the world. All simulation time is whole ticks (10 per second); per-tick loops run in ascending object id order. Commands and results are plain serialisable data. Render, UI and game code never mutate a `GameMap` or `World` directly; `World.spawn` is for the map generator only.
@@ -41,7 +42,7 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 - Keep each source file under about 150 lines; split by responsibility when one grows.
 - Tunable values live in one config object per area (`GAME_CONFIG`, `CAMERA_CONFIG`, `MAPGEN_CONFIG`).
 - **CSS colours live in `src/ui/colors.css`.** Every colour in CSS (`ui.css`, the `<style>` in `index.html`) is a `var(--name)` defined there; never write a hex, `rgb()` or `hsl()` value anywhere else. Add a new colour as a variable in `colors.css`, and derive translucent shades of an existing colour with `color-mix(in srgb, var(--base) N%, transparent)`. Colours drawn from code stay in code: icon colours in `icon-shapes.ts`, scene colours in `src/render/`.
-- No image, model or audio asset files yet: shapes are built in code.
+- Images and models are built in code. Audio files are allowed under `public/audio/`: CC0 only, each listed in `public/audio/LICENSES.md` (file, source, author, licence).
 - No new dependencies without asking the owner.
 
 ### Player-facing text
