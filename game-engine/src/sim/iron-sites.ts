@@ -10,6 +10,8 @@ export const IRON_SITE_CONFIG: SiteConfig = Object.freeze({
   ground: TileType.IronOre,
   place: 'lowland',
   /** The strip just inland of the beach: low cores with shore close by. */
+  /** Above the sand band (sea level 0 + sand band 0.5, see `MAPGEN_CONFIG`) with a margin, so flattened ore never sits at beach height. */
+  minLowlandHeight: 0.6,
   maxLowlandHeight: 1.6,
   minShoreTiles: 3,
   ringWidth: 3,

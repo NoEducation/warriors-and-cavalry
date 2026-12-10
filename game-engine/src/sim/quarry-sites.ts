@@ -13,7 +13,8 @@ export interface SiteConfig {
   readonly ground: TileType;
   /** Where cores go: on shelves at the foot of mountains, or on flat low ground just inland of the beach. */
   readonly place: 'foothill' | 'lowland';
-  /** Lowland only: the highest mean corner height a core may have. */
+  /** Lowland only: the lowest and highest mean corner height a core may have. */
+  readonly minLowlandHeight: number;
   readonly maxLowlandHeight: number;
   /** Lowland only: the fewest Sand or Water tiles the ring around a core must hold. */
   readonly minShoreTiles: number;
@@ -36,6 +37,7 @@ export interface SiteConfig {
 export const QUARRY_CONFIG: SiteConfig = Object.freeze({
   ground: TileType.Quarry,
   place: 'foothill',
+  minLowlandHeight: 0,
   maxLowlandHeight: 0,
   minShoreTiles: 0,
   /** Side in tiles of a site's flat core; a 3 x 3 quarry fits anywhere on it. The site grows out from there. */
@@ -146,7 +148,7 @@ export class QuarrySites {
       for (let x = tx; x < tx + c.coreSize; x++) if (classify(x, y) !== TileType.Grass) return false;
     }
     const { min, max, mean } = this.blockStats(grid, tx, ty);
-    if (max - min > c.maxRange || mean > c.maxLowlandHeight) return false;
+    if (max - min > c.maxRange || mean < c.minLowlandHeight || mean > c.maxLowlandHeight) return false;
     let shore = 0;
     for (let y = ty - c.ringWidth; y < ty + c.coreSize + c.ringWidth; y++) {
       for (let x = tx - c.ringWidth; x < tx + c.coreSize + c.ringWidth; x++) {

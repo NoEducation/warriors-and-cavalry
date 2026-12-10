@@ -4,6 +4,7 @@ import { IRON_GROWTH_CONFIG, IRON_SITE_CONFIG } from '../src/sim/iron-sites';
 import { tileInAnyCore } from '../src/sim/home-area';
 import { MAPGEN_CONFIG, MapGenerator } from '../src/sim/map-generator';
 import { ObjectKind } from '../src/sim/object-kind';
+import { QuarrySites } from '../src/sim/quarry-sites';
 import { TileType } from '../src/sim/tiles';
 
 const generator = new MapGenerator();
@@ -110,4 +111,21 @@ describe('iron ore sites', () => {
       });
     });
   }
+});
+
+describe('lowland iron sites', () => {
+  it('never puts a core at sand height, even when its tiles count as grass', () => {
+    // A 9 x 9 grid: a 3 x 3 grass core at (3, 3) with beach all round, every corner at 0.45, below the sand band.
+    const width = 9;
+    const height = 9;
+    const heights = new Float32Array((width + 1) * (height + 1)).fill(MAPGEN_CONFIG.seaLevel + MAPGEN_CONFIG.sandBand - 0.05);
+    const classify = (tx: number, ty: number): TileType =>
+      tx >= 3 && tx < 6 && ty >= 3 && ty < 6 ? TileType.Grass : TileType.Sand;
+    const sites = new QuarrySites(IRON_SITE_CONFIG, IRON_GROWTH_CONFIG).carve({ heights, width, height }, 1, classify);
+    expect(sites).toEqual([]);
+  });
+
+  it('keeps its lowest core height above the sand band', () => {
+    expect(IRON_SITE_CONFIG.minLowlandHeight).toBeGreaterThan(MAPGEN_CONFIG.seaLevel + MAPGEN_CONFIG.sandBand);
+  });
 });
