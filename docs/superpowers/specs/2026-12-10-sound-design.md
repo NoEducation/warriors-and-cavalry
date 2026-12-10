@@ -79,9 +79,10 @@ The owner picked 1.
 
 | Folder | Holds | May depend on |
 | --- | --- | --- |
-| `src/audio/` | Noticing sound moments in the world, the mixer, voices, music, ambience | `src/sim/` (read only) |
+| `src/audio/` | Noticing sound moments in the world, the mixer, voices, music, ambience | `src/sim/` (read only); `src/render/peasant-pose.ts` |
 
-`src/audio/` does not import `three` or `src/render/`. `src/game/` wires it: it passes the camera's view as plain data
+`src/audio/` does not import `three`; from `src/render/` it reads only `peasant-pose.ts` (three-free), so the axe
+knock and the drawn swing share one timing. `src/game/` wires it: it passes the camera's view as plain data
 each frame, and tells it about selections and orders. The volume popover is a widget in `src/ui/`.
 
 ### Parts
