@@ -45,7 +45,7 @@ export class SoundBank {
     return this.bytes(url).pipe(
       Effect.flatMap((bytes) => Effect.tryPromise(() => this.decoder.decodeAudioData(bytes))),
       Effect.match({
-        onFailure: (error) => console.warn(`Sound ${url} not loaded:`, error),
+        onFailure: () => console.warn(`Sound ${url} not loaded`),
         onSuccess: (buffer) => void this.buffers.set(url, buffer),
       }),
     );
