@@ -18,6 +18,10 @@
   --plaque-active-bottom: #3e2213;
   --plaque-sheen: rgba(255, 210, 160, 0.12);
 
+  /* The start menu's main entry: a red banner. */
+  --banner: #7d2a22;
+  --banner-light: #9a3529;
+
   /* Trim and text. */
   --bronze: #6e5530;
   --gold: #b88c42;
@@ -45,6 +49,9 @@
   --shadow-60: color-mix(in srgb, var(--black) 60%, transparent);
   --shadow-80: color-mix(in srgb, var(--black) 80%, transparent);
   --shadow-85: color-mix(in srgb, var(--black) 85%, transparent);
+  --shadow-95: color-mix(in srgb, var(--black) 95%, transparent);
   --select-fill: color-mix(in srgb, var(--select) 15%, transparent);
+  --oak-veil: color-mix(in srgb, var(--oak-dark) 92%, transparent);
+  --gold-faint: color-mix(in srgb, var(--gold) 20%, transparent);
   --blood-veil: color-mix(in srgb, var(--blood) 85%, transparent);
 }

@@ -1,4 +1,4 @@
-// The start menu's language switch: one radio button per language, each named in its own language.
+// The start screen's language switch: one radio button per language, each named in its own language.
 import { type Language, LANGUAGE_NAMES, LANGUAGES } from '../i18n/language';
 import type { TextScope } from '../i18n/text-scope';
 
@@ -12,11 +12,11 @@ export class LanguageSwitch {
   /** The switch's fieldset, for the menu to place. */
   public readonly element: HTMLFieldSetElement;
 
-  /** Builds the switch with `choice.current` checked; its legend follows `texts`' language. */
+  /** Builds the switch with `choice.current` checked; its accessible name follows `texts`' language. */
   public constructor(choice: LanguageChoice, texts: TextScope) {
     this.element = document.createElement('fieldset');
-    this.element.className = 'game-type language';
-    texts.bind(this.element.appendChild(document.createElement('legend')), (m) => m.menu.language);
+    this.element.className = 'language';
+    texts.bindAttribute(this.element, 'aria-label', (m) => m.menu.language);
     const list = this.element.appendChild(document.createElement('div'));
     list.className = 'choices';
     for (const language of LANGUAGES) {

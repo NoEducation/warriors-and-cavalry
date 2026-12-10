@@ -381,8 +381,12 @@ body.in-menu .defeat-banner {
   justify-content: center;
   background: radial-gradient(ellipse at center, var(--sky-haze) 0%, var(--shadow-85) 100%);
 }
+/* The start screen and the lobby screens lie over the night sky, or over the showcase map once it is drawn. */
 #menu {
-  background: radial-gradient(ellipse at center, var(--sky) 0%, var(--sky-dark) 100%);
+  background: none;
+}
+body.in-menu {
+  background: radial-gradient(ellipse at 70% 40%, var(--sky) 0%, var(--sky-dark) 100%);
 }
 #menu[hidden],
 #loading[hidden] {
@@ -433,56 +437,6 @@ body.in-menu .defeat-banner {
 }
 .menu-panel input.invalid {
   border-color: var(--danger);
-}
-/* The game type switch: a row of plaques, the chosen one lit gold, with a line saying what it is below. */
-.menu-panel .game-type {
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-.menu-panel .game-type legend {
-  padding: 0;
-  margin-bottom: 6px;
-}
-.menu-panel .game-type .choices {
-  display: flex;
-  gap: 8px;
-}
-.menu-panel .game-type label {
-  position: relative;
-  flex: 1;
-}
-.menu-panel .game-type input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.menu-panel .game-type span {
-  display: block;
-  padding: 6px 14px;
-  font-size: 15px;
-  text-align: center;
-  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bottom));
-  border: 1px solid var(--bronze);
-  border-radius: 4px;
-  box-shadow: inset 0 1px 0 var(--plaque-sheen);
-}
-.menu-panel .game-type label:hover span,
-.menu-panel .game-type input:focus-visible + span {
-  border-color: var(--gold);
-}
-.menu-panel .game-type input:checked + span {
-  color: var(--gold);
-  background: linear-gradient(180deg, var(--plaque-active-top), var(--plaque-active-bottom));
-}
-.menu-panel .game-type .description {
-  margin-top: 6px;
-  font-size: 13px;
-  font-style: italic;
-  color: var(--parchment-dim);
 }
 .menu-panel .server-status {
   margin-top: 8px;
@@ -756,14 +710,6 @@ body.in-menu .opening-panel {
   }
 }
 
-/* A game type that cannot be played now (Online without a server). */
-.menu-panel .game-type input:disabled {
-  cursor: not-allowed;
-}
-.menu-panel .game-type input:disabled + span {
-  opacity: 0.4;
-}
-
 /* The loader's one button: Back to menu when an online match is over. */
 .loading-panel button {
   padding: 5px 14px;
@@ -877,4 +823,253 @@ body.in-menu .online-badge {
 }
 .lobby-panel button.primary[hidden] {
   display: none;
+}
+
+/* The start screen: four zones over the showcase map, each a rounded plaque of dark oak with gold trim. */
+.plaque {
+  font-family: var(--serif);
+  color: var(--parchment);
+  background: var(--oak-veil);
+  border: 1.5px solid var(--gold);
+  border-radius: 12px;
+  box-shadow: 0 6px 18px var(--shadow-60);
+  text-shadow: 0 1px 0 var(--black);
+}
+.plaque .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.menu-title {
+  position: absolute;
+  top: 24px;
+  left: 32px;
+  font-family: var(--serif);
+  text-shadow: 0 2px 6px var(--black);
+  user-select: none;
+}
+.menu-title .ornament::before {
+  content: '✦ ✦ ✦';
+  font-size: 12px;
+  letter-spacing: 4px;
+  color: var(--gold);
+}
+.menu-title .name {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 0;
+  font-weight: normal;
+  line-height: 1.05;
+}
+.menu-title .lead {
+  font-size: 44px;
+  letter-spacing: 0.03em;
+  color: var(--parchment);
+}
+.menu-title .tail {
+  font-size: 24px;
+  font-style: italic;
+  color: var(--gold);
+}
+
+.start-panel {
+  position: absolute;
+  top: 50%;
+  left: 32px;
+  transform: translateY(-50%);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 8px;
+  width: 300px;
+  padding: 16px;
+  border-radius: 14px;
+  outline: 1px solid var(--gold-sheen);
+  outline-offset: 3px;
+}
+.start-panel .entry {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 9px 14px;
+  font: 17px var(--serif);
+  color: var(--parchment);
+  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bottom));
+  border: 1px solid var(--bronze);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 var(--plaque-sheen);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.start-panel .entry.primary {
+  padding: 11px 14px;
+  font-size: 19px;
+  color: var(--parchment);
+  background: linear-gradient(180deg, var(--banner-light), var(--banner));
+  border: 1.5px solid var(--gold);
+}
+.start-panel .entry:hover:not(:disabled),
+.start-panel .entry:focus-visible {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, var(--plaque-active-top), var(--plaque-active-bottom));
+  outline: none;
+}
+.start-panel .entry.primary:hover:not(:disabled),
+.start-panel .entry.primary:focus-visible {
+  background: linear-gradient(180deg, var(--banner-light), var(--banner-light));
+  box-shadow: 0 0 0 3px var(--gold-faint);
+}
+.start-panel .entry:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.start-panel .seed-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--parchment-dim);
+}
+.start-panel .seed-line input {
+  width: 110px;
+  padding: 4px 8px;
+  font: 14px var(--serif);
+  font-variant-numeric: tabular-nums;
+  color: var(--parchment);
+  background: var(--oak-dark);
+  border: 1px solid var(--bronze);
+  border-radius: 8px;
+}
+.start-panel .seed-line input:focus-visible {
+  outline: 1px solid var(--gold);
+}
+.start-panel .seed-line input.invalid {
+  border-color: var(--danger);
+}
+.start-panel .dice {
+  align-self: end;
+  display: flex;
+  padding: 5px;
+  background: var(--oak-dark);
+  border: 1px solid var(--bronze);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.start-panel .dice:hover,
+.start-panel .dice:focus-visible {
+  border-color: var(--gold);
+  outline: none;
+}
+.start-panel .hint:empty {
+  display: none;
+}
+.start-panel .hint {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.menu-player {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+}
+.menu-player .crest .icon {
+  width: 30px;
+  height: 30px;
+}
+.menu-player .player-name {
+  font-size: 15px;
+}
+.menu-player .guest {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--parchment-dim);
+}
+.menu-player .language {
+  display: flex;
+  margin: 0 0 0 6px;
+  padding: 0;
+  border: 1px solid var(--bronze);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.menu-player .language .choices {
+  display: flex;
+}
+.menu-player .language label {
+  position: relative;
+}
+.menu-player .language input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.menu-player .language span {
+  display: block;
+  padding: 3px 9px;
+  font-size: 12px;
+  color: var(--parchment-dim);
+}
+.menu-player .language input:checked + span {
+  color: var(--gold);
+  background: var(--plaque-active-bottom);
+}
+.menu-player .language input:focus-visible + span {
+  outline: 1px solid var(--gold);
+}
+
+.menu-chronicle {
+  position: absolute;
+  right: 24px;
+  bottom: 20px;
+  width: 260px;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.menu-chronicle .chronicle-title {
+  margin-bottom: 4px;
+  font-style: italic;
+  color: var(--gold);
+}
+.menu-chronicle .version {
+  font-size: 11px;
+  color: var(--parchment-dim);
+}
+.menu-chronicle .server-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--parchment-dim);
+}
+.menu-chronicle .server-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bronze);
+}
+.menu-chronicle .server-status[data-state='online']::before {
+  background: var(--gold);
+}
+.menu-chronicle .server-status[data-state='offline']::before {
+  background: var(--danger);
+}
+@media (max-width: 1000px) {
+  .menu-chronicle {
+    display: none;
+  }
 }

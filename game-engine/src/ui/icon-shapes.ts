@@ -21,6 +21,9 @@ export const C = Object.freeze({
   ore: '#3a3539',
   oreLight: '#5e5860',
   rust: '#8a4f2c',
+  gold: '#d9a441',
+  parchment: '#efe6d2',
+  banner: '#7d2a22',
 });
 
 /** `<rect>` at `x, y` of size `w` by `h` filled with `fill`. */

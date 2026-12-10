@@ -26,6 +26,29 @@
         pointer-events: none;
         background: radial-gradient(ellipse at center, transparent 60%, var(--shadow-25) 100%);
       }
+      /* On the start screen the map fades in over the sky once the showcase world is drawn (MenuBackdrop). */
+      body.in-menu #game {
+        opacity: 0;
+        transition: opacity 1s;
+      }
+      body.in-menu.backdrop-ready #game {
+        opacity: 1;
+      }
+      /* On the start screen, a dark, blurred left side for the menu and a darker corner for the chronicle. */
+      body.in-menu #vignette {
+        background:
+          linear-gradient(90deg, var(--shadow-95) 0%, var(--shadow-85) 22%, var(--shadow-50) 38%, transparent 58%),
+          radial-gradient(ellipse at 100% 100%, var(--shadow-60) 0%, transparent 35%),
+          radial-gradient(ellipse at center, transparent 60%, var(--shadow-25) 100%);
+      }
+      /* The blur fades out with the darkening, so the map stays sharp on the right. */
+      body.in-menu #vignette::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        backdrop-filter: blur(10px);
+        mask-image: linear-gradient(90deg, var(--black) 0%, var(--black) 28%, transparent 55%);
+      }
       #error {
         position: absolute;
         inset: 0;

@@ -1,7 +1,6 @@
 // The kind of game chosen in the start menu: against the raider waves, a computer player, or another player online.
 // No DOM in the pure parts (unit-tested in Node).
-import type { Messages } from '../i18n/messages';
-import type { GameTypeChoice } from '../ui/game-type-switch';
+import type { MenuEntry } from '../ui/start-menu';
 
 /** Every game type, in menu order. */
 export const GAME_TYPES = Object.freeze(['raiders', 'computer', 'online'] as const);
@@ -13,24 +12,21 @@ export interface MatchPlayers {
   readonly raids: boolean;
 }
 
-/** What the start menu offers for each game type, in menu order. */
-export const GAME_TYPE_CHOICES: readonly GameTypeChoice<GameType>[] = Object.freeze(
-  GAME_TYPES.map((value) =>
-    Object.freeze({
-      value,
-      label: (m: Messages): string => m.menu.gameTypes[value].label,
-      description: (m: Messages): string => m.menu.gameTypes[value].description,
-    }),
-  ),
-);
+/** The start menu's entries, in menu order: the computer (the main entry), the raiders, online. */
+const ENTRIES: MenuEntry<GameType>[] = [
+  { value: 'computer', label: (m) => m.menu.entries.computer, icon: 'play', primary: true },
+  { value: 'raiders', label: (m) => m.menu.entries.raiders, icon: 'swords', primary: false },
+  { value: 'online', label: (m) => m.menu.entries.online, icon: 'globe', primary: false },
+];
+export const GAME_TYPE_ENTRIES: readonly MenuEntry<GameType>[] = Object.freeze(ENTRIES.map((entry) => Object.freeze(entry)));
 
 /** The URL query parameter that holds the game type. */
 const MODE_PARAM = 'mode';
 
-/** The `mode` query parameter when it names a game type exactly, otherwise `'raiders'`. */
+/** The `mode` query parameter when it names a game type exactly, otherwise `'computer'`: the entry focused first. */
 export function parseGameType(search: string): GameType {
   const raw = new URLSearchParams(search).get(MODE_PARAM);
-  return GAME_TYPES.find((type) => type === raw) ?? 'raiders';
+  return GAME_TYPES.find((type) => type === raw) ?? 'computer';
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_TYPES, matchPlayers, parseGameType } from '../src/game/game-type';
+import { GAME_TYPE_ENTRIES, GAME_TYPES, matchPlayers, parseGameType } from '../src/game/game-type';
 
 describe('parseGameType', () => {
   it('reads the game type from the mode parameter', () => {
@@ -9,11 +9,18 @@ describe('parseGameType', () => {
   });
 
   it.each(['', '?seed=5', '?mode=', '?mode=Computer', '?mode=pirates', '?mode= computer'])(
-    'falls back to raiders for %j',
+    'falls back to the computer for %j',
     (search) => {
-      expect(parseGameType(search)).toBe('raiders');
+      expect(parseGameType(search)).toBe('computer');
     },
   );
+});
+
+describe('GAME_TYPE_ENTRIES', () => {
+  it('offers the computer first, as the only primary entry, then the raiders and online', () => {
+    expect(GAME_TYPE_ENTRIES.map((e) => e.value)).toEqual(['computer', 'raiders', 'online']);
+    expect(GAME_TYPE_ENTRIES.filter((e) => e.primary).map((e) => e.value)).toEqual(['computer']);
+  });
 });
 
 describe('matchPlayers', () => {

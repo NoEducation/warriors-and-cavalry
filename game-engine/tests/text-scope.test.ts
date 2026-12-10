@@ -18,9 +18,9 @@ describe('TextScope', () => {
     const texts = translator.scope();
     const el = { textContent: '' as string | null };
     texts.bind(el, (m) => m.menu.title);
-    texts.bind(el, (m) => m.menu.tagline);
+    texts.bind(el, (m) => m.menu.seedHint);
     translator.setLanguage('pl');
-    expect(el.textContent).toBe(PL.menu.tagline);
+    expect(el.textContent).toBe(PL.menu.seedHint);
   });
 
   it('sets attributes', () => {

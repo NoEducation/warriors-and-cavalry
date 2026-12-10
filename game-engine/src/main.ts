@@ -9,6 +9,9 @@ import { followPageLanguage, pageStorage, savedLanguage } from './game/page-lang
 import { chooseLanguage } from './i18n/language';
 import { Translator } from './i18n/translator';
 import { WorldLoader } from './game/world-loader';
+import { GAME_CONFIG } from './game/game-config';
+import { PageRenderer } from './game/page-renderer';
+import { PixelRenderer } from './render/pixel-renderer';
 import { HubConnection } from './multiplayer/hub-connection';
 import { MatchLink } from './multiplayer/match-link';
 
@@ -33,7 +36,8 @@ function findElements(): LauncherElements {
         '<div id="menu"> and <div id="loading">',
     );
   }
-  return { canvas, hudRoot, resourceRoot, buildBarRoot, menuRoot, loadingRoot, showError };
+  const renderer = new PageRenderer(() => new PixelRenderer(canvas, GAME_CONFIG.pixelScale));
+  return { canvas, hudRoot, resourceRoot, buildBarRoot, renderer, menuRoot, loadingRoot, showError };
 }
 
 /**

@@ -2,6 +2,7 @@
 import { ResourceKind } from '../sim/resource-kind';
 import { UnitKind } from '../sim/unit-kind';
 import { C, HAMMER, log, SHEAF, crenels, line, path, rect } from './icon-shapes';
+import { CREST, DICE, GLOBE, PLAY, SWORDS } from './menu-icons';
 import { ARCHER, SPEARMAN } from './soldier-icons';
 
 /** Every icon's name. */
@@ -31,7 +32,12 @@ export type IconName =
   | 'soldier'
   | 'spearman'
   | 'archer'
-  | 'demolish';
+  | 'demolish'
+  | 'play'
+  | 'swords'
+  | 'globe'
+  | 'dice'
+  | 'crest';
 
 /** Each icon's inner SVG markup on a `0 0 16 16` view box. */
 export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
@@ -148,6 +154,11 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
   spearman: SPEARMAN,
   archer: ARCHER,
   demolish: HAMMER + line(2, 2, 7, 7, 2, C.red) + line(7, 2, 2, 7, 2, C.red),
+  play: PLAY,
+  swords: SWORDS,
+  globe: GLOBE,
+  dice: DICE,
+  crest: CREST,
 });
 
 /** The icon of each resource. */

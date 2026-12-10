@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampDt, clampPitch, dragRotation, orbitOffset, panDelta, zoomDistance } from '../src/render/camera-math';
+import { clampDt, clampPitch, dragRotation, orbitOffset, orbitYawStep, panDelta, zoomDistance } from '../src/render/camera-math';
 
 const DEG = Math.PI / 180;
 
@@ -136,5 +136,20 @@ describe('dragRotation', () => {
       expect(r.yawDelta).toBe(0);
       expect(r.pitchDelta).toBe(0);
     }
+  });
+});
+
+describe('orbitYawStep', () => {
+  it('turns a full circle in the given seconds', () => {
+    expect(orbitYawStep(0.05, 120)).toBeCloseTo((2 * Math.PI * 0.05) / 120);
+  });
+
+  it('clamps a long frame like the camera does', () => {
+    expect(orbitYawStep(5, 120)).toBe(orbitYawStep(clampDt(5), 120));
+  });
+
+  it('stands still for a turn time that is not a positive number', () => {
+    expect(orbitYawStep(1, 0)).toBe(0);
+    expect(orbitYawStep(1, Number.NaN)).toBe(0);
   });
 });

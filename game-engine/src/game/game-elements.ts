@@ -1,5 +1,6 @@
 // What Game is given from outside: the page elements it uses and where its worlds come from.
 import type * as Effect from 'effect/Effect';
+import type { PageRenderer } from './page-renderer';
 import type { LoadedWorld } from './world-assembler';
 
 /** The page elements the game draws into and builds its widgets in. */
@@ -8,6 +9,8 @@ export interface GameElements {
   readonly hudRoot: HTMLElement;
   readonly resourceRoot: HTMLElement;
   readonly buildBarRoot: HTMLElement;
+  /** The page's one renderer, drawing into `canvas`. */
+  readonly renderer: PageRenderer;
 }
 
 /**
