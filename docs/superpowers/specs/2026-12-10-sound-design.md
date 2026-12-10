@@ -130,13 +130,14 @@ each frame, and tells it about selections and orders. The volume popover is a wi
 ```
 game-engine/public/audio/
   LICENSES.md            one row per file: file, source URL, author, licence (CC0)
-  sfx/   axe-1.ogg … tree-fall-1.ogg … bow-1.ogg … horn.ogg …
-  voices/wordless/  spearman-select-1.ogg … archer-attack-1.ogg …
-  music/ menu.ogg, peace-1.ogg … peace-3.ogg, battle-1.ogg
-  ambience/ outdoors.ogg
+  sfx/   axe-1.ogg, axe-2.wav … death-1.wav … horn-1.ogg …
+  voices/wordless/  spearman-select-1.flac … archer-attack-4.flac
+  music/ old-tower-inn.mp3 (menu and peace), bards-tale.mp3 (peace), battle.mp3
+  ambience/ outdoors.mp3
 ```
 
-A manifest in code (`sound-bank.ts`) maps each cue to its files, so a missing cue is a type error, not silence.
+Files ship in the format their source came in (OGG, FLAC, MP3), or as 16-bit mono WAV where the source was WAV or
+AIFF; every current browser decodes all four. A manifest in code (`sound-files.ts`) maps each cue to its files, so a missing cue is a type error, not silence.
 Budget: about 15 MB in all, most of it music; effects short and mono.
 
 Sources: CC0 packs from Kenney, OpenGameArt and Freesound (CC0 filter). Each download is listed for the owner (file,
