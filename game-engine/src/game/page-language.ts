@@ -2,11 +2,11 @@
 import { LANGUAGE_STORAGE_KEY } from '../i18n/language';
 import type { Translator } from '../i18n/translator';
 
-/** The parts of the page that follow the language: the document root, its title and the browser's storage. */
+/** The parts of the page that follow the language: the document root, its title and the browser's storage (null when blocked). */
 export interface LanguagePage {
   readonly root: { lang: string };
   title: string;
-  readonly storage: Pick<Storage, 'setItem'>;
+  readonly storage: Pick<Storage, 'setItem'> | null;
 }
 
 /**
@@ -22,7 +22,7 @@ export function followPageLanguage(translator: Translator, page: LanguagePage): 
   translator.onChange((language) => {
     apply();
     try {
-      page.storage.setItem(LANGUAGE_STORAGE_KEY, language);
+      page.storage?.setItem(LANGUAGE_STORAGE_KEY, language);
     } catch {
       // Storage can be full or switched off; the choice then lasts until the page closes.
     }
@@ -30,9 +30,21 @@ export function followPageLanguage(translator: Translator, page: LanguagePage): 
 }
 
 /** The language saved by an earlier visit, or null when there is none or the browser refuses to say. */
-export function savedLanguage(storage: Pick<Storage, 'getItem'>): string | null {
+export function savedLanguage(storage: Pick<Storage, 'getItem'> | null): string | null {
   try {
-    return storage.getItem(LANGUAGE_STORAGE_KEY);
+    return storage?.getItem(LANGUAGE_STORAGE_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The browser's storage as `read` gives it (`() => localStorage`), or null when the browser blocks site data: then
+ * even reading `localStorage` throws. Call once at start-up.
+ */
+export function pageStorage(read: () => Storage): Storage | null {
+  try {
+    return read();
   } catch {
     return null;
   }

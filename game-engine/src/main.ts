@@ -5,7 +5,7 @@ import './ui/ui.css';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import { GameLauncher, type LauncherElements } from './game/game-launcher';
-import { followPageLanguage, savedLanguage } from './game/page-language';
+import { followPageLanguage, pageStorage, savedLanguage } from './game/page-language';
 import { chooseLanguage } from './i18n/language';
 import { Translator } from './i18n/translator';
 import { WorldLoader } from './game/world-loader';
@@ -44,7 +44,8 @@ const app: Effect.Effect<never, never, WorldLoader | HubConnection | MatchLink> 
   const loader = yield* WorldLoader;
   const hub = yield* HubConnection;
   const link = yield* MatchLink;
-  const translator = new Translator(chooseLanguage(savedLanguage(localStorage), navigator.language));
+  const storage = pageStorage(() => localStorage);
+  const translator = new Translator(chooseLanguage(savedLanguage(storage), navigator.language));
   followPageLanguage(translator, {
     root: document.documentElement,
     get title(): string {
@@ -53,7 +54,7 @@ const app: Effect.Effect<never, never, WorldLoader | HubConnection | MatchLink> 
     set title(text: string) {
       document.title = text;
     },
-    storage: localStorage,
+    storage,
   });
   new GameLauncher(findElements(), loader, hub, link, translator).start();
   return yield* Effect.never;
