@@ -19,7 +19,8 @@ battle shouts); spoken lines in English and Polish may replace them later, so th
   - A building placed or a wall stretch built: a hammer/stone thud. A building destroyed: a crash.
   - A new raid wave: a war horn (alongside `RaidAlert`'s warning), heard wherever the camera is.
   - Match won / lost: a short stinger.
-- **Wordless voices** for the player's own units:
+- **Wordless voices** for the player's own soldiers (only soldiers can be selected; peasants and raiders make
+  effects such as death cries, never voices):
   - Selecting soldiers: one acknowledgement ("hm?", "aye-like" grunt), per unit kind.
   - A move order: one "hup!"; an attack order: one battle shout.
   - One voice per action, never one per selected unit; a short cooldown so rapid clicks do not chatter.
