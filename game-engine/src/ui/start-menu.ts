@@ -1,104 +1,137 @@
-// The enter menu shown before the game starts: title, a seed field, "Random", the game type and language switches
-// and "Start". Its text follows the player's language without being built again.
+// The start screen: the game's name, the menu (one entry per game type, the seed line), the player and the chronicle,
+// each in its own corner. Pressing an entry starts its game type at once. Its text follows the player's language
+// without being built again.
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
-import { type GameTypeChoice, GameTypeSwitch } from './game-type-switch';
-import { type LanguageChoice, LanguageSwitch } from './language-switch';
+import { type IconName, iconSvg } from './icons';
+import type { LanguageChoice } from './language-switch';
+import { menuChronicle, menuPlayer, menuTitle } from './menu-corners';
 
-export type { GameTypeChoice } from './game-type-switch';
+/** One menu entry: the game type it starts, its words and icon, and whether it is the main one. */
+export interface MenuEntry<T extends string> {
+  readonly value: T;
+  readonly label: TextPick;
+  readonly icon: IconName;
+  readonly primary: boolean;
+}
 
 /**
- * What the start menu needs from the game: its first seed, how to read and roll seeds, the game types with the one
- * chosen first, what Start does, and the language: the texts to bind and the language switch.
+ * What the start screen needs from the game: its first seed, how to read and roll seeds, the entries with the one
+ * focused first, what an entry does, the texts to bind, the language switch and the player's name.
  */
 export interface StartMenuOptions<T extends string> {
   readonly initialSeed: number;
   /** The seed typed as `text`, or null when it is not a valid seed. */
   readonly parseSeed: (text: string) => number | null;
   readonly randomSeed: () => number;
-  readonly gameTypes: readonly GameTypeChoice<T>[];
-  readonly initialGameType: T;
-  /** Runs when the player starts with a valid seed and a game type; the menu has hidden itself by then. */
-  readonly onStart: (seed: number, gameType: T) => void;
+  readonly entries: readonly MenuEntry<T>[];
+  /** The entry with the keyboard focus at first, which Enter in the seed field starts. */
+  readonly focused: T;
+  /** Runs when the player starts a game type with a valid seed; the menu has hidden itself by then. */
+  readonly onStart: (seed: number, type: T) => void;
   /** The menu's own text bindings; the menu disposes them when it hides. */
   readonly texts: TextScope;
   readonly language: LanguageChoice;
+  readonly playerName: TextPick;
 }
 
 export class StartMenu<T extends string> {
   private readonly input: HTMLInputElement;
   private readonly hint: HTMLDivElement;
   private readonly serverStatus: HTMLDivElement;
-  private readonly gameTypes: GameTypeSwitch<T>;
+  private readonly buttons = new Map<T, HTMLButtonElement>();
   private readonly texts: TextScope;
 
-  /** Builds the menu inside `root` and shows it, with the seed field focused. `root` should cover the window. */
+  /** Builds the screen inside `root` and shows it, the focused entry focused. `root` should cover the window. */
   public constructor(
     private readonly root: HTMLElement,
     private readonly options: StartMenuOptions<T>,
   ) {
     const texts = (this.texts = options.texts);
+    root.appendChild(menuTitle(texts));
     const form = root.appendChild(document.createElement('form'));
-    form.className = 'panel menu-panel';
+    form.className = 'menu-panel plaque';
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      this.start();
+      this.start((event as SubmitEvent).submitter ?? null);
     });
-    texts.bind(form.appendChild(document.createElement('h1')), (m) => m.menu.title);
-    texts.bind(form.appendChild(document.createElement('p')), (m) => m.menu.tagline);
-
-    const label = form.appendChild(document.createElement('label'));
-    label.className = 'seed';
-    texts.bind(label.appendChild(document.createElement('span')), (m) => m.menu.mapSeed);
-    this.input = label.appendChild(document.createElement('input'));
-    this.input.inputMode = 'numeric';
-    this.input.autocomplete = 'off';
-    this.input.spellcheck = false;
-    this.input.value = String(options.initialSeed);
-    this.input.addEventListener('input', () => this.setInvalid(false));
-    const random = label.appendChild(this.button((m) => m.menu.random, 'button'));
-    random.addEventListener('click', () => this.rollSeed());
-
-    this.gameTypes = new GameTypeSwitch(options.gameTypes, options.initialGameType, texts);
-    form.appendChild(this.gameTypes.element);
-    form.appendChild(new LanguageSwitch(options.language, texts).element);
+    for (const entry of options.entries) form.appendChild(this.entryButton(entry));
+    this.input = this.seedLine(form);
     this.hint = form.appendChild(document.createElement('div'));
     this.hint.className = 'hint';
-    form.appendChild(this.button((m) => m.menu.startGame, 'submit')).classList.add('primary');
-    this.serverStatus = form.appendChild(document.createElement('div'));
+    root.appendChild(menuPlayer(options.playerName, options.language, texts));
+    this.serverStatus = document.createElement('div');
     this.serverStatus.className = 'server-status';
+    root.appendChild(menuChronicle(this.serverStatus, texts));
     this.setServerStatus((m) => m.menu.server.checking, 'checking');
-
     root.hidden = false;
-    this.input.focus();
-    this.input.select();
+    this.buttons.get(options.focused)?.focus();
   }
 
   /**
-   * Shows `text` as the game server's status under Start, looking `state`. Call when the server check answers; safe
-   * after `hide` (it then changes nothing on screen).
+   * Shows `text` as the game server's status in the chronicle, looking `state`. Call when the server check answers;
+   * safe after `hide` (it then changes nothing on screen).
    */
   public setServerStatus(text: TextPick, state: 'checking' | 'online' | 'offline'): void {
     this.texts.bind(this.serverStatus, text);
     this.serverStatus.dataset.state = state;
   }
 
-  /**
-   * Lets the player choose game type `value`, or not; disabling the chosen type switches to the first type still
-   * enabled. Call when what a type needs (e.g. the game server) turns out to be there or not.
-   */
+  /** Lets the player start game type `value`, or not. Call when what a type needs (the game server) is there or not. */
   public setChoiceEnabled(value: T, enabled: boolean): void {
-    this.gameTypes.setChoiceEnabled(value, enabled);
+    const button = this.buttons.get(value);
+    if (button) button.disabled = !enabled;
   }
 
-  /** Takes the menu off the screen for good. */
+  /** Takes the screen away for good. */
   public hide(): void {
     this.root.hidden = true;
     this.root.replaceChildren();
     this.texts.dispose();
   }
 
-  private start(): void {
+  private entryButton(entry: MenuEntry<T>): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'submit';
+    button.name = 'type';
+    button.value = entry.value;
+    button.className = entry.primary ? 'entry primary' : 'entry';
+    button.innerHTML = iconSvg(entry.icon);
+    this.texts.bind(button.appendChild(document.createElement('span')), entry.label);
+    this.buttons.set(entry.value, button);
+    return button;
+  }
+
+  /** The seed field and the dice that rolls it, in `form`; returns the field. */
+  private seedLine(form: HTMLFormElement): HTMLInputElement {
+    const label = form.appendChild(document.createElement('label'));
+    label.className = 'seed-line';
+    this.texts.bind(label.appendChild(document.createElement('span')), (m) => m.menu.mapSeed);
+    const input = label.appendChild(document.createElement('input'));
+    input.inputMode = 'numeric';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.value = String(this.options.initialSeed);
+    input.addEventListener('input', () => this.setInvalid(false));
+    const dice = form.appendChild(document.createElement('button'));
+    dice.type = 'button';
+    dice.className = 'dice';
+    dice.innerHTML = iconSvg('dice');
+    this.texts.bindAttribute(dice, 'aria-label', (m) => m.menu.rollSeed);
+    this.texts.bindAttribute(dice, 'title', (m) => m.menu.rollSeed);
+    dice.addEventListener('click', () => {
+      input.value = String(this.options.randomSeed());
+      this.setInvalid(false);
+    });
+    return input;
+  }
+
+  /** Starts the entry `submitter` is, or else the focused entry, or else the first enabled one. */
+  private start(submitter: HTMLElement | null): void {
+    const enabled = [...this.buttons].filter(([, button]) => !button.disabled);
+    const pressed = enabled.find(([, button]) => button === submitter);
+    const chosen = pressed ?? enabled.find(([value]) => value === this.options.focused) ?? enabled[0];
+    if (!chosen) return;
     const seed = this.options.parseSeed(this.input.value);
     if (seed === null) {
       this.setInvalid(true);
@@ -106,23 +139,11 @@ export class StartMenu<T extends string> {
       return;
     }
     this.hide();
-    this.options.onStart(seed, this.gameTypes.value);
-  }
-
-  private rollSeed(): void {
-    this.input.value = String(this.options.randomSeed());
-    this.setInvalid(false);
+    this.options.onStart(seed, chosen[0]);
   }
 
   private setInvalid(invalid: boolean): void {
     this.input.classList.toggle('invalid', invalid);
     this.texts.bind(this.hint, (m) => (invalid ? m.menu.seedHint : ''));
-  }
-
-  private button(text: TextPick, type: 'button' | 'submit'): HTMLButtonElement {
-    const button = document.createElement('button');
-    button.type = type;
-    this.texts.bind(button, text);
-    return button;
   }
 }

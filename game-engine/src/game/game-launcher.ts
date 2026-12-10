@@ -14,7 +14,8 @@ import type { GameElements } from './game-elements';
 import { OnlineMatch } from './online-match';
 import { isSelfTestPage, selfTestPage } from './self-test-page';
 import { GAME_CONFIG } from './game-config';
-import { GAME_TYPE_CHOICES, type GameType, parseGameType, writeGameTypeToUrl } from './game-type';
+import { GAME_TYPE_ENTRIES, type GameType, parseGameType, writeGameTypeToUrl } from './game-type';
+import { loadPlayerName } from './player-name';
 import { parseSeed, parseSeedText, randomSeed, writeSeedToUrl } from './seed';
 import { serverStatusState, serverStatusText } from './server-status-text';
 import type { LoadedWorld } from './world-assembler';
@@ -69,11 +70,12 @@ export class GameLauncher {
       initialSeed: parseSeed(location.search),
       parseSeed: parseSeedText,
       randomSeed,
-      gameTypes: GAME_TYPE_CHOICES,
-      initialGameType: parseGameType(location.search),
+      entries: GAME_TYPE_ENTRIES,
+      focused: parseGameType(location.search),
       onStart: (seed, type) => void Effect.runFork(this.begin(seed, type)),
       texts: this.translator.scope(),
       language: { current: this.translator.language, choose: (language) => this.translator.setLanguage(language) },
+      playerName: (m) => loadPlayerName(m.lobby.defaultPlayer),
     });
     menu.setChoiceEnabled('online', false);
     Effect.runFork(this.checkServer(menu));
