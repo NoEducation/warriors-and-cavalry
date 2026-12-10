@@ -42,7 +42,7 @@ export class OnlineMatch {
   /**
    * A match shown in `elements`, its world made by `loader`, talking to the server through `link`, behind `overlay`;
    * the lobby screens are shown in `menuRoot`, new lobbies on `seed` unless the player types another; its text is in
-   * `translator`'s language.
+   * `translator`'s language; `beforeGame` runs right before the match's game is shown (it stops the menu's backdrop).
    */
   public constructor(
     private readonly elements: GameElements,
@@ -52,6 +52,7 @@ export class OnlineMatch {
     private readonly menuRoot: HTMLElement,
     private readonly seed: number,
     private readonly translator: Translator,
+    private readonly beforeGame: () => void = () => {},
   ) {
     this.status = new MatchStatus(elements.hudRoot.parentElement ?? elements.hudRoot, translator.scope());
   }
@@ -86,6 +87,7 @@ export class OnlineMatch {
       const loaded = yield* self.loader.load(params, onStage, 'online', start.yourSlot);
       if (self.ended) return yield* Effect.never;
 
+      self.beforeGame();
       document.body.classList.remove('in-menu');
       self.overlay.hide();
       const game = new Game(self.elements, loaded, () => Effect.void, self.translator.scope(), match);

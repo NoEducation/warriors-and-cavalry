@@ -10,6 +10,7 @@ import { LoadingOverlay } from '../ui/loading-overlay';
 import { StartMenu } from '../ui/start-menu';
 import { DEV_AIDS } from './dev-aids';
 import { Game } from './game';
+import { MenuBackdrop } from './menu-backdrop';
 import type { GameElements } from './game-elements';
 import { OnlineMatch } from './online-match';
 import { isSelfTestPage, selfTestPage } from './self-test-page';
@@ -39,6 +40,8 @@ export class GameLauncher {
   private game: Game | null = null;
   /** The game type chosen in the start menu; "New map" keeps it. */
   private gameType: GameType = 'raiders';
+  /** The showcase map behind the start and lobby screens. */
+  private readonly backdrop: MenuBackdrop;
 
   /**
    * Prepares the loading overlay inside `elements.loadingRoot`, making worlds with `loader`, checking the game server
@@ -53,6 +56,7 @@ export class GameLauncher {
     private readonly translator: Translator,
   ) {
     this.overlay = new LoadingOverlay(elements.loadingRoot, translator.scope());
+    this.backdrop = new MenuBackdrop(elements.renderer, matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
   /**
@@ -66,6 +70,7 @@ export class GameLauncher {
       Effect.runFork(selfTestPage(this.overlay));
       return;
     }
+    this.backdrop.start(this.loader);
     const menu = new StartMenu<GameType>(this.elements.menuRoot, {
       initialSeed: parseSeed(location.search),
       parseSeed: parseSeedText,
@@ -101,13 +106,16 @@ export class GameLauncher {
    */
   private begin(seed: number, type: GameType): Effect.Effect<void> {
     return Effect.suspend(() => {
+      // A showcase map still being made would hold up the worker: give it up, the sky stays.
+      if (!this.backdrop.showing) this.backdrop.stop();
       writeGameTypeToUrl(type);
       if (type === 'online') {
-        return new OnlineMatch(this.elements, this.loader, this.link, this.overlay, this.elements.menuRoot, seed, this.translator).play();
+        return new OnlineMatch(this.elements, this.loader, this.link, this.overlay, this.elements.menuRoot, seed, this.translator, this.backdrop.stop).play();
       }
       this.gameType = type;
       writeSeedToUrl(seed);
       return this.loadWorld(seed, (loaded) => {
+        this.backdrop.stop();
         document.body.classList.remove('in-menu');
         this.game = new Game(this.elements, loaded, this.loadWorld, this.translator.scope());
         this.game.start();

@@ -32,6 +32,15 @@ export function clampDt(dt: number): number {
   return clamp(dt, 0, CAMERA_CONFIG.maxDt);
 }
 
+/**
+ * The yaw in radians to turn in a frame of `dtSeconds` (clamped like every camera frame) to circle once every
+ * `secondsPerTurn`; 0 when `secondsPerTurn` is not a positive finite number.
+ */
+export function orbitYawStep(dtSeconds: number, secondsPerTurn: number): number {
+  if (!Number.isFinite(secondsPerTurn) || secondsPerTurn <= 0) return 0;
+  return (2 * Math.PI * clampDt(dtSeconds)) / secondsPerTurn;
+}
+
 /** A camera move on the ground plane, in world units. */
 export interface PanDelta {
   readonly dx: number;
