@@ -49,6 +49,7 @@
   --shadow-60: color-mix(in srgb, var(--black) 60%, transparent);
   --shadow-80: color-mix(in srgb, var(--black) 80%, transparent);
   --shadow-85: color-mix(in srgb, var(--black) 85%, transparent);
+  --shadow-95: color-mix(in srgb, var(--black) 95%, transparent);
   --select-fill: color-mix(in srgb, var(--select) 15%, transparent);
   --oak-veil: color-mix(in srgb, var(--oak-dark) 92%, transparent);
   --gold-faint: color-mix(in srgb, var(--gold) 20%, transparent);
