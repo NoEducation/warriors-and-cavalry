@@ -26,6 +26,21 @@
         pointer-events: none;
         background: radial-gradient(ellipse at center, transparent 60%, var(--shadow-25) 100%);
       }
+      /* On the start screen the map fades in over the sky once the showcase world is drawn (MenuBackdrop). */
+      body.in-menu #game {
+        opacity: 0;
+        transition: opacity 1s;
+      }
+      body.in-menu.backdrop-ready #game {
+        opacity: 1;
+      }
+      /* On the start screen, a darker left side for the menu and a darker corner for the chronicle. */
+      body.in-menu #vignette {
+        background:
+          linear-gradient(90deg, var(--shadow-85) 0%, transparent 45%),
+          radial-gradient(ellipse at 100% 100%, var(--shadow-60) 0%, transparent 35%),
+          radial-gradient(ellipse at center, transparent 60%, var(--shadow-25) 100%);
+      }
       #error {
         position: absolute;
         inset: 0;

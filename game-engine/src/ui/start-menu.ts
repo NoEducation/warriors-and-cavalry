@@ -50,7 +50,7 @@ export class StartMenu<T extends string> {
     const texts = (this.texts = options.texts);
     root.appendChild(menuTitle(texts));
     const form = root.appendChild(document.createElement('form'));
-    form.className = 'menu-panel plaque';
+    form.className = 'start-panel plaque';
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       this.start((event as SubmitEvent).submitter ?? null);
