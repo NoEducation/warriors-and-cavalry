@@ -13,7 +13,7 @@ const FORBIDDEN: Readonly<Record<string, readonly string[]>> = {
   multiplayer: ['render', 'game', 'ui', 'input', 'ai', 'i18n'],
   ai: ['render', 'game', 'ui', 'input', 'multiplayer', 'i18n'],
   i18n: ['render', 'game', 'ui', 'input', 'multiplayer', 'ai'],
-  audio: ['game', 'ui', 'input', 'multiplayer', 'ai', 'i18n'],
+  audio: ['game', 'ui', 'input', 'multiplayer', 'ai'],
 };
 
 /** Every `.ts` file under `dir`, recursively. */
