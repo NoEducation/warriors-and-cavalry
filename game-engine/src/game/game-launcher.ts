@@ -72,6 +72,8 @@ export class GameLauncher {
       gameTypes: GAME_TYPE_CHOICES,
       initialGameType: parseGameType(location.search),
       onStart: (seed, type) => void Effect.runFork(this.begin(seed, type)),
+      texts: this.translator.scope(),
+      language: { current: this.translator.language, choose: (language) => this.translator.setLanguage(language) },
     });
     menu.setChoiceEnabled('online', false);
     Effect.runFork(this.checkServer(menu));

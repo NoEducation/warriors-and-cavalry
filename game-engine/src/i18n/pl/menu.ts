@@ -10,6 +10,11 @@ export const menu: Messages['menu'] = {
   seedHint: 'Ziarno mapy to liczba całkowita od 0 do 4294967295.',
   opponent: 'Przeciwnik',
   language: 'Język',
+  server: {
+    checking: 'Serwer: sprawdzanie…',
+    connected: (pingMs: number): string => `Serwer połączony · ${pingMs} ms`,
+    offline: 'Serwer nie działa: gra online niedostępna',
+  },
   gameTypes: {
     raiders: { label: 'Najeźdźcy', description: 'Odpieraj kolejne fale najeźdźców' },
     computer: { label: 'Komputer', description: 'Wznieś zamek przeciw twierdzy wrogiego pana' },

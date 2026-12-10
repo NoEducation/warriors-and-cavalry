@@ -1,6 +1,7 @@
 // The kind of game chosen in the start menu: against the raider waves, a computer player, or another player online.
 // No DOM in the pure parts (unit-tested in Node).
-import type { GameTypeChoice } from '../ui/start-menu';
+import type { Messages } from '../i18n/messages';
+import type { GameTypeChoice } from '../ui/game-type-switch';
 
 /** Every game type, in menu order. */
 export const GAME_TYPES = Object.freeze(['raiders', 'computer', 'online'] as const);
@@ -13,11 +14,15 @@ export interface MatchPlayers {
 }
 
 /** What the start menu offers for each game type, in menu order. */
-export const GAME_TYPE_CHOICES: readonly GameTypeChoice<GameType>[] = Object.freeze([
-  Object.freeze({ value: 'raiders', label: 'Raiders', description: 'Hold off the raider waves' }),
-  Object.freeze({ value: 'computer', label: 'Computer', description: "Raise your castle against a rival lord's" }),
-  Object.freeze({ value: 'online', label: 'Online', description: 'Play another player: create a lobby or join one' }),
-] as const);
+export const GAME_TYPE_CHOICES: readonly GameTypeChoice<GameType>[] = Object.freeze(
+  GAME_TYPES.map((value) =>
+    Object.freeze({
+      value,
+      label: (m: Messages): string => m.menu.gameTypes[value].label,
+      description: (m: Messages): string => m.menu.gameTypes[value].description,
+    }),
+  ),
+);
 
 /** The URL query parameter that holds the game type. */
 const MODE_PARAM = 'mode';

@@ -9,6 +9,11 @@ export const menu = {
   seedHint: 'A seed is a whole number from 0 to 4294967295.',
   opponent: 'Opponent',
   language: 'Language',
+  server: {
+    checking: 'Server: checking…',
+    connected: (pingMs: number): string => `Server connected · ${pingMs} ms`,
+    offline: 'Server not running: online play unavailable',
+  },
   gameTypes: {
     raiders: { label: 'Raiders', description: 'Hold off the raider waves' },
     computer: { label: 'Computer', description: "Raise your castle against a rival lord's" },
