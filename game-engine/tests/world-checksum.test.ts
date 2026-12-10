@@ -118,9 +118,9 @@ describe('worldChecksum', () => {
     // and animals (was 1718736017 before that), and again when it started covering the match (was 406315136
     // before that), and again when home areas grew to radius 48 (was 238872348 before that), and again when iron
     // joined the resources and iron ore the map (was 1775720726 before that), and again when it started covering
-    // building facings (was 3472612332 before that), and again when it started covering owners and every player slot (was 3135353968 before that), and again when iron ore moved to the coastal lowlands (was 3187731773 before that).
+    // building facings (was 3472612332 before that), and again when it started covering owners and every player slot (was 3135353968 before that), and again when iron ore moved to the coastal lowlands (was 3187731773 before that), and again when iron sites grew to 5 x 5 cores (was 3923337246 before that).
     // Tree looks are render-only, so changing them must not change this value.
-    expect(worldChecksum(generator.generate({ seed: 1, width: 512, height: 512 }))).toBe(3923337246);
+    expect(worldChecksum(generator.generate({ seed: 1, width: 512, height: 512 }))).toBe(2936865809);
   });
 
   it('differs for different seeds', () => {

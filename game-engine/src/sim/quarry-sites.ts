@@ -18,6 +18,8 @@ export interface SiteConfig {
   readonly maxLowlandHeight: number;
   /** Lowland only: the fewest Sand or Water tiles the ring around a core must hold. */
   readonly minShoreTiles: number;
+  /** Lowland only: how far above the core's mean height a ring tile may stand, so no slope rises right beside it. */
+  readonly maxRingRise: number;
   readonly coreSize: number;
   readonly stride: number;
   readonly maxRange: number;
@@ -40,6 +42,7 @@ export const QUARRY_CONFIG: SiteConfig = Object.freeze({
   minLowlandHeight: 0,
   maxLowlandHeight: 0,
   minShoreTiles: 0,
+  maxRingRise: 0,
   /** Side in tiles of a site's flat core; a 3 x 3 quarry fits anywhere on it. The site grows out from there. */
   coreSize: 4,
   /** Candidate cores are tested every this many tiles along each axis. */
@@ -131,11 +134,7 @@ export class QuarrySites {
     let rock = 0;
     for (let y = ty - c.ringWidth; y < ty + c.coreSize + c.ringWidth; y++) {
       for (let x = tx - c.ringWidth; x < tx + c.coreSize + c.ringWidth; x++) {
-        if (classify(x, y) !== TileType.Rock) continue;
-        const s = grid.width + 1;
-        const h = grid.heights;
-        const tileMean = (h[y * s + x] + h[y * s + x + 1] + h[(y + 1) * s + x] + h[(y + 1) * s + x + 1]) / 4;
-        if (tileMean >= mean + c.mountainRise) rock++;
+        if (classify(x, y) === TileType.Rock && this.tileMean(grid, x, y) >= mean + c.mountainRise) rock++;
       }
     }
     return rock >= c.minRockTiles;
@@ -153,7 +152,7 @@ export class QuarrySites {
     for (let y = ty - c.ringWidth; y < ty + c.coreSize + c.ringWidth; y++) {
       for (let x = tx - c.ringWidth; x < tx + c.coreSize + c.ringWidth; x++) {
         const type = classify(x, y);
-        if (type === TileType.Rock) return false;
+        if (type === TileType.Rock || this.tileMean(grid, x, y) > mean + c.maxRingRise) return false;
         if (type === TileType.Sand || type === TileType.Water) shore++;
       }
     }
@@ -182,6 +181,13 @@ export class QuarrySites {
       mean + scale * (gx * (cx - tx - n / 2) + gy * (cy - ty - n / 2));
     for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) grid.heights[(ty + y) * stride + tx + x] = plane(tx + x, ty + y);
     return plane;
+  }
+
+  /** Mean height of tile (x, y)'s four corners. */
+  private tileMean(grid: HeightGrid, x: number, y: number): number {
+    const s = grid.width + 1;
+    const h = grid.heights;
+    return (h[y * s + x] + h[y * s + x + 1] + h[(y + 1) * s + x] + h[(y + 1) * s + x + 1]) / 4;
   }
 
   private blockStats(grid: HeightGrid, tx: number, ty: number): { min: number; max: number; mean: number } {

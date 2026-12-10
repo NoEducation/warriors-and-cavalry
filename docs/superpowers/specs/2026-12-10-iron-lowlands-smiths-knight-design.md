@@ -63,9 +63,13 @@ Today `QuarrySites` finds candidate cores with `isFoothill`: a nearly flat block
     new `maxLowlandHeight`), which is the strip just inland of the beach;
   - at least `minShoreTiles` Sand or Water tiles lie in the ring around the core (`ringWidth`). It's near the sea,
     not just low;
-  - no Rock tile lies in that ring. It's not a foothill.
-- The other iron tuning stays: a 3 × 3 core grown up to 1 tile, at most 6 sites at least 48 tiles apart, and cores
-  at least 14 tiles from every quarry core. Flattening keeps the ground nearly level, which suits a swamp.
+  - no Rock tile lies in that ring. It's not a foothill;
+  - no ring tile stands more than `maxRingRise` (0.5) above the core, so flattening never cuts a bank beside it.
+- Spacing stays: at most 6 sites at least 48 tiles apart, cores at least 14 tiles from every quarry core.
+  Flattening keeps the ground nearly level, which suits a swamp.
+- **Size (changed 2026-12-10, after play):** the first lowland sites (a 3 × 3 core grown up to 1 tile) were hard to
+  find on the map. Each site is now a 5 × 5 core grown up to 2 tiles (up to 9 × 9), with a 4-tile ring, so every
+  site holds at least 25 tiles.
 - Iron sites stay rare: if a seed finds fewer lowland sites than before, that's acceptable, but **at least 2**
   should be found on the standard map sizes. The builder checks this over a batch of seeds and loosens the band or
   ring rules until it holds.
