@@ -5,6 +5,7 @@ import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
 import { resources } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/world';
+import { EN } from '../src/i18n/messages';
 
 const SIZE = 16;
 
@@ -22,12 +23,12 @@ describe('building hit points', () => {
       [ObjectKind.Wall]: 150, [ObjectKind.Gate]: 200, [ObjectKind.Tower]: 400, [ObjectKind.Stairs]: 60,
       [ObjectKind.Tree]: 0, [ObjectKind.Stump]: 0,
     };
-    for (const kind of Object.values(ObjectKind)) expect(OBJECT_KINDS[kind].hitPoints, OBJECT_KINDS[kind].name).toBe(expected[kind]);
+    for (const kind of Object.values(ObjectKind)) expect(OBJECT_KINDS[kind].hitPoints, EN.names.objects[kind]).toBe(expected[kind]);
   });
 
   it('describes the Barracks: 3x3, 40 wood and 10 stone, room for 8 soldiers', () => {
     const info = OBJECT_KINDS[ObjectKind.Barracks];
-    expect(info).toMatchObject({ name: 'Barracks', width: 3, height: 3, buildable: true, soldierRoom: 8, housing: 0 });
+    expect(info).toMatchObject({ width: 3, height: 3, buildable: true, soldierRoom: 8, housing: 0 });
     expect(info.cost).toEqual(resources(40, 10, 0));
     expect(info.production).toBeNull();
     expect(OBJECT_KINDS[ObjectKind.Keep].soldierRoom).toBe(0);

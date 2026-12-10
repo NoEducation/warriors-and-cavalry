@@ -6,6 +6,7 @@ import { BUILD_TOOLS } from './build-tool';
 import { type BuildingInfoView, buildingInfoLines } from './building-text';
 import { iconSvg } from './icons';
 import { setText, TrainingSection, type TrainingView } from './training-section';
+import { EN } from '../i18n/messages';
 
 /** What the panel shows of its building; `training` is null for anything but a Barracks. */
 export interface BuildingPanelView {
@@ -53,7 +54,7 @@ export class BuildingPanel {
     if (kind !== this.shownKind) {
       const icon = BUILD_TOOLS.find((e) => e.tool?.type === 'build' && e.tool.kind === kind)?.icon;
       this.portrait.innerHTML = icon ? iconSvg(icon) : '';
-      this.name.textContent = OBJECT_KINDS[kind].name;
+      this.name.textContent = EN.names.objects[kind];
       this.shownKind = kind;
     }
     this.root.hidden = false;

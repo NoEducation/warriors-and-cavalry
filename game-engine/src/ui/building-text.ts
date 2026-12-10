@@ -5,9 +5,10 @@ import { TICKS_PER_SECOND } from '../sim/game-time';
 import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
 import type { PopulationSummary } from '../sim/population';
 import type { ProductionState } from '../sim/production';
-import { RESOURCE_KINDS, RESOURCE_NAMES } from '../sim/resource-kind';
+import { RESOURCE_KINDS } from '../sim/resource-kind';
 import type { HitPoints } from '../sim/structures';
 import { peasantCountText, productionStatusText } from './status-text';
+import { EN } from '../i18n/messages';
 
 /** What the building panel shows of one building. */
 export interface BuildingInfoView {
@@ -34,11 +35,11 @@ export function buildingInfoLines(view: BuildingInfoView): string[] {
   if (view.enemy) return lines;
   if (info.production) {
     const { resource, yield: amount, cycleTicks } = info.production;
-    lines.push(`Makes ${amount} ${RESOURCE_NAMES[resource]} every ${cycleTicks / TICKS_PER_SECOND} s`);
+    lines.push(`Makes ${amount} ${EN.names.resources[resource]} every ${cycleTicks / TICKS_PER_SECOND} s`);
   }
   if (view.production) lines.push(...productionLines(view.production));
   if (info.housing > 0) lines.push(`Houses ${info.housing} · Peasants ${peasantCountText(view.population)}`);
-  const stored = RESOURCE_KINDS.filter((k) => info.storage[k] > 0).map((k) => `${info.storage[k]} ${RESOURCE_NAMES[k]}`);
+  const stored = RESOURCE_KINDS.filter((k) => info.storage[k] > 0).map((k) => `${info.storage[k]} ${EN.names.resources[k]}`);
   if (stored.length > 0) lines.push(`Stores ${stored.join(', ')}`);
   if (info.soldierRoom > 0) lines.push(`Room for ${info.soldierRoom} soldiers`);
   return lines;

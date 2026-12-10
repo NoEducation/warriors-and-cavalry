@@ -2,16 +2,18 @@
 // it, so a missing, extra or misspelt Polish entry fails the build.
 import type { Language } from './language';
 import { menu as enMenu } from './en/menu';
+import { names as enNames } from './en/names';
 import { menu as plMenu } from './pl/menu';
+import { names as plNames } from './pl/names';
 
 /** The English messages: the source of truth for what text exists. */
-export const EN = { menu: enMenu };
+export const EN = { menu: enMenu, names: enNames };
 
 /** All the text of one language, read as properties (`m.menu.start`). */
 export type Messages = typeof EN;
 
 /** The Polish messages. */
-export const PL: Messages = { menu: plMenu };
+export const PL: Messages = { menu: plMenu, names: plNames };
 
 /** Picks one text out of the messages; a widget keeps it to show the text again in another language. */
 export type TextPick = (m: Messages) => string;

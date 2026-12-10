@@ -1,8 +1,8 @@
 // Player-facing text for every reason a command can fail. No DOM.
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
-import { RESOURCE_NAMES } from '../sim/resource-kind';
 import type { World } from '../sim/world';
 import type { CommandResult, WorldCommand } from '../sim/world-command';
+import { EN } from '../i18n/messages';
 
 /** Why a command failed. */
 export type FailureReason = Extract<CommandResult, { ok: false }>['reason'];
@@ -47,7 +47,7 @@ const TRAIN_FAILURE_TEXT: Partial<Record<FailureReason, string>> = {
 export function buildFailureText(world: World, kind: ObjectKind, reason: FailureReason): string {
   if (reason !== 'NotEnoughResources') return REASON_TEXT[reason];
   const missing = world.economy.missing(OBJECT_KINDS[kind].cost);
-  return missing === null ? REASON_TEXT[reason] : `not enough ${RESOURCE_NAMES[missing]}`;
+  return missing === null ? REASON_TEXT[reason] : `not enough ${EN.names.resources[missing]}`;
 }
 
 /** The text after `Cannot train:` for `reason`. */

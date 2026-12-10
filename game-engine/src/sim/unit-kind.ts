@@ -9,7 +9,6 @@ export const UNIT_KIND_LIST: readonly UnitKind[] = Object.freeze([UnitKind.Spear
 
 /** Static description of a unit kind. Distances are whole tiles, measured as `max(|dx|, |dy|)`. */
 export interface UnitKindInfo {
-  readonly name: string;
   /** Paid at the Barracks when the soldier is queued. */
   readonly cost: ResourceAmounts;
   /** Ticks of training before it steps out of the Barracks. */
@@ -28,7 +27,6 @@ export interface UnitKindInfo {
 /** Frozen; tune by editing the source. */
 export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freeze({
   [UnitKind.Spearman]: Object.freeze({
-    name: 'Spearman',
     cost: resources(5, 0, 10),
     trainTicks: 100,
     hitPoints: 60,
@@ -38,7 +36,6 @@ export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freez
     sight: 6,
   }),
   [UnitKind.Archer]: Object.freeze({
-    name: 'Archer',
     cost: resources(10, 0, 12),
     trainTicks: 120,
     hitPoints: 35,

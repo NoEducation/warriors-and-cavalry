@@ -11,13 +11,6 @@ export const RESOURCE_KINDS: readonly ResourceKind[] = Object.freeze([
   ResourceKind.Iron,
 ]);
 
-/** Lower-case names for messages, e.g. `not enough wood`. */
-export const RESOURCE_NAMES: Record<ResourceKind, string> = Object.freeze({
-  [ResourceKind.Wood]: 'wood',
-  [ResourceKind.Stone]: 'stone',
-  [ResourceKind.Food]: 'food',
-  [ResourceKind.Iron]: 'iron',
-});
 
 /** A whole-number amount of every resource. */
 export type ResourceAmounts = Readonly<Record<ResourceKind, number>>;

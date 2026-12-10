@@ -9,7 +9,6 @@ export const ANIMAL_KIND_LIST: readonly AnimalKind[] = Object.freeze([AnimalKind
 
 /** Static description of an animal kind. Distances are whole tiles, times are ticks. */
 export interface AnimalKindInfo {
-  readonly name: string;
   /** Fewest and most animals in one herd or pack. */
   readonly minGroup: number;
   readonly maxGroup: number;
@@ -27,7 +26,6 @@ export interface AnimalKindInfo {
 /** Frozen; tune by editing the source. */
 export const ANIMAL_KINDS: Readonly<Record<AnimalKind, AnimalKindInfo>> = Object.freeze({
   [AnimalKind.Deer]: Object.freeze({
-    name: 'Deer',
     minGroup: 3,
     maxGroup: 5,
     pace: Object.freeze({ straightStepTicks: 6, diagonalStepTicks: 9 }),
@@ -37,7 +35,6 @@ export const ANIMAL_KINDS: Readonly<Record<AnimalKind, AnimalKindInfo>> = Object
     shyness: 4,
   }),
   [AnimalKind.Wolf]: Object.freeze({
-    name: 'Wolf',
     minGroup: 2,
     maxGroup: 3,
     pace: Object.freeze({ straightStepTicks: 4, diagonalStepTicks: 6 }),

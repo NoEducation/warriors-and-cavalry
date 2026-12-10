@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ECONOMY_CONFIG, Economy } from '../src/sim/economy';
-import { NO_RESOURCES, RESOURCE_KINDS, RESOURCE_NAMES, ResourceKind, resources } from '../src/sim/resource-kind';
+import { NO_RESOURCES, RESOURCE_KINDS, ResourceKind, resources } from '../src/sim/resource-kind';
+import { EN } from '../src/i18n/messages';
 
 function expectSane(economy: Economy): void {
   for (const kind of RESOURCE_KINDS) {
     const amount = economy.amount(kind);
-    expect(Number.isInteger(amount), `${RESOURCE_NAMES[kind]} is a whole number`).toBe(true);
+    expect(Number.isInteger(amount), `${EN.names.resources[kind]} is a whole number`).toBe(true);
     expect(amount).toBeGreaterThanOrEqual(0);
     expect(amount).toBeLessThanOrEqual(economy.capacity(kind));
   }
@@ -14,7 +15,7 @@ function expectSane(economy: Economy): void {
 describe('ResourceKind', () => {
   it('lists wood, stone, food and iron in that order', () => {
     expect(RESOURCE_KINDS).toEqual([ResourceKind.Wood, ResourceKind.Stone, ResourceKind.Food, ResourceKind.Iron]);
-    expect(RESOURCE_KINDS.map((k) => RESOURCE_NAMES[k])).toEqual(['wood', 'stone', 'food', 'iron']);
+    expect(RESOURCE_KINDS.map((k) => EN.names.resources[k])).toEqual(['wood', 'stone', 'food', 'iron']);
     expect(resources(1, 2, 3, 4)).toEqual({
       [ResourceKind.Wood]: 1,
       [ResourceKind.Stone]: 2,

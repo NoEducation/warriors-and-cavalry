@@ -1,0 +1,50 @@
+// What every kind in the game is called in Polish.
+//
+// Glossary (the owner's choices; keep later entries consistent with it):
+//   Keep             twierdza
+//   Hovel            chata
+//   Woodcutter's hut chata drwala
+//   Stockpile        skład
+//   seed             ziarno mapy
+import { AnimalKind } from '../../sim/animal-kind';
+import { ObjectKind } from '../../sim/object-kind';
+import { ResourceKind } from '../../sim/resource-kind';
+import { TileType } from '../../sim/tiles';
+import { UnitKind } from '../../sim/unit-kind';
+import type { Messages } from '../messages';
+
+export const names: Messages['names'] = {
+  objects: {
+    [ObjectKind.Tree]: 'Drzewo',
+    [ObjectKind.Keep]: 'Twierdza',
+    [ObjectKind.Hovel]: 'Chata',
+    [ObjectKind.WoodcutterHut]: 'Chata drwala',
+    [ObjectKind.Stockpile]: 'Skład',
+    [ObjectKind.Granary]: 'Spichlerz',
+    [ObjectKind.Quarry]: 'Kamieniołom',
+    [ObjectKind.WheatFarm]: 'Pole pszenicy',
+    [ObjectKind.Wall]: 'Mur',
+    [ObjectKind.Gate]: 'Brama',
+    [ObjectKind.Tower]: 'Wieża',
+    [ObjectKind.Stump]: 'Pniak',
+    [ObjectKind.Stairs]: 'Schody',
+    [ObjectKind.Barracks]: 'Koszary',
+    [ObjectKind.IronMine]: 'Kopalnia żelaza',
+  },
+  units: { [UnitKind.Spearman]: 'Włócznik', [UnitKind.Archer]: 'Łucznik' },
+  animals: { [AnimalKind.Deer]: 'Jeleń', [AnimalKind.Wolf]: 'Wilk' },
+  resources: {
+    [ResourceKind.Wood]: 'drewno',
+    [ResourceKind.Stone]: 'kamień',
+    [ResourceKind.Food]: 'żywność',
+    [ResourceKind.Iron]: 'żelazo',
+  },
+  terrain: {
+    [TileType.Water]: 'Woda',
+    [TileType.Sand]: 'Piasek',
+    [TileType.Grass]: 'Trawa',
+    [TileType.Rock]: 'Skała',
+    [TileType.Quarry]: 'Złoże kamienia',
+    [TileType.IronOre]: 'Ruda żelaza',
+  },
+};

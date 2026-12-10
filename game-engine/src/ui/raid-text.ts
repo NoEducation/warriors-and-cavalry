@@ -2,8 +2,9 @@
 import type { SoldierSummary } from '../sim/army';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import type { RaidView } from '../sim/raid-schedule';
-import { RESOURCE_NAMES, ResourceKind } from '../sim/resource-kind';
+import { ResourceKind } from '../sim/resource-kind';
 import { type UnitKind, UNIT_KINDS } from '../sim/unit-kind';
+import { EN } from '../i18n/messages';
 
 /** Food first: it is what soldiers are about. */
 const COST_ORDER: readonly ResourceKind[] = [ResourceKind.Food, ResourceKind.Wood, ResourceKind.Stone];
@@ -26,7 +27,8 @@ export function soldierCountText(soldiers: SoldierSummary): string {
 
 /** `Spearman · 10 food, 5 wood`: a training button's label, food first. */
 export function trainButtonText(kind: UnitKind): string {
-  const { name, cost } = UNIT_KINDS[kind];
-  const parts = COST_ORDER.filter((k) => cost[k] > 0).map((k) => `${cost[k]} ${RESOURCE_NAMES[k]}`);
+  const { cost } = UNIT_KINDS[kind];
+  const name = EN.names.units[kind];
+  const parts = COST_ORDER.filter((k) => cost[k] > 0).map((k) => `${cost[k]} ${EN.names.resources[k]}`);
   return `${name} · ${parts.join(', ')}`;
 }

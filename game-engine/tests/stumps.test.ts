@@ -14,7 +14,7 @@ function flatWorld(): World {
 
 describe('Stump kind', () => {
   it('is a 1 x 1 object players cannot build', () => {
-    expect(OBJECT_KINDS[ObjectKind.Stump]).toMatchObject({ name: 'Stump', width: 1, height: 1, buildable: false });
+    expect(OBJECT_KINDS[ObjectKind.Stump]).toMatchObject({ width: 1, height: 1, buildable: false });
     expect(POPULATION_CONFIG.stumpTicks).toBe(600);
   });
 });

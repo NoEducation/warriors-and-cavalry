@@ -6,6 +6,7 @@ import type { TrainingQueueView } from '../sim/training';
 import { UNIT_KIND_LIST, type UnitKind, UNIT_KINDS } from '../sim/unit-kind';
 import { iconSvg, UNIT_ICONS } from './icons';
 import { soldierCountText, trainButtonText } from './raid-text';
+import { EN } from '../i18n/messages';
 
 /** What the training section shows of its Barracks. */
 export interface TrainingView {
@@ -52,7 +53,7 @@ export class TrainingSection {
     const full = soldiers.count + queue.kinds.length >= soldiers.room;
     for (const [kind, button] of this.buttons) button.classList.toggle('unaffordable', full || !economy.canAfford(UNIT_KINDS[kind].cost));
     const front = queue.kinds[0];
-    const training = front === undefined ? 'Nobody in training' : `Training ${UNIT_KINDS[front].name} ${Math.floor((100 * queue.progress) / UNIT_KINDS[front].trainTicks)}%`;
+    const training = front === undefined ? 'Nobody in training' : `Training ${EN.names.units[front]} ${Math.floor((100 * queue.progress) / UNIT_KINDS[front].trainTicks)}%`;
     const queued = queue.kinds.length > 1 ? ` · ${queue.kinds.length - 1} waiting` : '';
     setText(this.queueLine, training + queued);
     setText(this.soldierLine, `Soldiers ${soldierCountText(soldiers)}`);

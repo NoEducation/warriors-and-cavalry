@@ -2,6 +2,7 @@
 import { OBJECT_KINDS } from '../sim/object-kind';
 import { OPENING_KINDS, type OpeningView } from '../sim/opening';
 import { OPENING_TITLE, openingClockText } from './opening-text';
+import { EN } from '../i18n/messages';
 
 /** Under this many ticks left, the clock turns to the danger colour. */
 const URGENT_TICKS = 300;
@@ -22,7 +23,7 @@ export class OpeningPanel {
     const list = this.element.appendChild(document.createElement('ul'));
     for (const kind of OPENING_KINDS) {
       const row = list.appendChild(document.createElement('li'));
-      row.textContent = OBJECT_KINDS[kind].name;
+      row.textContent = EN.names.objects[kind];
       this.rows.push(row);
     }
     this.clock = this.element.appendChild(document.createElement('div'));

@@ -7,6 +7,7 @@ import { ResourceKind } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/world';
 import type { ObjectCommandResult } from '../src/sim/world-command';
+import { EN } from '../src/i18n/messages';
 
 const SIZE = 16;
 
@@ -48,7 +49,7 @@ describe('OBJECT_KINDS housing', () => {
   it('houses 4 in a Keep and 4 in a Hovel, nobody elsewhere', () => {
     for (const kind of Object.values(ObjectKind)) {
       const expected = kind === ObjectKind.Keep || kind === ObjectKind.Hovel ? 4 : 0;
-      expect(OBJECT_KINDS[kind].housing, OBJECT_KINDS[kind].name).toBe(expected);
+      expect(OBJECT_KINDS[kind].housing, EN.names.objects[kind]).toBe(expected);
     }
   });
 });

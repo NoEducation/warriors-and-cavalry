@@ -10,13 +10,13 @@ import type { GameMap } from '../sim/game-map';
 import { OBJECT_KINDS } from '../sim/object-kind';
 import type { PlacementPreview } from '../sim/placement-preview';
 import type { TileCoord } from '../sim/tile-coord';
-import { TILE_NAMES } from '../sim/tiles';
 import type { WallLinePreview } from '../sim/wall-builder';
 import type { World } from '../sim/world';
 import { wallLineText } from '../ui/cost-text';
 import type { Hud } from '../ui/hud';
 import { productionStatusText } from '../ui/status-text';
 import type { BuildController } from './build-controller';
+import { EN } from '../i18n/messages';
 
 export class TileHover {
   /** The wall line the ghost and the message line show now; an identical preview needs no redraw. */
@@ -100,8 +100,8 @@ export class TileHover {
     const { map } = world;
     const object = world.objectAt(tile.tx, tile.ty);
     const type = map.tileAt(tile.tx, tile.ty);
-    const name = type === undefined ? '?' : TILE_NAMES[type];
-    const objectName = object ? OBJECT_KINDS[object.kind].name : undefined;
+    const name = type === undefined ? '?' : EN.names.terrain[type];
+    const objectName = object ? EN.names.objects[object.kind] : undefined;
     const production = object ? world.productionState(object.id) : null;
     const objectState = production ? productionStatusText(production.status) : undefined;
     this.hud.setTile({ ...tile, name, height: map.tileHeight(tile.tx, tile.ty), objectName, objectState });

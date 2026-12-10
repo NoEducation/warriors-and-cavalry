@@ -3,10 +3,11 @@
 import type { SoldierSummary } from '../sim/army';
 import type { EconomyView } from '../sim/economy';
 import type { PopulationSummary } from '../sim/population';
-import { RESOURCE_KINDS, RESOURCE_NAMES, type ResourceKind } from '../sim/resource-kind';
+import { RESOURCE_KINDS, type ResourceKind } from '../sim/resource-kind';
 import { type IconName, RESOURCE_ICONS, iconSvg } from './icons';
 import { soldierCountText } from './raid-text';
 import { peasantCountText } from './status-text';
+import { EN } from '../i18n/messages';
 
 /** One slot's elements and what it last showed. */
 interface Slot {
@@ -24,7 +25,7 @@ export class ResourceBar {
   /** Builds one slot per resource and one for the workers inside `root`. Create once at setup. */
   public constructor(private readonly root: HTMLElement) {
     for (const kind of RESOURCE_KINDS) {
-      const name = RESOURCE_NAMES[kind];
+      const name = EN.names.resources[kind];
       this.resources.set(kind, this.addSlot(RESOURCE_ICONS[kind], name.charAt(0).toUpperCase() + name.slice(1)));
     }
     this.peasants = this.addSlot('peasant', 'Workers / worker limit');

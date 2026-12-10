@@ -3,6 +3,7 @@ import { type BuildToolEntry, keyLabel } from './build-tool';
 import { OBJECT_KINDS } from '../sim/object-kind';
 import { costParts, costText } from './cost-text';
 import { RESOURCE_ICONS, iconSvg } from './icons';
+import { EN } from '../i18n/messages';
 
 export class BuildButton {
   public readonly element: HTMLButtonElement;
@@ -24,7 +25,8 @@ export class BuildButton {
     this.addSpan(button, 'name', entry.label);
     this.addSpan(button, 'key', keyLabel(entry.key));
     if (entry.tool.type === 'build') {
-      const { name, cost } = OBJECT_KINDS[entry.tool.kind];
+      const { cost } = OBJECT_KINDS[entry.tool.kind];
+      const name = EN.names.objects[entry.tool.kind];
       const costLine = this.addSpan(button, 'cost', '');
       for (const part of costParts(cost)) {
         const piece = this.addSpan(costLine, '', String(part.amount));
