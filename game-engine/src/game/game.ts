@@ -91,7 +91,7 @@ export class Game {
     private readonly lockstep: LockstepMatch | null = null,
   ) {
     const { canvas, hudRoot, resourceRoot, buildBarRoot } = elements;
-    this.pixelRenderer = new PixelRenderer(canvas, GAME_CONFIG.pixelScale);
+    this.pixelRenderer = elements.renderer.get();
     this.world = first.world;
     this.inbox = lockstep?.inbox ?? new LocalInbox();
     if (!lockstep) this.rival.build(this.world, this.inbox);
