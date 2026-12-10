@@ -18,13 +18,13 @@ export const GAME_CONFIG = Object.freeze({
   /** Default length of the opening stage in ticks (3 minutes); a setup screen may choose another per match. */
   openingTicks: 1800,
   /** The showcase map behind the start screen: its seed and size in tiles (smaller than a game map, quick to make). */
-  menuSeed: 1,
+  menuSeed: 8,
   menuMapSize: 128,
   /** Seconds the start screen's camera takes to circle the showcase map once. */
   menuOrbitSeconds: 120,
   /** The point the start screen's camera circles (null: the map's centre) and its distance from it. */
   menuFocus: null as { readonly x: number; readonly z: number } | null,
-  menuCameraDistance: 60,
+  menuCameraDistance: 110,
   /** Seed of the map shown when the URL names none (or an invalid one). */
   defaultSeed: 1,
   /** Speed multipliers the player can step through, slowest first. */
