@@ -1,4 +1,6 @@
 // The lobby browser: the player's name, the open lobbies with Join, and a form to create a lobby (its name and seed).
+import type { TextPick } from '../i18n/messages';
+import type { TextScope } from '../i18n/text-scope';
 import { menuButton, menuField } from './menu-parts';
 
 /** One open lobby as the list shows it (the server's `LobbySummary`). */
@@ -24,6 +26,8 @@ export interface LobbyBrowserOptions {
   readonly onJoin: (playerName: string, lobbyId: string) => void;
   readonly onRefresh: () => void;
   readonly onBack: () => void;
+  /** The browser's text bindings; whoever replaces the browser disposes them. */
+  readonly texts: TextScope;
 }
 
 export class LobbyBrowser {
@@ -33,42 +37,44 @@ export class LobbyBrowser {
   private readonly lobbyName: HTMLInputElement;
   private readonly seed: HTMLInputElement;
   private readonly buttons: HTMLButtonElement[] = [];
+  private readonly texts: TextScope;
 
   /** Builds the browser inside `root` (replacing what was there) and shows it, with "Loading lobbies" in the list. */
   public constructor(
     root: HTMLElement,
     private readonly options: LobbyBrowserOptions,
   ) {
+    const texts = (this.texts = options.texts);
     const panel = document.createElement('form');
     panel.className = 'panel menu-panel lobby-panel';
     panel.addEventListener('submit', (event) => {
       event.preventDefault();
       this.create();
     });
-    panel.appendChild(document.createElement('h1')).textContent = 'Online';
-    this.nameInput = panel.appendChild(menuField('Your name', options.playerName, 32)).querySelector('input')!;
+    texts.bind(panel.appendChild(document.createElement('h1')), (m) => m.lobby.title);
+    this.nameInput = panel.appendChild(menuField((m) => m.lobby.yourName, options.playerName, 32, texts)).querySelector('input')!;
 
     const header = panel.appendChild(document.createElement('div'));
     header.className = 'lobby-header';
-    header.appendChild(document.createElement('span')).textContent = 'Open lobbies';
-    header.appendChild(this.button('Refresh', () => options.onRefresh()));
+    texts.bind(header.appendChild(document.createElement('span')), (m) => m.lobby.openLobbies);
+    header.appendChild(this.button((m) => m.lobby.refresh, () => options.onRefresh()));
     this.list = panel.appendChild(document.createElement('ul'));
     this.list.className = 'lobby-list';
     this.showLobbies(null);
 
     const create = panel.appendChild(document.createElement('div'));
     create.className = 'lobby-create';
-    this.lobbyName = create.appendChild(menuField('Lobby', '', 40)).querySelector('input')!;
-    this.lobbyName.placeholder = 'your name’s game';
-    const seedField = create.appendChild(menuField('Seed', String(options.initialSeed), 10));
+    this.lobbyName = create.appendChild(menuField((m) => m.lobby.lobby, '', 40, texts)).querySelector('input')!;
+    texts.bindAttribute(this.lobbyName, 'placeholder', (m) => m.lobby.lobbyPlaceholder);
+    const seedField = create.appendChild(menuField((m) => m.lobby.seed, String(options.initialSeed), 10, texts));
     this.seed = seedField.querySelector('input')!;
     this.seed.inputMode = 'numeric';
-    seedField.appendChild(this.button('Random', () => (this.seed.value = String(options.randomSeed()))));
-    panel.appendChild(this.button('Create lobby', null)).classList.add('primary');
+    seedField.appendChild(this.button((m) => m.menu.random, () => (this.seed.value = String(options.randomSeed()))));
+    panel.appendChild(this.button((m) => m.lobby.createLobby, null)).classList.add('primary');
 
     this.message = panel.appendChild(document.createElement('div'));
     this.message.className = 'hint';
-    panel.appendChild(this.button('Back', () => options.onBack()));
+    panel.appendChild(this.button((m) => m.lobby.back, () => options.onBack()));
     root.replaceChildren(panel);
     root.hidden = false;
   }
@@ -78,16 +84,16 @@ export class LobbyBrowser {
     if (lobbies === null || lobbies.length === 0) {
       const empty = document.createElement('li');
       empty.className = 'empty';
-      empty.textContent = lobbies === null ? 'Loading lobbies…' : 'No open lobbies. Create one!';
+      this.texts.bind(empty, (m) => (lobbies === null ? m.lobby.loading : m.lobby.none));
       this.list.replaceChildren(empty);
       return;
     }
     this.list.replaceChildren(...lobbies.map((lobby) => this.row(lobby)));
   }
 
-  /** Shows `text` under the form (a refusal, or why the player is back here); empty clears it. */
-  public setMessage(text: string): void {
-    this.message.textContent = text;
+  /** Shows `text` under the form (a refusal, or why the player is back here); null clears it. */
+  public setMessage(text: TextPick | null): void {
+    this.texts.bind(this.message, text ?? ((): string => ''));
   }
 
   /** Disables every button while a call to the server is under way. */
@@ -100,36 +106,37 @@ export class LobbyBrowser {
     const name = row.appendChild(document.createElement('span'));
     name.className = 'name';
     name.textContent = lobby.name;
-    name.title = `Host: ${lobby.hostName}`;
+    this.texts.bindAttribute(name, 'title', (m) => m.lobby.host(lobby.hostName));
     row.appendChild(document.createElement('span')).textContent = `${lobby.players}/${lobby.capacity}`;
     const sameBuild = lobby.hostBuildId === this.options.buildId;
     const full = lobby.players >= lobby.capacity;
-    const join = row.appendChild(this.button(sameBuild ? 'Join' : 'Different version', () => this.join(lobby.lobbyId)));
+    const join = row.appendChild(this.button((m) => (sameBuild ? m.lobby.join : m.lobby.differentVersion), () => this.join(lobby.lobbyId)));
     join.dataset.locked = String(!sameBuild || full);
     join.disabled = !sameBuild || full;
-    if (!sameBuild) join.title = `The host plays build ${lobby.hostBuildId}; this game is ${this.options.buildId}.`;
+    const mine = this.options.buildId;
+    if (!sameBuild) this.texts.bindAttribute(join, 'title', (m) => m.lobby.versionTip(lobby.hostBuildId, mine));
     return row;
   }
 
   private join(lobbyId: string): void {
-    this.setMessage('');
+    this.setMessage(null);
     this.options.onJoin(this.nameInput.value, lobbyId);
   }
 
   private create(): void {
     const seed = this.options.parseSeed(this.seed.value);
     if (seed === null) {
-      this.setMessage('A seed is a whole number from 0 to 4294967295.');
+      this.setMessage((m) => m.menu.seedHint);
       this.seed.focus();
       return;
     }
-    this.setMessage('');
+    this.setMessage(null);
     this.options.onCreate(this.nameInput.value, this.lobbyName.value, seed);
   }
 
   /** A button running `onClick`, or the form's submit button when `onClick` is null. */
-  private button(text: string, onClick: (() => void) | null): HTMLButtonElement {
-    const button = menuButton(text, onClick);
+  private button(text: TextPick, onClick: (() => void) | null): HTMLButtonElement {
+    const button = menuButton(text, onClick, this.texts);
     this.buttons.push(button);
     return button;
   }

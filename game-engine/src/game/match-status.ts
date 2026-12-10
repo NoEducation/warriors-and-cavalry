@@ -7,6 +7,7 @@ import type * as Scope from 'effect/Scope';
 import type { LockstepMatch } from '../multiplayer/lockstep-match';
 import type { OnlineSession } from '../multiplayer/match-link';
 import { OnlineBadge } from '../ui/online-badge';
+import type { TextScope } from '../i18n/text-scope';
 
 /** How often the server is pinged for the badge. */
 const PING_EVERY = Duration.seconds(2);
@@ -16,8 +17,11 @@ export const BADGE_EVERY = Duration.millis(250);
 export class MatchStatus {
   private ping: number | null = null;
 
-  /** A status shown in `root` once `follow` runs. */
-  public constructor(private readonly root: HTMLElement) {}
+  /** A status shown in `root` once `follow` runs, its text bound in `texts`. */
+  public constructor(
+    private readonly root: HTMLElement,
+    private readonly texts: TextScope,
+  ) {}
 
   /** The last round trip to the server in milliseconds; null before the first. */
   public get pingMs(): number | null {
@@ -38,7 +42,7 @@ export class MatchStatus {
   }
 
   private badgeForever(match: LockstepMatch, slot: number): Effect.Effect<void> {
-    const badge = new OnlineBadge(this.root);
+    const badge = new OnlineBadge(this.root, this.texts);
     let heldFor = 0;
     const refresh = Effect.sync(() => {
       heldFor = match.heldAtGate && !match.stopped ? heldFor + 1 : 0;

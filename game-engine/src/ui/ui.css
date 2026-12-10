@@ -858,7 +858,7 @@ body.in-menu .online-badge {
 }
 .lobby-panel .lobby-members li::before {
   counter-increment: slot;
-  content: 'Slot ' counter(slot);
+  content: attr(data-slot) ' ' counter(slot);
   min-width: 52px;
   color: var(--parchment-dim);
 }

@@ -1,14 +1,15 @@
 // The heavy part of making a world, as one job that runs in the world-generation worker (or on the main thread when
 // there is none): terrain, forest plan and terrain chunk vertex data, returned as transferable typed arrays.
+import type { Messages } from '../i18n/messages';
 import { type TerrainChunkData, TerrainMeshBuilder } from '../render/terrain-mesh-builder';
 import type { HomeArea } from '../sim/home-area';
 import { MapGenerator, type MapParams } from '../sim/map-generator';
 
 /** The steps of loading a world, in order, with the text the loader shows for each. */
 export const WORLD_GEN_STAGES = Object.freeze({
-  terrain: 'Shaping the land',
-  mesh: 'Laying out the ground',
-  assembling: 'Raising the realm',
+  terrain: (m: Messages): string => m.match.stages.terrain,
+  mesh: (m: Messages): string => m.match.stages.mesh,
+  assembling: (m: Messages): string => m.match.stages.assembling,
 });
 
 export type WorldGenStage = keyof typeof WORLD_GEN_STAGES;

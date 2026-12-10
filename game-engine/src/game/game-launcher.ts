@@ -51,7 +51,7 @@ export class GameLauncher {
     private readonly link: MatchLinkShape,
     private readonly translator: Translator,
   ) {
-    this.overlay = new LoadingOverlay(elements.loadingRoot);
+    this.overlay = new LoadingOverlay(elements.loadingRoot, translator.scope());
   }
 
   /**
@@ -116,7 +116,7 @@ export class GameLauncher {
   /** The world source: shows the loader, makes the world off the main thread, hands it to `show`, hides the loader. */
   private readonly loadWorld = (seed: number, show: (loaded: LoadedWorld) => void): Effect.Effect<void> =>
     Effect.suspend(() => {
-      this.overlay.show(`Making map ${seed}`);
+      this.overlay.show((m) => m.match.makingMap(seed));
       const params = { seed, width: GAME_CONFIG.mapSize, height: GAME_CONFIG.mapSize };
       const onStage = (stage: WorldGenStage): void => this.overlay.setStage(WORLD_GEN_STAGES[stage]);
       return this.loader.load(params, onStage, this.gameType).pipe(
@@ -131,7 +131,7 @@ export class GameLauncher {
   private loadFailed(error: WorldGenFailed): Effect.Effect<void> {
     return Effect.suspend(() => {
       console.error(error);
-      this.overlay.showError('The map could not be made.');
+      this.overlay.showError((m) => m.match.mapFailed);
       // Before the first map the error stays up.
       if (!this.game) return Effect.void;
       const hideLater = Effect.andThen(Effect.sleep(FAILED_LOAD_TIME), Effect.sync(() => this.overlay.hide()));
@@ -145,7 +145,7 @@ export class GameLauncher {
       Effect.catch((error) =>
         Effect.sync(() => {
           console.error(error);
-          this.elements.showError('WebGL is not available in this browser.');
+          this.elements.showError(this.translator.messages.match.noWebGl);
         }),
       ),
       Effect.andThen(Effect.sync(() => this.overlay.hide())),

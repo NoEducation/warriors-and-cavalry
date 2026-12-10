@@ -1,10 +1,12 @@
-// Small pieces the menu screens share: a labelled text field and a plaque button.
+// Small pieces the menu screens share: a labelled text field and a plaque button, their words bound in a TextScope.
+import type { TextPick } from '../i18n/messages';
+import type { TextScope } from '../i18n/text-scope';
 
 /** A `<label>` with `caption` and a text input holding `value`, at most `maxLength` characters long. */
-export function menuField(caption: string, value: string, maxLength: number): HTMLLabelElement {
+export function menuField(caption: TextPick, value: string, maxLength: number, texts: TextScope): HTMLLabelElement {
   const label = document.createElement('label');
   label.className = 'field';
-  label.appendChild(document.createElement('span')).textContent = caption;
+  texts.bind(label.appendChild(document.createElement('span')), caption);
   const input = label.appendChild(document.createElement('input'));
   input.value = value;
   input.maxLength = maxLength;
@@ -14,10 +16,10 @@ export function menuField(caption: string, value: string, maxLength: number): HT
 }
 
 /** A button saying `text` that runs `onClick`; with `onClick` null it submits its form instead. */
-export function menuButton(text: string, onClick: (() => void) | null): HTMLButtonElement {
+export function menuButton(text: TextPick, onClick: (() => void) | null, texts: TextScope): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = onClick ? 'button' : 'submit';
-  button.textContent = text;
+  texts.bind(button, text);
   if (onClick) button.addEventListener('click', onClick);
   return button;
 }

@@ -12,20 +12,28 @@ import type { MatchStart } from '../multiplayer/protocol';
 import { LobbyBrowser } from '../ui/lobby-browser';
 import { LobbyRoom } from '../ui/lobby-room';
 import { backToMenu } from './back-to-menu';
-import { LOBBY_CLOSED_TEXT, lobbyRefusalText } from './lobby-text';
+import { lobbyRefusalText } from './lobby-text';
 import { cleanPlayerName, savePlayerName } from './player-name';
 import { parseSeedText, randomSeed } from './seed';
+import type { TextPick } from '../i18n/messages';
+import type { TextScope } from '../i18n/text-scope';
+import type { Translator } from '../i18n/translator';
 
 export class OnlineLobby {
   private browser: LobbyBrowser | null = null;
   private room: LobbyRoom | null = null;
+  private screenTexts: TextScope | null = null;
 
-  /** The lobby screens inside `root`, over `online`, whose player goes by `playerName`; new lobbies default to `seed`. */
+  /**
+   * The lobby screens inside `root`, over `online`, whose player goes by `playerName`; new lobbies default to `seed`.
+   * Their text is in `translator`'s language.
+   */
   public constructor(
     private readonly root: HTMLElement,
     private readonly online: OnlineSession,
     private playerName: string,
     private readonly seed: number,
+    private readonly translator: Translator,
   ) {}
 
   /**
@@ -39,18 +47,18 @@ export class OnlineLobby {
       yield* self.online.lobby.watch({
         onList: (lobbies) => self.browser?.showLobbies(lobbies),
         onUpdate: (lobby) => self.room?.show(lobby),
-        onClosed: () => void Effect.runFork(self.openBrowser(LOBBY_CLOSED_TEXT)),
+        onClosed: () => void Effect.runFork(self.openBrowser((m) => m.lobby.closed)),
         onStart: (start) => Deferred.doneUnsafe(started, Exit.succeed(start)),
         onMalformed: (reason) => Deferred.doneUnsafe(started, Exit.fail(new ProtocolBroken({ message: reason }))),
         onLost: (reason) => Deferred.doneUnsafe(started, Exit.fail(new ConnectionLost({ message: reason }))),
       });
-      yield* self.openBrowser('');
+      yield* self.openBrowser(null);
       return yield* Deferred.await(started);
     }).pipe(Effect.ensuring(Effect.sync(() => this.close())));
   }
 
   /** Shows the lobby browser with `message`, and fetches the open lobbies (from now on the server sends each change). */
-  private openBrowser(message: string): Effect.Effect<void> {
+  private openBrowser(message: TextPick | null): Effect.Effect<void> {
     return Effect.suspend(() => {
       this.room = null;
       this.browser = new LobbyBrowser(this.root, {
@@ -64,6 +72,7 @@ export class OnlineLobby {
         onJoin: (name, lobbyId) => void Effect.runFork(this.enter(name, this.online.lobby.join(lobbyId))),
         onRefresh: () => void Effect.runFork(this.refresh()),
         onBack: backToMenu,
+        texts: this.newScreen(),
       });
       this.browser.setMessage(message);
       return this.refresh();
@@ -106,7 +115,8 @@ export class OnlineLobby {
     this.browser = null;
     const room: LobbyRoom = new LobbyRoom(this.root, lobby, {
       playerId: this.online.playerId,
-      onLeave: () => void Effect.runFork(this.inRoom(room, this.online.lobby.leave(), () => this.openBrowser(''))),
+      texts: this.newScreen(),
+      onLeave: () => void Effect.runFork(this.inRoom(room, this.online.lobby.leave(), () => this.openBrowser(null))),
       onStart: () => void Effect.runFork(this.inRoom(room, this.online.lobby.start(), () => Effect.void)),
     });
     this.room = room;
@@ -129,8 +139,17 @@ export class OnlineLobby {
     );
   }
 
+  /** Drops the text bindings of the screen being replaced and returns a fresh scope for the next one. */
+  private newScreen(): TextScope {
+    this.screenTexts?.dispose();
+    this.screenTexts = this.translator.scope();
+    return this.screenTexts;
+  }
+
   /** Takes the screens away. */
   private close(): void {
+    this.screenTexts?.dispose();
+    this.screenTexts = null;
     this.browser = null;
     this.room = null;
     this.root.hidden = true;

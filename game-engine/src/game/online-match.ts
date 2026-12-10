@@ -53,14 +53,14 @@ export class OnlineMatch {
     private readonly seed: number,
     private readonly translator: Translator,
   ) {
-    this.status = new MatchStatus(elements.hudRoot.parentElement ?? elements.hudRoot);
+    this.status = new MatchStatus(elements.hudRoot.parentElement ?? elements.hudRoot, translator.scope());
   }
 
   /** Plays the match until the page leaves; a failure before the game starts is shown with "Back to menu". Never fails. */
   public play(): Effect.Effect<void> {
     return Effect.scoped(this.session()).pipe(
       Effect.catch((failure: OnlineFailure) =>
-        Effect.sync(() => this.showOver({ title: 'Match over', detail: onlineFailureText(failure) })),
+        Effect.sync(() => this.showOver({ title: (m) => m.match.over, detail: onlineFailureText(failure) })),
       ),
     );
   }
@@ -68,18 +68,19 @@ export class OnlineMatch {
   private session(): Effect.Effect<void, OnlineFailure, Scope.Scope> {
     const self = this;
     return Effect.gen(function* () {
-      self.overlay.show('Online');
-      self.overlay.setStage('Connecting to the server');
+      self.overlay.show((m) => m.match.online);
+      self.overlay.setStage((m) => m.match.connecting);
       const playerName = loadPlayerName();
       const online = yield* self.link.open(playerName);
       self.overlay.hide();
-      const start = yield* new OnlineLobby(self.menuRoot, online, playerName, self.seed).run();
+      const start = yield* new OnlineLobby(self.menuRoot, online, playerName, self.seed, self.translator).run();
       self.homeSlot = start.yourSlot;
       const { match, recorder } = onlineLockstep(online, start);
       self.recorder = recorder;
       yield* online.follow(start.matchId, { onTurn: (turn) => self.receive(match, turn), onEnd: (end) => self.end(match, end) });
 
-      self.overlay.show(`Making map ${start.seed}`);
+      const { seed } = start;
+      self.overlay.show((m) => m.match.makingMap(seed));
       const params = { seed: start.seed, width: GAME_CONFIG.mapSize, height: GAME_CONFIG.mapSize };
       const onStage = (stage: keyof typeof WORLD_GEN_STAGES): void => self.overlay.setStage(WORLD_GEN_STAGES[stage]);
       const loaded = yield* self.loader.load(params, onStage, 'online', start.yourSlot);
@@ -141,8 +142,8 @@ export class OnlineMatch {
   private showOver(text: EndText, withLog = false): void {
     this.overlay.show(text.title);
     this.overlay.showError(text.detail);
-    this.overlay.setAction('Back to menu', backToMenu);
-    if (DEV_AIDS && withLog) this.overlay.setSecondaryAction('Download match log', () => downloadMatchLog(this.recorder.toLog()));
+    this.overlay.setAction((m) => m.match.backToMenu, backToMenu);
+    if (DEV_AIDS && withLog) this.overlay.setSecondaryAction(() => 'Download match log', () => downloadMatchLog(this.recorder.toLog()));
   }
 
   /** Ends the match once the game's own rules decide it for this player, and leaves it on the server. */

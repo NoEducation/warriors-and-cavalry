@@ -1,4 +1,5 @@
 // What the player is told when an online match cannot start or ends, by its own rules or otherwise. Pure.
+import type { TextPick } from '../i18n/messages';
 import type { MatchEnd } from '../multiplayer/match-events';
 import type { OutcomeView } from '../sim/world-command';
 import { outcomeBanner } from '../ui/outcome-text';
@@ -13,8 +14,8 @@ export type OnlineFailure =
 
 /** What the end panel says: a short title and a sentence. */
 export interface EndText {
-  readonly title: string;
-  readonly detail: string;
+  readonly title: TextPick;
+  readonly detail: TextPick;
 }
 
 /** The title and sentence for an online match that ended with `end`. */
@@ -22,19 +23,23 @@ export function matchEndText(end: MatchEnd): EndText {
   switch (end.kind) {
     case 'decided':
       return decidedText(end.outcome);
-    case 'desynced':
-      return { title: 'Out of sync', detail: `The two games went out of sync (tick ${end.tick}). The match cannot go on.` };
-    case 'opponentLeft':
+    case 'desynced': {
+      const { tick } = end;
+      return { title: (m) => m.match.ends.outOfSync, detail: (m) => m.match.ends.outOfSyncDetail(tick) };
+    }
+    case 'opponentLeft': {
+      const left = end.reason === 'left';
       return {
-        title: 'Opponent left',
-        detail: end.reason === 'left' ? 'Your opponent left the match.' : 'Your opponent lost their connection.',
+        title: (m) => m.match.ends.opponentLeft,
+        detail: (m) => (left ? m.match.ends.opponentLeftDetail : m.match.ends.opponentDisconnectedDetail),
       };
+    }
     case 'aborted':
       return abortedText(end.reason);
     case 'connectionLost':
-      return { title: 'Connection lost', detail: 'The connection to the game server was lost.' };
+      return { title: (m) => m.match.ends.connectionLost, detail: (m) => m.match.ends.connectionLostDetail };
     case 'protocolError':
-      return { title: 'Version problem', detail: 'The server sent something this game does not understand.' };
+      return { title: (m) => m.match.ends.versionProblem, detail: (m) => m.match.ends.versionProblemDetail };
   }
 }
 
@@ -52,39 +57,39 @@ export function decidedEnd(outcome: OutcomeView, homeSlot: number): MatchEnd | n
 function decidedText(outcome: 'victory' | 'defeat' | 'draw'): EndText {
   switch (outcome) {
     case 'victory':
-      return { title: 'Victory', detail: 'Victory! The rival keep has fallen' };
+      return { title: (m) => m.match.ends.victory, detail: (m) => m.match.ends.victoryDetail };
     case 'defeat':
-      return { title: 'Defeat', detail: 'Your keep has fallen.' };
+      return { title: (m) => m.match.ends.defeat, detail: (m) => m.match.ends.defeatDetail };
     case 'draw':
-      return { title: 'Draw', detail: 'Draw: no castle stands' };
+      return { title: (m) => m.match.ends.draw, detail: (m) => m.match.ends.drawDetail };
   }
 }
 
 function abortedText(reason: string): EndText {
-  if (reason === 'ReadyTimeout') return { title: 'Match cancelled', detail: 'Your opponent never got ready.' };
-  if (reason === 'ChecksumStalled') {
-    return { title: 'Match stopped', detail: 'One of the games stopped checking in with the server, so the match was stopped.' };
-  }
-  return { title: 'Match ended', detail: `The server ended the match (${reason}).` };
+  if (reason === 'ReadyTimeout') return { title: (m) => m.match.ends.cancelled, detail: (m) => m.match.ends.cancelledDetail };
+  if (reason === 'ChecksumStalled') return { title: (m) => m.match.ends.stopped, detail: (m) => m.match.ends.stoppedDetail };
+  return { title: (m) => m.match.ends.ended, detail: (m) => m.match.ends.endedDetail(reason) };
 }
 
 /** The sentence for an online match that could not start because of `failure`. */
-export function onlineFailureText(failure: OnlineFailure): string {
+export function onlineFailureText(failure: OnlineFailure): TextPick {
   switch (failure._tag) {
     case 'ServerUnreachable':
-      return 'The game server could not be reached.';
-    case 'HubCallFailed':
-      if (failure.message.includes('ProtocolMismatch')) return 'This game and the server are different versions.';
+      return (m) => m.match.failures.unreachable;
+    case 'HubCallFailed': {
+      const { message, method } = failure;
+      if (message.includes('ProtocolMismatch')) return (m) => m.match.failures.versions;
       // The server failed and closes the connection right after (docs/multiplayer-protocol.md, Refusals).
-      if (failure.message === 'ServerError') return 'The connection to the game server was lost.';
-      if (failure.message.includes('TooManyConnections')) return 'Too many connections from your network. Close another tab and try again.';
-      if (failure.message.includes('ServerFull')) return 'The server is full right now. Try again later.';
-      return `The server refused: ${failure.method}.`;
+      if (message === 'ServerError') return (m) => m.match.ends.connectionLostDetail;
+      if (message.includes('TooManyConnections')) return (m) => m.match.failures.tooManyConnections;
+      if (message.includes('ServerFull')) return (m) => m.match.failures.serverFull;
+      return (m) => m.match.failures.refused(method);
+    }
     case 'ProtocolBroken':
-      return 'The server sent something this game does not understand.';
+      return (m) => m.match.ends.versionProblemDetail;
     case 'ConnectionLost':
-      return 'The connection to the game server was lost.';
+      return (m) => m.match.ends.connectionLostDetail;
     case 'WorldGenFailed':
-      return 'The map could not be made.';
+      return (m) => m.match.mapFailed;
   }
 }

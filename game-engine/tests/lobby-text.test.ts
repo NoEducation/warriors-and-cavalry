@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { lobbyRefusalText } from '../src/game/lobby-text';
+import { lobbyRefusalText as refusalOf } from '../src/game/lobby-text';
+import { EN, PL } from '../src/i18n/messages';
+
+/** The English sentence for a lobby call that failed with `message`. */
+function lobbyRefusalText(message: string): string {
+  return refusalOf(message)(EN);
+}
 
 describe('lobbyRefusalText', () => {
   it('finds the refusal code in a hub error', () => {
@@ -21,5 +27,14 @@ describe('lobbyRefusalText', () => {
 
   it('has a plain sentence for anything else', () => {
     expect(lobbyRefusalText('Invocation canceled')).toBe('The server could not do that just now.');
+  });
+});
+
+describe('lobby refusals in Polish', () => {
+  it('says each refusal, and falls back in Polish for a code it does not know', () => {
+    expect(refusalOf('HubException: LobbyFull')(PL)).toBe('To lobby jest pełne.');
+    expect(refusalOf('HubException: SomethingNew')(EN)).toBe('The server could not do that just now.');
+    expect(refusalOf('HubException: SomethingNew')(PL)).toBe(PL.lobby.unknownRefusal);
+    expect(PL.lobby.unknownRefusal).not.toBe(EN.lobby.unknownRefusal);
   });
 });
