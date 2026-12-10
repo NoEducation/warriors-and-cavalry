@@ -18,7 +18,8 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 | `src/sim/` | Deterministic game state and rules: `GameMap`, `MapGenerator`, `World`, commands, `Footprint`, trees, game time, `Economy`, `Production`, peasants (`Population`, `Jobs`, `WorkerTrips`), `PathFinder`, walls (`WallBuilder`), `ObjectLifecycle` | nothing outside `src/sim/` |
 | `src/render/` | three.js drawing: terrain, water, trees, buildings, peasants, ghost, highlight, camera | `src/sim/` |
 | `src/input/` | Keyboard and pointer state, click-versus-drag | — |
-| `src/ui/` | HTML widgets: `Hud`, `BuildBar`, `ResourceBar`, the start menu and lobby screens; the build tool table (`BuildTool`) | `src/sim/` types and read-only data |
+| `src/ui/` | HTML widgets: `Hud`, `BuildBar`, `ResourceBar`, the start menu and lobby screens; the build tool table (`BuildTool`) | `src/sim/` types and read-only data; `src/i18n/` |
+| `src/i18n/` | Player-facing text in English and Polish: the messages (`en/`, `pl/`), `Translator`, `TextScope`, plurals | `src/sim/` types |
 | `src/game/` | The frame loop and the wiring between the layers: `Game`, `SimulationRunner`, `BuildController`, `TileHover`; `OnlineLobby`, the lobby browser and room until a match starts, and `OnlineMatch`, which plays an online match from connecting to its end | all of the above |
 | `src/multiplayer/` | Connecting players: `CommandInbox`, the one entry point for every player's commands (`LocalInbox` applies at once; `LockstepInbox` applies only from turns); lockstep (`TurnBuffer`, `LockstepMatch`: ticks never past the gate, checksum reports; plain TypeScript, it runs every tick); `HubConnection`, the SignalR connection to the game server, and `MatchLink`, a player's session over it (Effect services) with its `LobbyCalls`; `BUILD_ID`; the wire protocol's schemas (`docs/multiplayer-protocol.md` is their source of truth) | `src/sim/` |
 | `src/ai/` | The computer player (from PR 3) | `src/sim/` |

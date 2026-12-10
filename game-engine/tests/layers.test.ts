@@ -6,12 +6,13 @@ const SRC_DIR = join(__dirname, '..', 'src');
 
 /** Layers (top-level folders of `src`) that each layer must not import from; see the layer table in AGENTS.md. */
 const FORBIDDEN: Readonly<Record<string, readonly string[]>> = {
-  sim: ['render', 'game', 'ui', 'input', 'multiplayer', 'ai'],
-  render: ['game', 'ui', 'input', 'multiplayer', 'ai'],
+  sim: ['render', 'game', 'ui', 'input', 'multiplayer', 'ai', 'i18n'],
+  render: ['game', 'ui', 'input', 'multiplayer', 'ai', 'i18n'],
   ui: ['game', 'render', 'input', 'multiplayer', 'ai'],
-  input: ['game', 'render', 'ui', 'sim', 'multiplayer', 'ai'],
-  multiplayer: ['render', 'game', 'ui', 'input', 'ai'],
-  ai: ['render', 'game', 'ui', 'input', 'multiplayer'],
+  input: ['game', 'render', 'ui', 'sim', 'multiplayer', 'ai', 'i18n'],
+  multiplayer: ['render', 'game', 'ui', 'input', 'ai', 'i18n'],
+  ai: ['render', 'game', 'ui', 'input', 'multiplayer', 'i18n'],
+  i18n: ['render', 'game', 'ui', 'input', 'multiplayer', 'ai'],
 };
 
 /** Every `.ts` file under `dir`, recursively. */
@@ -48,7 +49,7 @@ describe('layer boundaries', () => {
     expect(sourceFiles(SRC_DIR).length).toBeGreaterThan(40);
   });
 
-  it('keeps sim and input on their own, render on sim only, and ui on sim only', () => {
+  it('keeps sim and input on their own, render on sim only, ui on sim and i18n, and i18n on sim', () => {
     expect(violations()).toEqual([]);
   });
 

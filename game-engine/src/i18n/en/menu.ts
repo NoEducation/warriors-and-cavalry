@@ -1,0 +1,17 @@
+// The start menu in English: the source every other language's start menu is checked against.
+
+export const menu = {
+  title: 'Warriors and Cavalry',
+  tagline: 'Raise a keep, put your people to work, hold the land.',
+  mapSeed: 'Map seed',
+  random: 'Random',
+  startGame: 'Start game',
+  seedHint: 'A seed is a whole number from 0 to 4294967295.',
+  opponent: 'Opponent',
+  language: 'Language',
+  gameTypes: {
+    raiders: { label: 'Raiders', description: 'Hold off the raider waves' },
+    computer: { label: 'Computer', description: "Raise your castle against a rival lord's" },
+    online: { label: 'Online', description: 'Play another player: create a lobby or join one' },
+  },
+};
