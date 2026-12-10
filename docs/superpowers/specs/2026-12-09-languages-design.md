@@ -262,11 +262,19 @@ because the game translates them.
 
 - **The game's name in Polish is "Wojownicy"** (2026-12-10). It is used for the start menu title and for
   `document.title` when the language is Polish. In English the name stays "Warriors and Cavalry".
+- **Polish terms** (2026-12-10). They open the glossary at the top of the `pl/` folder, so later entries stay
+  consistent:
+
+  | English | Polish |
+  | --- | --- |
+  | Keep | twierdza |
+  | Woodcutter's hut | chata drwala |
+  | Stockpile | skład |
+  | seed | ziarno mapy |
+
+- **The language switch is on the start menu only** (2026-12-10). No in-game options panel in this change.
 
 ## Open questions for the owner
 
-1. **Terminology.** Some words have more than one fitting Polish term: *Keep* (twierdza / donżon / zamek),
-   *Hovel* (chata / lepianka), *Stockpile* (skład / magazyn), *seed* (ziarno / kod mapy). The owner picks; the
-   chosen terms go in a short glossary at the top of the `pl/` folder, so later entries stay consistent.
-2. **Switch only on the start menu?** Or also in the in-game menu in this change? The mechanism supports both; the
-   extra work is the panel itself.
+1. **Hovel in Polish.** The owner's answer gave "chata drwala", which is already the Woodcutter's hut. The Hovel
+   (the peasants' house) needs its own word: *chata* or *lepianka*.
