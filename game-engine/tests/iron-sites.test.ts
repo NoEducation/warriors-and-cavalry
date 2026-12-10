@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { GameMap } from '../src/sim/game-map';
 import { IRON_GROWTH_CONFIG, IRON_SITE_CONFIG } from '../src/sim/iron-sites';
-import { MapGenerator } from '../src/sim/map-generator';
+import { tileInAnyCore } from '../src/sim/home-area';
+import { MAPGEN_CONFIG, MapGenerator } from '../src/sim/map-generator';
 import { ObjectKind } from '../src/sim/object-kind';
 import { TileType } from '../src/sim/tiles';
 
@@ -40,20 +41,19 @@ function patchesOf(map: GameMap, type: TileType): Tile[][] {
 }
 
 describe('iron ore sites', () => {
-  for (const seed of [1, 2, 3, 4, 5]) {
+  for (let seed = 1; seed <= 20; seed++) {
     describe(`seed ${seed} at 512 x 512`, () => {
-      const world = generator.generate({ seed, width: 512, height: 512 });
+      const layout = generator.generateLayout({ seed, width: 512, height: 512 });
+      const world = generator.buildWorld(layout);
       const { map } = world;
       const iron = patchesOf(map, TileType.IronOre);
-      const quarry = patchesOf(map, TileType.Quarry);
 
-      it('has a few iron sites, fewer and smaller than the quarry sites', () => {
+      it('has a few small iron sites', () => {
         expect(iron.length).toBeGreaterThanOrEqual(2);
         expect(iron.length).toBeLessThanOrEqual(IRON_SITE_CONFIG.maxSites);
-        expect(iron.length).toBeLessThan(quarry.length);
         const tiles = (patches: Tile[][]): number => patches.reduce((sum, p) => sum + p.length, 0);
-        expect(tiles(iron)).toBeLessThan(tiles(quarry) / 2);
         const side = IRON_SITE_CONFIG.coreSize + 2 * IRON_GROWTH_CONFIG.growRadius;
+        expect(tiles(iron)).toBeLessThanOrEqual(IRON_SITE_CONFIG.maxSites * side * side);
         for (const site of iron) expect(site.length).toBeLessThanOrEqual(side * side);
       });
 
@@ -64,18 +64,37 @@ describe('iron ore sites', () => {
         }
       });
 
-      it('puts every site at the foot of a mountain', () => {
-        for (const site of iron) {
-          const base = Math.min(...site.map((t) => map.tileHeight(t.tx, t.ty)));
-          const nearMountain = site.some(({ tx, ty }) => {
-            for (let y = ty - 2; y <= ty + 2; y++) {
-              for (let x = tx - 2; x <= tx + 2; x++) {
-                if (map.tileAt(x, y) === TileType.Rock && map.tileHeight(x, y) >= base + 1) return true;
-              }
+      it('puts every site on low ground by the sea', () => {
+        const near = (tx: number, ty: number, r: number, types: readonly TileType[]): boolean => {
+          for (let y = ty - r; y <= ty + r; y++) {
+            for (let x = tx - r; x <= tx + r; x++) if (types.includes(map.tileAt(x, y) as TileType)) return true;
+          }
+          return false;
+        };
+        const mountainNear = (tx: number, ty: number, base: number): boolean => {
+          for (let y = ty - 2; y <= ty + 2; y++) {
+            for (let x = tx - 2; x <= tx + 2; x++) {
+              if (map.tileAt(x, y) === TileType.Rock && map.tileHeight(x, y) >= base) return true;
             }
-            return false;
-          });
-          expect(nearMountain, `site at ${site[0].tx}, ${site[0].ty}`).toBe(true);
+          }
+          return false;
+        };
+        for (const site of iron) {
+          const where = `site at ${site[0].tx}, ${site[0].ty}`;
+          const base = Math.min(...site.map((t) => map.tileHeight(t.tx, t.ty)));
+          expect(site.some(({ tx, ty }) => near(tx, ty, 3, [TileType.Sand, TileType.Water])), where).toBe(true);
+          for (const { tx, ty } of site) {
+            expect(mountainNear(tx, ty, base), where).toBe(false);
+            const h = map.tileHeight(tx, ty);
+            expect(h, where).toBeGreaterThan(MAPGEN_CONFIG.seaLevel + MAPGEN_CONFIG.sandBand);
+            expect(h, where).toBeLessThanOrEqual(IRON_SITE_CONFIG.maxLowlandHeight + 0.5);
+          }
+        }
+      });
+
+      it('keeps iron ore out of every home core', () => {
+        for (const site of iron) {
+          for (const { tx, ty } of site) expect(tileInAnyCore(layout.homeAreas, tx, ty), `${tx}, ${ty}`).toBe(false);
         }
       });
 
