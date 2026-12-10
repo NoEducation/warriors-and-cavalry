@@ -77,10 +77,17 @@ export class StartMenu<T extends string> {
     this.serverStatus.dataset.state = state;
   }
 
-  /** Lets the player start game type `value`, or not. Call when what a type needs (the game server) is there or not. */
+  /**
+   * Lets the player start game type `value`, or not; the focused entry regains the focus when enabled again. Call when
+   * what a type needs (the game server) is there or not.
+   */
   public setChoiceEnabled(value: T, enabled: boolean): void {
     const button = this.buttons.get(value);
-    if (button) button.disabled = !enabled;
+    if (!button) return;
+    button.disabled = !enabled;
+    // Disabling took the focus away; give it back if nothing else has it.
+    const active = document.activeElement;
+    if (enabled && value === this.options.focused && (!active || active === document.body)) button.focus();
   }
 
   /** Takes the screen away for good. */
@@ -113,6 +120,12 @@ export class StartMenu<T extends string> {
     input.spellcheck = false;
     input.value = String(this.options.initialSeed);
     input.addEventListener('input', () => this.setInvalid(false));
+    // A browser submits Enter with the form's first button; Enter here means the focused entry instead.
+    input.addEventListener('keydown', (event) => {
+      if ((event as KeyboardEvent).key !== 'Enter') return;
+      event.preventDefault();
+      this.start(null);
+    });
     const dice = form.appendChild(document.createElement('button'));
     dice.type = 'button';
     dice.className = 'dice';

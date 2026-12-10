@@ -12,7 +12,7 @@ class FakeElement extends EventTarget {
   public name = '';
   public value = '';
   public checked = false;
-  public disabled = false;
+  private isDisabled = false;
   public hidden = true;
   public inputMode = '';
   public autocomplete = '';
@@ -21,6 +21,15 @@ class FakeElement extends EventTarget {
   public readonly children: FakeElement[] = [];
   public readonly classList = { add: (): void => {}, toggle: (): void => {} };
   public focused = false;
+
+  /** Like a browser, a control that becomes disabled loses the keyboard focus. */
+  public get disabled(): boolean {
+    return this.isDisabled;
+  }
+  public set disabled(value: boolean) {
+    this.isDisabled = value;
+    if (value) this.focused = false;
+  }
 
   public constructor(public readonly tagName: string) {
     super();
@@ -145,6 +154,23 @@ describe('StartMenu', () => {
     const { started } = menu(new Translator('en'), 'raiders');
     submit(null);
     expect(started).toEqual([[7, 'raiders']]);
+  });
+
+  it('Enter in the seed field starts the focused entry, not the first button', () => {
+    const { started } = menu(new Translator('en'), 'raiders');
+    const enter = new Event('keydown', { cancelable: true });
+    Object.defineProperty(enter, 'key', { value: 'Enter' });
+    seedField().dispatchEvent(enter);
+    expect(started).toEqual([[7, 'raiders']]);
+    expect(enter.defaultPrevented).toBe(true);
+  });
+
+  it('the focused entry gets the focus back when it is enabled again', () => {
+    const { start } = menu(new Translator('en'), 'online');
+    start.setChoiceEnabled('online', false);
+    expect(entry('online').focused).toBe(false);
+    start.setChoiceEnabled('online', true);
+    expect(entry('online').focused).toBe(true);
   });
 
   it('the dice rolls a new seed', () => {
