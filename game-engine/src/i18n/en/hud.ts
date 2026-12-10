@@ -16,7 +16,7 @@ export const hud = {
   raidNext: (clock: string): string => `Raiders in ${clock}`,
   /** `from` is one of `compass`. */
   raidWarning: (raiders: number, from: string): string =>
-    `${raiders} ${plural('en', raiders, { one: 'raider', many: 'raiders' })} approach ${from}!`,
+    `${raiders} ${plural('en', raiders, { one: 'raider approaches', many: 'raiders approach' })} ${from}!`,
   compass: {
     north: 'from the north',
     'north-east': 'from the north-east',

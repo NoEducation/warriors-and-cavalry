@@ -30,4 +30,10 @@ describe('messages', () => {
     expect(messagesFor('en')).toBe(EN);
     expect(messagesFor('pl')).toBe(PL);
   });
+  it('agrees the raid warning verb with the count in both languages', () => {
+    expect(EN.hud.raidWarning(1, EN.hud.compass.north)).toBe('1 raider approaches from the north!');
+    expect(EN.hud.raidWarning(3, EN.hud.compass.north)).toBe('3 raiders approach from the north!');
+    expect(PL.hud.raidWarning(1, PL.hud.compass.north)).toBe('1 najeźdźca nadciąga z północy!');
+    expect(PL.hud.raidWarning(3, PL.hud.compass.north)).toBe('3 najeźdźcy nadciągają z północy!');
+  });
 });
