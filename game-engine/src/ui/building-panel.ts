@@ -76,7 +76,11 @@ export class BuildingPanel {
   /** Shows `view`. Cheap to call every frame: the DOM changes only when the text does. */
   public update(view: BuildingPanelView): void {
     const lines = buildingInfoLines(view.info);
-    while (this.lines.children.length > lines.length) this.lines.lastElementChild?.remove();
+    while (this.lines.children.length > lines.length) {
+      const last = this.lines.lastElementChild as HTMLElement;
+      this.texts.unbind(last);
+      last.remove();
+    }
     while (this.lines.children.length < lines.length) this.lines.appendChild(document.createElement('div'));
     lines.forEach((text, i) => this.texts.bind(this.lines.children[i] as HTMLElement, text));
     this.training.update(view.training);

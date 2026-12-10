@@ -1,7 +1,7 @@
 // A lobby from the inside: its name and seed, the players by slot, Leave, and Start match for the host.
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
-import { menuButton } from './menu-parts';
+import { menuButton, unbindChildren } from './menu-parts';
 
 /** A lobby as its members see it (the server's `LobbyView`). */
 export interface LobbyRoomView {
@@ -63,6 +63,7 @@ export class LobbyRoom {
     this.title.textContent = view.name;
     const { seed } = view;
     this.options.texts.bind(this.seedLine, (m) => m.lobby.mapSeed(seed));
+    unbindChildren(this.options.texts, this.members);
     this.members.replaceChildren(
       ...Array.from({ length: view.capacity }, (_, slot) => this.memberLine(view.members.find((each) => each.slot === slot))),
     );

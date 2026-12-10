@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EN, PL } from '../src/i18n/messages';
+import { TextScope } from '../src/i18n/text-scope';
 import { Translator } from '../src/i18n/translator';
 
 describe('TextScope', () => {
@@ -64,5 +65,30 @@ describe('TextScope', () => {
     const texts = translator.scope();
     translator.setLanguage('pl');
     expect(texts.messages).toBe(PL);
+  });
+  it('forgets an unbound element and keeps the others', () => {
+    const translator = new Translator('en');
+    const texts = translator.scope();
+    const gone = { textContent: '' as string | null };
+    const kept = { textContent: '' as string | null };
+    texts.bind(gone, (m) => m.menu.title);
+    texts.bind(kept, (m) => m.menu.title);
+    texts.unbind(gone);
+    translator.setLanguage('pl');
+    expect(gone.textContent).toBe('Warriors and Cavalry');
+    expect(kept.textContent).toBe('Wojownicy');
+  });
+
+  it('stays disposed: a binding after dispose neither writes nor listens', () => {
+    let listeners = 0;
+    const source = { messages: EN, onChange: (): (() => void) => (listeners++, () => listeners--) };
+    const texts = new TextScope(source);
+    texts.bind({ textContent: '' }, (m) => m.menu.title);
+    texts.dispose();
+    const late = { textContent: '' as string | null };
+    texts.bind(late, (m) => m.menu.title);
+    texts.bindAttribute({ setAttribute: () => { throw new Error('written after dispose'); } }, 'title', (m) => m.menu.random);
+    expect(late.textContent).toBe('');
+    expect(listeners).toBe(0);
   });
 });

@@ -23,3 +23,8 @@ export function menuButton(text: TextPick, onClick: (() => void) | null, texts: 
   if (onClick) button.addEventListener('click', onClick);
   return button;
 }
+
+/** Forgets the text bindings of everything inside `list`. Call before replacing a list's children. */
+export function unbindChildren(texts: TextScope, list: Element): void {
+  for (const element of list.querySelectorAll('*')) texts.unbind(element);
+}

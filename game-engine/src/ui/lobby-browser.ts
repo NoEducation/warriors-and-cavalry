@@ -1,7 +1,7 @@
 // The lobby browser: the player's name, the open lobbies with Join, and a form to create a lobby (its name and seed).
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
-import { menuButton, menuField } from './menu-parts';
+import { menuButton, menuField, unbindChildren } from './menu-parts';
 
 /** One open lobby as the list shows it (the server's `LobbySummary`). */
 export interface LobbyListEntry {
@@ -81,6 +81,7 @@ export class LobbyBrowser {
 
   /** Shows `lobbies` in the list; null while they are still being fetched. Call with every list the server sends. */
   public showLobbies(lobbies: readonly LobbyListEntry[] | null): void {
+    unbindChildren(this.texts, this.list);
     if (lobbies === null || lobbies.length === 0) {
       const empty = document.createElement('li');
       empty.className = 'empty';

@@ -22,6 +22,7 @@ export class TextScope {
   /** Each bound element or attribute and how to write it, keyed by the element (and attribute name). */
   private readonly writers = new Map<object, Map<string, () => void>>();
   private stop: (() => void) | null = null;
+  private disposed = false;
 
   /** A scope reading from `source`; it starts listening with its first binding. */
   public constructor(private readonly source: TextSource) {}
@@ -47,14 +48,24 @@ export class TextScope {
     this.add(target, name, () => target.setAttribute(name, pick(this.source.messages)));
   }
 
-  /** Forgets every binding and stops listening. Call when the widget is taken off the screen. */
+  /** Forgets `target`'s text and attribute bindings. Call before taking an element away while the scope lives on. */
+  public unbind(target: object): void {
+    this.writers.delete(target);
+  }
+
+  /**
+   * Forgets every binding and stops listening, for good: a later `bind` is ignored. Call when the widget is taken off
+   * the screen.
+   */
   public dispose(): void {
     this.stop?.();
     this.stop = null;
     this.writers.clear();
+    this.disposed = true;
   }
 
   private add(target: object, key: string, write: () => void): void {
+    if (this.disposed) return;
     let byKey = this.writers.get(target);
     if (!byKey) this.writers.set(target, (byKey = new Map()));
     byKey.set(key, write);
