@@ -31,10 +31,14 @@ export class TextScope {
     return this.source.messages;
   }
 
-  /** Shows `pick`'s text in `target` now and after every language change, replacing an earlier binding of it. */
+  /**
+   * Shows `pick`'s text in `target` now and after every language change, replacing an earlier binding of it. Writes
+   * only when the text differs, so it is cheap to call every frame.
+   */
   public bind(target: TextTarget, pick: TextPick): void {
     this.add(target, '', () => {
-      target.textContent = pick(this.source.messages);
+      const text = pick(this.source.messages);
+      if (target.textContent !== text) target.textContent = text;
     });
   }
 

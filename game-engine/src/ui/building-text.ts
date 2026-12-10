@@ -48,7 +48,7 @@ export function buildingInfoLines(view: BuildingInfoView): string[] {
 /** `Worker: working · 40%`, plus a hint while the building has no worker. */
 function productionLines(state: ProductionState): string[] {
   const progress = state.status === 'working' ? ` · ${Math.floor((100 * state.progress) / state.cycleTicks)}%` : '';
-  const lines = [`Worker: ${productionStatusText(state.status)}${progress}`];
+  const lines = [`Worker: ${productionStatusText(state.status)(EN)}${progress}`];
   const hint = NO_WORKER_HINT[state.status];
   if (hint) lines.push(hint);
   return lines;

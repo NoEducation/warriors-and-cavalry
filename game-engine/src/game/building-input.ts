@@ -6,7 +6,8 @@ import type { UnitKind } from '../sim/unit-kind';
 import type { World } from '../sim/world';
 import { BuildingPanel } from '../ui/building-panel';
 import type { CommandSender } from './command-sender';
-import { trainFailureText } from './failure-text';
+import type { TextPick } from '../i18n/messages';
+import { cannotTrain, trainFailureText } from './failure-text';
 
 export class BuildingInput {
   private readonly panel: BuildingPanel;
@@ -17,7 +18,7 @@ export class BuildingInput {
   public constructor(
     parent: HTMLElement,
     private readonly currentWorld: () => World,
-    private readonly onMessage: (text: string) => void,
+    private readonly onMessage: (text: TextPick) => void,
     private readonly send: CommandSender,
   ) {
     this.panel = new BuildingPanel(parent, (kind) => this.train(kind), () => this.close());
@@ -67,6 +68,6 @@ export class BuildingInput {
   private train(kind: UnitKind): void {
     if (this.buildingId === null) return;
     const result = this.send(this.currentWorld(), { type: 'trainUnit', barracksId: this.buildingId, unitKind: kind });
-    if (!result.ok) this.onMessage(`Cannot train: ${trainFailureText(result.reason)}`);
+    if (!result.ok) this.onMessage(cannotTrain(trainFailureText(result.reason)));
   }
 }

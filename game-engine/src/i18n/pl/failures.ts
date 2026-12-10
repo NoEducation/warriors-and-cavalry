@@ -1,0 +1,45 @@
+// Why an order failed, in Polish.
+import { ResourceKind } from '../../sim/resource-kind';
+import type { Messages } from '../messages';
+
+export const failures: Messages['failures'] = {
+  cannotBuild: (why) => `Nie można budować: ${why}`,
+  cannotDemolish: (why) => `Nie można zburzyć: ${why}`,
+  cannotTrain: (why) => `Nie można szkolić: ${why}`,
+  cannotOrder: 'Nie można wydać rozkazu: nie ma tam drogi',
+  wallPartial: (placed, total, shortfall) => `Mur: zbudowano ${placed} z ${total}, ${shortfall}`,
+  notEnough: {
+    [ResourceKind.Wood]: 'za mało drewna',
+    [ResourceKind.Stone]: 'za mało kamienia',
+    [ResourceKind.Food]: 'za mało żywności',
+    [ResourceKind.Iron]: 'za mało żelaza',
+  },
+  train: { NotEnoughResources: 'za mało żywności lub drewna', NoSoldierRoom: 'brak miejsca na żołnierzy: zbuduj kolejne koszary' },
+  reasons: {
+    NotBuildable: 'tu nie można budować',
+    OutOfBounds: 'poza mapą',
+    BadTerrain: 'nieodpowiedni teren',
+    Occupied: 'zajęte',
+    TooSteep: 'zbyt stromo',
+    NeedsQuarryGround: 'wymaga złoża kamienia',
+    NeedsIronOre: 'wymaga rudy żelaza',
+    NeedsWall: 'musi stać obok muru lub wieży',
+    OutsideHomeArea: 'buduj na swoich ziemiach',
+    InOtherHomeArea: 'zbyt blisko zamku innego pana',
+    NotDuringOpening: 'najpierw wznieś swój zamek',
+    AlreadyPlaced: 'już postawiono',
+    OneKeepOnly: 'masz już twierdzę',
+    GameOver: 'gra się skończyła',
+    NotEnoughResources: 'za mało surowców',
+    UnknownObject: 'nic tu nie ma',
+    NotDemolishable: 'drzew nie można usunąć',
+    KeepDuringOpening: 'twierdza zostaje na czas otwarcia',
+    UnknownCommand: 'nieznany rozkaz',
+    NotABarracks: 'to nie są koszary',
+    QueueFull: 'kolejka jest pełna',
+    NoSoldierRoom: 'brak miejsca na żołnierzy: zbuduj koszary',
+    NoUnits: 'nie wybrano żołnierzy',
+    UnknownUnit: 'tam nie ma wroga',
+    NotYours: 'to należy do innego gracza',
+  },
+};

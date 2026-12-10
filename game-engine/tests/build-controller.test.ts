@@ -1,3 +1,4 @@
+import { EN } from '../src/i18n/messages';
 import { describe, expect, it } from 'vitest';
 import { BuildController } from '../src/game/build-controller';
 import { BUILD_TOOLS, type BuildTool, keyLabel } from '../src/ui/build-tool';
@@ -29,7 +30,7 @@ function flatWorld(start?: ResourceAmounts): World {
 
 function setup(world: World = flatWorld()): { world: World; controller: BuildController; messages: string[] } {
   const messages: string[] = [];
-  const controller = new BuildController((text) => messages.push(text), senderFor(new LocalInbox()));
+  const controller = new BuildController((text) => messages.push(text(EN)), senderFor(new LocalInbox()));
   return { world, controller, messages };
 }
 
@@ -384,7 +385,7 @@ describe('BuildController in a lockstep match', () => {
     const sent: unknown[] = [];
     const messages: string[] = [];
     const inbox = new LockstepInbox(new TurnBuffer(LOCKSTEP_DEFAULTS), (command) => sent.push(command));
-    const controller = new BuildController((text) => messages.push(text), senderFor(inbox));
+    const controller = new BuildController((text) => messages.push(text(EN)), senderFor(inbox));
     controller.selectTool(HOVEL);
     expect(controller.click(world, { tx: 4, ty: 4 })).toEqual({ ok: 'pending' });
     expect(sent).toEqual([{ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 4, ty: 4, facing: undefined }]);

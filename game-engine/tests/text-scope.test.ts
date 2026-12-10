@@ -40,6 +40,25 @@ describe('TextScope', () => {
     expect(el.textContent).toBe('Warriors and Cavalry');
   });
 
+  it('leaves text that has not changed alone', () => {
+    const translator = new Translator('en');
+    let writes = 0;
+    let text: string | null = '';
+    const el = {
+      get textContent(): string | null {
+        return text;
+      },
+      set textContent(value: string | null) {
+        writes += 1;
+        text = value;
+      },
+    };
+    const texts = translator.scope();
+    texts.bind(el, (m) => m.menu.title);
+    texts.bind(el, (m) => m.menu.title);
+    expect(writes).toBe(1);
+  });
+
   it('reads the current messages', () => {
     const translator = new Translator('en');
     const texts = translator.scope();

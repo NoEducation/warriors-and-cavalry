@@ -1,0 +1,42 @@
+// The HUD, banners and warnings in English.
+import type { ProductionStatus } from '../../sim/production';
+import { plural } from '../plural';
+
+export const hud = {
+  newMap: 'New map',
+  clock: (day: number, time: string): string => `Day ${day} · ${time}`,
+  paused: 'Paused',
+  onlineClockHint: 'Pause and speed are fixed in online matches',
+  seed: (seed: number): string => `Seed: ${seed}`,
+  tileNone: 'Tile: —',
+  tile: (tx: number, ty: number, terrain: string, height: string): string => `Tile: ${tx}, ${ty} ${terrain} h=${height}`,
+  fpsNone: 'FPS: —',
+  fps: (fps: number): string => `FPS: ${fps}`,
+  raidNow: (raiders: number): string => `Raid! ${raiders} ${plural('en', raiders, { one: 'raider', many: 'raiders' })}`,
+  raidNext: (clock: string): string => `Raiders in ${clock}`,
+  /** `from` is one of `compass`. */
+  raidWarning: (raiders: number, from: string): string =>
+    `${raiders} ${plural('en', raiders, { one: 'raider', many: 'raiders' })} approach ${from}!`,
+  compass: {
+    north: 'from the north',
+    'north-east': 'from the north-east',
+    east: 'from the east',
+    'south-east': 'from the south-east',
+    south: 'from the south',
+    'south-west': 'from the south-west',
+    west: 'from the west',
+    'north-west': 'from the north-west',
+  },
+  keepFallen: 'Your Keep has fallen',
+  opening: { title: 'Raise your castle', lost: 'Your castle was not raised in time' },
+  outcome: { victory: 'Victory! The rival keep has fallen', draw: 'Draw: no castle stands', defeat: 'Defeat' },
+  production: {
+    working: 'working',
+    noTrees: 'no trees nearby',
+    storageFull: 'storage full',
+    noWorker: 'no worker',
+    workerOnTheWay: 'worker on the way',
+    workerDelivering: 'worker delivering',
+    workerCannotReach: 'worker cannot reach',
+  } satisfies Record<ProductionStatus, string> as Record<ProductionStatus, string>,
+};

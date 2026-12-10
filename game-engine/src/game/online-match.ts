@@ -25,6 +25,7 @@ import { onlineLockstep } from './online-lockstep';
 import { loadPlayerName } from './player-name';
 import { WORLD_GEN_STAGES } from './world-gen-job';
 import type { WorldLoaderShape } from './world-loader';
+import type { Translator } from '../i18n/translator';
 
 export class OnlineMatch {
   private ended = false;
@@ -40,7 +41,8 @@ export class OnlineMatch {
 
   /**
    * A match shown in `elements`, its world made by `loader`, talking to the server through `link`, behind `overlay`;
-   * the lobby screens are shown in `menuRoot`, new lobbies on `seed` unless the player types another.
+   * the lobby screens are shown in `menuRoot`, new lobbies on `seed` unless the player types another; its text is in
+   * `translator`'s language.
    */
   public constructor(
     private readonly elements: GameElements,
@@ -49,6 +51,7 @@ export class OnlineMatch {
     private readonly overlay: LoadingOverlay,
     private readonly menuRoot: HTMLElement,
     private readonly seed: number,
+    private readonly translator: Translator,
   ) {
     this.status = new MatchStatus(elements.hudRoot.parentElement ?? elements.hudRoot);
   }
@@ -84,7 +87,7 @@ export class OnlineMatch {
 
       document.body.classList.remove('in-menu');
       self.overlay.hide();
-      const game = new Game(self.elements, loaded, () => Effect.void, match);
+      const game = new Game(self.elements, loaded, () => Effect.void, self.translator.scope(), match);
       self.game = game;
       game.start();
       if (DEV_AIDS) {

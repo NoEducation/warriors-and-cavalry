@@ -16,7 +16,7 @@ import { wallLineText } from '../ui/cost-text';
 import type { Hud } from '../ui/hud';
 import { productionStatusText } from '../ui/status-text';
 import type { BuildController } from './build-controller';
-import { EN } from '../i18n/messages';
+import type { TextPick } from '../i18n/messages';
 
 export class TileHover {
   /** The wall line the ghost and the message line show now; an identical preview needs no redraw. */
@@ -72,7 +72,8 @@ export class TileHover {
     this.shownWallLine = wallLine;
     if (wallLine) this.wallGhost.show(world, wallLine);
     else this.wallGhost.hide();
-    this.hud.setLiveMessage(wallLine ? wallLineText(wallLine.placedCount, wallLine.cost) : null);
+    const text = wallLine ? wallLineText(wallLine.placedCount, wallLine.cost) : null;
+    this.hud.setLiveMessage(text === null ? null : () => text);
   }
 
   /** Outlines the placement footprint, else the hovered object's footprint, else the hovered tile. */
@@ -100,8 +101,9 @@ export class TileHover {
     const { map } = world;
     const object = world.objectAt(tile.tx, tile.ty);
     const type = map.tileAt(tile.tx, tile.ty);
-    const name = type === undefined ? '?' : EN.names.terrain[type];
-    const objectName = object ? EN.names.objects[object.kind] : undefined;
+    const name: TextPick = type === undefined ? () => '?' : (m) => m.names.terrain[type];
+    const kind = object?.kind;
+    const objectName: TextPick | undefined = kind === undefined ? undefined : (m) => m.names.objects[kind];
     const production = object ? world.productionState(object.id) : null;
     const objectState = production ? productionStatusText(production.status) : undefined;
     this.hud.setTile({ ...tile, name, height: map.tileHeight(tile.tx, tile.ty), objectName, objectState });

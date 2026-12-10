@@ -1,4 +1,5 @@
 // The widgets that show the map round the player: the minimap and the raid warning. Refreshed every frame.
+import type { TextScope } from '../i18n/text-scope';
 import type { CameraRig } from '../render/camera-rig';
 import type { World } from '../sim/world';
 import { Minimap } from '../ui/minimap';
@@ -15,13 +16,20 @@ export class MapWidgets {
   /** The `performance.now()` time of the last minimap redraw; -Infinity forces one. */
   private lastDraw = -Infinity;
 
-  /** Builds the minimap and the raid warning inside `parent`; a click on the minimap moves `rig` there. Create once. */
-  public constructor(parent: HTMLElement, private readonly rig: CameraRig) {
+  /**
+   * Builds the minimap and the raid warning inside `parent`, its words bound in `texts`; a click on the minimap moves
+   * `rig` there. Create once.
+   */
+  public constructor(
+    parent: HTMLElement,
+    private readonly rig: CameraRig,
+    texts: TextScope,
+  ) {
     this.minimap = new Minimap(parent, (x, z) => {
       rig.focusOn(x, z);
       this.lastDraw = -Infinity;
     });
-    this.raidAlert = new RaidAlert(new RaidWarning(parent), GAME_CONFIG.raidWarningSeconds);
+    this.raidAlert = new RaidAlert(new RaidWarning(parent, texts), GAME_CONFIG.raidWarningSeconds);
   }
 
   /** Shows a new map: repaints the minimap's ground and forgets the old raids. Call when a world is shown. */

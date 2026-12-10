@@ -23,6 +23,7 @@ import type { SimulationRunner } from './simulation-runner';
 import { TileHover } from './tile-hover';
 import { TimeInput } from './time-input';
 import { WallTargetHover } from './wall-target-hover';
+import type { TextPick } from '../i18n/messages';
 
 /** What the input acts on. Game owns all of it; `currentWorld` returns the world shown right now. */
 export interface GameInputTargets {
@@ -65,7 +66,7 @@ export class GameInput {
   ) {
     const pointer = new Pointer(canvas);
     const { hud, highlight, ghost, wallGhost, rig, runner } = targets;
-    const message = (text: string): void => hud.showMessage(text, GAME_CONFIG.messageSeconds);
+    const message = (text: TextPick): void => hud.showMessage(text, GAME_CONFIG.messageSeconds);
     this.selection = new SelectionController(targets.send);
     const builder = new BuildController(message, targets.send);
     const picker = new TilePicker();

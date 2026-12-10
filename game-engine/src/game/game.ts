@@ -40,6 +40,7 @@ import { randomSeed, writeSeedToUrl } from './seed';
 import { SimulationRunner } from './simulation-runner';
 import { StatusDisplay } from './status-display';
 import type { LoadedWorld } from './world-assembler';
+import type { TextScope } from '../i18n/text-scope';
 
 /** The status widgets the frame loop refreshes. */
 interface GameWidgets {
@@ -86,6 +87,7 @@ export class Game {
     elements: GameElements,
     first: LoadedWorld,
     private readonly loadWorld: WorldSource,
+    private readonly texts: TextScope,
     private readonly lockstep: LockstepMatch | null = null,
   ) {
     const { canvas, hudRoot, resourceRoot, buildBarRoot } = elements;
@@ -93,7 +95,7 @@ export class Game {
     this.world = first.world;
     this.inbox = lockstep?.inbox ?? new LocalInbox();
     if (!lockstep) this.rival.build(this.world, this.inbox);
-    this.hud = new Hud(hudRoot, () => this.onNewMap());
+    this.hud = new Hud(hudRoot, texts, () => this.onNewMap());
     if (lockstep) this.joinLockstep(lockstep);
     this.input = this.createInput(canvas, buildBarRoot);
     this.widgets = this.createWidgets(resourceRoot, hudRoot.parentElement ?? hudRoot);
@@ -161,7 +163,7 @@ export class Game {
   /** Fixes pause and speed, and shows the home player's commands that failed when their turn was applied. */
   private joinLockstep(lockstep: LockstepMatch): void {
     this.runner.lockToRealTime();
-    this.hud.setClockHint('Pause and speed are fixed in online matches');
+    this.hud.setClockHint((m) => m.hud.onlineClockHint);
     lockstep.inbox.onHomeFailure((command, result) =>
       this.hud.showMessage(commandFailureText(this.world, command, result.reason), GAME_CONFIG.messageSeconds),
     );
@@ -188,9 +190,9 @@ export class Game {
         new ResourceBar(resourceRoot),
         this.input.buildInput,
         this.runner,
-        new OpeningPanel(overlayRoot),
+        new OpeningPanel(overlayRoot, this.texts),
       ),
-      map: new MapWidgets(overlayRoot, this.rig),
+      map: new MapWidgets(overlayRoot, this.rig, this.texts),
     };
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatGameTime, GAME_TIME_CONFIG, gameTimeAt, TICKS_PER_SECOND } from '../src/sim/game-time';
+import { timeOfDayText, GAME_TIME_CONFIG, gameTimeAt, TICKS_PER_SECOND } from '../src/sim/game-time';
 
 describe('gameTime', () => {
   it('has the agreed rates', () => {
@@ -21,8 +21,8 @@ describe('gameTime', () => {
     expect(gameTimeAt(tick)).toEqual({ day, hour, minute });
   });
 
-  it('formats as "Day N · HH:MM"', () => {
-    expect(formatGameTime(gameTimeAt(0))).toBe('Day 1 · 06:00');
-    expect(formatGameTime(gameTimeAt(1800))).toBe('Day 2 · 00:00');
+  it('writes the time of day as "HH:MM"', () => {
+    expect(timeOfDayText(gameTimeAt(0))).toBe('06:00');
+    expect(timeOfDayText(gameTimeAt(1800))).toBe('00:00');
   });
 });

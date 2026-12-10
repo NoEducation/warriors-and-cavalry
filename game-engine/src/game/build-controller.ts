@@ -7,7 +7,8 @@ import type { WallLinePreview } from '../sim/wall-builder';
 import type { World } from '../sim/world';
 import type { SubmitResult } from '../multiplayer/command-inbox';
 import type { CommandSender } from './command-sender';
-import { buildFailureText, REASON_TEXT } from './failure-text';
+import type { TextPick } from '../i18n/messages';
+import { buildFailureText, cannotBuild, cannotDemolish, demolishFailureText } from './failure-text';
 import type { BuildTool } from '../ui/build-tool';
 import { WallDrag } from './wall-drag';
 
@@ -23,7 +24,7 @@ export class BuildController {
    * `onMessage` receives a player-facing text for every rejected click; `send` carries the commands to the world.
    */
   public constructor(
-    private readonly onMessage: (text: string) => void,
+    private readonly onMessage: (text: TextPick) => void,
     private readonly send: CommandSender,
   ) {}
 
@@ -137,24 +138,25 @@ export class BuildController {
     if (tool.type === 'build') {
       const facing = isTurnable(tool.kind) ? (this.chosenFacing ?? undefined) : undefined;
       const result = this.send(world, { type: 'placeBuilding', kind: tool.kind, tx: tile.tx, ty: tile.ty, facing });
-      if (!result.ok) this.onMessage(`Cannot build: ${buildFailureText(world, tool.kind, result.reason)}`);
+      if (!result.ok) this.onMessage(cannotBuild(buildFailureText(world, tool.kind, result.reason)));
       return result;
     }
     const target = world.objectAt(tile.tx, tile.ty);
     const result: SubmitResult = target
       ? this.send(world, { type: 'demolish', objectId: target.id })
       : { ok: false, reason: 'UnknownObject' };
-    if (!result.ok) this.onMessage(`Cannot demolish: ${REASON_TEXT[result.reason]}`);
+    if (!result.ok) this.onMessage(cannotDemolish(demolishFailureText(result.reason)));
     return result;
   }
 
   /** Tells the player why a wall line failed, or how much of it the stone covered when it was not all built. */
   private reportWallLine(world: World, result: SubmitResult): void {
     if (!result.ok) {
-      this.onMessage(`Cannot build: ${buildFailureText(world, ObjectKind.Wall, result.reason)}`);
+      this.onMessage(cannotBuild(buildFailureText(world, ObjectKind.Wall, result.reason)));
     } else if ('unpaid' in result && result.unpaid > 0) {
       const shortfall = buildFailureText(world, ObjectKind.Wall, 'NotEnoughResources');
-      this.onMessage(`Wall: ${result.placed} of ${result.placed + result.unpaid} built, ${shortfall}`);
+      const { placed, unpaid } = result;
+      this.onMessage((m) => m.failures.wallPartial(placed, placed + unpaid, shortfall(m)));
     }
   }
 

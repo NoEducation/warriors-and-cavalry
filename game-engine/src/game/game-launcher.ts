@@ -101,13 +101,13 @@ export class GameLauncher {
     return Effect.suspend(() => {
       writeGameTypeToUrl(type);
       if (type === 'online') {
-        return new OnlineMatch(this.elements, this.loader, this.link, this.overlay, this.elements.menuRoot, seed).play();
+        return new OnlineMatch(this.elements, this.loader, this.link, this.overlay, this.elements.menuRoot, seed, this.translator).play();
       }
       this.gameType = type;
       writeSeedToUrl(seed);
       return this.loadWorld(seed, (loaded) => {
         document.body.classList.remove('in-menu');
-        this.game = new Game(this.elements, loaded, this.loadWorld);
+        this.game = new Game(this.elements, loaded, this.loadWorld, this.translator.scope());
         this.game.start();
       });
     });

@@ -1,17 +1,23 @@
 // HTML overlay: game clock, raid line, seed, hovered tile, FPS, a message line and a "New map" button; and the
-// defeat banner across the screen.
-import { formatGameTime, type GameTime } from '../sim/game-time';
+// defeat banner across the screen. Every line is in the player's language and follows a change of it.
+import type { TextPick } from '../i18n/messages';
+import type { TextScope } from '../i18n/text-scope';
+import { type GameTime, timeOfDayText } from '../sim/game-time';
 import type { TileCoord } from '../sim/tile-coord';
+import type { RaidLine } from './raid-text';
 
 /** What the HUD shows about the hovered tile. */
 export interface HudTileInfo extends TileCoord {
-  readonly name: string;
+  readonly name: TextPick;
   readonly height: number;
   /** Name of the object standing on the tile, if any. */
-  readonly objectName?: string;
+  readonly objectName?: TextPick;
   /** What that object is doing, e.g. `working` for a production building; shown after its name. */
-  readonly objectState?: string;
+  readonly objectState?: TextPick;
 }
+
+/** An empty line: what a cleared line shows in every language. */
+const NO_TEXT: TextPick = () => '';
 
 export class Hud {
   private readonly clockLine: HTMLDivElement;
@@ -25,9 +31,10 @@ export class Hud {
   /** True while the message line shows a `setLiveMessage` text rather than a timed message. */
   private liveMessage = false;
 
-  /** Builds the HUD inside `root`; `onNewMap` runs when the player clicks "New map". */
+  /** Builds the HUD inside `root` with its text bound in `texts`; `onNewMap` runs when the player clicks "New map". */
   public constructor(
     private readonly root: HTMLElement,
+    private readonly texts: TextScope,
     onNewMap: () => void,
   ) {
     this.clockLine = this.addLine();
@@ -43,15 +50,15 @@ export class Hud {
 
     const button = root.appendChild(document.createElement('button'));
     button.type = 'button';
-    button.textContent = 'New map';
+    texts.bind(button, (m) => m.hud.newMap);
     button.addEventListener('click', () => {
       // Drop focus so Space/Enter while moving the camera does not press the button again.
       button.blur();
       onNewMap();
     });
 
-    this.tileLine.textContent = 'Tile: —';
-    this.fpsLine.textContent = 'FPS: —';
+    texts.bind(this.tileLine, (m) => m.hud.tileNone);
+    texts.bind(this.fpsLine, (m) => m.hud.fpsNone);
   }
 
   /**
@@ -59,53 +66,56 @@ export class Hud {
    * at 1×. Cheap to call every frame: the DOM changes only when the text does.
    */
   public setClock(time: GameTime, paused: boolean, speed: number): void {
-    let text = formatGameTime(time);
-    if (paused) text += ' · Paused';
-    else if (speed !== 1) text += ` · ${speed}×`;
-    if (this.clockLine.textContent !== text) this.clockLine.textContent = text;
+    const timeOfDay = timeOfDayText(time);
+    this.texts.bind(this.clockLine, (m) => {
+      const clock = m.hud.clock(time.day, timeOfDay);
+      if (paused) return `${clock} · ${m.hud.paused}`;
+      return speed !== 1 ? `${clock} · ${speed}×` : clock;
+    });
   }
 
   /**
-   * Shows the raid line (`Raiders in 2:31`, `Raid! 3 raiders`; '' hides it) and, with `banner` text, the defeat banner
-   * (null hides it). Cheap to call every frame: the DOM changes only when the text does.
+   * Shows the raid line (`Raiders in 2:31`, `Raid! 3 raiders`; null hides it) and, with `banner` text, the defeat
+   * banner (null hides it). Cheap to call every frame: the DOM changes only when the text does.
    */
-  public setRaid(line: string, banner: string | null, kind: 'victory' | 'defeat' = 'defeat'): void {
-    if (this.raidLine.textContent !== line) this.raidLine.textContent = line;
-    this.raidLine.classList.toggle('active', line.startsWith('Raid!'));
-    if (this.banner.textContent !== (banner ?? '')) this.banner.textContent = banner ?? '';
+  public setRaid(line: RaidLine | null, banner: TextPick | null, kind: 'victory' | 'defeat' = 'defeat'): void {
+    this.texts.bind(this.raidLine, line?.text ?? NO_TEXT);
+    this.raidLine.classList.toggle('active', line?.active ?? false);
+    this.texts.bind(this.banner, banner ?? NO_TEXT);
     this.banner.hidden = banner === null;
     this.banner.classList.toggle('victory-banner', kind === 'victory');
   }
 
-  /** Sets the clock line's hover text, e.g. why pause and speed do nothing; '' removes it. */
-  public setClockHint(text: string): void {
-    this.clockLine.title = text;
+  /** Sets the clock line's hover text, e.g. why pause and speed do nothing. Call once, when it applies. */
+  public setClockHint(text: TextPick): void {
+    this.texts.bindAttribute(this.clockLine, 'title', text);
   }
 
   /** Shows the seed of the current map. Call after each map load. */
   public setSeed(seed: number): void {
-    this.seedLine.textContent = `Seed: ${seed}`;
+    this.texts.bind(this.seedLine, (m) => m.hud.seed(seed));
   }
 
   /** Shows the hovered tile, or a dash for null. Cheap to call every frame. */
   public setTile(info: HudTileInfo | null): void {
-    // Called every frame: only touch the DOM when the text changes.
-    let text = 'Tile: —';
-    if (info) {
-      text = `Tile: ${info.tx}, ${info.ty} ${info.name} h=${info.height.toFixed(1)}`;
-      if (info.objectName) text += ` — ${info.objectName}`;
-      if (info.objectName && info.objectState) text += ` — ${info.objectState}`;
-    }
-    if (this.tileLine.textContent !== text) this.tileLine.textContent = text;
+    if (!info) return this.texts.bind(this.tileLine, (m) => m.hud.tileNone);
+    const height = info.height.toFixed(1);
+    const { objectName, objectState } = info;
+    this.texts.bind(this.tileLine, (m) => {
+      let text = m.hud.tile(info.tx, info.ty, info.name(m), height);
+      if (objectName) text += ` — ${objectName(m)}`;
+      if (objectName && objectState) text += ` — ${objectState(m)}`;
+      return text;
+    });
   }
 
   /** Shows `text` on a message line for `seconds`, replacing any message still shown. Call for player feedback. */
-  public showMessage(text: string, seconds: number): void {
+  public showMessage(text: TextPick, seconds: number): void {
     if (this.messageTimer !== null) clearTimeout(this.messageTimer);
     this.liveMessage = false;
-    this.messageLine.textContent = text;
+    this.texts.bind(this.messageLine, text);
     this.messageTimer = setTimeout(() => {
-      this.messageLine.textContent = '';
+      this.texts.bind(this.messageLine, NO_TEXT);
       this.messageTimer = null;
     }, seconds * 1000);
   }
@@ -114,21 +124,22 @@ export class Hud {
    * Shows `text` on the message line until it changes, e.g. the cost of a wall drag; null clears the line unless a
    * timed message has replaced the text since. Cheap to call every frame: the DOM changes only when the text does.
    */
-  public setLiveMessage(text: string | null): void {
+  public setLiveMessage(text: TextPick | null): void {
     if (text === null) {
-      if (this.liveMessage) this.messageLine.textContent = '';
+      if (this.liveMessage) this.texts.bind(this.messageLine, NO_TEXT);
       this.liveMessage = false;
       return;
     }
     if (this.messageTimer !== null) clearTimeout(this.messageTimer);
     this.messageTimer = null;
     this.liveMessage = true;
-    if (this.messageLine.textContent !== text) this.messageLine.textContent = text;
+    this.texts.bind(this.messageLine, text);
   }
 
   /** Shows the frame rate, rounded. Call a few times per second. */
   public setFps(fps: number): void {
-    this.fpsLine.textContent = `FPS: ${Math.round(fps)}`;
+    const rounded = Math.round(fps);
+    this.texts.bind(this.fpsLine, (m) => m.hud.fps(rounded));
   }
 
   private addLine(): HTMLDivElement {
