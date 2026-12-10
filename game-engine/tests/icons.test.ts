@@ -21,6 +21,14 @@ describe('ICONS', () => {
   });
 });
 
+describe('start menu icons', () => {
+  it('has the start menu icons', () => {
+    for (const name of ['play', 'swords', 'globe', 'dice', 'crest'] as const) {
+      expect(ICONS[name].length, name).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe('iconSvg', () => {
   it('wraps an icon in a 16 by 16 svg hidden from screen readers', () => {
     const svg = iconSvg('wood');
