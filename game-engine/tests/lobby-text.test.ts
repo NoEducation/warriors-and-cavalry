@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lobbyRefusalText as refusalOf } from '../src/game/lobby-text';
+import { lobbyNameOrDefault, lobbyRefusalText as refusalOf } from '../src/game/lobby-text';
 import { EN, PL } from '../src/i18n/messages';
 
 /** The English sentence for a lobby call that failed with `message`. */
@@ -36,5 +36,13 @@ describe('lobby refusals in Polish', () => {
     expect(refusalOf('HubException: SomethingNew')(EN)).toBe('The server could not do that just now.');
     expect(refusalOf('HubException: SomethingNew')(PL)).toBe(PL.lobby.unknownRefusal);
     expect(PL.lobby.unknownRefusal).not.toBe(EN.lobby.unknownRefusal);
+  });
+});
+
+describe('lobbyNameOrDefault', () => {
+  it("keeps a typed name and names a blank one after its host, in the player's language", () => {
+    expect(lobbyNameOrDefault('Wojna', 'Ala', PL)).toBe('Wojna');
+    expect(lobbyNameOrDefault('   ', 'Ann', EN)).toBe("Ann's game");
+    expect(lobbyNameOrDefault('', 'Ala', PL)).toBe('Gra gracza Ala');
   });
 });

@@ -8,28 +8,25 @@ export type NameStorage = Pick<Storage, 'getItem' | 'setItem'>;
 const KEY = 'warriors-and-cavalry.player-name';
 /** The longest name kept, as the server keeps it. */
 export const MAX_PLAYER_NAME = 32;
-/** The name of a player who never typed one. */
-export const DEFAULT_PLAYER_NAME = 'Player';
-
-/** `text` trimmed and cut to `MAX_PLAYER_NAME`; blank gives `DEFAULT_PLAYER_NAME`. */
-export function cleanPlayerName(text: string): string {
+/** `text` trimmed and cut to `MAX_PLAYER_NAME`; blank gives `fallback` (the default name in the player's language). */
+export function cleanPlayerName(text: string, fallback: string): string {
   const name = text.trim().slice(0, MAX_PLAYER_NAME);
-  return name === '' ? DEFAULT_PLAYER_NAME : name;
+  return name === '' ? fallback : name;
 }
 
-/** The remembered name, or `DEFAULT_PLAYER_NAME` (also when the browser refuses storage). */
-export function loadPlayerName(storage: NameStorage | null = browserStorage()): string {
+/** The remembered name, or `fallback` (the default name in the player's language; also when storage is refused). */
+export function loadPlayerName(fallback: string, storage: NameStorage | null = browserStorage()): string {
   try {
-    return cleanPlayerName(storage?.getItem(KEY) ?? '');
+    return cleanPlayerName(storage?.getItem(KEY) ?? '', fallback);
   } catch {
-    return DEFAULT_PLAYER_NAME;
+    return fallback;
   }
 }
 
-/** Remembers `name` for the next visit; nothing when the browser refuses storage. */
-export function savePlayerName(name: string, storage: NameStorage | null = browserStorage()): void {
+/** Remembers `name` (blank gives `fallback`) for the next visit; nothing when the browser refuses storage. */
+export function savePlayerName(name: string, fallback: string, storage: NameStorage | null = browserStorage()): void {
   try {
-    storage?.setItem(KEY, cleanPlayerName(name));
+    storage?.setItem(KEY, cleanPlayerName(name, fallback));
   } catch {
     // Storage full or blocked: the name is simply not remembered.
   }

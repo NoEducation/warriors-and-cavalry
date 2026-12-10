@@ -26,7 +26,7 @@ shown to the player must exist in both languages, and the `AGENTS.md` files must
   start menu only.
 - Translating text that players type (player names, lobby names) or the developer-only pages and logs: the self-test
   page, `dev-aids`, the debug tools, console output, and the start-up error for a broken `index.html`.
-- Any change to `backend-server/`. The server already sends codes, never sentences (see *The server* below).
+- Any change to `backend-server/`. The server sends codes for refusals; the two English default names it can make are never reached (see *The server* below).
 
 ## Anti-goals
 
@@ -181,7 +181,9 @@ parameter. They stay pure and are tested with both `EN` and `PL`.
 ### The server
 
 `backend-server/` sends refusal codes (`LobbyFull`, `ServerDraining` …), never sentences, and `lobby-text.ts`
-turns them into text. This already fits the design: the server needs no change. The rule is added to the
+turns them into text. One exception was found in review: the server names a lobby created with a blank name
+"<host>'s game", and the hub names a player who sent none "Player". The game never relies on those: it fills both
+defaults from `lobby.defaultName` and `lobby.defaultPlayer` before sending, so the server still needs no change. The rule is added to the
 `AGENTS.md` files (below) so it stays that way.
 
 ### Files and layers

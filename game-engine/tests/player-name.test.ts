@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { EN, PL } from '../src/i18n/messages';
 import { cleanPlayerName, loadPlayerName, type NameStorage, savePlayerName } from '../src/game/player-name';
 
 function memory(): NameStorage {
@@ -7,16 +8,17 @@ function memory(): NameStorage {
 }
 
 describe('player name', () => {
-  it('is Player until one is saved, then the saved one', () => {
+  it("is the default, in the player's language, until one is saved, then the saved one", () => {
     const storage = memory();
-    expect(loadPlayerName(storage)).toBe('Player');
-    savePlayerName('  Ann  ', storage);
-    expect(loadPlayerName(storage)).toBe('Ann');
+    expect(loadPlayerName(EN.lobby.defaultPlayer, storage)).toBe('Player');
+    expect(loadPlayerName(PL.lobby.defaultPlayer, storage)).toBe('Gracz');
+    savePlayerName('  Ann  ', 'Player', storage);
+    expect(loadPlayerName('Gracz', storage)).toBe('Ann');
   });
 
   it('is cleaned: trimmed, at most 32 characters, never blank', () => {
-    expect(cleanPlayerName('   ')).toBe('Player');
-    expect(cleanPlayerName('x'.repeat(40))).toHaveLength(32);
+    expect(cleanPlayerName('   ', 'Gracz')).toBe('Gracz');
+    expect(cleanPlayerName('x'.repeat(40), 'Player')).toHaveLength(32);
   });
 
   it('falls back when storage throws or is missing', () => {
@@ -28,8 +30,8 @@ describe('player name', () => {
         throw new Error('blocked');
       },
     };
-    expect(loadPlayerName(blocked)).toBe('Player');
-    expect(() => savePlayerName('Ann', blocked)).not.toThrow();
-    expect(loadPlayerName(null)).toBe('Player');
+    expect(loadPlayerName('Player', blocked)).toBe('Player');
+    expect(() => savePlayerName('Ann', 'Player', blocked)).not.toThrow();
+    expect(loadPlayerName('Gracz', null)).toBe('Gracz');
   });
 });

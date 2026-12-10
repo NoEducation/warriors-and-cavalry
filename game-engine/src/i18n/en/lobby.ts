@@ -20,6 +20,10 @@ export const lobby = {
   refresh: 'Refresh',
   lobby: 'Lobby',
   lobbyPlaceholder: 'your name’s game',
+  /** The name of a lobby created with none typed. */
+  defaultName: (host: string): string => `${host}'s game`,
+  /** The name of a player who never typed one. */
+  defaultPlayer: 'Player',
   seed: 'Seed',
   createLobby: 'Create lobby',
   back: 'Back',

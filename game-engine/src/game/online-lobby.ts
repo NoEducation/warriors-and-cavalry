@@ -12,7 +12,7 @@ import type { MatchStart } from '../multiplayer/protocol';
 import { LobbyBrowser } from '../ui/lobby-browser';
 import { LobbyRoom } from '../ui/lobby-room';
 import { backToMenu } from './back-to-menu';
-import { lobbyRefusalText } from './lobby-text';
+import { lobbyNameOrDefault, lobbyRefusalText } from './lobby-text';
 import { cleanPlayerName, savePlayerName } from './player-name';
 import { parseSeedText, randomSeed } from './seed';
 import type { TextPick } from '../i18n/messages';
@@ -68,8 +68,8 @@ export class OnlineLobby {
         parseSeed: parseSeedText,
         randomSeed,
         onCreate: (name, lobbyName, seed) =>
-          void Effect.runFork(this.enter(name, this.online.lobby.create(lobbyName, seed))),
-        onJoin: (name, lobbyId) => void Effect.runFork(this.enter(name, this.online.lobby.join(lobbyId))),
+          void Effect.runFork(this.enter(name, (host) => this.online.lobby.create(lobbyNameOrDefault(lobbyName, host, this.translator.messages), seed))),
+        onJoin: (name, lobbyId) => void Effect.runFork(this.enter(name, () => this.online.lobby.join(lobbyId))),
         onRefresh: () => void Effect.runFork(this.refresh()),
         onBack: backToMenu,
         texts: this.newScreen(),
@@ -88,18 +88,22 @@ export class OnlineLobby {
     );
   }
 
-  /** Says Hello again if the name changed, then creates or joins a lobby with `call`; its room follows. */
-  private enter(typedName: string, call: Effect.Effect<LobbyView, HubCallFailed>): Effect.Effect<void> {
+  /**
+   * Says Hello again if the name changed, then creates or joins a lobby with `call` (given the player's cleaned name);
+   * its room follows.
+   */
+  private enter(typedName: string, call: (name: string) => Effect.Effect<LobbyView, HubCallFailed>): Effect.Effect<void> {
     const browser = this.browser;
-    const name = cleanPlayerName(typedName);
+    const fallback = this.translator.messages.lobby.defaultPlayer;
+    const name = cleanPlayerName(typedName, fallback);
     const rename = name === this.playerName ? Effect.void : this.online.rename(name);
     const self = this;
     return Effect.gen(function* () {
       browser?.setBusy(true);
       yield* rename;
       self.playerName = name;
-      savePlayerName(name);
-      const lobby = yield* call;
+      savePlayerName(name, fallback);
+      const lobby = yield* call(name);
       self.openRoom(lobby);
     }).pipe(
       Effect.catch((error: HubCallFailed) =>

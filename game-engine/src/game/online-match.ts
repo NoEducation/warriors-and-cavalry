@@ -70,7 +70,7 @@ export class OnlineMatch {
     return Effect.gen(function* () {
       self.overlay.show((m) => m.match.online);
       self.overlay.setStage((m) => m.match.connecting);
-      const playerName = loadPlayerName();
+      const playerName = loadPlayerName(self.translator.messages.lobby.defaultPlayer);
       const online = yield* self.link.open(playerName);
       self.overlay.hide();
       const start = yield* new OnlineLobby(self.menuRoot, online, playerName, self.seed, self.translator).run();
