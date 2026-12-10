@@ -2,6 +2,12 @@
 
 export const menu = {
   title: 'Warriors and Cavalry',
+  titleLead: 'Warriors',
+  titleTail: 'and Cavalry',
+  entries: { computer: 'Play vs computer', raiders: 'Hold off raiders', online: 'Play online' },
+  rollSeed: 'Roll a new seed',
+  guest: 'Guest · saved in this browser',
+  chronicle: { title: 'Chronicle', version: 'Version 0.1', latest: 'A new start screen over a living map' },
   tagline: 'Raise a keep, put your people to work, hold the land.',
   mapSeed: 'Map seed',
   random: 'Random',

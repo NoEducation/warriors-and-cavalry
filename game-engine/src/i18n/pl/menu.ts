@@ -3,6 +3,12 @@ import type { Messages } from '../messages';
 
 export const menu: Messages['menu'] = {
   title: 'Wojownicy',
+  titleLead: 'Wojownicy',
+  titleTail: 'i Kawaleria',
+  entries: { computer: 'Graj z komputerem', raiders: 'Odpieraj najeźdźców', online: 'Graj online' },
+  rollSeed: 'Wylosuj nowe ziarno',
+  guest: 'Gość · zapisano w tej przeglądarce',
+  chronicle: { title: 'Kronika', version: 'Wersja 0.1', latest: 'Nowy ekran startowy nad żywą mapą' },
   tagline: 'Wznieś twierdzę, zatrudnij swoich ludzi, utrzymaj ziemię.',
   mapSeed: 'Ziarno mapy',
   random: 'Losuj',
