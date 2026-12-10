@@ -14,7 +14,7 @@ import { WorldGenJob } from './world-gen-job';
 export const SELF_TEST = Object.freeze({ seed: 4711, size: 512, ticks: 3000, reportEvery: 300 });
 
 /** The final checksum Node computes; every browser must print the same. Update only for a deliberate rule change. */
-export const SELF_TEST_EXPECTED = 123959240;
+export const SELF_TEST_EXPECTED = 3891528850;
 
 /** What one run gives: a checksum every `reportEvery` ticks, the last one, and how long it took. */
 export interface SelfTestResult {

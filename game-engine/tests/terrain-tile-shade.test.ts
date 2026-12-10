@@ -31,4 +31,10 @@ describe('terrainTileShade', () => {
       expect(v).toBeLessThanOrEqual(TILE_SHADE_CONFIG.slabRange[1]);
     }
   });
+
+  it('does not cut iron ore into chunks', () => {
+    const tiles = new Uint8Array(64).fill(TileType.IronOre);
+    const ore = new GameMap(8, 8, 3, new Float32Array(81), tiles);
+    for (let y = 2; y < 5; y++) for (let x = 2; x < 5; x++) expect(terrainTileShade(ore, TileType.IronOre, x, y)).toBe(1);
+  });
 });

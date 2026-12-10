@@ -91,4 +91,17 @@ describe('QuarrySites', () => {
       });
     });
   }
+
+  it('keeps quarry ground exactly as before', () => {
+    const pinned: Record<number, number> = { 1: 4105709615, 2: 3912104002, 3: 1204730748 };
+    for (const seed of [1, 2, 3]) {
+      const { map } = generator.generateLayout({ seed, width: 512, height: 512 });
+      let hash = 0x811c9dc5;
+      for (let i = 0; i < map.tiles.length; i++) {
+        if (map.tiles[i] !== TileType.Quarry) continue;
+        for (let b = 0; b < 4; b++) hash = Math.imul(hash ^ ((i >>> (b * 8)) & 0xff), 0x01000193) >>> 0;
+      }
+      expect(hash, `seed ${seed}`).toBe(pinned[seed]);
+    }
+  });
 });

@@ -9,7 +9,7 @@ export const MINIMAP_TERRAIN: Record<TileType, readonly [number, number, number]
   [TileType.Grass]: [86, 128, 58],
   [TileType.Rock]: [122, 116, 108],
   [TileType.Quarry]: [168, 160, 146],
-  [TileType.IronOre]: [126, 84, 64],
+  [TileType.IronOre]: [60, 62, 40],
 };
 
 /** Colours of what the minimap draws over the terrain. */

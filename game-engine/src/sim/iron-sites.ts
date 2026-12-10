@@ -1,4 +1,4 @@
-// Iron ore sites: the same foothill shelves as quarry ground, but smaller, fewer and further apart.
+// Iron ore sites: small, rare patches of flat coastal lowland, just inland of the beach.
 import type { SiteGrowthConfig } from './quarry-site-grower';
 import { QUARRY_GROWTH_CONFIG } from './quarry-site-grower';
 import { QUARRY_CONFIG, type SiteConfig } from './quarry-sites';
@@ -8,9 +8,17 @@ import { TileType } from './tiles';
 export const IRON_SITE_CONFIG: SiteConfig = Object.freeze({
   ...QUARRY_CONFIG,
   ground: TileType.IronOre,
+  place: 'lowland',
+  /** The strip just inland of the beach: low cores with shore close by. */
+  /** Above the sand band (sea level 0 + sand band 0.5, see `MAPGEN_CONFIG`) with a margin, so flattened ore never sits at beach height. */
+  minLowlandHeight: 0.6,
+  maxLowlandHeight: 1.6,
+  minShoreTiles: 3,
+  ringWidth: 3,
   /** A 3 x 3 core: a 2 x 2 iron mine fits anywhere on it. */
   coreSize: 3,
-  maxRange: 1.8,
+  /** Lowland cores are nearly level: flattening a steeper block would cut a rocky bank into the slope above it. */
+  maxRange: 0.45,
   minRockTiles: 4,
   /** Rarer than quarry ground: fewer sites, further apart. */
   minSpacing: 48,
@@ -25,5 +33,8 @@ export const IRON_SITE_CONFIG: SiteConfig = Object.freeze({
 export const IRON_GROWTH_CONFIG: SiteGrowthConfig = Object.freeze({
   ...QUARRY_GROWTH_CONFIG,
   growRadius: 1,
+  /** Lowland ore grows only over nearly level ground, so carving never cuts a bank into a slope. */
+  maxDrop: 0.4,
+  maxRise: 0.25,
   seedSalt: 0x7f3c,
 });

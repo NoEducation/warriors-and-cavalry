@@ -10,6 +10,9 @@ is smaller than the Quarry and earns less; the ground is dark. Confirmed with th
 
 ## Map: iron ore ground
 
+Superseded 2026-12-10: iron ore is now carved on coastal lowland with a swamp look; see
+`2026-12-10-iron-lowlands-smiths-knight-design.md`.
+
 - New tile type `TileType.IronOre` ("Iron ore"), stored in `GameMap.tiles` like quarry ground.
 - Carved by the same foothill search that makes quarry ground (`QuarrySites`), now driven by a config: the quarry
   config is unchanged, and an iron config (`IRON_SITE_CONFIG`, `IRON_GROWTH_CONFIG` in `ironSites.ts`) asks for

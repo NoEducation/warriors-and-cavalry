@@ -36,6 +36,15 @@ describe('terrainCornerColor', () => {
     expect(ore.getHSL({ h: 0, s: 0, l: 0 }).l).toBeLessThan(quarry.getHSL({ h: 0, s: 0, l: 0 }).l / 2);
   });
 
+  it('draws iron ore as green-brown swamp, not grey rock', () => {
+    const ore = terrainVertexColor(map, TileType.IronOre, 4, 3, new THREE.Color());
+    expect(ore.g).toBeGreaterThanOrEqual(ore.b);
+    expect(ore.r).toBeGreaterThan(ore.b);
+    const { h } = ore.getHSL({ h: 0, s: 0, l: 0 });
+    expect(h).toBeGreaterThanOrEqual(0.08);
+    expect(h).toBeLessThanOrEqual(0.3);
+  });
+
   it('leaves corners away from quarry ground unchanged', () => {
     const plain = terrainVertexColor(map, TileType.Grass, 1, 3, new THREE.Color());
     expect(color(map, TileType.Grass, 1, 3).equals(plain)).toBe(true);
