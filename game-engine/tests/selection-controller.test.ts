@@ -158,3 +158,50 @@ describe('SelectionController', () => {
     expect(world.unitById(a)).toMatchObject({ order: 'attack', target: { type: 'unit', id: r } });
   });
 });
+
+describe('SelectionController voices', () => {
+  /** A controller that records what its soldiers say. */
+  function voiced(): { selection: SelectionController; said: [UnitKind, string][] } {
+    const said: [UnitKind, string][] = [];
+    return { selection: new SelectionController(senderFor(new LocalInbox()), (kind, cue) => said.push([kind, cue])), said };
+  }
+
+  it('speaks select once for a box of soldiers, as the kind of the lowest id', () => {
+    const world = combatWorld();
+    const ids = [world.spawnUnit(0, UnitKind.Archer, 5, 5).id, world.spawnUnit(0, UnitKind.Spearman, 6, 5).id];
+    const { selection, said } = voiced();
+    selection.select(world, ids, false);
+    expect(said).toEqual([[UnitKind.Archer, 'select']]);
+  });
+
+  it('speaks select when a click hits a soldier, and nothing for an empty click', () => {
+    const world = combatWorld();
+    world.spawnUnit(0, UnitKind.Spearman, 5, 5);
+    const { selection, said } = voiced();
+    selection.clickAt(world, { tx: 20, ty: 20 }, false);
+    selection.clickAt(world, { tx: 5, ty: 5 }, false);
+    expect(said).toEqual([[UnitKind.Spearman, 'select']]);
+  });
+
+  it('speaks attack for an order on an enemy and move for an order on open ground', () => {
+    const world = combatWorld();
+    const id = world.spawnUnit(0, UnitKind.Spearman, 5, 5).id;
+    world.spawnUnit(RAIDERS, UnitKind.Spearman, 15, 15);
+    const { selection, said } = voiced();
+    selection.select(world, [id], false);
+    selection.orderAt(world, { tx: 15, ty: 15 });
+    selection.orderAt(world, { tx: 9, ty: 2 });
+    expect(said).toEqual([
+      [UnitKind.Spearman, 'select'],
+      [UnitKind.Spearman, 'attack'],
+      [UnitKind.Spearman, 'move'],
+    ]);
+  });
+
+  it('says nothing for an order with no selection', () => {
+    const world = combatWorld();
+    const { selection, said } = voiced();
+    selection.orderAt(world, { tx: 9, ty: 2 });
+    expect(said).toEqual([]);
+  });
+});

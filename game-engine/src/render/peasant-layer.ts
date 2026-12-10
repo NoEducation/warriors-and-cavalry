@@ -3,12 +3,11 @@ import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import type { PeasantView } from '../sim/peasant-view';
 import { ResourceKind } from '../sim/resource-kind';
-import { hash2 } from '../sim/rng';
 import type { World } from '../sim/world';
 import { PeasantMeshes } from './peasant-meshes';
 import { peasantLook, toolFor } from './peasant-look';
 import { PeasantPart } from './peasant-parts';
-import { type Pose, type PoseActivity, peasantPose } from './peasant-pose';
+import { type Pose, type PoseActivity, peasantPose, workPhase } from './peasant-pose';
 import { PeasantRig } from './peasant-rig';
 import { PeasantTracks } from './peasant-tracks';
 import type { WorldLayer } from './world-layer';
@@ -28,7 +27,6 @@ const BUNDLES: Record<ResourceKind, PeasantPart> = {
 };
 /** States in which a worker holds its tool (it is put away while carrying). */
 const TOOL_STATES: ReadonlySet<PeasantView['state']> = new Set(['toWork', 'toWorkBack', 'toTree', 'chopping', 'working']);
-const PHASE_SEED = 0x9a5e;
 const UP = new THREE.Vector3(0, 1, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
 
@@ -79,7 +77,7 @@ export class PeasantLayer implements WorldLayer {
         activity: this.activity(peasant),
         distance: this.tracks.distance(peasant.id, tickFraction),
         time,
-        phase: hash2(PHASE_SEED, peasant.id, 0),
+        phase: workPhase(peasant.id),
       },
       this.pose,
     );

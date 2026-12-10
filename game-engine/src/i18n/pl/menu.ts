@@ -13,6 +13,7 @@ export const menu: Messages['menu'] = {
   random: 'Losuj',
   seedHint: 'Ziarno mapy to liczba całkowita od 0 do 4294967295.',
   language: 'Język',
+  sound: { button: 'Dźwięk', mute: 'Wycisz', music: 'Muzyka', effects: 'Efekty' },
   server: {
     checking: 'Serwer: sprawdzanie…',
     connected: (pingMs: number): string => `Serwer połączony · ${pingMs} ms`,

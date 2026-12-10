@@ -26,6 +26,7 @@ import { ResourceBar } from '../ui/resource-bar';
 import { DEV_AIDS } from './dev-aids';
 import { BackgroundClock } from './background-clock';
 import { FpsDisplay } from './fps-display';
+import { type GameAudio, hearingRadius } from './game-audio';
 import type { GameElements, WorldSource } from './game-elements';
 import { senderFor } from './command-sender';
 import { runSelfTest } from './determinism-self-test';
@@ -66,6 +67,7 @@ export class Game {
   private readonly backgroundClock = new BackgroundClock(() => this.advance(performance.now(), GAME_CONFIG.maxTicksInBackground));
   private readonly pixelRenderer: PixelRenderer;
   private readonly hud: Hud;
+  private readonly audio: GameAudio;
   private readonly input: GameInput;
   private readonly widgets: GameWidgets;
   /** The world currently shown. Game is its only owner and passes it to whoever needs it; `loadMap` replaces it. */
@@ -95,7 +97,8 @@ export class Game {
     this.world = first.world;
     this.inbox = lockstep?.inbox ?? new LocalInbox();
     if (!lockstep) this.rival.build(this.world, this.inbox);
-    this.hud = new Hud(hudRoot, texts, () => this.onNewMap());
+    this.audio = elements.audio;
+    this.hud = new Hud(hudRoot, texts, () => this.onNewMap(), elements.audio.sound);
     if (lockstep) this.joinLockstep(lockstep);
     this.input = this.createInput(canvas, buildBarRoot);
     this.widgets = this.createWidgets(resourceRoot, hudRoot.parentElement ?? hudRoot);
@@ -178,7 +181,7 @@ export class Game {
       if (units) units.placeOf(world, unit, this.drawFraction, out);
       return units !== null;
     };
-    return new GameInput(canvas, buildBarRoot, { hud, texts, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, send: senderFor(this.inbox), placeOf });
+    return new GameInput(canvas, buildBarRoot, { hud, texts, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, send: senderFor(this.inbox), placeOf, speak: this.audio.speak });
   }
 
   /** Creates the FPS reading, the clock, resource bar and affordability display, the minimap and raid warning. Call after `createInput`. */
@@ -239,6 +242,8 @@ export class Game {
     this.input.tileHover.update(this.rig.camera, this.world);
     this.input.wallTargetHover.update(this.rig.camera, this.world);
     this.worldView.update(this.world, this.drawFraction);
+    const focus = this.rig.focusPoint;
+    this.audio.update(this.world, { ...focus, radius: hearingRadius(this.rig.viewDistance), heading: this.rig.heading });
     this.input.selection.prune(this.world);
     this.rings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);
     this.reachRings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);

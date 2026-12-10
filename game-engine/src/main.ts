@@ -4,6 +4,7 @@
 import './ui/ui.css';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import { GameAudio } from './game/game-audio';
 import { GameLauncher, type LauncherElements } from './game/game-launcher';
 import { followPageLanguage, pageStorage, savedLanguage } from './game/page-language';
 import { chooseLanguage } from './i18n/language';
@@ -23,7 +24,7 @@ function showError(message: string): void {
 }
 
 /** The page elements the launcher needs; throws when index.html lacks one. */
-function findElements(): LauncherElements {
+function findElements(audio: GameAudio): LauncherElements {
   const canvas = document.getElementById('game');
   const hudRoot = document.getElementById('hud');
   const resourceRoot = document.getElementById('resources');
@@ -37,7 +38,7 @@ function findElements(): LauncherElements {
     );
   }
   const renderer = new PageRenderer(() => new PixelRenderer(canvas, GAME_CONFIG.pixelScale));
-  return { canvas, hudRoot, resourceRoot, buildBarRoot, renderer, menuRoot, loadingRoot, showError };
+  return { canvas, hudRoot, resourceRoot, buildBarRoot, renderer, audio, menuRoot, loadingRoot, showError };
 }
 
 /**
@@ -60,7 +61,9 @@ const app: Effect.Effect<never, never, WorldLoader | HubConnection | MatchLink> 
     },
     storage,
   });
-  new GameLauncher(findElements(), loader, hub, link, translator).start();
+  const audio = new GameAudio(storage, () => translator.language);
+  yield* Effect.forkDetach(Effect.scoped(Effect.andThen(audio.start(), Effect.never)));
+  new GameLauncher(findElements(audio), loader, hub, link, translator).start();
   return yield* Effect.never;
 });
 

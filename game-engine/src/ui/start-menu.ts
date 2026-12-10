@@ -5,6 +5,7 @@ import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 import { type IconName, iconSvg } from './icons';
 import type { LanguageChoice } from './language-switch';
+import type { SoundChoice } from './sound-control';
 import { menuChronicle, menuPlayer, menuTitle } from './menu-corners';
 
 /** One menu entry: the game type it starts, its words and icon, and whether it is the main one. */
@@ -33,6 +34,8 @@ export interface StartMenuOptions<T extends string> {
   readonly texts: TextScope;
   readonly language: LanguageChoice;
   readonly playerName: TextPick;
+  /** The sound settings, shown in the player's corner. */
+  readonly sound: SoundChoice;
 }
 
 export class StartMenu<T extends string> {
@@ -59,7 +62,7 @@ export class StartMenu<T extends string> {
     this.input = this.seedLine(form);
     this.hint = form.appendChild(document.createElement('div'));
     this.hint.className = 'hint';
-    root.appendChild(menuPlayer(options.playerName, options.language, texts));
+    root.appendChild(menuPlayer(options.playerName, options.language, options.sound, texts));
     this.serverStatus = document.createElement('div');
     this.serverStatus.className = 'server-status';
     root.appendChild(menuChronicle(this.serverStatus, texts));

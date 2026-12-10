@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PEASANT_POSE_CONFIG, type Pose, type PoseInput, peasantPose } from '../src/render/peasant-pose';
+import { PEASANT_POSE_CONFIG, type Pose, type PoseInput, peasantPose, workPhase, workStrikesBetween } from '../src/render/peasant-pose';
 
 const DEG = Math.PI / 180;
 const blank = (): Pose => ({ bob: 0, lean: 0, leftLeg: 0, rightLeg: 0, leftArm: 0, rightArm: 0, tool: 0 });
@@ -64,5 +64,27 @@ describe('peasantPose', () => {
   it('writes into and returns `out`', () => {
     const out = blank();
     expect(peasantPose({ activity: 'walk', distance: 0.3, time: 0, phase: 0 }, out)).toBe(out);
+  });
+});
+
+describe('the work beat', () => {
+  it('counts one strike per work period, when the tool comes down', () => {
+    const phase = 0;
+    const land = PEASANT_POSE_CONFIG.workRaiseShare * PEASANT_POSE_CONFIG.workPeriod;
+    expect(workStrikesBetween(0, land - 0.01, phase)).toBe(0);
+    expect(workStrikesBetween(land - 0.01, land + 0.01, phase)).toBe(1);
+    expect(workStrikesBetween(0, 3 * PEASANT_POSE_CONFIG.workPeriod, phase)).toBe(3);
+    expect(workStrikesBetween(1, 1, phase)).toBe(0);
+  });
+
+  it('shifts the strike by the peasant\'s phase', () => {
+    const land = (PEASANT_POSE_CONFIG.workRaiseShare - 0.25) * PEASANT_POSE_CONFIG.workPeriod;
+    expect(workStrikesBetween(land - 0.01, land + 0.01, 0.25)).toBe(1);
+  });
+
+  it('gives each peasant a phase in [0, 1) from its id alone', () => {
+    expect(workPhase(7)).toBe(workPhase(7));
+    expect(workPhase(7)).toBeGreaterThanOrEqual(0);
+    expect(workPhase(7)).toBeLessThan(1);
   });
 });

@@ -71,6 +71,7 @@ export class GameLauncher {
       return;
     }
     this.backdrop.start(this.loader);
+    this.elements.audio.menu();
     const menu = new StartMenu<GameType>(this.elements.menuRoot, {
       initialSeed: parseSeed(location.search),
       parseSeed: parseSeedText,
@@ -81,6 +82,7 @@ export class GameLauncher {
       texts: this.translator.scope(),
       language: { current: this.translator.language, choose: (language) => this.translator.setLanguage(language) },
       playerName: (m) => loadPlayerName(m.lobby.defaultPlayer),
+      sound: this.elements.audio.sound,
     });
     menu.setChoiceEnabled('online', false);
     Effect.runFork(this.checkServer(menu));
