@@ -17,7 +17,7 @@ import { BuildInput, type MapClickTarget } from './build-input';
 import { CameraDragInput } from './camera-drag-input';
 import type { CommandSender } from './command-sender';
 import { GAME_CONFIG } from './game-config';
-import { SelectionController } from './selection-controller';
+import { SelectionController, type SoldierVoice } from './selection-controller';
 import { SelectionInput } from './selection-input';
 import type { SimulationRunner } from './simulation-runner';
 import { TileHover } from './tile-hover';
@@ -42,6 +42,8 @@ export interface GameInputTargets {
   readonly send: CommandSender;
   /** Where `unit` is drawn this frame, into `out`; false while no unit layer is shown. */
   readonly placeOf: (world: World, unit: UnitView, out: THREE.Vector3) => boolean;
+  /** Gives the selected soldiers a voice. */
+  readonly speak: SoldierVoice;
 }
 
 export class GameInput {
@@ -70,7 +72,7 @@ export class GameInput {
     const pointer = new Pointer(canvas);
     const { hud, highlight, ghost, wallGhost, rig, runner } = targets;
     const message = (text: TextPick): void => hud.showMessage(text, GAME_CONFIG.messageSeconds);
-    this.selection = new SelectionController(targets.send);
+    this.selection = new SelectionController(targets.send, targets.speak);
     const builder = new BuildController(message, targets.send);
     const picker = new TilePicker();
     this.tileHover = new TileHover(pointer, picker, highlight, ghost, wallGhost, hud, builder);

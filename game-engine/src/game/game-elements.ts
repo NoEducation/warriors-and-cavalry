@@ -1,5 +1,6 @@
 // What Game is given from outside: the page elements it uses and where its worlds come from.
 import type * as Effect from 'effect/Effect';
+import type { GameAudio } from './game-audio';
 import type { PageRenderer } from './page-renderer';
 import type { LoadedWorld } from './world-assembler';
 
@@ -11,6 +12,8 @@ export interface GameElements {
   readonly buildBarRoot: HTMLElement;
   /** The page's one renderer, drawing into `canvas`. */
   readonly renderer: PageRenderer;
+  /** The page's one sound, playing the menu and every match. */
+  readonly audio: GameAudio;
 }
 
 /**
