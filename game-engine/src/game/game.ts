@@ -171,14 +171,14 @@ export class Game {
 
   /** Creates the keyboard, pointer and canvas input, acting on the HUD, hover outline, ghosts, camera and runner. */
   private createInput(canvas: HTMLCanvasElement, buildBarRoot: HTMLElement): GameInput {
-    const { hud, highlight, ghost, wallGhost, wallTarget, rig, runner } = this;
+    const { hud, texts, highlight, ghost, wallGhost, wallTarget, rig, runner } = this;
     const currentWorld = (): World => this.world;
     const placeOf = (world: World, unit: UnitView, out: THREE.Vector3): boolean => {
       const units = this.worldView.units;
       if (units) units.placeOf(world, unit, this.drawFraction, out);
       return units !== null;
     };
-    return new GameInput(canvas, buildBarRoot, { hud, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, send: senderFor(this.inbox), placeOf });
+    return new GameInput(canvas, buildBarRoot, { hud, texts, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, send: senderFor(this.inbox), placeOf });
   }
 
   /** Creates the FPS reading, the clock, resource bar and affordability display, the minimap and raid warning. Call after `createInput`. */
@@ -187,7 +187,7 @@ export class Game {
       fpsDisplay: new FpsDisplay(this.hud, GAME_CONFIG.fpsSamples, GAME_CONFIG.fpsUpdateMs),
       status: new StatusDisplay(
         this.hud,
-        new ResourceBar(resourceRoot),
+        new ResourceBar(resourceRoot, this.texts),
         this.input.buildInput,
         this.runner,
         new OpeningPanel(overlayRoot, this.texts),

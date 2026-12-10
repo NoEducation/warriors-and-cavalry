@@ -72,8 +72,7 @@ export class TileHover {
     this.shownWallLine = wallLine;
     if (wallLine) this.wallGhost.show(world, wallLine);
     else this.wallGhost.hide();
-    const text = wallLine ? wallLineText(wallLine.placedCount, wallLine.cost) : null;
-    this.hud.setLiveMessage(text === null ? null : () => text);
+    this.hud.setLiveMessage(wallLine ? wallLineText(wallLine.placedCount, wallLine.cost) : null);
   }
 
   /** Outlines the placement footprint, else the hovered object's footprint, else the hovered tile. */

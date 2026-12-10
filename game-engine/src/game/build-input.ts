@@ -10,6 +10,7 @@ import { BUILD_TOOLS, type BuildTool } from '../ui/build-tool';
 import type { OpeningView } from '../sim/opening';
 import { toolAllowed } from '../ui/tool-allowed';
 import type { BuildController } from './build-controller';
+import type { TextScope } from '../i18n/text-scope';
 
 const LEFT_BUTTON = 0;
 const RIGHT_BUTTON = 2;
@@ -26,7 +27,8 @@ export class BuildInput {
 
   /**
    * Builds the bar in `barRoot` and listens for keys on `keyTarget` (usually `window`) and presses, releases, clicks
-   * and cancels on `pointer`; `clickTarget` returns the world and tile under the cursor. Create once at setup.
+   * and cancels on `pointer`; `clickTarget` returns the world and tile under the cursor; words are bound in `texts`.
+   * Create once at setup.
    */
   public constructor(
     private readonly builder: BuildController,
@@ -34,10 +36,12 @@ export class BuildInput {
     keyTarget: EventTarget,
     pointer: Pointer,
     private readonly clickTarget: () => MapClickTarget,
+    texts: TextScope,
   ) {
-    this.bar = new BuildBar(barRoot, (tool) => this.select(tool));
+    this.bar = new BuildBar(barRoot, texts, (tool) => this.select(tool));
     this.facingPanel = new FacingPanel(
       barRoot.parentElement ?? barRoot,
+      texts,
       (steps) => this.turn(steps),
       () => this.builder.useAutoFacing(),
     );

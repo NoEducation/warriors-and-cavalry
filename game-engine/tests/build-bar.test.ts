@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OpeningView } from '../src/sim/opening';
+import { Translator } from '../src/i18n/translator';
 import { BuildBar } from '../src/ui/build-bar';
 
 /** Just enough of an HTML element for the build bar; every one made is kept in `made`. */
 class FakeElement extends EventTarget {
   public textContent = '';
   public title = '';
+  public dataFree = '';
   public className = '';
   public type = '';
   public hidden = false;
@@ -20,6 +22,11 @@ class FakeElement extends EventTarget {
   public insertAdjacentHTML(): void {}
 
   public blur(): void {}
+
+  public setAttribute(name: string, value: string): void {
+    if (name === 'title') this.title = value;
+    if (name === 'data-free') this.dataFree = value;
+  }
 }
 
 let made: FakeElement[] = [];
@@ -50,7 +57,7 @@ describe('BuildBar during the opening', () => {
   });
 
   it('opens the tab of the next building to place when that changes', () => {
-    const bar = new BuildBar(new FakeElement() as unknown as HTMLElement, () => {});
+    const bar = new BuildBar(new FakeElement() as unknown as HTMLElement, new Translator('en').scope(), () => {});
     bar.setAllowed(opening([false, false, false]));
     expect(button('Keep').hidden).toBe(false);
     bar.setAllowed(opening([true, false, false]));
@@ -61,10 +68,20 @@ describe('BuildBar during the opening', () => {
   });
 
   it('locks the buildings the opening does not allow', () => {
-    const bar = new BuildBar(new FakeElement() as unknown as HTMLElement, () => {});
+    const bar = new BuildBar(new FakeElement() as unknown as HTMLElement, new Translator('en').scope(), () => {});
     bar.setAllowed(opening([true, false, false]));
     expect(button('Keep').disabled).toBe(true);
     expect(button('Hovel').disabled).toBe(true);
     expect(button('Granary').disabled).toBe(false);
+  });
+
+  it('names its buttons in Polish once the language changes', () => {
+    const translator = new Translator('en');
+    new BuildBar(new FakeElement() as unknown as HTMLElement, translator.scope(), () => {});
+    translator.setLanguage('pl');
+    expect(button('Twierdza').title).toBe('Twierdza (1): 50 drewna, 40 kamienia');
+    expect(button('Chata drwala').title).toMatch(/^Chata drwala \(3\): \d+ drewna/);
+    expect(made.some((e) => e.textContent === 'Zamek')).toBe(true);
+    expect(made.some((e) => e.dataFree === 'za darmo')).toBe(true);
   });
 });

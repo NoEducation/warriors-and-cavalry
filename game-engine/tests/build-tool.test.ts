@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { EN, PL } from '../src/i18n/messages';
 import { BUILD_CATEGORIES, BUILD_TOOLS, BuildCategory, categoryOf } from '../src/ui/build-tool';
 import { ObjectKind } from '../src/sim/object-kind';
 
 /** Labels of the build tools in `category`, in bar order. */
 function labelsIn(category: BuildCategory): string[] {
-  return BUILD_TOOLS.filter((e) => e.category === category).map((e) => e.label);
+  return BUILD_TOOLS.filter((e) => e.category === category).map((e) => e.label(EN));
 }
 
 describe('BUILD_CATEGORIES', () => {
   it('lists the tabs Castle, Industry, Food and Town in that order', () => {
-    expect(BUILD_CATEGORIES.map((c) => c.label)).toEqual(['Castle', 'Industry', 'Food', 'Town']);
+    expect(BUILD_CATEGORIES.map((c) => c.label(EN))).toEqual(['Castle', 'Industry', 'Food', 'Town']);
+    expect(BUILD_CATEGORIES.map((c) => c.label(PL))).toEqual(['Zamek', 'Przemysł', 'Żywność', 'Osada']);
   });
 
   it('puts each building in its category', () => {

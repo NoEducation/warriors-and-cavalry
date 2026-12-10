@@ -8,20 +8,22 @@ import { BuildingPanel } from '../ui/building-panel';
 import type { CommandSender } from './command-sender';
 import type { TextPick } from '../i18n/messages';
 import { cannotTrain, trainFailureText } from './failure-text';
+import type { TextScope } from '../i18n/text-scope';
 
 export class BuildingInput {
   private readonly panel: BuildingPanel;
   /** The building the panel shows; null while closed. */
   private buildingId: number | null = null;
 
-  /** Builds the panel in `parent`; `currentWorld` gives the world shown, `onMessage` tells the player of failures, `send` carries training commands. */
+  /** Builds the panel in `parent`; `currentWorld` gives the world shown, `onMessage` tells the player of failures, `send` carries training commands; words are bound in `texts`. */
   public constructor(
     parent: HTMLElement,
     private readonly currentWorld: () => World,
     private readonly onMessage: (text: TextPick) => void,
     private readonly send: CommandSender,
+    texts: TextScope,
   ) {
-    this.panel = new BuildingPanel(parent, (kind) => this.train(kind), () => this.close());
+    this.panel = new BuildingPanel(parent, texts, (kind) => this.train(kind), () => this.close());
   }
 
   /** True while the panel is open. */

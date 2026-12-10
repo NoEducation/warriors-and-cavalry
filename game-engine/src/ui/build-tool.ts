@@ -1,5 +1,6 @@
 // The tools a player can pick from the build bar, in bar order, and the category tabs they are grouped under.
 import { ObjectKind } from '../sim/object-kind';
+import type { TextPick } from '../i18n/messages';
 import type { IconName } from './icons';
 
 /** What a click on the map does: place a building of `kind`, demolish, or nothing (null). */
@@ -17,13 +18,13 @@ export type BuildCategory = (typeof BuildCategory)[keyof typeof BuildCategory];
 /** One category tab: its id, label and icon. */
 export interface BuildCategoryEntry {
   readonly id: BuildCategory;
-  readonly label: string;
+  readonly label: TextPick;
   readonly icon: IconName;
 }
 
 /** One build bar button: its label, keyboard key (`KeyboardEvent.code`), tool, icon and, for buildings, its category. */
 export interface BuildToolEntry {
-  readonly label: string;
+  readonly label: TextPick;
   readonly key: string;
   readonly tool: Exclude<BuildTool, null>;
   readonly icon: IconName;
@@ -32,105 +33,105 @@ export interface BuildToolEntry {
 
 /** The category tabs, in tab order. */
 export const BUILD_CATEGORIES: readonly BuildCategoryEntry[] = Object.freeze([
-  { id: BuildCategory.Castle, label: 'Castle', icon: 'castle' },
-  { id: BuildCategory.Industry, label: 'Industry', icon: 'industry' },
-  { id: BuildCategory.Food, label: 'Food', icon: 'farmTab' },
-  { id: BuildCategory.Town, label: 'Town', icon: 'town' },
+  { id: BuildCategory.Castle, label: (m) => m.build.categories.castle, icon: 'castle' },
+  { id: BuildCategory.Industry, label: (m) => m.build.categories.industry, icon: 'industry' },
+  { id: BuildCategory.Food, label: (m) => m.build.categories.food, icon: 'farmTab' },
+  { id: BuildCategory.Town, label: (m) => m.build.categories.town, icon: 'town' },
 ]);
 
 export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
   {
-    label: 'Keep',
+    label: (m) => m.build.tools.keep,
     icon: 'keep',
     key: 'Digit1',
     tool: { type: 'build', kind: ObjectKind.Keep },
     category: BuildCategory.Castle,
   },
   {
-    label: 'Hovel',
+    label: (m) => m.build.tools.hovel,
     icon: 'hovel',
     key: 'Digit2',
     tool: { type: 'build', kind: ObjectKind.Hovel },
     category: BuildCategory.Town,
   },
   {
-    label: 'Woodcutter',
+    label: (m) => m.build.tools.woodcutter,
     icon: 'woodcutter',
     key: 'Digit3',
     tool: { type: 'build', kind: ObjectKind.WoodcutterHut },
     category: BuildCategory.Industry,
   },
   {
-    label: 'Stockpile',
+    label: (m) => m.build.tools.stockpile,
     icon: 'stockpile',
     key: 'Digit4',
     tool: { type: 'build', kind: ObjectKind.Stockpile },
     category: BuildCategory.Industry,
   },
   {
-    label: 'Granary',
+    label: (m) => m.build.tools.granary,
     icon: 'granary',
     key: 'Digit5',
     tool: { type: 'build', kind: ObjectKind.Granary },
     category: BuildCategory.Food,
   },
   {
-    label: 'Quarry',
+    label: (m) => m.build.tools.quarry,
     icon: 'quarry',
     key: 'Digit6',
     tool: { type: 'build', kind: ObjectKind.Quarry },
     category: BuildCategory.Industry,
   },
   {
-    label: 'Farm',
+    label: (m) => m.build.tools.farm,
     icon: 'farm',
     key: 'Digit7',
     tool: { type: 'build', kind: ObjectKind.WheatFarm },
     category: BuildCategory.Food,
   },
   {
-    label: 'Wall',
+    label: (m) => m.build.tools.wall,
     icon: 'wall',
     key: 'Digit8',
     tool: { type: 'build', kind: ObjectKind.Wall },
     category: BuildCategory.Castle,
   },
   {
-    label: 'Gate',
+    label: (m) => m.build.tools.gate,
     icon: 'gate',
     key: 'Digit9',
     tool: { type: 'build', kind: ObjectKind.Gate },
     category: BuildCategory.Castle,
   },
   {
-    label: 'Tower',
+    label: (m) => m.build.tools.tower,
     icon: 'tower',
     key: 'Digit0',
     tool: { type: 'build', kind: ObjectKind.Tower },
     category: BuildCategory.Castle,
   },
   {
-    label: 'Stairs',
+    label: (m) => m.build.tools.stairs,
     icon: 'stairs',
     key: 'KeyT',
     tool: { type: 'build', kind: ObjectKind.Stairs },
     category: BuildCategory.Castle,
   },
   {
-    label: 'Barracks',
+    label: (m) => m.build.tools.barracks,
     icon: 'barracks',
     key: 'KeyB',
     tool: { type: 'build', kind: ObjectKind.Barracks },
     category: BuildCategory.Castle,
   },
   {
-    label: 'Iron mine',
+    label: (m) => m.build.tools.ironMine,
     icon: 'ironMine',
     key: 'KeyI',
     tool: { type: 'build', kind: ObjectKind.IronMine },
     category: BuildCategory.Industry,
   },
-  { label: 'Demolish', icon: 'demolish', key: 'KeyX', tool: { type: 'demolish' } },
+  { label: (m) => m.build.tools.demolish, icon: 'demolish', key: 'KeyX', tool: { type: 'demolish' } },
 ]);
 
 /** The key a button shows for `code`: `8` for `Digit8`, `X` for `KeyX`. */

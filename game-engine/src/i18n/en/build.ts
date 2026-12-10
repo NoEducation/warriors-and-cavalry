@@ -1,0 +1,46 @@
+// The build bar, costs, the facing panel, the resource bar and the minimap's buttons, in English.
+import type { Facing } from '../../sim/facing';
+import { ResourceKind } from '../../sim/resource-kind';
+import { plural } from '../plural';
+
+export const build = {
+  categories: { castle: 'Castle', industry: 'Industry', food: 'Food', town: 'Town' },
+  /** Each build bar button's short label. */
+  tools: {
+    keep: 'Keep',
+    hovel: 'Hovel',
+    woodcutter: 'Woodcutter',
+    stockpile: 'Stockpile',
+    granary: 'Granary',
+    quarry: 'Quarry',
+    farm: 'Farm',
+    wall: 'Wall',
+    gate: 'Gate',
+    tower: 'Tower',
+    stairs: 'Stairs',
+    barracks: 'Barracks',
+    ironMine: 'Iron mine',
+    demolish: 'Demolish',
+  },
+  /** A resource after an amount: `50 wood`. */
+  amounts: {
+    [ResourceKind.Wood]: 'wood',
+    [ResourceKind.Stone]: 'stone',
+    [ResourceKind.Food]: 'food',
+    [ResourceKind.Iron]: 'iron',
+  } as Record<ResourceKind, string>,
+  free: 'free',
+  toolTip: (name: string, key: string): string => `${name} (${key})`,
+  buildTip: (name: string, key: string, cost: string): string => `${name} (${key}): ${cost}`,
+  wallLine: (pieces: number): string => `Wall: ${pieces} ${plural('en', pieces, { one: 'piece', many: 'pieces' })}`,
+  facing: {
+    directions: { north: 'North', east: 'East', south: 'South', west: 'West' } as Record<Facing, string>,
+    line: (direction: string, auto: boolean): string => `Facing ${direction}${auto ? ' (auto)' : ''}`,
+    turnLeft: 'Turn anticlockwise (Shift+R)',
+    turnRight: 'Turn clockwise (R)',
+    auto: 'Auto',
+    autoTip: 'Face the way the walls beside it suggest',
+  },
+  resourceBar: { workersTip: 'Workers / worker limit', soldiersTip: 'Soldiers / room in the barracks' },
+  minimap: { zoomOut: 'Zoom the minimap out', zoomIn: 'Zoom the minimap in' },
+};

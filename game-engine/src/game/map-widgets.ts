@@ -25,7 +25,7 @@ export class MapWidgets {
     private readonly rig: CameraRig,
     texts: TextScope,
   ) {
-    this.minimap = new Minimap(parent, (x, z) => {
+    this.minimap = new Minimap(parent, texts, (x, z) => {
       rig.focusOn(x, z);
       this.lastDraw = -Infinity;
     });

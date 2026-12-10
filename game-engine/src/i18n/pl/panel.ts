@@ -1,0 +1,19 @@
+// The building panel and its training section, in Polish.
+import type { Messages } from '../messages';
+import { plural } from '../plural';
+
+export const panel: Messages['panel'] = {
+  health: (current, max) => `Wytrzymałość ${current}/${max}`,
+  makes: (amount, seconds) => `Wytwarza ${amount} co ${seconds} s`,
+  worker: (status, progress) => `Pracownik: ${status}${progress === null ? '' : ` · ${progress}%`}`,
+  noWorker: 'Potrzebny chłop: zbuduj więcej chat',
+  workerCannotReach: 'Żaden chłop nie dotrze tu od twierdzy',
+  houses: (housing, peasants) => `Mieści ${housing} · Chłopi ${peasants}`,
+  stores: (list) => `Przechowuje ${list}`,
+  soldierRoom: (room) => `Miejsce dla ${room} ${plural('pl', room, { one: 'żołnierza', many: 'żołnierzy' })}`,
+  trainButton: (unit, cost) => `${unit} · ${cost}`,
+  nobodyTraining: 'Nikt się nie szkoli',
+  training: (unit, percent) => `Szkolenie: ${unit} ${percent}%`,
+  waiting: (count) => ` · ${count} w kolejce`,
+  soldiers: (count) => `Żołnierze ${count}`,
+};

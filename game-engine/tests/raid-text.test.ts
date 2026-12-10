@@ -27,8 +27,9 @@ describe('raid text', () => {
 
   it('shows soldiers over room, and a training button with its cost', () => {
     expect(soldierCountText({ count: 3, room: 8 })).toBe('3/8');
-    expect(trainButtonText(UnitKind.Spearman)).toBe('Spearman · 10 food, 5 wood');
-    expect(trainButtonText(UnitKind.Archer)).toBe('Archer · 12 food, 10 wood');
+    expect(trainButtonText(UnitKind.Spearman)(EN)).toBe('Spearman · 10 food, 5 wood');
+    expect(trainButtonText(UnitKind.Spearman)(PL)).toBe('Włócznik · 10 żywności, 5 drewna');
+    expect(trainButtonText(UnitKind.Archer)(EN)).toBe('Archer · 12 food, 10 wood');
   });
 
   it('no raid line in a match without raids', () => {

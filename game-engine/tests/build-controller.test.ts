@@ -36,7 +36,7 @@ function setup(world: World = flatWorld()): { world: World; controller: BuildCon
 
 describe('BUILD_TOOLS', () => {
   it('lists ten buildings on the digit keys 1-9 and 0, Stairs on T, Barracks on B, Iron mine on I, then Demolish on X', () => {
-    expect(BUILD_TOOLS.map((e) => [e.label, e.key])).toEqual([
+    expect(BUILD_TOOLS.map((e) => [e.label(EN), e.key])).toEqual([
       ['Keep', 'Digit1'],
       ['Hovel', 'Digit2'],
       ['Woodcutter', 'Digit3'],

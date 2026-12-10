@@ -1,5 +1,6 @@
 // Player-facing text for the building panel: health, what the building makes and who works there, housing, storage
 // and soldier room. No DOM.
+import type { TextPick } from '../i18n/messages';
 import type { SoldierSummary } from '../sim/army';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
@@ -8,7 +9,6 @@ import type { ProductionState } from '../sim/production';
 import { RESOURCE_KINDS } from '../sim/resource-kind';
 import type { HitPoints } from '../sim/structures';
 import { peasantCountText, productionStatusText } from './status-text';
-import { EN } from '../i18n/messages';
 
 /** What the building panel shows of one building. */
 export interface BuildingInfoView {
@@ -21,35 +21,34 @@ export interface BuildingInfoView {
   readonly enemy: boolean;
 }
 
-/** Why a building has no worker, as the player reads it. */
-const NO_WORKER_HINT: Partial<Record<ProductionState['status'], string>> = Object.freeze({
-  noWorker: 'Needs a peasant: build more housing',
-  workerCannotReach: 'No peasant can reach it from the Keep',
-});
 
 /** The panel's lines for `view`, top to bottom; for an enemy building only its health. */
-export function buildingInfoLines(view: BuildingInfoView): string[] {
+export function buildingInfoLines(view: BuildingInfoView): TextPick[] {
   const info = OBJECT_KINDS[view.kind];
-  const lines: string[] = [];
-  if (view.hitPoints) lines.push(`Health ${view.hitPoints.current}/${view.hitPoints.max}`);
+  const lines: TextPick[] = [];
+  const { hitPoints, production, population } = view;
+  if (hitPoints) lines.push((m) => m.panel.health(hitPoints.current, hitPoints.max));
   if (view.enemy) return lines;
   if (info.production) {
     const { resource, yield: amount, cycleTicks } = info.production;
-    lines.push(`Makes ${amount} ${EN.names.resources[resource]} every ${cycleTicks / TICKS_PER_SECOND} s`);
+    lines.push((m) => m.panel.makes(`${amount} ${m.build.amounts[resource]}`, cycleTicks / TICKS_PER_SECOND));
   }
-  if (view.production) lines.push(...productionLines(view.production));
-  if (info.housing > 0) lines.push(`Houses ${info.housing} · Peasants ${peasantCountText(view.population)}`);
-  const stored = RESOURCE_KINDS.filter((k) => info.storage[k] > 0).map((k) => `${info.storage[k]} ${EN.names.resources[k]}`);
-  if (stored.length > 0) lines.push(`Stores ${stored.join(', ')}`);
-  if (info.soldierRoom > 0) lines.push(`Room for ${info.soldierRoom} soldiers`);
+  if (production) lines.push(...productionLines(production));
+  if (info.housing > 0) lines.push((m) => m.panel.houses(info.housing, peasantCountText(population)));
+  const stored = RESOURCE_KINDS.filter((k) => info.storage[k] > 0);
+  if (stored.length > 0) {
+    lines.push((m) => m.panel.stores(stored.map((k) => `${info.storage[k]} ${m.build.amounts[k]}`).join(', ')));
+  }
+  if (info.soldierRoom > 0) lines.push((m) => m.panel.soldierRoom(info.soldierRoom));
   return lines;
 }
 
 /** `Worker: working · 40%`, plus a hint while the building has no worker. */
-function productionLines(state: ProductionState): string[] {
-  const progress = state.status === 'working' ? ` · ${Math.floor((100 * state.progress) / state.cycleTicks)}%` : '';
-  const lines = [`Worker: ${productionStatusText(state.status)(EN)}${progress}`];
-  const hint = NO_WORKER_HINT[state.status];
-  if (hint) lines.push(hint);
+function productionLines(state: ProductionState): TextPick[] {
+  const progress = state.status === 'working' ? Math.floor((100 * state.progress) / state.cycleTicks) : null;
+  const status = productionStatusText(state.status);
+  const lines: TextPick[] = [(m) => m.panel.worker(status(m), progress)];
+  if (state.status === 'noWorker') lines.push((m) => m.panel.noWorker);
+  if (state.status === 'workerCannotReach') lines.push((m) => m.panel.workerCannotReach);
   return lines;
 }
