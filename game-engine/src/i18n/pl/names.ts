@@ -38,6 +38,8 @@ export const names: Messages['names'] = {
     [ResourceKind.Stone]: 'kamień',
     [ResourceKind.Food]: 'żywność',
     [ResourceKind.Iron]: 'żelazo',
+    [ResourceKind.Swords]: 'miecze',
+    [ResourceKind.Armour]: 'zbroje',
   },
   terrain: {
     [TileType.Water]: 'Woda',

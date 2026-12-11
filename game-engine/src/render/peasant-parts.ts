@@ -21,6 +21,8 @@ export const PeasantPart = {
   ArcherHood: 16,
   Quiver: 17,
   Shield: 18,
+  SwordBundle: 19,
+  ArmourBundle: 20,
 } as const;
 export type PeasantPart = (typeof PeasantPart)[keyof typeof PeasantPart];
 
@@ -105,6 +107,12 @@ export const PEASANT_PART_PIECES: Readonly<Record<PeasantPart, readonly PartPiec
     piece(0, -0.13, 0.34, 0.07, 0.39, 0.46, COLORS.log),
   ],
   [PeasantPart.StoneBundle]: [piece(0, -0.18, 0.2, 0.16, 0.12, 0.3, COLORS.stone), piece(0, -0.1, 0.22, 0.02, 0.14, 0.3, COLORS.strap)],
+  [PeasantPart.SwordBundle]: [
+    piece(0, -0.15, 0.06, 0.1, 0.1, 0.48, COLORS.blade),
+    piece(0, -0.15, 0.18, 0.12, 0.38, 0.41, COLORS.handle),
+    piece(0, -0.1, 0.2, 0.02, 0.2, 0.26, COLORS.strap),
+  ],
+  [PeasantPart.ArmourBundle]: [piece(0, -0.17, 0.22, 0.12, 0.14, 0.34, COLORS.iron, 0.8), piece(0, -0.1, 0.24, 0.02, 0.2, 0.26, COLORS.strap)],
   [PeasantPart.OreBundle]: [piece(0, -0.17, 0.18, 0.14, 0.12, 0.26, COLORS.ore, 0.8), piece(0, -0.1, 0.2, 0.02, 0.14, 0.26, COLORS.strap)],
   [PeasantPart.SackBundle]: [piece(0, -0.17, 0.22, 0.15, 0.1, 0.36, COLORS.sack, 0.7), piece(0, -0.17, 0.08, 0.06, 0.36, 0.4, COLORS.strap)],
   [PeasantPart.Axe]: [

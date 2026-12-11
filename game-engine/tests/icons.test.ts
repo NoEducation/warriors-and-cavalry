@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ICONS, type IconName, RESOURCE_ICONS, UNIT_ICONS, iconSvg } from '../src/ui/icons';
 import { UNIT_KIND_LIST } from '../src/sim/unit-kind';
 import { BUILD_CATEGORIES, BUILD_TOOLS } from '../src/ui/build-tool';
-import { RESOURCE_KINDS } from '../src/sim/resource-kind';
+import { RESOURCE_KINDS, ResourceKind } from '../src/sim/resource-kind';
 
 describe('ICONS', () => {
   it('draws every icon with some markup', () => {
@@ -18,6 +18,15 @@ describe('ICONS', () => {
       'peasant',
     ];
     for (const name of used) expect(Object.keys(ICONS)).toContain(name);
+  });
+});
+
+describe('goods icons', () => {
+  it('draws a sword for swords and a breastplate for armour', () => {
+    expect(RESOURCE_ICONS[ResourceKind.Swords]).toBe('sword');
+    expect(RESOURCE_ICONS[ResourceKind.Armour]).toBe('armour');
+    expect(iconSvg('sword')).toContain('<svg');
+    expect(iconSvg('armour')).toContain('<svg');
   });
 });
 

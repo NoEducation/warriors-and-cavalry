@@ -122,7 +122,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     height: 3,
     buildable: true,
     cost: resources(10, 0, 0),
-    storage: resources(150, 150, 0, 100),
+    storage: resources(150, 150, 0, 100, 20, 20),
   },
   [ObjectKind.Granary]: {
     ...PLAIN,

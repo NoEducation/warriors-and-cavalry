@@ -13,6 +13,8 @@ export const failures: Messages['failures'] = {
     [ResourceKind.Stone]: 'za mało kamienia',
     [ResourceKind.Food]: 'za mało żywności',
     [ResourceKind.Iron]: 'za mało żelaza',
+    [ResourceKind.Swords]: 'za mało mieczy',
+    [ResourceKind.Armour]: 'za mało zbroi',
   },
   train: { NotEnoughResources: 'za mało żywności lub drewna', NoSoldierRoom: 'brak miejsca na żołnierzy: zbuduj kolejne koszary' },
   reasons: {

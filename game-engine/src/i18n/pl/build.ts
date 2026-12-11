@@ -27,6 +27,8 @@ export const build: Messages['build'] = {
     [ResourceKind.Stone]: 'kamienia',
     [ResourceKind.Food]: 'żywności',
     [ResourceKind.Iron]: 'żelaza',
+    [ResourceKind.Swords]: 'mieczy',
+    [ResourceKind.Armour]: 'zbroi',
   },
   free: 'za darmo',
   toolTip: (name, key) => `${name} (${key})`,

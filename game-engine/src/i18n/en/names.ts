@@ -41,6 +41,8 @@ export const names: Names = {
     [ResourceKind.Stone]: 'stone',
     [ResourceKind.Food]: 'food',
     [ResourceKind.Iron]: 'iron',
+    [ResourceKind.Swords]: 'swords',
+    [ResourceKind.Armour]: 'armour',
   },
   terrain: {
     [TileType.Water]: 'Water',
