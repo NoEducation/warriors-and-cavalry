@@ -34,6 +34,8 @@ export function toolFor(kind: ObjectKind | undefined): PeasantPart | null {
     case ObjectKind.WoodcutterHut: return PeasantPart.Axe;
     case ObjectKind.Quarry: return PeasantPart.Pick;
     case ObjectKind.IronMine: return PeasantPart.Pick;
+    case ObjectKind.Blacksmith: return PeasantPart.Pick;
+    case ObjectKind.Armourer: return PeasantPart.Pick;
     case ObjectKind.WheatFarm: return PeasantPart.Hoe;
     default: return null;
   }

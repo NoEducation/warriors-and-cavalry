@@ -25,6 +25,8 @@ export type IconName =
   | 'granary'
   | 'quarry'
   | 'ironMine'
+  | 'blacksmith'
+  | 'armourer'
   | 'farm'
   | 'wall'
   | 'gate'
@@ -122,6 +124,17 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
     rect(4.5, 9, 1.5, 6, C.wood) +
     rect(10, 9, 1.5, 6, C.wood) +
     [3, 12].map((x) => rect(x, 6, 1.5, 1.5, C.rust)).join(''),
+  blacksmith:
+    path('M2 13 L4 9 L12 9 L12 11 L9 11 L10 13 Z', C.ore) +
+    rect(5, 13, 6, 2, C.woodDark) +
+    rect(11.5, 3, 1.5, 6, C.wood) +
+    rect(9.5, 2, 5.5, 2.5, C.iron) +
+    rect(2, 8, 3, 1, C.red),
+  armourer:
+    rect(7.25, 10, 1.5, 5.5, C.woodDark) +
+    rect(3, 3, 10, 1.5, C.woodDark) +
+    path('M4.5 4.5 L11.5 4.5 L11 10 Q8 12.5 5 10 Z', C.iron) +
+    rect(7.6, 4.5, 0.8, 6.5, C.stoneDark),
   farm:
     rect(1, 7, 14, 8, C.green) +
     [8, 11, 14].map((y) => rect(2, y, 12, 1.5, C.wheat)).join('') +

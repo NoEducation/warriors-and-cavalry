@@ -461,3 +461,21 @@ describe('World.tick', () => {
     expect(world.tickCount).toBe(3);
   });
 });
+
+describe('placing the smiths', () => {
+  for (const kind of [ObjectKind.Blacksmith, ObjectKind.Armourer]) {
+    it(`places a ${EN.names.objects[kind]} on grass for 40 wood and 10 stone, not on iron ore`, () => {
+      const ore = new World(flatMap(TileType.IronOre));
+      const onOre = ore.canPlace(kind, 3, 3);
+      expect(onOre.ok).toBe(false);
+      expect(onOre).toEqual(ore.canPlace(ObjectKind.WheatFarm, 3, 3));
+      const world = new World(flatMap());
+      expect(world.canPlace(kind, 3, 3)).toEqual({ ok: true });
+      const [wood, stone] = [world.economy.amount(ResourceKind.Wood), world.economy.amount(ResourceKind.Stone)];
+      expect(world.apply({ type: 'placeBuilding', kind, tx: 3, ty: 3 }).ok).toBe(true);
+      expect(world.economy.amount(ResourceKind.Wood)).toBe(wood - 40);
+      expect(world.economy.amount(ResourceKind.Stone)).toBe(stone - 10);
+    });
+  }
+});
+

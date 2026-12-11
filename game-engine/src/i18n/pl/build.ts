@@ -19,6 +19,8 @@ export const build: Messages['build'] = {
     stairs: 'Schody',
     barracks: 'Koszary',
     ironMine: 'Kopalnia',
+    blacksmith: 'Kuźnia',
+    armourer: 'Płatnerz',
     demolish: 'Burzenie',
   },
   // After a number Polish takes the genitive: 50 drewna, 40 kamienia.

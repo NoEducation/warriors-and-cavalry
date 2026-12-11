@@ -131,6 +131,20 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     tool: { type: 'build', kind: ObjectKind.IronMine },
     category: BuildCategory.Industry,
   },
+  {
+    label: (m) => m.build.tools.blacksmith,
+    icon: 'blacksmith',
+    key: 'KeyF',
+    tool: { type: 'build', kind: ObjectKind.Blacksmith },
+    category: BuildCategory.Industry,
+  },
+  {
+    label: (m) => m.build.tools.armourer,
+    icon: 'armourer',
+    key: 'KeyM',
+    tool: { type: 'build', kind: ObjectKind.Armourer },
+    category: BuildCategory.Industry,
+  },
   { label: (m) => m.build.tools.demolish, icon: 'demolish', key: 'KeyX', tool: { type: 'demolish' } },
 ]);
 

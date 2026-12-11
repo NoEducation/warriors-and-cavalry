@@ -20,6 +20,8 @@ export const build = {
     stairs: 'Stairs',
     barracks: 'Barracks',
     ironMine: 'Iron mine',
+    blacksmith: 'Blacksmith',
+    armourer: 'Armourer',
     demolish: 'Demolish',
   },
   /** A resource after an amount: `50 wood`. */

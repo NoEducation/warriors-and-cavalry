@@ -16,9 +16,20 @@ describe('BUILD_CATEGORIES', () => {
 
   it('puts each building in its category', () => {
     expect(labelsIn(BuildCategory.Castle)).toEqual(['Keep', 'Wall', 'Gate', 'Tower', 'Stairs', 'Barracks']);
-    expect(labelsIn(BuildCategory.Industry)).toEqual(['Woodcutter', 'Stockpile', 'Quarry', 'Iron mine']);
+    expect(labelsIn(BuildCategory.Industry)).toEqual(['Woodcutter', 'Stockpile', 'Quarry', 'Iron mine', 'Blacksmith', 'Armourer']);
     expect(labelsIn(BuildCategory.Food)).toEqual(['Granary', 'Farm']);
     expect(labelsIn(BuildCategory.Town)).toEqual(['Hovel']);
+  });
+
+  it('builds the Blacksmith on F and the Armourer on M, every key still unique', () => {
+    const keyOf = (kind: ObjectKind): string | undefined =>
+      BUILD_TOOLS.find((e) => e.tool.type === 'build' && e.tool.kind === kind)?.key;
+    expect(keyOf(ObjectKind.Blacksmith)).toBe('KeyF');
+    expect(keyOf(ObjectKind.Armourer)).toBe('KeyM');
+    const keys = BUILD_TOOLS.map((e) => e.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    const pl = BUILD_TOOLS.filter((e) => e.category === BuildCategory.Industry).map((e) => e.label(PL));
+    expect(pl.slice(-2)).toEqual(['Kuźnia', 'Płatnerz']);
   });
 
   it('gives every building a category and Demolish none', () => {
