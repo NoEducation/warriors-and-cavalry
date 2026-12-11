@@ -36,3 +36,11 @@ describe('raid text', () => {
     expect(raidLineText(warWorld().raids)).toBeNull();
   });
 });
+
+describe('trainButtonText for the Knight', () => {
+  it('names the sword and the armour it costs, in both languages', () => {
+    expect(trainButtonText(UnitKind.Knight)(EN)).toBe(EN.panel.trainButton('Knight', '20 food, 1 swords, 1 armour'));
+    expect(trainButtonText(UnitKind.Knight)(PL)).toBe(PL.panel.trainButton('Rycerz', '20 żywności, 1 mieczy, 1 zbroi'));
+  });
+});
+

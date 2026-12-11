@@ -13,8 +13,10 @@ import type { StoragePlaces } from './storage-places';
 export interface InputHolder {
   /** True when building `buildingId` makes its goods from an input its worker fetches. */
   takesInput(buildingId: number): boolean;
-  /** The input building `buildingId` waits for now; null when it needs none. */
+  /** The input a worker should set out for now: null when the building needs none or its output is full. */
   inputNeeded(buildingId: number): Load | null;
+  /** The input building `buildingId` takes now, full output or not; null when it takes none or holds it. */
+  inputWanted(buildingId: number): Load | null;
   /** Hands building `buildingId` the input it asked for. */
   giveInput(buildingId: number): void;
 }
@@ -79,18 +81,18 @@ export class FetchTrips {
 
   /**
    * Call when `p` reaches its workplace: hands any input it carries to the building and returns true, else false.
-   * The input is lost when the building no longer wants it (it cannot happen while the building stands).
+   * The building takes it even while its output is full, and forges it once there is room.
    */
   public arriveWithInput(p: Peasant): boolean {
     if (!p.load) return false;
     p.handInput();
-    if (this.inputs.inputNeeded(p.workplaceId) !== null) this.inputs.giveInput(p.workplaceId);
+    if (this.inputs.inputWanted(p.workplaceId) !== null) this.inputs.giveInput(p.workplaceId);
     return true;
   }
 
   /** At the store: pays the input from the stock and carries it back, or (the stock ran short) walks back empty. */
   private takeInput(p: Peasant): void {
-    const input = this.inputs.inputNeeded(p.workplaceId);
+    const input = this.inputs.inputWanted(p.workplaceId);
     if (input && this.economy.spend(costOf(input))) p.carryInput(input);
     else p.returnEmpty();
     if (!this.walker.walkTo(p, this.world.accessTiles(p.workplaceId))) p.waitToRetry();
@@ -98,7 +100,7 @@ export class FetchTrips {
 
   /** Plans one walk toward every storage place for the input; false when none is in reach. */
   private planFetch(p: Peasant): boolean {
-    const input = this.inputs.inputNeeded(p.workplaceId);
+    const input = this.inputs.inputWanted(p.workplaceId);
     const candidates = input ? this.stores.candidatesFor(input.resource) : [];
     p.setTarget(null);
     if (!this.walker.walkTo(p, targetTiles(candidates))) return false;

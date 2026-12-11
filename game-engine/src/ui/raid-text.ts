@@ -3,11 +3,11 @@ import type { TextPick } from '../i18n/messages';
 import type { SoldierSummary } from '../sim/army';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import type { RaidView } from '../sim/raid-schedule';
-import { ResourceKind } from '../sim/resource-kind';
+import { RESOURCE_KINDS, ResourceKind } from '../sim/resource-kind';
 import { type UnitKind, UNIT_KINDS } from '../sim/unit-kind';
 
-/** Food first: it is what soldiers are about. */
-const COST_ORDER: readonly ResourceKind[] = [ResourceKind.Food, ResourceKind.Wood, ResourceKind.Stone];
+/** Food first: it is what soldiers are about; then the rest in resource order (a Knight's sword and armour). */
+const COST_ORDER: readonly ResourceKind[] = [ResourceKind.Food, ...RESOURCE_KINDS.filter((k) => k !== ResourceKind.Food)];
 
 /** The HUD's raid line: its text, and whether a raid is on (the line then stands out). */
 export interface RaidLine {

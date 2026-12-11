@@ -75,6 +75,18 @@ describe('the fetch walk', () => {
     expect(economy.amount(IRON)).toBe(0);
   });
 
+  it('keeps the iron a worker carries back when swords fill up on the way, and forges it once there is room', () => {
+    const { world, economy, smith } = camp(10);
+    tickUntil(world, () => worker(world, smith)?.load?.resource === IRON);
+    economy.add(ResourceKind.Swords, 10);
+    tickUntil(world, () => worker(world, smith)?.state === 'working');
+    expect(world.productionState(smith.id)).toMatchObject({ status: 'storageFull', holdsInput: true });
+    expect(economy.amount(IRON)).toBe(8);
+    economy.spend(resources(0, 0, 0, 0, 10));
+    tickUntil(world, () => economy.amount(ResourceKind.Swords) === 1);
+    expect(economy.amount(IRON)).toBeLessThanOrEqual(8);
+  });
+
   it('stays at work while the realm has too little iron', () => {
     const { world, economy, smith } = camp(1);
     tickUntil(world, () => worker(world, smith)?.state === 'working');

@@ -116,8 +116,16 @@ export class Production {
    */
   public inputNeeded(buildingId: number): Load | null {
     const p = this.producers.get(buildingId);
-    if (!p?.info.input || p.holds || this.isFull(p)) return null;
-    return p.info.input;
+    return p && !this.isFull(p) ? this.inputWanted(buildingId) : null;
+  }
+
+  /**
+   * The input building `buildingId` takes now, full output or not: null when it takes none or already holds it. A
+   * worker already on its way hands over what it carries whenever this is not null, so no fetched iron is lost.
+   */
+  public inputWanted(buildingId: number): Load | null {
+    const p = this.producers.get(buildingId);
+    return p?.info.input && !p.holds ? p.info.input : null;
   }
 
   /** True when building `buildingId` makes its goods from an input its worker fetches. */
