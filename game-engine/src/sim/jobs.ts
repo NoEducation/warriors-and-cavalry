@@ -81,12 +81,15 @@ export class Jobs {
 
   /**
    * What `buildingId` shows, given its own production status `own`: `noWorker`, `workerCannotReach` while skipped,
-   * `workerOnTheWay` on the first walk to work, `workerDelivering` while the worker is away, otherwise `own`.
+   * `workerOnTheWay` on the first walk to work, `workerFetching` while it walks for its building's input or carries it
+   * back, `workerDelivering` while the worker is otherwise away, otherwise `own`.
    */
   public status(buildingId: number, own: ProductionStatus): ProductionStatus {
     const worker = this.worker(buildingId);
     if (!worker) return this.skipped.has(buildingId) ? 'workerCannotReach' : 'noWorker';
     if (worker.state === 'toWork') return 'workerOnTheWay';
+    if (worker.state === 'toFetch') return 'workerFetching';
+    if (worker.state === 'toWorkBack' && worker.load !== null && own === 'noInput') return 'workerFetching';
     if (worker.state === 'toStore' || worker.state === 'toWorkBack') return 'workerDelivering';
     return own;
   }

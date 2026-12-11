@@ -1,6 +1,7 @@
 // The workers: one spawned at the Keep for each production building while the housing has room, their trips, and
 // their deaths with their building or when the housing drops below them. Nobody waits idle; nobody eats.
 import type { Economy } from './economy';
+import { FetchTrips, type InputHolder } from './fetch-trips';
 import { Housing } from './housing';
 import type { IdCounter } from './id-counter';
 import { Jobs } from './jobs';
@@ -34,7 +35,8 @@ export class Population {
 
   /**
    * The workers of player slot `owner` living in `world`, delivering their work into `economy`. Their ids come from
-   * `ids` and their trees are claimed in `claims`; both are shared by every slot's population.
+   * `ids` and their trees are claimed in `claims`; both are shared by every slot's population. `inputs` (the
+   * realm's production) says which buildings wait for an input their worker fetches.
    */
   public constructor(
     world: PopulationHost,
@@ -42,13 +44,15 @@ export class Population {
     private readonly owner: Owner,
     private readonly ids: IdCounter,
     claims: TreeClaims,
+    inputs: InputHolder,
   ) {
     const walkClass = (tx: number, ty: number): WalkClass => world.walkClass(tx, ty);
     const walker = new StepWalker(world.map.width, world.map.height, walkClass);
     this.housingOf = new Housing(world);
     this.stores = new StoragePlaces(world);
     this.woodcutters = new WoodcutterTrips(world, walker, claims);
-    this.trips = new WorkerTrips(world, this.stores, economy, this.jobs, walker, this.woodcutters);
+    const fetches = new FetchTrips(world, this.stores, economy, inputs, walker);
+    this.trips = new WorkerTrips(world, this.stores, economy, this.jobs, walker, this.woodcutters, fetches);
   }
 
   /** Number of workers. */

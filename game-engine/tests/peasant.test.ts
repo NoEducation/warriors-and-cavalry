@@ -35,6 +35,6 @@ describe('Peasant', () => {
   });
 
   it('has no idle state: every peasant is a worker', () => {
-    expect(PEASANT_STATES).toEqual(['toWork', 'working', 'toStore', 'toWorkBack', 'toTree', 'chopping']);
+    expect(PEASANT_STATES).toEqual(['toWork', 'working', 'toStore', 'toWorkBack', 'toTree', 'chopping', 'toFetch']);
   });
 });

@@ -27,6 +27,6 @@ export class Realm {
     shared: RealmShared,
   ) {
     this.production = new Production(shared.map, economy, shared.isTreeAt);
-    this.population = new Population(shared.world, economy, slot, shared.ids, shared.claims);
+    this.population = new Population(shared.world, economy, slot, shared.ids, shared.claims, this.production);
   }
 }

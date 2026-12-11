@@ -120,6 +120,11 @@ export class Production {
     return p.info.input;
   }
 
+  /** True when building `buildingId` makes its goods from an input its worker fetches. */
+  public takesInput(buildingId: number): boolean {
+    return this.producers.get(buildingId)?.info.input !== undefined;
+  }
+
   /** Hands building `buildingId` the input it asked for; its worker calls this on returning with it. */
   public giveInput(buildingId: number): void {
     const p = this.producers.get(buildingId);

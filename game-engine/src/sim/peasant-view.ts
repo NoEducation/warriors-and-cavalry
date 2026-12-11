@@ -4,11 +4,12 @@ import type { ResourceKind } from './resource-kind';
 import type { WalkerView } from './walker';
 
 /** Every peasant state, in checksum order (a state's index is what the checksum covers). */
-export const PEASANT_STATES = Object.freeze(['toWork', 'working', 'toStore', 'toWorkBack', 'toTree', 'chopping'] as const);
+export const PEASANT_STATES = Object.freeze(['toWork', 'working', 'toStore', 'toWorkBack', 'toTree', 'chopping', 'toFetch'] as const);
 
 /**
- * What a worker is doing: walking to work, working, carrying to storage, walking back to work, or (a woodcutter)
- * walking to its tree and chopping it. There is no idle state: every peasant is a worker.
+ * What a worker is doing: walking to work, working, carrying to storage, walking back to work (a smith's worker may
+ * carry its building's input on that walk), walking to its tree and chopping it (a woodcutter), or walking to storage
+ * to fetch its building's input (a smith's worker). There is no idle state: every peasant is a worker.
  */
 export type PeasantState = (typeof PEASANT_STATES)[number];
 
