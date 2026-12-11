@@ -88,9 +88,9 @@ export class Battlefield {
     return reachFor(unit.kind, standHeight(this.world, tx, ty) - standHeight(this.world, nx, ny));
   }
 
-  /** True when `unit` may strike something at `place`: Spearmen only strike on their own level (wall top or ground). */
+  /** True when `unit` may strike something at `place`: melee soldiers only strike on their own level (wall top or ground). */
   public canStrike(unit: Unit, place: TargetPlace): boolean {
-    return unit.kind !== UnitKind.Spearman || place.onTop === this.isTop(unit.tx, unit.ty);
+    return unit.kind === UnitKind.Archer || place.onTop === this.isTop(unit.tx, unit.ty);
   }
 
   /** True when `place` is within `unit`'s reach from where it stands and it may strike there. */

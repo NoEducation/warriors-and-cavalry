@@ -23,6 +23,10 @@ export const PeasantPart = {
   Shield: 18,
   SwordBundle: 19,
   ArmourBundle: 20,
+  KnightHelm: 21,
+  Sword: 22,
+  HeaterShield: 23,
+  Plate: 24,
 } as const;
 export type PeasantPart = (typeof PeasantPart)[keyof typeof PeasantPart];
 
@@ -76,6 +80,9 @@ const COLORS = Object.freeze({
   quiver: 0x6b4426,
   fletching: 0xe8e2d0,
   fletchingTip: 0xb8322a,
+  plate: 0x9aa1a7,
+  plateDark: 0x5c6267,
+  guard: 0xb08a3a,
 });
 
 function piece(cx: number, cz: number, w: number, d: number, y0: number, y1: number, color: number, taper = 1): PartPiece {
@@ -160,4 +167,31 @@ export const PEASANT_PART_PIECES: Readonly<Record<PeasantPart, readonly PartPiec
     piece(0.085, 0.02, 0.02, 0.06, -0.22, -0.16, COLORS.iron),
   ],
   [PeasantPart.Helmet]: [piece(0, 0, 0.18, 0.18, 0.11, 0.21, WHITE, 0.75), piece(0, 0.085, 0.03, 0.01, 0.05, 0.14, WHITE)],
+  // A closed great helm over the whole head, a dark eye slit across the front.
+  [PeasantPart.KnightHelm]: [
+    piece(0, 0, 0.19, 0.19, 0.0, 0.2, COLORS.plate, 0.9),
+    piece(0, 0.096, 0.14, 0.006, 0.1, 0.12, COLORS.eyes),
+    piece(0, 0, 0.12, 0.12, 0.2, 0.23, COLORS.plate, 0.6),
+  ],
+  // Plate over the torso (torso space), with the side's colour as a surcoat stripe down the front and back.
+  [PeasantPart.Plate]: [
+    piece(0, 0, 0.33, 0.21, 0.04, 0.31, COLORS.plate, 0.85),
+    piece(0, 0, 0.35, 0.22, -0.1, 0.04, COLORS.plateDark),
+    piece(0, 0, 0.1, 0.23, -0.1, 0.29, WHITE),
+    piece(0.16, 0, 0.1, 0.2, 0.25, 0.33, COLORS.plateDark),
+    piece(-0.16, 0, 0.1, 0.2, 0.25, 0.33, COLORS.plateDark),
+  ],
+  // An arming sword held point-forward: grip, gold cross-guard, steel blade.
+  [PeasantPart.Sword]: [
+    piece(0, 0.03, 0.03, 0.08, HAND - 0.015, HAND + 0.015, COLORS.handle),
+    piece(0, 0.075, 0.14, 0.02, HAND - 0.015, HAND + 0.015, COLORS.guard),
+    piece(0, 0.28, 0.04, 0.4, HAND - 0.01, HAND + 0.01, COLORS.blade),
+  ],
+  // A heater shield on the outside of the left arm, in the side's colour, pointed at the bottom, with an iron rim.
+  [PeasantPart.HeaterShield]: [
+    piece(0.065, 0.02, 0.03, 0.26, -0.26, 0.02, WHITE),
+    piece(0.065, 0.02, 0.03, 0.16, -0.34, -0.26, WHITE, 0.4),
+    piece(0.065, 0.02, 0.032, 0.28, 0.02, 0.04, COLORS.iron),
+    piece(0.084, 0.02, 0.01, 0.04, -0.3, 0.0, COLORS.guard),
+  ],
 });

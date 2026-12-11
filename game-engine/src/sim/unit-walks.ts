@@ -99,12 +99,12 @@ export class UnitWalks {
   }
 
   /**
-   * The tiles from which `unit` could strike `place` (within its reach, not on it for a building; for a Spearman only
-   * tiles on the target's own level, wall top or ground), row by row.
+   * The tiles from which `unit` could strike `place` (within its reach, not on it for a building; for a melee soldier
+   * only tiles on the target's own level, wall top or ground), row by row.
    */
   public reachTiles(unit: Unit, place: TargetPlace): TileCoord[] {
     const reach = maxReach(unit.kind);
-    const melee = unit.kind === UnitKind.Spearman;
+    const melee = unit.kind !== UnitKind.Archer;
     const { width, height } = this.world.map;
     const tiles: TileCoord[] = [];
     for (let ty = Math.max(0, place.ty - reach); ty <= Math.min(height - 1, place.ty + place.height - 1 + reach); ty++) {

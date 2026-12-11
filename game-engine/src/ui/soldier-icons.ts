@@ -1,4 +1,5 @@
-// The soldier kinds' icons on the 16 by 16 grid: a spearman with helmet, shield and spear, an archer with hood and bow.
+// The soldier kinds' icons on the 16 by 16 grid: a spearman with helmet, shield and spear, an archer with hood and bow,
+// a knight in plate with sword and heater shield.
 import { C, line, path, rect } from './icon-shapes';
 
 /** A helmeted spearman in blue with a round shield and a spear held upright. */
@@ -22,3 +23,16 @@ export const ARCHER =
   line(12, 2, 12, 15, 0.5, C.ring) +
   line(6, 8.5, 14.5, 8.5, 0.7, C.woodDark) +
   path('M14 7.5 L16 8.5 L14 9.5 Z', C.iron);
+
+/** A knight in plate with a closed helm, a red surcoat stripe, a sword held up and a heater shield. */
+export const KNIGHT =
+  path('M5 7 L5 3 Q8 1 11 3 L11 7 Z', C.iron) +
+  rect(5.5, 4.5, 5, 0.8, C.dark) +
+  path('M4.5 15 L5 8 L11 8 L11.5 15 Z', C.iron) +
+  rect(7.2, 8, 1.6, 7, C.red) +
+  line(13, 14, 13, 3, 1, C.stoneLight) +
+  rect(11.5, 12, 3, 1, C.gold) +
+  rect(12.5, 13, 1, 2, C.woodDark) +
+  path('M2 9 L7 9 L7 12 Q4.5 15.5 2 12 Z', C.blue) +
+  rect(4, 9, 1, 5, C.gold);
+

@@ -36,7 +36,7 @@ export const names: Names = {
     [ObjectKind.Blacksmith]: 'Blacksmith',
     [ObjectKind.Armourer]: 'Armourer',
   },
-  units: { [UnitKind.Spearman]: 'Spearman', [UnitKind.Archer]: 'Archer' },
+  units: { [UnitKind.Spearman]: 'Spearman', [UnitKind.Archer]: 'Archer', [UnitKind.Knight]: 'Knight' },
   animals: { [AnimalKind.Deer]: 'Deer', [AnimalKind.Wolf]: 'Wolf' },
   resources: {
     [ResourceKind.Wood]: 'wood',

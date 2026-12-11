@@ -11,6 +11,8 @@ const TINTED: readonly PeasantPart[] = [
   PeasantPart.Helmet,
   PeasantPart.ArcherHood,
   PeasantPart.Shield,
+  PeasantPart.HeaterShield,
+  PeasantPart.Plate,
 ];
 /** Parts every peasant has two of. */
 const PAIRED: readonly PeasantPart[] = [PeasantPart.Leg, PeasantPart.Arm];
@@ -22,6 +24,10 @@ const SOLDIER_GEAR: readonly PeasantPart[] = [
   PeasantPart.ArcherHood,
   PeasantPart.Quiver,
   PeasantPart.Shield,
+  PeasantPart.KnightHelm,
+  PeasantPart.Sword,
+  PeasantPart.HeaterShield,
+  PeasantPart.Plate,
 ];
 /** The parts peasants are drawn from. */
 export const PEASANT_PARTS: readonly PeasantPart[] = Object.values(PeasantPart).filter((p) => !SOLDIER_GEAR.includes(p));

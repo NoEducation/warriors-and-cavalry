@@ -55,6 +55,15 @@ describe('UnitLayer', () => {
     expect(hood).not.toBe(new THREE.Color(UNIT_RENDER_CONFIG.helmet.slots[0]).getHex());
   });
 
+  it('draws a Knight in plate with a closed helm, a sword and a heater shield, and no spear', () => {
+    const world = combatWorld();
+    world.spawnUnit(0, UnitKind.Knight, 2, 2);
+    const layer = new UnitLayer();
+    layer.update(world, 0);
+    for (const part of ['knighthelm', 'sword', 'heatershield', 'plate']) expect(mesh(layer.object, `unit-${part}`).count, part).toBe(1);
+    for (const part of ['spear', 'helmet', 'shield', 'bow']) expect(mesh(layer.object, `unit-${part}`).count, part).toBe(0);
+  });
+
   it("a slot 1 soldier wears slot 1's tunic", () => {
     const world = combatWorld();
     world.spawnUnit(0, UnitKind.Spearman, 2, 2);

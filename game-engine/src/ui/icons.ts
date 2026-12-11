@@ -3,7 +3,7 @@ import { ResourceKind } from '../sim/resource-kind';
 import { UnitKind } from '../sim/unit-kind';
 import { C, HAMMER, log, SHEAF, crenels, line, path, rect } from './icon-shapes';
 import { CREST, DICE, GLOBE, PLAY, SPEAKER, SWORDS } from './menu-icons';
-import { ARCHER, SPEARMAN } from './soldier-icons';
+import { ARCHER, KNIGHT, SPEARMAN } from './soldier-icons';
 
 /** Every icon's name. */
 export type IconName =
@@ -36,6 +36,7 @@ export type IconName =
   | 'soldier'
   | 'spearman'
   | 'archer'
+  | 'knight'
   | 'demolish'
   | 'play'
   | 'swords'
@@ -178,6 +179,7 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
     path('M12 3 L13 0 L14 3 Z', C.iron),
   spearman: SPEARMAN,
   archer: ARCHER,
+  knight: KNIGHT,
   demolish: HAMMER + line(2, 2, 7, 7, 2, C.red) + line(7, 2, 2, 7, 2, C.red),
   play: PLAY,
   swords: SWORDS,
@@ -201,6 +203,7 @@ export const RESOURCE_ICONS: Readonly<Record<ResourceKind, IconName>> = Object.f
 export const UNIT_ICONS: Readonly<Record<UnitKind, IconName>> = Object.freeze({
   [UnitKind.Spearman]: 'spearman',
   [UnitKind.Archer]: 'archer',
+  [UnitKind.Knight]: 'knight',
 });
 
 /** The full `<svg>` markup of icon `name`, class `icon`, hidden from screen readers. Set as an element's innerHTML. */
