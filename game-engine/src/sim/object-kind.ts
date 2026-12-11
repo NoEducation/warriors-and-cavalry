@@ -1,5 +1,6 @@
 // Kinds of objects that stand on map tiles: footprints, costs, storage, housing, hit points, placement rules and
 // production.
+import type { Load } from './peasant-view';
 import { NO_RESOURCES, type ResourceAmounts, ResourceKind, resources } from './resource-kind';
 import { TileType } from './tiles';
 
@@ -19,6 +20,8 @@ export const ObjectKind = {
   Stairs: 13,
   Barracks: 14,
   IronMine: 15,
+  Blacksmith: 16,
+  Armourer: 17,
 } as const;
 export type ObjectKind = (typeof ObjectKind)[keyof typeof ObjectKind];
 
@@ -29,6 +32,8 @@ export interface ProductionInfo {
   readonly yield: number;
   /** Works only while a tree stands within this many tiles of the footprint; null when trees do not matter. */
   readonly treeRadius: number | null;
+  /** What its worker must fetch from storage before each cycle; absent when it makes something from nothing. */
+  readonly input?: Load;
 }
 
 /** Static description of an object kind. The footprint is `width` x `height` tiles from the object's (tx, ty). */
@@ -178,6 +183,26 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     ground: TileType.IronOre,
     gathering: true,
     production: { resource: ResourceKind.Iron, cycleTicks: 200, yield: 4, treeRadius: null },
+  },
+  [ObjectKind.Blacksmith]: {
+    ...PLAIN,
+    hitPoints: 120,
+    width: 2,
+    height: 2,
+    buildable: true,
+    cost: resources(40, 10, 0),
+    grassOnly: true,
+    production: { resource: ResourceKind.Swords, cycleTicks: 300, yield: 1, treeRadius: null, input: { resource: ResourceKind.Iron, amount: 2 } },
+  },
+  [ObjectKind.Armourer]: {
+    ...PLAIN,
+    hitPoints: 120,
+    width: 2,
+    height: 2,
+    buildable: true,
+    cost: resources(40, 10, 0),
+    grassOnly: true,
+    production: { resource: ResourceKind.Armour, cycleTicks: 400, yield: 1, treeRadius: null, input: { resource: ResourceKind.Iron, amount: 3 } },
   },
   [ObjectKind.Stairs]: { ...CASTLE, hitPoints: 60, width: 1, height: 1, cost: resources(0, 3, 0), needsWall: true },
 });

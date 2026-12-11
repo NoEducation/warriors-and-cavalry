@@ -33,6 +33,8 @@ export const hud = {
   production: {
     working: 'working',
     noTrees: 'no trees nearby',
+    noInput: 'needs iron',
+    workerFetching: 'fetching iron',
     storageFull: 'storage full',
     noWorker: 'no worker',
     workerOnTheWay: 'worker on the way',

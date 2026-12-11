@@ -30,6 +30,8 @@ export const names: Messages['names'] = {
     [ObjectKind.Stairs]: 'Schody',
     [ObjectKind.Barracks]: 'Koszary',
     [ObjectKind.IronMine]: 'Kopalnia żelaza',
+    [ObjectKind.Blacksmith]: 'Kuźnia',
+    [ObjectKind.Armourer]: 'Płatnerz',
   },
   units: { [UnitKind.Spearman]: 'Włócznik', [UnitKind.Archer]: 'Łucznik' },
   animals: { [AnimalKind.Deer]: 'Jeleń', [AnimalKind.Wolf]: 'Wilk' },

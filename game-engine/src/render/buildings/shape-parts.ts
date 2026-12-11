@@ -34,6 +34,11 @@ export const SHAPE_COLORS = {
   /** Iron ore: near-black rock with rusty streaks. */
   ore: 0x2c2a2d,
   rustOre: 0x5c3826,
+  /** Worked iron and steel: anvils, plate on a stand. */
+  steel: 0x8f969c,
+  darkSteel: 0x4d5357,
+  /** The forge's glowing coals. */
+  ember: 0xd2581e,
 } as const;
 
 /** An axis-aligned box in a building's local coordinates. */
