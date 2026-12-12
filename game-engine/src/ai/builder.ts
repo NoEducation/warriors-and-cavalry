@@ -10,6 +10,7 @@ import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
 import type { RealmSnapshot } from './realm-snapshot';
 import type { SiteFinder } from './site-finder';
+import { woodReserve } from './wood-reserve';
 
 /** A building the brain wants, in priority order; `reason` only for tests and debugging. */
 export interface BuildRequest {
@@ -28,14 +29,14 @@ export class Builder {
   public constructor(private readonly finder: SiteFinder) {}
 
   /**
-   * Commands placing `requests` in order, at most `profile.buildsPerThink`, only those the economy can afford now
-   * (a request it cannot afford stops the list: no skipping ahead to cheaper ones). Each request's search gets an even
+   * Commands placing `requests` in order, at most `profile.buildsPerThink`, only those the economy can afford now (a
+   * request it cannot afford stops the list: no skipping ahead to cheaper ones). Each request's search gets an even
    * share of what is left of the finder's think budget, so a long search does not starve the requests after it. An
    * affordable request with no site is passed over; when the finder has tried every ring for its kind, the think
    * counts as failed for its key, and after `AI_CONFIG.giveUpTries` failed thinks the request is reported by
    * `takeDropped`. A search that only ran out of its share is not a failure: it goes on next think. While the slot
-   * owns fewer Woodcutter huts than its opening lists, wood is kept for one: a request other than a hut that would
-   * leave less than a hut's wood is passed over (a hut later in the list may still be placed). Call once per think.
+   * owns fewer Woodcutter huts than `profile.minHuts`, a hut's wood is kept (`woodReserve`): a request other than a
+   * hut that would leave less is passed over. Call once per think.
    */
   public place(
     world: World,
@@ -48,15 +49,16 @@ export class Builder {
     const planned: Footprint[] = [];
     const spent = RESOURCE_KINDS.map(() => 0);
     const opening = world.openingOf(snapshot.slot);
-    const reserve = this.woodReserve(snapshot, profile);
+    const reserve = woodReserve(snapshot, profile);
     for (const [index, request] of requests.entries()) {
       if (commands.length >= profile.buildsPerThink) break;
+      const hut = request.kind === ObjectKind.WoodcutterHut;
       const free = opening?.phase === 'opening' && OPENING_KINDS.includes(request.kind);
       const cost = free ? NO_RESOURCES : OBJECT_KINDS[request.kind].cost;
       if (!this.affordable(economy, spent, cost)) break;
       const wood = cost[ResourceKind.Wood];
       const left = economy.amount(ResourceKind.Wood) - spent[ResourceKind.Wood]! - wood;
-      if (request.kind !== ObjectKind.WoodcutterHut && wood > 0 && left < reserve) continue;
+      if (!hut && wood > 0 && left < reserve) continue;
       this.finder.share(requests.length - index);
       const site = this.siteFor(world, request.kind, snapshot, planned);
       const key = `${request.reason}:${request.kind}`;
@@ -83,13 +85,6 @@ export class Builder {
   /** Forgets the failed thinks counted for `request`; call when a dropped request is tried again. */
   public forget(request: BuildRequest): void {
     this.failures.delete(`${request.reason}:${request.kind}`);
-  }
-
-  /** A Woodcutter hut's wood while the slot owns fewer huts than `profile.opening` lists; else 0. */
-  private woodReserve(snapshot: RealmSnapshot, profile: LevelProfile): number {
-    const wanted = profile.opening.filter((kind) => kind === ObjectKind.WoodcutterHut).length;
-    const owned = snapshot.counts.get(ObjectKind.WoodcutterHut) ?? 0;
-    return owned < wanted ? OBJECT_KINDS[ObjectKind.WoodcutterHut].cost[ResourceKind.Wood] : 0;
   }
 
   /** True when what is left after `spent` covers `cost`. */

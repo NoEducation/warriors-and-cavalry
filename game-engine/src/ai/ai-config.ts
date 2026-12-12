@@ -10,6 +10,8 @@ export interface LevelProfile {
   readonly buildsPerThink: number;
   /** The buildings of its opening, in order. */
   readonly opening: readonly ObjectKind[];
+  /** Fewest Woodcutter huts it keeps: below it, it asks for a hut and keeps a hut's wood from other spending. */
+  readonly minHuts: number;
   /** Caps on gatherer buildings. */
   readonly gatherers: Readonly<Record<'woodcutters' | 'farms' | 'quarries', number>>;
   /** Caps on storage buildings asked for by full stores (the opening's count too). */
@@ -93,6 +95,7 @@ export const AI_CONFIG: Readonly<{
       thinkTicks: 30,
       buildsPerThink: 1,
       opening: Object.freeze([K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WheatFarm, K.Hovel]),
+      minHuts: 1,
       gatherers: Object.freeze({ woodcutters: 2, farms: 2, quarries: 1 }),
       storage: Object.freeze({ stockpiles: 2, granaries: 2 }),
       barracks: 1,
@@ -116,6 +119,7 @@ export const AI_CONFIG: Readonly<{
       opening: Object.freeze([
         K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.Quarry, K.Hovel,
       ]),
+      minHuts: 2,
       gatherers: Object.freeze({ woodcutters: 4, farms: 4, quarries: 2 }),
       storage: Object.freeze({ stockpiles: 3, granaries: 2 }),
       barracks: 2,
@@ -137,9 +141,10 @@ export const AI_CONFIG: Readonly<{
       thinkTicks: 10,
       buildsPerThink: 2,
       opening: Object.freeze([
-        K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.WheatFarm, K.Quarry,
-        K.Quarry, K.Hovel,
+        K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.Hovel,
+        K.WheatFarm, K.Quarry, K.Quarry,
       ]),
+      minHuts: 3,
       gatherers: Object.freeze({ woodcutters: 5, farms: 5, quarries: 3 }),
       storage: Object.freeze({ stockpiles: 4, granaries: 3 }),
       barracks: 3,
