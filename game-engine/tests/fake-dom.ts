@@ -1,17 +1,17 @@
-import { vi } from "vitest";
+import { vi } from 'vitest';
 
 /** Just enough of an HTML element for the start menu; every one made is kept by `installFakeDocument`. */
 export class FakeElement extends EventTarget {
-  public textContent: string | null = "";
-  public className = "";
-  public type = "";
-  public name = "";
-  public value = "";
+  public textContent: string | null = '';
+  public className = '';
+  public type = '';
+  public name = '';
+  public value = '';
   public checked = false;
   private isDisabled = false;
   public hidden = true;
-  public inputMode = "";
-  public autocomplete = "";
+  public inputMode = '';
+  public autocomplete = '';
   public spellcheck = true;
   public readonly dataset: Record<string, string> = {};
   public readonly children: FakeElement[] = [];
@@ -36,8 +36,8 @@ export class FakeElement extends EventTarget {
     return child;
   }
 
-  public innerHTML = "";
-  public title = "";
+  public innerHTML = '';
+  public title = '';
   public readonly attributes: Record<string, string> = {};
 
   public replaceChildren(): void {}
@@ -57,7 +57,7 @@ export class FakeElement extends EventTarget {
 /** Replaces the global `document` with one that makes FakeElements; returns the list every one made is pushed to. */
 export function installFakeDocument(): FakeElement[] {
   const made: FakeElement[] = [];
-  vi.stubGlobal("document", {
+  vi.stubGlobal('document', {
     createElement: (tag: string): FakeElement => {
       const element = new FakeElement(tag);
       made.push(element);
@@ -69,7 +69,7 @@ export function installFakeDocument(): FakeElement[] {
 
 /** A keydown event for `key`, cancelable. */
 export function keyEvent(key: string): Event {
-  const event = new Event("keydown", { cancelable: true });
-  Object.defineProperty(event, "key", { value: key });
+  const event = new Event('keydown', { cancelable: true });
+  Object.defineProperty(event, 'key', { value: key });
   return event;
 }
