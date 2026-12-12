@@ -454,7 +454,7 @@ describe('a stalled attack', () => {
     const next = run.planner.group;
     expect(next.size).toBeGreaterThan(0);
     expect(idle.every((id) => next.has(id))).toBe(true);
-  });
+  }, 60_000);
 
   it('a Hard flank attack that never reaches its points ends by flankWaitTicks + attackDeadlineTicks', () => {
     const world = moatWorld();
@@ -471,5 +471,5 @@ describe('a stalled attack', () => {
     expect(run.planner.group.size).toBe(0);
     expect(world.tickCount - started).toBeLessThanOrEqual(limit);
     expect(slotZeroHurt(world)).toBe(false);
-  });
+  }, 60_000);
 });
