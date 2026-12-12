@@ -1,25 +1,17 @@
 // The shape of the computer's castle: a box of walls round its Keep and stores, a Gate and two Towers on one side.
-import type { Facing } from '../sim/facing';
+import { FACINGS, type Facing } from '../sim/facing';
 import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import { WALL_LINE_CONFIG } from '../sim/wall-line';
 import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
-import { centreOf } from './rally-point';
+import { enemySide } from './enemy-side';
 import type { RealmSnapshot } from './realm-snapshot';
 
 /** The kinds a ring is built of. */
 const CASTLE_KINDS: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower];
 /** The kinds the ring encloses. */
 const ENCLOSED: readonly ObjectKind[] = [ObjectKind.Keep, ObjectKind.Granary, ObjectKind.Stockpile];
-/** The four sides with their outward direction, in the order ties are broken. */
-const SIDES: ReadonlyArray<readonly [Facing, number, number]> = [
-  ['north', 0, -1],
-  ['east', 1, 0],
-  ['south', 0, 1],
-  ['west', -1, 0],
-];
-
 /** A wall line of the ring from one corner to the next. */
 export interface RingSide {
   readonly from: TileCoord;
@@ -33,12 +25,19 @@ export interface RingSide {
 export class WallRing {
   /** A ring with the given box, enemy-facing side, Gate tile and Tower footprint corners. */
   public constructor(
+    /** The perimeter's west column. */
     public readonly x0: number,
+    /** The perimeter's north row. */
     public readonly y0: number,
+    /** The perimeter's east column. */
     public readonly x1: number,
+    /** The perimeter's south row. */
     public readonly y1: number,
+    /** The side facing the enemy Keep, where the Gate and Towers stand. */
     public readonly side: Facing,
+    /** The Gate's tile, the middle of `side`. */
     public readonly gate: TileCoord,
+    /** The footprint corners (lowest tx, ty) of the two Towers, at the ends of `side`. */
     public readonly towers: readonly TileCoord[],
   ) {}
 
@@ -60,7 +59,7 @@ export class WallRing {
       bx1 = Math.max(bx1, building.tx + info.width - 1);
       by1 = Math.max(by1, building.ty + info.height - 1);
     }
-    const side = WallRing.facingSide(snapshot);
+    const side = enemySide(snapshot);
     for (const m of AI_CONFIG.wallMargins) {
       const ring = WallRing.boxed(bx0 - m, by0 - m, bx1 + m, by1 + m, side);
       if (ring.fits(world, snapshot.slot)) return ring;
@@ -96,7 +95,7 @@ export class WallRing {
     const se = { tx: this.x1, ty: this.y1 };
     const sw = { tx: this.x0, ty: this.y1 };
     const all = [{ from: nw, to: ne }, { from: ne, to: se }, { from: se, to: sw }, { from: sw, to: nw }];
-    const first = SIDES.findIndex(([facing]) => facing === this.side);
+    const first = FACINGS.indexOf(this.side);
     return [...all.slice(first), ...all.slice(0, first)];
   }
 
@@ -106,20 +105,6 @@ export class WallRing {
     const onEdge = tx === this.x0 || tx === this.x1 || ty === this.y0 || ty === this.y1;
     if (inBox && onEdge) return true;
     return this.towers.some((t) => tx >= t.tx && tx <= t.tx + 1 && ty >= t.ty && ty <= t.ty + 1);
-  }
-
-  /** The side whose outward direction best matches the way from the own Keep to the enemy Keep (north without one). */
-  private static facingSide(snapshot: RealmSnapshot): Facing {
-    if (snapshot.keep === null || snapshot.enemyKeep === null) return 'north';
-    const from = centreOf(snapshot.keep);
-    const to = centreOf(snapshot.enemyKeep);
-    let best: Facing = 'north';
-    let bestScore = -Infinity;
-    for (const [facing, dx, dy] of SIDES) {
-      const score = dx * (to.tx - from.tx) + dy * (to.ty - from.ty);
-      if (score > bestScore) [best, bestScore] = [facing, score];
-    }
-    return best;
   }
 
   /** The ring on box (x0, y0)–(x1, y1) with its Gate and Towers on `side`. */

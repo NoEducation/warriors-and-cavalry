@@ -10,6 +10,9 @@ import { AI_CONFIG, type LevelProfile } from './ai-config';
 import type { RealmSnapshot } from './realm-snapshot';
 import { WallRing } from './wall-ring';
 
+/** A `placeBuilding` command. */
+type PlaceBuilding = Extract<WorldCommand, { type: 'placeBuilding' }>;
+
 /** Plans a ring round the Keep, builds it piece by piece once the army stands, and rebuilds lost pieces. */
 export class CastleAdvisor {
   /** The ring being built or kept, or null before planning, after a drop and once given up. */
@@ -18,7 +21,7 @@ export class CastleAdvisor {
   private attempts = 0;
   /** The tick of the last drop, or null when none was dropped. */
   private droppedAt: number | null = null;
-  /** Thinks in a row whose step failed a rule other than cost. */
+  /** Thinks in a row whose step failed a rule other than cost (a step placed or waiting for stone ends the run). */
   private failures = 0;
   /** True once building began (opening over, a Barracks, `attackMinSoldiers` soldiers); it then never waits again. */
   private started = false;
@@ -60,12 +63,15 @@ export class CastleAdvisor {
     const ring = this.ring;
     if (ring === null || !this.ready(world, snapshot, profile)) return [];
     const slot = snapshot.slot;
-    for (const tower of ring.towers) {
-      if (!this.towerAt(world, slot, tower)) return this.piece(world, economy, ObjectKind.Tower, tower, slot, tick);
+    for (const { tx, ty } of ring.towers) {
+      if (this.towerAt(world, slot, tx, ty)) continue;
+      return this.piece(world, economy, { type: 'placeBuilding', kind: ObjectKind.Tower, tx, ty }, slot, tick);
     }
-    const gate = world.objectAt(ring.gate.tx, ring.gate.ty);
+    const { tx, ty } = ring.gate;
+    const gate = world.objectAt(tx, ty);
     if (gate?.kind !== ObjectKind.Gate || gate.owner !== slot) {
-      return this.piece(world, economy, ObjectKind.Gate, ring.gate, slot, tick);
+      const command = { type: 'placeBuilding', kind: ObjectKind.Gate, tx, ty, facing: ring.gateFacing } as const;
+      return this.piece(world, economy, command, slot, tick);
     }
     for (const { from, to } of ring.sides()) {
       if (wallLineTiles(from, to).every((t) => WallRing.ownPiece(world, slot, t.tx, t.ty))) continue;
@@ -73,7 +79,7 @@ export class CastleAdvisor {
         return this.done({ type: 'placeWallLine', fromTx: from.tx, fromTy: from.ty, toTx: to.tx, toTy: to.ty });
       }
       // Nothing placeable now: only the stone is short while some tile is valid, else the line breaks a rule.
-      return this.anyValid(world, from, to, slot) ? [] : this.failed(tick);
+      return this.anyValid(world, from, to, slot) ? this.waiting() : this.failed(tick);
     }
     this.failures = 0;
     return [];
@@ -93,32 +99,35 @@ export class CastleAdvisor {
     return wallLineTiles(from, to).some((t) => world.canPlace(ObjectKind.Wall, t.tx, t.ty, slot).ok);
   }
 
-  /** True when an own Tower stands with its footprint at `corner`. */
-  private towerAt(world: World, slot: number, corner: TileCoord): boolean {
-    const object = world.objectAt(corner.tx, corner.ty);
-    if (object?.kind !== ObjectKind.Tower || object.owner !== slot) return false;
-    return object.tx === corner.tx && object.ty === corner.ty;
+  /** True when an own Tower stands with its footprint corner at (tx, ty). */
+  private towerAt(world: World, slot: number, tx: number, ty: number): boolean {
+    const object = world.objectAt(tx, ty);
+    return object?.kind === ObjectKind.Tower && object.owner === slot && object.tx === tx && object.ty === ty;
   }
 
-  /** The command placing a Tower or the Gate at `at`; none while stone is short; a failed try if it may not stand. */
+  /** `command` (a Tower or the Gate) as this think's step; none while stone is short; a failed try if it may not be. */
   private piece(
     world: World,
     economy: EconomyView,
-    kind: ObjectKind,
-    at: TileCoord,
+    command: PlaceBuilding,
     slot: number,
     tick: number,
   ): WorldCommand[] {
-    if (!world.canPlace(kind, at.tx, at.ty, slot).ok) return this.failed(tick);
-    if (economy.amount(ResourceKind.Stone) < OBJECT_KINDS[kind].cost[ResourceKind.Stone]) return [];
-    if (kind !== ObjectKind.Gate) return this.done({ type: 'placeBuilding', kind, tx: at.tx, ty: at.ty });
-    return this.done({ type: 'placeBuilding', kind, tx: at.tx, ty: at.ty, facing: this.ring!.gateFacing });
+    if (!world.canPlace(command.kind, command.tx, command.ty, slot).ok) return this.failed(tick);
+    const stone = OBJECT_KINDS[command.kind].cost[ResourceKind.Stone];
+    return economy.amount(ResourceKind.Stone) < stone ? this.waiting() : this.done(command);
   }
 
   /** `command` as this think's step, which clears the failed tries. */
   private done(command: WorldCommand): WorldCommand[] {
     this.failures = 0;
     return [command];
+  }
+
+  /** No step this think: it only waits for stone, which ends a run of failed tries. */
+  private waiting(): WorldCommand[] {
+    this.failures = 0;
+    return [];
   }
 
   /** Counts a failed try; at `AI_CONFIG.giveUpTries` drops the ring at `tick`. */

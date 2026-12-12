@@ -118,14 +118,32 @@ describe('the Hard computer castle', () => {
     throw new Error(`soldier at (${unit.tx}, ${unit.ty}), not at (${to.tx}, ${to.ty})`);
   });
 
-  // The forest world: on the default one the few trees run out and huts fall with or without walls.
+  it('rebuilds a lost Wall and a lost Tower of its finished ring', () => {
+    const world = aiWorld();
+    const inbox = new LocalInbox();
+    const player = new ComputerPlayer(1, peaceful('hard'), 7);
+    const ring = hardUntilRing(world, player, inbox);
+    const south = world.objectAt(Math.floor((ring.x0 + ring.x1) / 2), ring.y1)!;
+    const tower = world.objectAt(ring.towers[0]!.tx, ring.towers[0]!.ty)!;
+    expect([south.kind, tower.kind]).toEqual([ObjectKind.Wall, ObjectKind.Tower]);
+    for (const lost of [south, tower]) {
+      expect(world.apply({ type: 'demolish', objectId: lost.id }, 1)).toMatchObject({ ok: true });
+    }
+    expect(standing(world, ring)).toBe(false);
+    runWithComputers(world, inbox, [player], 600);
+    expect(standing(world, ring)).toBe(true);
+    expect(owned(world, ObjectKind.Tower)).toBe(2);
+  });
+
+  // The forest world: on the default one the few trees run out and huts fall with or without walls (same numbers).
   it('keeps adding gathering buildings after the ring stands, none on the ring', () => {
     const world = aiWorld({ forest: true });
     const inbox = new LocalInbox();
     const player = new ComputerPlayer(1, peaceful('hard'), 7);
     const ring = hardUntilRing(world, player, inbox);
     const before = gatherers(world);
-    runWithComputers(world, inbox, [player], 6000);
+    // Hard first fills its army (24 by about tick 11000), then spends on gathering buildings again.
+    runWithComputers(world, inbox, [player], 16000 - world.tickCount);
     expect(gatherers(world)).toBeGreaterThan(before);
     for (const object of world.objects()) {
       if (object.owner !== 1 || CASTLE.includes(object.kind)) continue;

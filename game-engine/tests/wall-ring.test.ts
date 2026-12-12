@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { readRealm } from '../src/ai/realm-snapshot';
+import { type RealmSnapshot, readRealm } from '../src/ai/realm-snapshot';
 import { WallRing } from '../src/ai/wall-ring';
 import { Footprint } from '../src/sim/footprint';
+import type { Facing } from '../src/sim/facing';
 import { ObjectKind } from '../src/sim/object-kind';
+import { wallLineTiles } from '../src/sim/wall-line';
 import type { World } from '../src/sim/world';
 import { warWorld } from './match-world';
 
@@ -11,6 +13,13 @@ function ringOf(world: World): WallRing {
   const ring = WallRing.around(world, readRealm(world, 1));
   expect(ring).not.toBeNull();
   return ring!;
+}
+
+/** Slot 1's snapshot on `warWorld()` with the enemy Keep moved to (tx, ty), or removed when `at` is null. */
+function enemyAt(world: World, at: readonly [number, number] | null): RealmSnapshot {
+  const snapshot = readRealm(world, 1);
+  const enemyKeep = at === null ? null : { ...snapshot.enemyKeep!, tx: at[0], ty: at[1] };
+  return { ...snapshot, enemyKeep };
 }
 
 describe('WallRing', () => {
@@ -52,6 +61,36 @@ describe('WallRing', () => {
       for (const tile of tiles) expect(ring.holds(tile.tx, tile.ty)).toBe(true);
     }
   });
+
+  // Slot 1's Keep centre is (94, 93); each enemy Keep below lies plainly on one side of it.
+  const sides: ReadonlyArray<readonly [Facing, readonly [number, number] | null]> = [
+    ['north', [92, 60]],
+    ['east', [120, 92]],
+    ['south', [92, 120]],
+    ['west', [60, 92]],
+    ['north', null],
+  ];
+  for (const [side, at] of sides) {
+    it(`faces ${side} with the enemy Keep at ${at === null ? 'nowhere' : at.join(', ')}`, () => {
+      const world = warWorld();
+      const ring = WallRing.around(world, enemyAt(world, at))!;
+      const { x0, y0, x1, y1 } = ring;
+      const mx = Math.floor((x0 + x1) / 2);
+      const my = Math.floor((y0 + y1) / 2);
+      const expected: Record<Facing, { gate: [number, number]; towers: [number, number][] }> = {
+        north: { gate: [mx, y0], towers: [[x0 - 1, y0 - 1], [x1, y0 - 1]] },
+        east: { gate: [x1, my], towers: [[x1, y0 - 1], [x1, y1]] },
+        south: { gate: [mx, y1], towers: [[x0 - 1, y1], [x1, y1]] },
+        west: { gate: [x0, my], towers: [[x0 - 1, y0 - 1], [x0 - 1, y1]] },
+      };
+      expect(ring.side).toBe(side);
+      expect([ring.gate.tx, ring.gate.ty]).toEqual(expected[side].gate);
+      expect(ring.towers.map((t) => [t.tx, t.ty])).toEqual(expected[side].towers);
+      expect(ring.gateFacing).toBe(side === 'north' || side === 'south' ? 'north' : 'east');
+      const first = ring.sides()[0]!;
+      expect(wallLineTiles(first.from, first.to)).toContainEqual(ring.gate);
+    });
+  }
 
   it('is null when an own building stands on the perimeter of every margin', () => {
     const world = warWorld();

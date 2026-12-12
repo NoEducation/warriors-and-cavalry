@@ -169,8 +169,7 @@ describe('the computer rebuilding at the pace of its level', () => {
   });
 
   it('on hard places a demolished woodcutter hut again within 100 ticks', () => {
-    // The forest world: on the default one Hard's few trees (and its wall ring's layout) leave it short of wood.
-    const world = aiWorld({ forest: true });
+    const world = aiWorld();
     const player = new ComputerPlayer(1, peaceful('hard'), 7);
     const inbox = new LocalInbox();
     runWithComputers(world, inbox, [player], 3000);
@@ -204,7 +203,7 @@ describe('the computer rebuilding at the pace of its level', () => {
 
 describe('the computer storage', () => {
   it('keeps its Stockpiles and Granaries few over a long game with full stores', () => {
-    const world = aiWorld({ forest: true });
+    const world = aiWorld();
     const peaceful = { ...AI_CONFIG.levels.medium, firstAttackTick: 1_000_000, attackDeadlineTicks: 1_000_000 };
     const player = new ComputerPlayer(1, peaceful, 7);
     runWithComputers(world, new LocalInbox(), [player], 24_000);
