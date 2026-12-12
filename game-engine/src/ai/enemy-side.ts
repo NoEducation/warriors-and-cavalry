@@ -11,6 +11,12 @@ const SIDES: ReadonlyArray<readonly [Facing, number, number]> = [
   ['west', -1, 0],
 ];
 
+/** The step `[dx, dy]` from a tile of `side` to the tile just outside it. */
+export function outwardStep(side: Facing): readonly [number, number] {
+  const [, dx, dy] = SIDES.find(([facing]) => facing === side)!;
+  return [dx, dy];
+}
+
 /**
  * The side whose outward direction best matches the way from the own Keep's centre to the enemy Keep's centre
  * (largest dot product; ties go to the first of north, east, south, west); north without either Keep.

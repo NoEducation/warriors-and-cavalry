@@ -6,6 +6,7 @@ import { WALL_LINE_CONFIG } from '../sim/wall-line';
 import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
 import { enemySide } from './enemy-side';
+import { gateCorridor, inBox, type TileBox } from './gate-corridor';
 import type { RealmSnapshot } from './realm-snapshot';
 
 /** The kinds a ring is built of. */
@@ -23,6 +24,9 @@ export interface RingSide {
  * the footprint corners of the two 2 × 2 Towers at that side's ends (each over its corner tile, otherwise outside).
  */
 export class WallRing {
+  /** The tiles outside the Gate kept free of buildings (see `gateCorridor`). */
+  public readonly corridor: TileBox;
+
   /** A ring with the given box, enemy-facing side, Gate tile and Tower footprint corners. */
   public constructor(
     /** The perimeter's west column. */
@@ -39,7 +43,9 @@ export class WallRing {
     public readonly gate: TileCoord,
     /** The footprint corners (lowest tx, ty) of the two Towers, at the ends of `side`. */
     public readonly towers: readonly TileCoord[],
-  ) {}
+  ) {
+    this.corridor = gateCorridor(gate, side);
+  }
 
   /**
    * The ring round `snapshot`'s Keep, Granaries and Stockpiles: their bounding box grown by the first of
@@ -99,11 +105,15 @@ export class WallRing {
     return [...all.slice(first), ...all.slice(0, first)];
   }
 
+  /** True when no building may cover tile (tx, ty): in the box (walls included), under a Tower, in the corridor. */
+  public keepsClear(tx: number, ty: number): boolean {
+    return inBox(this, tx, ty) || this.holds(tx, ty) || inBox(this.corridor, tx, ty);
+  }
+
   /** True when tile (tx, ty) is on the perimeter or under one of the Towers. */
   public holds(tx: number, ty: number): boolean {
-    const inBox = tx >= this.x0 && tx <= this.x1 && ty >= this.y0 && ty <= this.y1;
     const onEdge = tx === this.x0 || tx === this.x1 || ty === this.y0 || ty === this.y1;
-    if (inBox && onEdge) return true;
+    if (onEdge && inBox(this, tx, ty)) return true;
     return this.towers.some((t) => tx >= t.tx && tx <= t.tx + 1 && ty >= t.ty && ty <= t.ty + 1);
   }
 

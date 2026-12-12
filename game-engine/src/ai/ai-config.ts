@@ -83,6 +83,8 @@ export const AI_CONFIG: Readonly<{
   wallMargins: readonly number[];
   /** Times a wall ring is planned in all; after that many drops it never builds walls again. */
   wallAttempts: number;
+  /** Tiles outward from the Gate (3 wide) kept free of buildings, so the way out cannot be boxed in. */
+  gateCorridorDepth: number;
 }> = Object.freeze({
   levels: Object.freeze({
     easy: Object.freeze({
@@ -171,4 +173,5 @@ export const AI_CONFIG: Readonly<{
   hutMinTrees: 10,
   wallMargins: Object.freeze([2, 3, 4, 5, 6]),
   wallAttempts: 2,
+  gateCorridorDepth: 3,
 });
