@@ -18,4 +18,21 @@ export const menu = {
     connected: (pingMs: number): string => `Server connected · ${pingMs} ms`,
     offline: 'Server not running: online play unavailable',
   },
+  setup: {
+    computerLevel: 'Computer',
+    raiderLevel: 'Raider waves',
+    levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
+    computerHints: {
+      easy: 'Slow to build, attacks in small groups',
+      medium: 'A full castle, steady attacks, defends its Keep',
+      hard: 'Fast and walled, strikes your farms and woodcutters first',
+    },
+    raiderHints: {
+      easy: 'Later, smaller waves',
+      medium: 'The waves as they have always come',
+      hard: 'Early, large waves with many archers',
+    },
+    start: 'Start',
+    back: 'Back',
+  },
 };
