@@ -85,6 +85,8 @@ export const AI_CONFIG: Readonly<{
   wallMargins: readonly number[];
   /** Times a wall ring is planned in all; after that many drops it never builds walls again. */
   wallAttempts: number;
+  /** Most perimeter tiles of one ring that may hold a tree or stump (each walled once a woodcutter clears it). */
+  wallTreeTiles: number;
   /** Tiles outward from the Gate (3 wide) kept free of buildings, so the way out cannot be boxed in. */
   gateCorridorDepth: number;
   /** Archers kept on each own Tower by a profile with `walls` (`TowerWatch`). */
@@ -180,6 +182,7 @@ export const AI_CONFIG: Readonly<{
   hutMinTrees: 10,
   wallMargins: Object.freeze([2, 3, 4, 5, 6]),
   wallAttempts: 2,
+  wallTreeTiles: 12,
   gateCorridorDepth: 3,
   towerArchers: 2,
 });

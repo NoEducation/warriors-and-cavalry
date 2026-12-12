@@ -9,6 +9,7 @@ import { AI_CONFIG } from './ai-config';
 import { enemySide } from './enemy-side';
 import { gateCorridor, inBox, type TileBox } from './gate-corridor';
 import type { RealmSnapshot } from './realm-snapshot';
+import { wallAfterClearing } from './wall-trees';
 
 /** The kinds a ring is built of. */
 const CASTLE_KINDS: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower];
@@ -50,9 +51,10 @@ export class WallRing {
 
   /**
    * The ring round `snapshot`'s Keep, Granaries and Stockpiles: their bounding box grown by the first of
-   * `AI_CONFIG.wallMargins` for which every perimeter tile may take a Wall (or holds an own castle piece), both Towers
-   * may stand (or stand), the tiles before and behind the Gate are walkable, and every Gate corridor tile is free
-   * ground (a tree or stump may stand). Null without a Keep or when no margin fits. Reads the world only.
+   * `AI_CONFIG.wallMargins` for which every perimeter tile may take a Wall, holds an own castle piece or holds a tree
+   * or stump to be cleared (at most `AI_CONFIG.wallTreeTiles` of those), both Towers and the Gate may stand (or
+   * stand), the tiles before and behind the Gate are walkable, and every Gate corridor tile is free ground (a tree or
+   * stump may stand). Null without a Keep or when no margin fits. Reads the world only.
    */
   public static around(world: World, snapshot: RealmSnapshot): WallRing | null {
     const keep = snapshot.keep;
@@ -136,9 +138,10 @@ export class WallRing {
   private fits(world: World, slot: number): boolean {
     const longest = Math.max(this.x1 - this.x0, this.y1 - this.y0) + 1;
     if (longest > WALL_LINE_CONFIG.maxTiles) return false;
+    let trees = 0;
     for (const t of this.tiles()) {
-      const free = world.canPlace(ObjectKind.Wall, t.tx, t.ty, slot).ok;
-      if (!free && !WallRing.ownPiece(world, slot, t.tx, t.ty)) return false;
+      if (world.canPlace(ObjectKind.Wall, t.tx, t.ty, slot).ok || WallRing.ownPiece(world, slot, t.tx, t.ty)) continue;
+      if (!wallAfterClearing(world, slot, t.tx, t.ty) || ++trees > AI_CONFIG.wallTreeTiles) return false;
     }
     for (const t of this.towers) {
       const tower = world.objectAt(t.tx, t.ty);
@@ -147,6 +150,7 @@ export class WallRing {
     }
     const [dx, dy] = this.gateFacing === 'north' ? [0, 1] : [1, 0];
     const { tx, ty } = this.gate;
+    if (!WallRing.ownPiece(world, slot, tx, ty) && !world.canPlace(ObjectKind.Gate, tx, ty, slot).ok) return false;
     if (!world.isWalkable(tx - dx, ty - dy) || !world.isWalkable(tx + dx, ty + dy)) return false;
     const { x0, y0, x1, y1 } = this.corridor;
     const free = (x: number, y: number): boolean => world.walkClass(x, y) === WalkClass.Ground;

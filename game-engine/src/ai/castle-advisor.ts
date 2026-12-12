@@ -9,6 +9,7 @@ import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
 import type { RealmSnapshot } from './realm-snapshot';
 import { WallRing } from './wall-ring';
+import { wallAfterClearing } from './wall-trees';
 
 /** A `placeBuilding` command. */
 type PlaceBuilding = Extract<WorldCommand, { type: 'placeBuilding' }>;
@@ -49,9 +50,10 @@ export class CastleAdvisor {
   /**
    * At most one command: the next missing piece of the ring, in order the first Tower, the second, the Gate (each
    * when `economy` can pay for it), then each side as a corner-to-corner `placeWallLine` until every tile of it holds
-   * an own castle piece. Nothing until building has begun (the opening over, a Barracks, `profile.attackMinSoldiers`
-   * soldiers). A step that fails a rule other than cost is a failed try; after `AI_CONFIG.giveUpTries` of them the
-   * ring is dropped at `tick`. Call once per think, after `plan`.
+   * an own castle piece; a side whose only missing tiles hold a tree or stump is passed over until those clear.
+   * Nothing until building has begun (the opening over, a Barracks, `profile.attackMinSoldiers` soldiers). A step
+   * that fails a rule other than cost is a failed try; after `AI_CONFIG.giveUpTries` of them the ring is dropped at
+   * `tick`. Call once per think, after `plan`.
    */
   public commands(
     world: World,
@@ -74,7 +76,9 @@ export class CastleAdvisor {
       return this.piece(world, economy, command, slot, tick);
     }
     for (const { from, to } of ring.sides()) {
-      if (wallLineTiles(from, to).every((t) => WallRing.ownPiece(world, slot, t.tx, t.ty))) continue;
+      const missing = wallLineTiles(from, to).filter((t) => !WallRing.ownPiece(world, slot, t.tx, t.ty));
+      // Done, or only trees and stumps are left on it: a later think walls those once a woodcutter clears them.
+      if (missing.every((t) => wallAfterClearing(world, slot, t.tx, t.ty))) continue;
       if (world.previewWallLine(from, to, slot).placedCount > 0) {
         return this.done({ type: 'placeWallLine', fromTx: from.tx, fromTy: from.ty, toTx: to.tx, toTy: to.ty });
       }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AI_CONFIG } from '../src/ai/ai-config';
 import { type RealmSnapshot, readRealm } from '../src/ai/realm-snapshot';
 import { WallRing } from '../src/ai/wall-ring';
 import { Footprint } from '../src/sim/footprint';
@@ -113,6 +114,38 @@ describe('WallRing', () => {
     const c = ring.corridor;
     for (let ty = c.y0; ty <= c.y1; ty++) {
       for (let tx = c.x0; tx <= c.x1; tx++) expect(world.objectAt(tx, ty)).toBeUndefined();
+    }
+  });
+
+  // Margin 2's box is tx 90..101, ty 90..101 with the Gate at (95, 90): these tiles are on its west, south and east
+  // sides, off the Gate, the Towers and the tile behind the Gate. Margin 3's box is tx 89..102, ty 89..102.
+  const sideTiles: readonly (readonly [number, number])[] = [
+    [90, 92], [90, 94], [90, 96], [90, 98], [90, 100], [92, 101], [94, 101], [96, 101], [98, 101], [100, 101],
+    [101, 92], [101, 94], [101, 96], [101, 98], [101, 100],
+  ];
+
+  it('fits over a few trees and stumps on its perimeter, which a woodcutter will clear', () => {
+    const world = warWorld();
+    const [stump, ...trees] = sideTiles.slice(0, AI_CONFIG.wallTreeTiles);
+    for (const [tx, ty] of trees) world.spawn(ObjectKind.Tree, tx, ty);
+    world.spawn(ObjectKind.Stump, stump![0], stump![1]);
+    const ring = ringOf(world);
+    expect([ring.x0, ring.y0, ring.x1, ring.y1]).toEqual([90, 90, 101, 101]);
+  });
+
+  it(`takes a wider margin when more than wallTreeTiles trees stand on a narrower one's perimeter`, () => {
+    const world = warWorld();
+    expect(sideTiles.length).toBeGreaterThan(AI_CONFIG.wallTreeTiles);
+    for (const [tx, ty] of sideTiles.slice(0, AI_CONFIG.wallTreeTiles + 1)) world.spawn(ObjectKind.Tree, tx, ty);
+    const ring = ringOf(world);
+    expect([ring.x0, ring.y0, ring.x1, ring.y1]).toEqual([89, 89, 102, 102]);
+  });
+
+  it('never takes a tree on a Tower footprint or on the Gate tile', () => {
+    for (const [tx, ty] of [[89, 89], [95, 90]] as const) {
+      const world = warWorld();
+      world.spawn(ObjectKind.Tree, tx, ty);
+      expect(ringOf(world).x0).not.toBe(90);
     }
   });
 
