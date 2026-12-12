@@ -447,4 +447,20 @@ describe('a stalled attack', () => {
     expect(next.size).toBeGreaterThan(0);
     expect(idle.every((id) => next.has(id))).toBe(true);
   }, 60_000);
+
+  it('a Hard flank attack that never reaches its points ends by flankWaitTicks + attackDeadlineTicks', () => {
+    const world = moatWorld();
+    const rally = rallyPoint(world, readRealm(world, 1))!;
+    // 12 Spearmen: the 4 lowest ids guard the home, so 8 go out and split into two halves.
+    for (const tile of tilesAround(world, rally, 12)) world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty);
+    const run = new PlannerRun(world, HARD);
+    for (let i = 0; i < 1000 && run.planner.group.size === 0; i++) run.think();
+    expect(run.planner.group.size).toBe(8);
+    const started = world.tickCount;
+    const limit = AI_CONFIG.flankWaitTicks + HARD.attackDeadlineTicks + 3 * HARD.thinkTicks;
+    for (let i = 0; i < limit && run.planner.group.size > 0; i += HARD.thinkTicks) run.think();
+    expect(run.planner.group.size).toBe(0);
+    expect(world.tickCount - started).toBeLessThanOrEqual(limit);
+    expect(slotZeroHurt(world)).toBe(false);
+  }, 60_000);
 });
