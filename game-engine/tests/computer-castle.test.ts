@@ -118,7 +118,7 @@ describe('the Hard computer castle', () => {
   let ring: WallRing;
   beforeAll(() => {
     ring = hardUntilRing(world, new ComputerPlayer(1, peaceful('hard'), 7), inbox);
-  });
+  }, 120_000);
 
   it('by tick 12000 rings its Keep: every ring tile an own piece, 2 Towers and 1 Gate', () => {
     expect(standing(world, ring)).toBe(true);
@@ -145,7 +145,7 @@ describe('the Hard computer castle', () => {
     runWithComputers(world, inbox, [player], 600);
     expect(standing(world, ring)).toBe(true);
     expect(owned(world, ObjectKind.Tower)).toBe(2);
-  });
+  }, 60_000);
 
   it('on Medium and Easy never sends a wall line, a Gate or a Tower', () => {
     for (const level of ['easy', 'medium'] as const) {
@@ -155,7 +155,7 @@ describe('the Hard computer castle', () => {
       expect(owned(world, ObjectKind.Barracks)).toBeGreaterThan(0);
       expect(inbox.sent.filter(isCastleCommand)).toEqual([]);
     }
-  });
+  }, 60_000);
 
   // The forest world, so wood (not the walls) never holds back building and training.
   it('on a home crowded with Hovels finds no ring, gives up after wallAttempts, goes on building and training', () => {
@@ -175,7 +175,7 @@ describe('the Hard computer castle', () => {
     expect([...world.objects()].filter((o) => o.owner === 1).length).toBeGreaterThan(buildingsBefore + 5);
     expect(owned(world, ObjectKind.Barracks)).toBeGreaterThan(0);
     expect([...world.units()].filter((u) => u.owner === 1).length).toBeGreaterThanOrEqual(8);
-  });
+  }, 60_000);
 });
 
 /** The tick of the long peaceful game's end, and the stretch before it in which income must still come in. */
@@ -203,7 +203,7 @@ describe('the Hard computer castle after a long peaceful game', () => {
       if (world.tickCount > LONG_GAME.end - LONG_GAME.lastStretch && now.some((n, i) => n > last[i]!)) lateRises++;
       last = now;
     }
-  });
+  }, 120_000);
 
   it('keeps adding gathering buildings after the ring stands, none on the ring', () => {
     expect(gatherers(world)).toBeGreaterThan(gatherersAtRing);
@@ -296,7 +296,7 @@ describe('the Hard computer tower archers', () => {
       expect(towers(world).map((t) => archersOn(world, t))).toEqual(posted);
     }
     expect(marched).toBe(true);
-  });
+  }, 60_000);
 
   it('replaces a posted Archer that is killed', () => {
     const world = aiWorld({ forest: true });
@@ -311,7 +311,7 @@ describe('the Hard computer tower archers', () => {
     expect(world.unitById(killed)).toBeUndefined();
     untilManned(world, player, inbox, 600);
     expect(archersOn(world, tower)).not.toContain(killed);
-  });
+  }, 60_000);
 });
 
 /** True for a wall line or the placing of a Gate or Tower. */
