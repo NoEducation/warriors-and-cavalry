@@ -65,7 +65,7 @@ export class WarPlanner {
     const fewest = Math.max(1, Math.floor(profile.attackMinSoldiers / 2));
     const overdue = since >= profile.attackDeadlineTicks && gathered.length >= fewest;
     if (!ready && !overdue) return commands;
-    const target = attackTarget(world, snapshot, groupCentre(gathered));
+    const target = attackTarget(world, snapshot, groupCentre(gathered), profile.raidsEconomy);
     if (target === null) return commands;
     this.phase = 'attacking';
     this.targetId = target;
@@ -98,7 +98,7 @@ export class WarPlanner {
       return [{ type: 'orderMove', unitIds, tx: rally.tx, ty: rally.ty }];
     }
     if (this.groupShrank || this.targetId === null || !targetStands(world, snapshot, this.targetId)) {
-      this.targetId = attackTarget(world, snapshot, centre);
+      this.targetId = attackTarget(world, snapshot, centre, profile.raidsEconomy);
     }
     const target = this.targetId;
     if (target === null) {

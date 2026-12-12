@@ -15,6 +15,7 @@ import { aiWorld, runWithComputers } from './ai-world';
 import { openSlot } from './match-world';
 
 const MEDIUM = AI_CONFIG.levels.medium;
+const HARD = AI_CONFIG.levels.hard;
 
 /** Slot 1's living soldiers. */
 function soldiers(world: World): UnitView[] {
@@ -250,5 +251,30 @@ describe('the war planner with an intruder at home', () => {
     expect(hitAt).toBeGreaterThan(0);
     run.think(2);
     expect(run.recallsAt(scout, hitAt - MEDIUM.thinkTicks)).toBeGreaterThan(0);
+  });
+});
+
+describe('a Hard computer raiding', () => {
+  it('damages a gathering building of an idle slot 0 before any other building', () => {
+    const world = aiWorld();
+    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.WoodcutterHut, tx: 60, ty: 40 }, 0).ok).toBe(true);
+    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.WheatFarm, tx: 40, ty: 60 }, 0).ok).toBe(true);
+    const gatherers = new Set([world.objectAt(60, 40)!.id, world.objectAt(40, 60)!.id]);
+    const player = new ComputerPlayer(1, HARD, 7);
+    const inbox = new LocalInbox();
+    const hurt = (): number[] =>
+      [...world.objects()]
+        .filter((o) => o.owner === 0)
+        .filter((o) => {
+          const hp = world.buildingHitPoints(o.id);
+          return hp !== null && hp.current < hp.max;
+        })
+        .map((o) => o.id);
+    for (let i = 0; i < 12000 && hurt().length === 0 && world.outcome.phase !== 'ended'; i += HARD.thinkTicks) {
+      runWithComputers(world, inbox, [player], HARD.thinkTicks);
+    }
+    const first = hurt();
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.every((id) => gatherers.has(id))).toBe(true);
   });
 });
