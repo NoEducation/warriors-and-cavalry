@@ -66,11 +66,12 @@ export class ComputerBrain {
     this.losses.look(snapshot);
     const step = this.openingStep(world, snapshot);
     const requests: BuildRequest[] = step === null ? [] : [{ kind: step.kind, reason: 'opening' }];
-    const clearing = this.castle.clearingRequest(world, snapshot);
-    if (clearing !== null) requests.push(clearing);
     if (world.openingOf(this.slot)?.phase !== 'opening') {
       requests.push(...this.laterRequests(world, snapshot, economy, population));
     }
+    // Last, so an unaffordable clearing hut never holds back the economy's and army's requests.
+    const clearing = this.castle.clearingRequest(world, snapshot);
+    if (clearing !== null) requests.push(clearing);
     const commands = this.builder.place(world, snapshot, requests, economy, this.profile);
     this.drops.noteDrops(step, world.tickCount);
     const castle = this.castle.commands(world, snapshot, economy, this.profile, world.tickCount);
