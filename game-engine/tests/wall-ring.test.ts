@@ -102,6 +102,20 @@ describe('WallRing', () => {
     expect(WallRing.around(world, readRealm(world, 1))).toBeNull();
   });
 
+  it('takes a wider margin when a building stands in the Gate corridor of a narrower one', () => {
+    const world = warWorld();
+    // Margin 2 puts the Gate at (95, 90), its corridor at tx 94..96, ty 87..89; this Hovel takes (96, 88) and (96, 89)
+    // but not the tile right in front of the Gate. It is on the north side of margins 3 and 4, inside margin 5's box.
+    const placed = world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 96, ty: 88 }, 1);
+    expect(placed.ok ? 'ok' : placed.reason).toBe('ok');
+    const ring = ringOf(world);
+    expect(ring.y0).toBe(87);
+    const c = ring.corridor;
+    for (let ty = c.y0; ty <= c.y1; ty++) {
+      for (let tx = c.x0; tx <= c.x1; tx++) expect(world.objectAt(tx, ty)).toBeUndefined();
+    }
+  });
+
   it('is the same ring for the same world', () => {
     expect(ringOf(warWorld())).toEqual(ringOf(warWorld()));
   });

@@ -3,6 +3,7 @@ import { FACINGS, type Facing } from '../sim/facing';
 import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import { WALL_LINE_CONFIG } from '../sim/wall-line';
+import { WalkClass } from '../sim/walk-rules';
 import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
 import { enemySide } from './enemy-side';
@@ -50,8 +51,8 @@ export class WallRing {
   /**
    * The ring round `snapshot`'s Keep, Granaries and Stockpiles: their bounding box grown by the first of
    * `AI_CONFIG.wallMargins` for which every perimeter tile may take a Wall (or holds an own castle piece), both Towers
-   * may stand (or stand), and the tiles before and behind the Gate are walkable. Null without a Keep or when no margin
-   * fits. Reads the world only; the same world gives the same ring.
+   * may stand (or stand), the tiles before and behind the Gate are walkable, and every Gate corridor tile is free
+   * ground (a tree or stump may stand). Null without a Keep or when no margin fits. Reads the world only.
    */
   public static around(world: World, snapshot: RealmSnapshot): WallRing | null {
     const keep = snapshot.keep;
@@ -146,7 +147,11 @@ export class WallRing {
     }
     const [dx, dy] = this.gateFacing === 'north' ? [0, 1] : [1, 0];
     const { tx, ty } = this.gate;
-    return world.isWalkable(tx - dx, ty - dy) && world.isWalkable(tx + dx, ty + dy);
+    if (!world.isWalkable(tx - dx, ty - dy) || !world.isWalkable(tx + dx, ty + dy)) return false;
+    const { x0, y0, x1, y1 } = this.corridor;
+    const free = (x: number, y: number): boolean => world.walkClass(x, y) === WalkClass.Ground;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!free(x, y)) return false;
+    return true;
   }
 }
 
