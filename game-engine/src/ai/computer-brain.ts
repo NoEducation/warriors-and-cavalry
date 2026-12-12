@@ -10,9 +10,7 @@ import { EconomyAdvisor } from './economy-advisor';
 import { OpeningAdvisor } from './opening-advisor';
 import { type RealmSnapshot, readRealm } from './realm-snapshot';
 import { SiteFinder } from './site-finder';
-
-/** Soldiers in the war planner's attack group; none until the war planner comes. */
-const NO_ONE_BUSY: ReadonlySet<number> = new Set();
+import { WarPlanner } from './war-planner';
 
 /** A drop waiting to be retried: what was given up and when. */
 interface Drop {
@@ -29,6 +27,7 @@ export class ComputerBrain {
   private readonly opening: OpeningAdvisor;
   private readonly economy = new EconomyAdvisor();
   private readonly army = new ArmyAdvisor();
+  private readonly war = new WarPlanner();
   /** Opening steps given up (no site anywhere). */
   private readonly droppedSteps = new Set<number>();
   /** Economy and army kinds given up (no site anywhere); the advisors' requests for them are passed over. */
@@ -52,7 +51,8 @@ export class ComputerBrain {
    * left), then, once the opening phase is over, the army advisor's Barracks and the economy advisor's building;
    * places what the builder can pay for, and sets aside steps and kinds the builder gave up on until
    * `AI_CONFIG.dropRetryTicks` have passed. After the placements come the army's `trainUnit` commands (only on a
-   * think that placed nothing, so training never spends what a building was paid with) and its home defence.
+   * think that placed nothing, so training never spends what a building was paid with), its home defence (sparing the
+   * attack group) and, last, the war planner's commands.
    */
   public think(world: World): readonly WorldCommand[] {
     const economy = world.economyOf(this.slot);
@@ -81,14 +81,15 @@ export class ComputerBrain {
         this.drops.push({ request, step: null, tick: world.tickCount });
       }
     }
-    return [...commands, ...this.armyCommands(world, snapshot, economy, commands.length > 0)];
+    const army = this.armyCommands(world, snapshot, economy, commands.length > 0);
+    return [...commands, ...army, ...this.war.plan(world, snapshot, this.profile)];
   }
 
   /** The army's `trainUnit` commands (none when `placed`) and its `orderAttack` commands defending the home area. */
   private armyCommands(world: World, snapshot: RealmSnapshot, economy: EconomyView, placed: boolean): WorldCommand[] {
     const out: WorldCommand[] = placed ? [] : [...this.army.train(world, snapshot, economy, this.profile)];
     const area = world.homeAreas.find((home) => home.slot === this.slot);
-    if (area !== undefined) out.push(...this.army.defend(snapshot, area, NO_ONE_BUSY));
+    if (area !== undefined) out.push(...this.army.defend(snapshot, area, this.war.group));
     return out;
   }
 

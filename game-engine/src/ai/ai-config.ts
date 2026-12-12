@@ -49,6 +49,10 @@ export const AI_CONFIG: Readonly<{
   dropRetryTicks: number;
   /** Tiles from the own Keep toward the enemy Keep where an attack group gathers. */
   rallyDistance: number;
+  /** A soldier within this many tiles (max of |dx|, |dy|) of the rally point has gathered. */
+  rallyRadius: number;
+  /** An attack passes over walls, gates and stairs while another enemy building stands within this many tiles. */
+  castleSkipRadius: number;
   /** Enemy soldiers this close (tiles) to the attack group count against it. */
   scoutRadius: number;
   /** A resource at this share (tenths) of capacity asks for storage. */
@@ -114,6 +118,8 @@ export const AI_CONFIG: Readonly<{
   giveUpTries: 8,
   dropRetryTicks: 1800,
   rallyDistance: 10,
+  rallyRadius: 5,
+  castleSkipRadius: 30,
   scoutRadius: 14,
   storageFullTenths: 9,
 });

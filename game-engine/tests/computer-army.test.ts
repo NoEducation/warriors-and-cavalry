@@ -67,7 +67,7 @@ describe('the computer army', () => {
   it('attacks an enemy Spearman inside its home area within 2 thinks', () => {
     const world = aiWorld();
     const { player, inbox } = computer('medium');
-    runWithComputers(world, inbox, [player], 6000);
+    runWithComputers(world, inbox, [player], 4000); // an army at home, before the war planner's first attack
     const own = soldiers(world);
     expect(own.length).toBeGreaterThan(0);
     const area = world.homeAreas.find((a) => a.slot === 1)!;
