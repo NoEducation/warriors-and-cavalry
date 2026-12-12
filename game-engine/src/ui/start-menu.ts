@@ -5,7 +5,8 @@ import type { Messages, TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 import type { Level } from '../sim/level';
 import { SetupPanel, type SetupChoice } from './setup-panel';
-import { type IconName, iconSvg } from './icons';
+import { EntryList } from './entry-list';
+import type { IconName } from './icons';
 import type { LanguageChoice } from './language-switch';
 import type { SoundChoice } from './sound-control';
 import { menuChronicle, menuPlayer, menuTitle } from './menu-corners';
@@ -39,7 +40,8 @@ export interface StartMenuOptions<T extends string> {
   readonly entries: readonly MenuEntry<T>[];
   /** The level a setup screen shows first. */
   readonly initialLevel: Level;
-  /** The entry with the keyboard focus at first, which Enter starts. */
+  /** The entry with the keyboard focus at first, which Enter on the menu opens
+   * the setup of, or starts when it has none. */
   readonly focused: T;
   /** The entry whose setup screen is open from the start (a link to it), or null for the main panel. */
   readonly openSetup: T | null;
@@ -58,7 +60,7 @@ export interface StartMenuOptions<T extends string> {
 export class StartMenu<T extends string> {
   private readonly form: HTMLFormElement;
   private readonly serverStatus: HTMLDivElement;
-  private readonly buttons = new Map<T, HTMLButtonElement>();
+  private readonly entries: EntryList<T>;
   private readonly texts: TextScope;
   private setup: SetupPanel | null = null;
   /** The seed text and level of the next setup screen: what the player left in the last one. */
@@ -76,11 +78,7 @@ export class StartMenu<T extends string> {
     root.appendChild(menuTitle(texts));
     const form = (this.form = root.appendChild(document.createElement('form')));
     form.className = 'start-panel plaque';
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      this.start((event as SubmitEvent).submitter ?? null);
-    });
-    for (const entry of options.entries) form.appendChild(this.entryButton(entry));
+    this.entries = new EntryList(form, options.entries, texts, options.focused, (entry) => this.choose(entry));
     root.appendChild(menuPlayer(options.playerName, options.language, options.sound, texts));
     this.serverStatus = document.createElement('div');
     this.serverStatus.className = 'server-status';
@@ -88,7 +86,7 @@ export class StartMenu<T extends string> {
     this.setServerStatus((m) => m.menu.server.checking, 'checking');
     root.hidden = false;
     form.hidden = false;
-    this.buttons.get(options.focused)?.focus();
+    this.entries.focus(options.focused);
     const opened = options.entries.find((entry) => entry.value === options.openSetup);
     if (opened) this.openSetup(opened);
   }
@@ -107,12 +105,7 @@ export class StartMenu<T extends string> {
    * what a type needs (the game server) is there or not.
    */
   public setChoiceEnabled(value: T, enabled: boolean): void {
-    const button = this.buttons.get(value);
-    if (!button) return;
-    button.disabled = !enabled;
-    // Disabling took the focus away; give it back if nothing else has it.
-    const active = document.activeElement;
-    if (enabled && value === this.options.focused && (!active || active === document.body)) button.focus();
+    this.entries.setEnabled(value, enabled);
   }
 
   /** Takes the screen away for good. */
@@ -124,31 +117,14 @@ export class StartMenu<T extends string> {
     this.texts.dispose();
   }
 
-  private entryButton(entry: MenuEntry<T>): HTMLButtonElement {
-    const button = document.createElement('button');
-    button.type = 'submit';
-    button.name = 'type';
-    button.value = entry.value;
-    button.className = entry.primary ? 'entry primary' : 'entry';
-    button.innerHTML = iconSvg(entry.icon);
-    this.texts.bind(button.appendChild(document.createElement('span')), entry.label);
-    this.buttons.set(entry.value, button);
-    return button;
-  }
-
-  /** Starts the entry `submitter` is, or else the focused entry, or else the first enabled one. */
-  private start(submitter: HTMLElement | null): void {
-    const enabled = [...this.buttons].filter(([, button]) => !button.disabled);
-    const pressed = enabled.find(([, button]) => button === submitter);
-    const chosen = pressed ?? enabled.find(([value]) => value === this.options.focused) ?? enabled[0];
-    if (!chosen) return;
-    const entry = this.options.entries.find((candidate) => candidate.value === chosen[0]);
-    if (entry?.setup) {
+  /** Starts `entry`, or opens its setup screen when it has one. */
+  private choose(entry: MenuEntry<T>): void {
+    if (entry.setup) {
       this.openSetup(entry);
       return;
     }
     this.hide();
-    this.options.onStart(chosen[0], null);
+    this.options.onStart(entry.value, null);
   }
 
   /** Hides the main panel and shows the setup screen of `entry`, with the seed text and level kept from before. */
@@ -175,7 +151,7 @@ export class StartMenu<T extends string> {
         panel.remove();
         this.setup = null;
         this.form.hidden = false;
-        this.buttons.get(entry.value)?.focus();
+        this.entries.focus(entry.value);
       },
     });
     this.setup = panel;

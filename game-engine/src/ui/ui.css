@@ -389,7 +389,8 @@ body.in-menu {
   background: radial-gradient(ellipse at 70% 40%, var(--sky) 0%, var(--sky-dark) 100%);
 }
 #menu[hidden],
-#loading[hidden] {
+#loading[hidden],
+.start-panel[hidden] {
   display: none;
 }
 .menu-panel,

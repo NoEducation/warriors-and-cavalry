@@ -21,14 +21,21 @@ const entry = (value: string): FakeElement => {
 };
 const seedField = (): FakeElement => all('input').filter((e) => e.inputMode === 'numeric').at(-1)!;
 const dice = (): FakeElement => all('button').find((e) => e.className === 'dice')!;
-const panel = (name: string): FakeElement | undefined => all('form').find((e) => e.className.startsWith(name) && !e.removed);
+const panel = (name: string): FakeElement | undefined =>
+  all('form').find((e) => e.className.startsWith(name) && !e.removed);
 const press = (text: string): void => {
   all('button').findLast((e) => e.textContent === text)!.dispatchEvent(new Event('click'));
 };
 
 type Type = 'raiders' | 'computer' | 'online';
-const COMPUTER = { levelLabel: (m: Messages) => m.menu.setup.computerLevel, hints: (m: Messages) => m.menu.setup.computerHints };
-const RAIDERS = { levelLabel: (m: Messages) => m.menu.setup.raiderLevel, hints: (m: Messages) => m.menu.setup.raiderHints };
+const COMPUTER = {
+  levelLabel: (m: Messages) => m.menu.setup.computerLevel,
+  hints: (m: Messages) => m.menu.setup.computerHints,
+};
+const RAIDERS = {
+  levelLabel: (m: Messages) => m.menu.setup.raiderLevel,
+  hints: (m: Messages) => m.menu.setup.raiderHints,
+};
 const ENTRIES: readonly MenuEntry<Type>[] = [
   { value: 'computer', label: (m) => m.menu.entries.computer, icon: 'play', primary: true, setup: COMPUTER },
   { value: 'raiders', label: (m) => m.menu.entries.raiders, icon: 'swords', primary: false, setup: RAIDERS },
@@ -162,6 +169,13 @@ describe('StartMenu', () => {
     press(EN.menu.setup.start);
     expect(started).toEqual([]);
     expect(seedField().focused).toBe(true);
+  });
+
+  it('hiding the menu while a setup is open removes it', () => {
+    const { start } = menu(new Translator('en'));
+    submit(entry('computer'));
+    start.hide();
+    expect(panel('setup-panel')).toBeUndefined();
   });
 
   it('Escape in the setup goes back', () => {
