@@ -68,30 +68,44 @@ describe('FlankPlan', () => {
     expect(point).toEqual({ tx: enemy.tx - 8, ty: enemy.ty + 8 });
   });
 
-  it('attacks from where it stands after flankWaitTicks when the flank point cannot be reached', () => {
+  it('stages the main half on the line between the Keeps, flankDistance tiles before the enemy Keep', () => {
+    const world = warWorld();
+    const snapshot = readRealm(world, 1);
+    const enemy = centreOf(snapshot.enemyKeep!);
+    expect(new FlankPlan(0, false).frontPoint(world, snapshot)).toEqual({ tx: enemy.tx + 8, ty: enemy.ty + 8 });
+  });
+
+  it('strikes at once when the flank finds no way to its point, well before flankWaitTicks', () => {
     const world = lakeWorld();
     const plan = new FlankPlan(world.tickCount, false);
     const point = plan.flankPoint(world, readRealm(world, 1))!;
     expect(point.tx >= 14 && point.tx <= 18 && point.ty >= 30 && point.ty <= 34).toBe(true);
-    const flank = plan.split(spawnAround(world, rallyPoint(world, readRealm(world, 1))!, 8)).flank;
+    const front = plan.frontPoint(world, readRealm(world, 1))!;
+    const { main, flank } = plan.split(spawnAround(world, rallyPoint(world, readRealm(world, 1))!, 8));
     const start = world.tickCount;
     const given: { tick: number; command: WorldCommand }[] = [];
-    for (let i = 0; i < 60 && !given.some((g) => g.command.type === 'orderAttack'); i++) {
+    for (let i = 0; i < 200 && plan.staging; i++) {
       for (const command of plan.commands(world, readRealm(world, 1), world.tickCount)) {
         given.push({ tick: world.tickCount, command });
         expect(world.apply(command, 1).ok).toBe(true);
       }
-      for (let t = 0; t < 10; t++) world.tick();
+      for (let t = 0; t < 10 && plan.staging; t++) world.tick();
     }
-    const strike = given.find((g) => g.command.type === 'orderAttack')!;
-    expect(strike).toBeDefined();
-    expect(strike.tick - start).toBeGreaterThanOrEqual(AI_CONFIG.flankWaitTicks);
-    expect(strike.tick - start).toBeLessThan(AI_CONFIG.flankWaitTicks + 10);
-    expect(given.filter((g) => g.tick < strike.tick).every((g) => g.command.type === 'orderMove')).toBe(true);
-    const command = strike.command as Extract<WorldCommand, { type: 'orderAttack' }>;
-    expect([...command.unitIds]).toEqual(flank);
-    expect(world.objectById(command.targetObjectId!)?.owner).toBe(0);
-    expect(plan.waiting).toBe(false);
+    expect(given.slice(0, 2).map((g) => g.command)).toEqual([
+      { type: 'orderMove', unitIds: main, tx: front.tx, ty: front.ty },
+      { type: 'orderMove', unitIds: flank, tx: point.tx, ty: point.ty },
+    ]);
+    const strikes = given.filter((g) => g.command.type === 'orderAttack');
+    expect(strikes.length).toBe(2);
+    const strikeTick = strikes[0]!.tick;
+    expect(strikeTick - start).toBeLessThan(AI_CONFIG.flankWaitTicks / 2);
+    expect(given.filter((g) => g.tick < strikeTick).every((g) => g.command.type === 'orderMove')).toBe(true);
+    const [onMain, onFlank] = strikes.map((g) => g.command as Extract<WorldCommand, { type: 'orderAttack' }>);
+    expect([...onMain!.unitIds]).toEqual(main);
+    expect([...onFlank!.unitIds]).toEqual(flank);
+    expect(world.objectById(onFlank!.targetObjectId!)?.owner).toBe(0);
+    expect(plan.takeMainTarget()).toBe(onMain!.targetObjectId);
+    expect(plan.takeMainTarget()).toBeNull();
     expect(plan.commands(world, readRealm(world, 1), world.tickCount)).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AI_CONFIG, type LevelProfile } from '../src/ai/ai-config';
 import { ComputerPlayer } from '../src/ai/computer-player';
+import { FlankPlan } from '../src/ai/flank-plan';
 import { centreOf, rallyPoint } from '../src/ai/rally-point';
 import { readRealm } from '../src/ai/realm-snapshot';
 import { WarPlanner } from '../src/ai/war-planner';
@@ -307,43 +308,74 @@ function segmentDistance(p: TileCoord, a: TileCoord, b: TileCoord): number {
   return Math.sqrt((p.tx - a.tx - t * dx) ** 2 + (p.ty - a.ty - t * dy) ** 2);
 }
 
+/** Copies of slot 1's living soldiers `ids` as they stand now (the world's units change as it ticks). */
+function standing(world: World, ids: readonly number[]): UnitView[] {
+  const living = ids.map((id) => world.unitById(id)).filter((u) => u !== undefined && u.hitPoints > 0);
+  return living.map((u) => ({ ...u! }));
+}
+
+/** The middle tile of `units` (rounded down). */
+function middle(units: readonly UnitView[]): TileCoord {
+  const tx = Math.floor(units.reduce((s, u) => s + u.tx, 0) / units.length);
+  return { tx, ty: Math.floor(units.reduce((s, u) => s + u.ty, 0) / units.length) };
+}
+
 describe('a Hard computer attacking from two sides', () => {
-  it('sends one half at a building and moves the other half to a point at least 8 tiles off the main path', () => {
+  it('stages both halves at their points, then strikes from two sides at once', () => {
     const world = gatheredWorld(HARD.homeGuard + 10);
     const run = new PlannerRun(world, HARD);
+    const plan = new FlankPlan(0, false);
+    const front = plan.frontPoint(world, readRealm(world, 1))!;
+    const side = plan.flankPoint(world, readRealm(world, 1))!;
     const commands = firstAttack(run);
     const group = [...run.planner.group];
-    const attack = commands.find((c) => c.type === 'orderAttack')!;
-    const move = commands.find((c) => c.type === 'orderMove' && c.unitIds.every((id) => group.includes(id)))!;
-    expect(attack.type === 'orderAttack' && move.type === 'orderMove').toBe(true);
-    if (attack.type !== 'orderAttack' || move.type !== 'orderMove') return;
-    expect(attack.unitIds.length).toBe(5);
-    expect(move.unitIds.length).toBe(5);
-    expect([...attack.unitIds, ...move.unitIds].sort((a, b) => a - b)).toEqual(group);
-    const target = world.objectById(attack.targetObjectId!)!;
+    expect(group.length).toBe(10);
+    expect(commands.some((c) => c.type === 'orderAttack')).toBe(false);
+    const moves = commands.filter((c) => c.type === 'orderMove' && c.unitIds.every((id) => group.includes(id)));
+    expect(moves).toEqual([
+      { type: 'orderMove', unitIds: group.filter((_, i) => i % 2 === 0), tx: front.tx, ty: front.ty },
+      { type: 'orderMove', unitIds: group.filter((_, i) => i % 2 === 1), tx: side.tx, ty: side.ty },
+    ]);
+    const main = group.filter((_, i) => i % 2 === 0);
+    const flank = group.filter((_, i) => i % 2 === 1);
+    const start = world.tickCount;
+    let before: UnitView[] = [];
+    let strike: WorldCommand[] = [];
+    while (strike.length === 0 && world.tickCount - start <= AI_CONFIG.flankWaitTicks + 100) {
+      before = standing(world, group);
+      expect(before.some((u) => u.order === 'attack')).toBe(false); // staging: no half attacks yet
+      const from = run.given.length;
+      run.think();
+      strike = run.given.slice(from).map((g) => g.command).filter((c) => c.type === 'orderAttack');
+    }
+    expect(strike.length).toBe(2);
+    expect(world.tickCount - start).toBeLessThan(AI_CONFIG.flankWaitTicks);
+    const settled = (u: UnitView, p: TileCoord): boolean =>
+      u.order === 'idle' || Math.max(Math.abs(u.tx - p.tx), Math.abs(u.ty - p.ty)) <= AI_CONFIG.rallyRadius;
+    for (const u of before) expect(settled(u, main.includes(u.id) ? front : side)).toBe(true);
+    const onMain = strike.find((c) => c.type === 'orderAttack' && c.unitIds.includes(main[0]!))!;
+    const onFlank = strike.find((c) => c.type === 'orderAttack' && c.unitIds.includes(flank[0]!))!;
+    if (onMain.type !== 'orderAttack' || onFlank.type !== 'orderAttack') throw new Error('no strike');
+    const target = world.objectById(onMain.targetObjectId!)!;
     expect(target.owner).toBe(0);
-    const main = group.filter((id) => attack.unitIds.includes(id)).map((id) => world.unitById(id)!);
-    const from = {
-      tx: Math.floor(main.reduce((s, u) => s + u.tx, 0) / main.length),
-      ty: Math.floor(main.reduce((s, u) => s + u.ty, 0) / main.length),
-    };
-    expect(segmentDistance({ tx: move.tx, ty: move.ty }, from, centreOf(target))).toBeGreaterThanOrEqual(8);
+    expect(world.objectById(onFlank.targetObjectId!)?.owner).toBe(0);
+    const mainAt = middle(before.filter((u) => main.includes(u.id)));
+    const flankAt = middle(before.filter((u) => flank.includes(u.id)));
+    expect(segmentDistance(flankAt, mainAt, centreOf(target))).toBeGreaterThanOrEqual(8);
   });
 
   it('within flankWaitTicks + 600 ticks both halves have attack orders on slot-0 buildings', () => {
     const world = gatheredWorld(HARD.homeGuard + 10);
     const run = new PlannerRun(world, HARD);
-    const commands = firstAttack(run);
-    const attack = commands.find((c) => c.type === 'orderAttack')!;
-    if (attack.type !== 'orderAttack') throw new Error('no attack');
-    const main = new Set(attack.unitIds);
-    const flank = [...run.planner.group].filter((id) => !main.has(id));
+    firstAttack(run);
+    const main = [...run.planner.group].filter((_, i) => i % 2 === 0);
+    const flank = [...run.planner.group].filter((_, i) => i % 2 === 1);
     const onSlotZero = (id: number): boolean => {
       const u = world.unitById(id);
       if (u === undefined || u.order !== 'attack' || u.target?.type !== 'building') return false;
       return world.objectById(u.target.id)?.owner === 0;
     };
-    const both = (): boolean => [...main].some(onSlotZero) && flank.some(onSlotZero);
+    const both = (): boolean => main.some(onSlotZero) && flank.some(onSlotZero);
     const start = world.tickCount;
     while (!both() && world.tickCount - start < AI_CONFIG.flankWaitTicks + 600) run.think();
     expect(both()).toBe(true);

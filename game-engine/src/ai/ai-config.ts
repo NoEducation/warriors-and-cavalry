@@ -71,7 +71,7 @@ export const AI_CONFIG: Readonly<{
   gatherPauseThinks: number;
   /** Tiles from the enemy Keep's centre, to the left of the line between the Keeps, where a flank gathers. */
   flankDistance: number;
-  /** Ticks after an attack started when its flank strikes even if not every member reached the flank point. */
+  /** Ticks after an attack started when both halves strike even if not every member reached its point. */
   flankWaitTicks: number;
   /** Fewest trees a new Woodcutter hut wants within its woodcutter's tree radius. */
   hutMinTrees: number;
@@ -157,7 +157,7 @@ export const AI_CONFIG: Readonly<{
   keepAlarmRadius: 8,
   gatherPauseThinks: 15,
   flankDistance: 12,
-  flankWaitTicks: 300,
+  flankWaitTicks: 1200,
   storageFullTenths: 9,
   hutMinTrees: 10,
 });

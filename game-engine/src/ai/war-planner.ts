@@ -38,12 +38,13 @@ export class WarPlanner {
   /**
    * The war's commands for this think. Gathering: soldiers beyond `homeGuard` (the guard is the lowest ids) walk to
    * the rally point, and an attack starts when the gathered are many and strong enough, or the deadline passed; with
-   * `flanks`, a group of `attackMinSoldiers` or more splits in two (`FlankPlan`). Attacking: the group (but a waiting
-   * flank, or one whose own target stands) is sent at its target, re-targeted only when it fell or the group shrank;
-   * the whole group pulls back when losing (the deadline clock restarts then) and is called home when an intruder
-   * hurts the Keep or nears it. Gathering holds still while the home is threatened, and for an idle intruder at most
-   * `AI_CONFIG.gatherPauseThinks` thinks. None once the slot is out or the match ended. Call once per think, after the
-   * army advisor's commands.
+   * `flanks`, a group of `attackMinSoldiers` or more splits in two and stages before striking (`FlankPlan`; enemies
+   * near either half count against the whole group). Attacking: the group (but a staging group, or a flank busy with
+   * its own target) is sent at its target, re-targeted only when it fell or the group shrank; it pulls back when
+   * losing (the deadline clock restarts then) and is called home when an intruder hurts the Keep or nears it.
+   * Gathering holds still while the home is threatened, and for an idle intruder at most
+   * `AI_CONFIG.gatherPauseThinks` thinks. None once the slot is out or the match ended. Call once per think, after
+   * the army advisor's commands.
    */
   public plan(world: World, snapshot: RealmSnapshot, profile: LevelProfile): readonly WorldCommand[] {
     const outcome = world.outcome;
@@ -79,9 +80,8 @@ export class WarPlanner {
       return [{ type: 'orderAttack', unitIds: gathered.map((s) => s.id), targetObjectId: target }];
     }
     this.flank = new FlankPlan(snapshot.tick, profile.raidsEconomy);
-    const { main } = this.flank.split(gathered);
-    const send: WorldCommand = { type: 'orderAttack', unitIds: main, targetObjectId: target };
-    return [send, ...this.flank.commands(world, snapshot, snapshot.tick)];
+    this.flank.split(gathered);
+    return this.flank.commands(world, snapshot, snapshot.tick);
   }
 
   /** The attacking group's commands: called home, pulled back, or (re-)sent at its target. */
@@ -99,11 +99,14 @@ export class WarPlanner {
       return [{ type: 'orderAttack', unitIds, targetUnitId: alarm.intruder.id }];
     }
     const flankCommands = this.flank?.commands(world, snapshot, snapshot.tick) ?? [];
+    this.targetId = this.flank?.takeMainTarget() ?? this.targetId;
     const held = this.flank?.holding(world, snapshot);
     const main = held === undefined ? group : group.filter((s) => !held.has(s.id));
     const centre = groupCentre(main.length > 0 ? main : group);
+    const centres = this.flank?.staging === true ? this.flank.centres(snapshot) : [centre];
     const scout = AI_CONFIG.scoutRadius * AI_CONFIG.scoutRadius;
-    const close = snapshot.enemyUnits.filter((e) => (e.tx - centre.tx) ** 2 + (e.ty - centre.ty) ** 2 <= scout);
+    const near = (e: UnitView): boolean => centres.some((c) => (e.tx - c.tx) ** 2 + (e.ty - c.ty) ** 2 <= scout);
+    const close = snapshot.enemyUnits.filter(near);
     const losing = strengthOf(group) * 10 < strengthOf(close) * profile.retreatBelowTenths;
     if (rally !== null && profile.retreatBelowTenths > 0 && losing) {
       this.endAttack();
@@ -118,9 +121,10 @@ export class WarPlanner {
       this.endAttack();
       return [];
     }
+    if (flankCommands.length > 0) return flankCommands; // the strike orders both halves already
     const resend = main.filter((s) => s.order !== 'attack' || s.target?.type !== 'building' || s.target.id !== target);
-    if (resend.length === 0) return flankCommands;
-    return [...flankCommands, { type: 'orderAttack', unitIds: resend.map((s) => s.id), targetObjectId: target }];
+    if (resend.length === 0) return [];
+    return [{ type: 'orderAttack', unitIds: resend.map((s) => s.id), targetObjectId: target }];
   }
 
   /** The group's living soldiers, ascending id; drops the dead from the group and notes whether any were dropped. */
