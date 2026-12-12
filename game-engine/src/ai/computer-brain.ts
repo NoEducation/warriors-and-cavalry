@@ -97,7 +97,7 @@ export class ComputerBrain {
     }
   }
 
-  /** After the opening: the army's Barracks and the economy's building, passing over dropped, impossible, held kinds. */
+  /** After the opening: the army's Barracks and the economy's building, minus dropped, impossible and held kinds. */
   private laterRequests(
     world: World,
     snapshot: RealmSnapshot,

@@ -32,12 +32,13 @@ export class Builder {
   /**
    * Commands placing `requests` in order, at most `profile.buildsPerThink`, only those the economy can afford now (a
    * request it cannot afford stops the list: no skipping ahead to cheaper ones, but below `profile.minHuts` an
-   * affordable Woodcutter hut may still be placed). Each request's search gets an even share of what is left of the finder's think budget, so a long
-   * search does not starve the requests after it. An affordable request with no site is passed over; when the finder
-   * has tried every ring for its kind, the think counts as failed for its key, and after `AI_CONFIG.giveUpTries`
-   * failed thinks the request is reported by `takeDropped`. A search that only ran out of its share is not a failure:
-   * it goes on next think. While the slot owns fewer Woodcutter huts than `profile.minHuts`, a hut's wood is kept
-   * (`woodReserve`): a request other than a hut that would leave less is passed over. Call once per think.
+   * affordable Woodcutter hut may still be placed). Each request's search gets an even share of what is left of the
+   * finder's think budget, so a long search does not starve the requests after it. An affordable request with no site
+   * is passed over; when the finder has tried every ring for its kind, the think counts as failed for its key, and
+   * after `AI_CONFIG.giveUpTries` failed thinks the request is reported by `takeDropped`. A search that only ran out of
+   * its share is not a failure: it goes on next think. While the slot owns fewer Woodcutter huts than
+   * `profile.minHuts`, a hut's wood is kept (`woodReserve`): a request other than a hut that would leave less is passed
+   * over. Call once per think.
    */
   public place(
     world: World,

@@ -101,7 +101,7 @@ export class EconomyAdvisor {
     return jobs > population.housing;
   }
 
-  /** A Woodcutter hut below `profile.minHuts`, else the gatherer of the scarcest resource below its cap; not skipped. */
+  /** A Woodcutter hut below `profile.minHuts`, else the scarcest resource's gatherer below its cap; not skipped. */
   private gathererWanted(
     snapshot: RealmSnapshot,
     economy: EconomyView,

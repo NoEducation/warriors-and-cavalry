@@ -8,7 +8,7 @@ import { isGroundLevel, type WalkClassOf } from '../sim/walk-rules';
 import type { World } from '../sim/world';
 import type { RealmSnapshot } from './realm-snapshot';
 
-/** The kinds that must keep a reachable access tile: new peasants step out of a Keep, new soldiers out of a Barracks. */
+/** The kinds that must keep a reachable access tile: peasants step out of a Keep, soldiers out of a Barracks. */
 const DOORS: readonly ObjectKind[] = [ObjectKind.Keep, ObjectKind.Barracks];
 /** The four straight steps, in a fixed order (diagonals add no reach: one is allowed only past two open sides). */
 const STEPS: readonly (readonly [number, number])[] = [[0, -1], [-1, 0], [1, 0], [0, 1]];
