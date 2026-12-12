@@ -275,3 +275,33 @@ work"; the profile table and Testing section). Builds on PR 2's plan `2026-12-12
   - Take screenshots of the walled castle and of an attack.
 - [ ] **Step 2:** Run the gate on the committed HEAD: `npm test` and `npm run build`. Also run the opt-in matches.
 - [ ] **Step 3:** Open the PR against `main` with the `pr-description` skill.
+
+## Deviations in stage 3
+
+What the code does differently from the tasks above, as ruled during the reviews. The owner tunes the numbers in a
+later PR.
+
+- **Medium changed, against the Global Constraint that it plays as in PR 2.** Two fixes apply to every level,
+  Medium included, because both were bugs a player would see:
+  - **A stalled attack ends.** When no enemy building loses hit points for `attackDeadlineTicks` (the clock restarts
+    while a flank stages), the group is pulled back to the rally point, and the next attack goes out with every free
+    soldier.
+  - **A wood reserve with `minHuts`.** While a slot owns fewer Woodcutter huts than its profile's `minHuts` (Easy 1,
+    Medium 2, Hard 3), it keeps one hut's wood: nothing but a hut, and no training, may spend it. Below `minHuts` an
+    affordable hut may also be placed past an unaffordable request.
+  - Result: Medium now beats Easy on seed 4 as well (3 of 3). Its first damage on the test world moved from tick 5244
+    to 6164, inside its limit.
+- **The pincer waits longer.** `flankWaitTicks` is 1200, not 300. Both halves stage (the main half at a front point,
+  the flank at its side point) and strike together once both have gathered, every member not there is idle, or
+  `flankWaitTicks` has passed.
+- **Hard's opening is reordered:** Keep, Granary, Stockpile, three Woodcutter huts, Wheat farm, Hovel, Wheat farm, two
+  Quarries. With it, Hard's `minHuts` is 3.
+- **"Opening done by 1800"** is read as the sim's opening phase: slot 1's opening is `playing` (Keep, Granary and
+  Stockpile stand) by tick 1800. The rest of the profile's opening list is logged, not asserted.
+- **A reachability check in the builder** (`src/ai/home-access.ts`). Before a site is committed, one flood fill over
+  the slot's home area, with this think's planned footprints and the candidate counted as built, starts at the Keep's
+  access tiles. It uses the game's walkability as the slot sees it, so an own Gate is passable. The site is taken only
+  if the fill still reaches the home area's border and every own Keep and Barracks keeps a reached access tile. It runs
+  once per candidate that passed the cheap checks. If the home is closed already without the candidate, the site is
+  allowed, so the builder never stops altogether. `WallRing.fits` also requires every Gate-corridor tile to be free
+  ground. Together these stop a computer from walling itself in with its own buildings.
