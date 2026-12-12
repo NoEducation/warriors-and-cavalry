@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { AI_CONFIG, type LevelProfile } from '../src/ai/ai-config';
 import { type CommandSink, ComputerPlayer } from '../src/ai/computer-player';
 import { readRealm } from '../src/ai/realm-snapshot';
@@ -14,7 +14,7 @@ import { UnitKind } from '../src/sim/unit-kind';
 import type { UnitView } from '../src/sim/unit-view';
 import type { World } from '../src/sim/world';
 import type { WorldCommand } from '../src/sim/world-command';
-import { aiWorld, runWithComputers } from './ai-world';
+import { aiWorld, keepReachesBorder, runWithComputers } from './ai-world';
 import { openSlot } from './match-world';
 
 const CASTLE: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower];
@@ -91,34 +91,43 @@ function insideTile(world: World, ring: WallRing): TileCoord {
   throw new Error('nothing walkable inside the ring');
 }
 
+/**
+ * Spawns an own Spearman on the first walkable tile inside `ring` and orders it 10 tiles south of the ring (the Gate is
+ * on the north side, so the way out goes round the ring); fails the test unless it arrives within 1200 ticks.
+ */
+function walkOut(world: World, ring: WallRing, inbox: LocalInbox): void {
+  const from = insideTile(world, ring);
+  const soldier = world.spawnUnit(1, UnitKind.Spearman, from.tx, from.ty);
+  const to = { tx: Math.floor((ring.x0 + ring.x1) / 2), ty: ring.y1 + 10 };
+  expect(world.isWalkable(to.tx, to.ty)).toBe(true);
+  const ordered = inbox.submit(world, 1, { type: 'orderMove', unitIds: [soldier.id], tx: to.tx, ty: to.ty });
+  expect(ordered).toMatchObject({ ok: true });
+  for (let i = 0; i < 1200; i++) {
+    world.tick();
+    const unit = world.unitById(soldier.id)!;
+    if (unit.tx === to.tx && unit.ty === to.ty) return;
+  }
+  const unit = world.unitById(soldier.id)!;
+  throw new Error(`soldier at (${unit.tx}, ${unit.ty}), not at (${to.tx}, ${to.ty})`);
+}
+
 describe('the Hard computer castle', () => {
+  // One run shared by the first two tests: the ring is checked, then a soldier walks out of it.
+  const world = aiWorld();
+  const inbox = new LocalInbox();
+  let ring: WallRing;
+  beforeAll(() => {
+    ring = hardUntilRing(world, new ComputerPlayer(1, peaceful('hard'), 7), inbox);
+  });
+
   it('by tick 12000 rings its Keep: every ring tile an own piece, 2 Towers and 1 Gate', () => {
-    const world = aiWorld();
-    const inbox = new LocalInbox();
-    const ring = hardUntilRing(world, new ComputerPlayer(1, peaceful('hard'), 7), inbox);
     expect(standing(world, ring)).toBe(true);
     expect(owned(world, ObjectKind.Tower)).toBe(2);
     expect(owned(world, ObjectKind.Gate)).toBe(1);
   });
 
   it('lets an own soldier inside walk out through the Gate to a tile 10 tiles beyond the ring', () => {
-    const world = aiWorld();
-    const inbox = new LocalInbox();
-    const ring = hardUntilRing(world, new ComputerPlayer(1, peaceful('hard'), 7), inbox);
-    const from = insideTile(world, ring);
-    const soldier = world.spawnUnit(1, UnitKind.Spearman, from.tx, from.ty);
-    // South of the south side: the Gate is on the north side, so the way out goes round the ring.
-    const to = { tx: Math.floor((ring.x0 + ring.x1) / 2), ty: ring.y1 + 10 };
-    expect(world.isWalkable(to.tx, to.ty)).toBe(true);
-    const ordered = inbox.submit(world, 1, { type: 'orderMove', unitIds: [soldier.id], tx: to.tx, ty: to.ty });
-    expect(ordered).toMatchObject({ ok: true });
-    for (let i = 0; i < 1200; i++) {
-      world.tick();
-      const unit = world.unitById(soldier.id)!;
-      if (unit.tx === to.tx && unit.ty === to.ty) return;
-    }
-    const unit = world.unitById(soldier.id)!;
-    throw new Error(`soldier at (${unit.tx}, ${unit.ty}), not at (${to.tx}, ${to.ty})`);
+    walkOut(world, ring, inbox);
   });
 
   it('rebuilds a lost Wall and a lost Tower of its finished ring', () => {
@@ -136,24 +145,6 @@ describe('the Hard computer castle', () => {
     runWithComputers(world, inbox, [player], 600);
     expect(standing(world, ring)).toBe(true);
     expect(owned(world, ObjectKind.Tower)).toBe(2);
-  });
-
-  // The forest world: on the default one the few trees run out and huts fall with or without walls (same numbers).
-  it('keeps adding gathering buildings after the ring stands, none on the ring', () => {
-    const world = aiWorld({ forest: true });
-    const inbox = new LocalInbox();
-    const player = new ComputerPlayer(1, peaceful('hard'), 7);
-    const ring = hardUntilRing(world, player, inbox);
-    const before = gatherers(world);
-    // Hard first fills its army (24 by about tick 11000), then spends on gathering buildings again.
-    runWithComputers(world, inbox, [player], 16000 - world.tickCount);
-    expect(gatherers(world)).toBeGreaterThan(before);
-    for (const object of world.objects()) {
-      if (object.owner !== 1 || CASTLE.includes(object.kind)) continue;
-      for (const tile of Footprint.of(object.kind, object.tx, object.ty).tiles()) {
-        expect(ring.holds(tile.tx, tile.ty)).toBe(false);
-      }
-    }
   });
 
   it('on Medium and Easy never sends a wall line, a Gate or a Tower', () => {
@@ -184,6 +175,56 @@ describe('the Hard computer castle', () => {
     expect([...world.objects()].filter((o) => o.owner === 1).length).toBeGreaterThan(buildingsBefore + 5);
     expect(owned(world, ObjectKind.Barracks)).toBeGreaterThan(0);
     expect([...world.units()].filter((u) => u.owner === 1).length).toBeGreaterThanOrEqual(8);
+  });
+});
+
+/** The tick of the long peaceful game's end, and the stretch before it in which income must still come in. */
+const LONG_GAME = { end: 18000, lastStretch: 3000 } as const;
+
+// The forest world: on the default one the few trees run out and huts fall with or without walls (same numbers).
+describe('the Hard computer castle after a long peaceful game', () => {
+  const world = aiWorld({ forest: true });
+  const inbox = new LocalInbox();
+  let ring: WallRing;
+  let gatherersAtRing = 0;
+  /** Wood and stone rises (deliveries) in the last `LONG_GAME.lastStretch` ticks, sampled every 10 ticks. */
+  let lateRises = 0;
+  beforeAll(() => {
+    const player = new ComputerPlayer(1, peaceful('hard'), 7);
+    ring = hardUntilRing(world, player, inbox);
+    gatherersAtRing = gatherers(world);
+    const economy = world.economyOf(1)!;
+    const stores = (): number[] => [economy.amount(ResourceKind.Wood), economy.amount(ResourceKind.Stone)];
+    let last = stores();
+    // Hard first fills its army (24 by about tick 11000), then spends on gathering buildings again.
+    while (world.tickCount < LONG_GAME.end) {
+      runWithComputers(world, inbox, [player], 10);
+      const now = stores();
+      if (world.tickCount > LONG_GAME.end - LONG_GAME.lastStretch && now.some((n, i) => n > last[i]!)) lateRises++;
+      last = now;
+    }
+  });
+
+  it('keeps adding gathering buildings after the ring stands, none on the ring', () => {
+    expect(gatherers(world)).toBeGreaterThan(gatherersAtRing);
+    for (const object of world.objects()) {
+      if (object.owner !== 1 || CASTLE.includes(object.kind)) continue;
+      for (const tile of Footprint.of(object.kind, object.tx, object.ty).tiles()) {
+        expect(ring.holds(tile.tx, tile.ty)).toBe(false);
+      }
+    }
+  });
+
+  it('its peasants keep bringing in wood or stone long after the ring stands', () => {
+    expect(lateRises).toBeGreaterThan(0);
+  });
+
+  it('its Keep still has an access tile with a path out of the home area', () => {
+    expect(keepReachesBorder(world, 1)).toBe(true);
+  });
+
+  it('lets an own soldier inside the ring walk out through the Gate', () => {
+    walkOut(world, ring, inbox);
   });
 });
 

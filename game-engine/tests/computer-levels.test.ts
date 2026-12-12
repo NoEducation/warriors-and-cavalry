@@ -6,7 +6,7 @@ import type { Level } from '../src/sim/level';
 import { ObjectKind } from '../src/sim/object-kind';
 import type { World } from '../src/sim/world';
 import { worldChecksum } from '../src/sim/world-checksum';
-import { aiWorld, runWithComputers } from './ai-world';
+import { aiWorld, keepReachesBorder, runWithComputers } from './ai-world';
 
 /** The ticks at which one level first reached each milestone on the test world, or null if it never did. */
 interface Milestones {
@@ -14,6 +14,8 @@ interface Milestones {
   readonly openingList: number | null;
   readonly army: number | null;
   readonly damage: number | null;
+  /** Whether at tick 6000 the Keep had an access tile with a path out of the home area. */
+  readonly openAt6000: boolean;
   readonly checksum: number;
 }
 
@@ -56,6 +58,7 @@ function play(level: Level, ticks: number): Milestones {
   let list: number | null = null;
   let army: number | null = null;
   let damage: number | null = null;
+  let open = false;
   for (let i = 0; i < ticks; i++) {
     runWithComputers(world, inbox, [player], 1);
     const tick = world.tickCount;
@@ -63,15 +66,17 @@ function play(level: Level, ticks: number): Milestones {
     if (list === null && openingListStands(world, profile.opening)) list = tick;
     if (army === null && armyReady(world)) army = tick;
     if (damage === null && damaged(world, slotZero)) damage = tick;
+    if (tick === 6000) open = keepReachesBorder(world, 1);
   }
-  return { openingDone: opening, openingList: list, army, damage, checksum: worldChecksum(world) };
+  return { openingDone: opening, openingList: list, army, damage, openAt6000: open, checksum: worldChecksum(world) };
 }
 
 const ARMY_BY: Readonly<Record<Level, number>> = { easy: 7000, medium: 6000, hard: 6000 };
 
 describe('every computer level on the test world against an idle slot 0', () => {
   for (const level of ['easy', 'medium', 'hard'] as const) {
-    it(`${level}: opening by 1800, a Barracks, 4 soldiers by ${ARMY_BY[level]}, hurts slot 0 in time, repeatable`, () => {
+    const name = `${level}: opening by 1800, a Barracks, 4 soldiers by ${ARMY_BY[level]}, hurts slot 0 in time`;
+    it(`${name}, its Keep open at 6000, repeatable`, () => {
       const profile = AI_CONFIG.levels[level];
       const damageBy = profile.firstAttackTick + profile.attackDeadlineTicks + 1800;
       const ticks = Math.max(damageBy, ARMY_BY[level]);
@@ -83,6 +88,7 @@ describe('every computer level on the test world against an idle slot 0', () => 
       expect(first.army!).toBeLessThanOrEqual(ARMY_BY[level]);
       expect(first.damage).not.toBeNull();
       expect(first.damage!).toBeLessThanOrEqual(damageBy);
+      expect(first.openAt6000).toBe(true);
       expect(play(level, ticks).checksum).toBe(first.checksum);
     }, 300_000);
   }
