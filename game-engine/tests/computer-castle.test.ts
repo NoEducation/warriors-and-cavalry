@@ -1,0 +1,173 @@
+import { describe, expect, it } from 'vitest';
+import { AI_CONFIG, type LevelProfile } from '../src/ai/ai-config';
+import { type CommandSink, ComputerPlayer } from '../src/ai/computer-player';
+import { readRealm } from '../src/ai/realm-snapshot';
+import { WallRing } from '../src/ai/wall-ring';
+import { LocalInbox } from '../src/multiplayer/local-inbox';
+import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
+import { ResourceKind } from '../src/sim/resource-kind';
+import { Footprint } from '../src/sim/footprint';
+import type { TileCoord } from '../src/sim/tile-coord';
+import { UnitKind } from '../src/sim/unit-kind';
+import type { World } from '../src/sim/world';
+import type { WorldCommand } from '../src/sim/world-command';
+import { aiWorld, runWithComputers } from './ai-world';
+import { openSlot } from './match-world';
+
+const CASTLE: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower];
+
+/** A sink that applies every command at once through a `LocalInbox` and records slot 1's. */
+class RecordingInbox implements CommandSink {
+  public readonly sent: WorldCommand[] = [];
+  private readonly inbox = new LocalInbox();
+
+  /** Records `command` and applies it. */
+  public submit(world: World, slot: number, command: WorldCommand): unknown {
+    if (slot === 1) this.sent.push(command);
+    return this.inbox.submit(world, slot, command);
+  }
+}
+
+/** `level`'s profile never attacking, so the match lasts while it builds (slot 0 has no army). */
+function peaceful(level: 'easy' | 'medium' | 'hard'): LevelProfile {
+  return { ...AI_CONFIG.levels[level], firstAttackTick: 1_000_000, attackDeadlineTicks: 1_000_000 };
+}
+
+/** How many buildings of `kind` slot 1 owns. */
+function owned(world: World, kind: ObjectKind): number {
+  return [...world.objects()].filter((o) => o.owner === 1 && o.kind === kind).length;
+}
+
+/** Slot 1's gathering buildings. */
+function gatherers(world: World): number {
+  return [...world.objects()].filter((o) => o.owner === 1 && OBJECT_KINDS[o.kind].gathering).length;
+}
+
+/** True when every tile of `ring` and its Towers holds an own Wall, Gate or Tower. */
+function standing(world: World, ring: WallRing): boolean {
+  const towerTiles = ring.towers.flatMap((t) => [...Footprint.of(ObjectKind.Tower, t.tx, t.ty).tiles()]);
+  return [...ring.tiles(), ...towerTiles].every((tile) => {
+    const object = world.objectAt(tile.tx, tile.ty);
+    return object !== undefined && object.owner === 1 && CASTLE.includes(object.kind);
+  });
+}
+
+/**
+ * Slot 1's ring as its castle pieces stand: the box spanned by its Walls and Gate, its Gate and its Towers; null
+ * before two Towers and a Gate stand.
+ */
+function standingRing(world: World): WallRing | null {
+  const own = [...world.objects()].filter((o) => o.owner === 1);
+  const lines = own.filter((o) => o.kind === ObjectKind.Wall || o.kind === ObjectKind.Gate);
+  const gate = own.find((o) => o.kind === ObjectKind.Gate);
+  const towers = own.filter((o) => o.kind === ObjectKind.Tower).map((o) => ({ tx: o.tx, ty: o.ty }));
+  if (gate === undefined || towers.length !== 2) return null;
+  const xs = lines.map((o) => o.tx);
+  const ys = lines.map((o) => o.ty);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const side = gate.ty === y0 ? 'north' : gate.tx === x1 ? 'east' : gate.ty === y1 ? 'south' : 'west';
+  return new WallRing(x0, y0, x1, y1, side, { tx: gate.tx, ty: gate.ty }, towers);
+}
+
+/** Runs a peaceful Hard computer on `aiWorld()` until its ring stands (at most 12000 ticks); returns the ring. */
+function hardUntilRing(world: World, player: ComputerPlayer, inbox: LocalInbox): WallRing {
+  while (world.tickCount < 12000) {
+    runWithComputers(world, inbox, [player], 100);
+    const ring = standingRing(world);
+    if (ring !== null && standing(world, ring)) return ring;
+  }
+  const stone = world.economyOf(1)!.amount(ResourceKind.Stone);
+  throw new Error(`no ring by ${world.tickCount}: stone ${stone}, walls ${owned(world, ObjectKind.Wall)}`);
+}
+
+/** The walkable tile inside `ring` nearest its north-west corner. */
+function insideTile(world: World, ring: WallRing): TileCoord {
+  for (let ty = ring.y0 + 1; ty < ring.y1; ty++) {
+    for (let tx = ring.x0 + 1; tx < ring.x1; tx++) if (world.isWalkable(tx, ty)) return { tx, ty };
+  }
+  throw new Error('nothing walkable inside the ring');
+}
+
+describe('the Hard computer castle', () => {
+  it('by tick 12000 rings its Keep: every ring tile an own piece, 2 Towers and 1 Gate', () => {
+    const world = aiWorld();
+    const inbox = new LocalInbox();
+    const ring = hardUntilRing(world, new ComputerPlayer(1, peaceful('hard'), 7), inbox);
+    expect(standing(world, ring)).toBe(true);
+    expect(owned(world, ObjectKind.Tower)).toBe(2);
+    expect(owned(world, ObjectKind.Gate)).toBe(1);
+  });
+
+  it('lets an own soldier inside walk out through the Gate to a tile 10 tiles beyond the ring', () => {
+    const world = aiWorld();
+    const inbox = new LocalInbox();
+    const ring = hardUntilRing(world, new ComputerPlayer(1, peaceful('hard'), 7), inbox);
+    const from = insideTile(world, ring);
+    const soldier = world.spawnUnit(1, UnitKind.Spearman, from.tx, from.ty);
+    // South of the south side: the Gate is on the north side, so the way out goes round the ring.
+    const to = { tx: Math.floor((ring.x0 + ring.x1) / 2), ty: ring.y1 + 10 };
+    expect(world.isWalkable(to.tx, to.ty)).toBe(true);
+    const ordered = inbox.submit(world, 1, { type: 'orderMove', unitIds: [soldier.id], tx: to.tx, ty: to.ty });
+    expect(ordered).toMatchObject({ ok: true });
+    for (let i = 0; i < 1200; i++) {
+      world.tick();
+      const unit = world.unitById(soldier.id)!;
+      if (unit.tx === to.tx && unit.ty === to.ty) return;
+    }
+    const unit = world.unitById(soldier.id)!;
+    throw new Error(`soldier at (${unit.tx}, ${unit.ty}), not at (${to.tx}, ${to.ty})`);
+  });
+
+  // The forest world: on the default one the few trees run out and huts fall with or without walls.
+  it('keeps adding gathering buildings after the ring stands, none on the ring', () => {
+    const world = aiWorld({ forest: true });
+    const inbox = new LocalInbox();
+    const player = new ComputerPlayer(1, peaceful('hard'), 7);
+    const ring = hardUntilRing(world, player, inbox);
+    const before = gatherers(world);
+    runWithComputers(world, inbox, [player], 6000);
+    expect(gatherers(world)).toBeGreaterThan(before);
+    for (const object of world.objects()) {
+      if (object.owner !== 1 || CASTLE.includes(object.kind)) continue;
+      for (const tile of Footprint.of(object.kind, object.tx, object.ty).tiles()) {
+        expect(ring.holds(tile.tx, tile.ty)).toBe(false);
+      }
+    }
+  });
+
+  it('on Medium and Easy never sends a wall line, a Gate or a Tower', () => {
+    for (const level of ['easy', 'medium'] as const) {
+      const world = aiWorld();
+      const inbox = new RecordingInbox();
+      runWithComputers(world, inbox, [new ComputerPlayer(1, peaceful(level), 7)], 9000);
+      expect(owned(world, ObjectKind.Barracks)).toBeGreaterThan(0);
+      expect(inbox.sent.filter(isCastleCommand)).toEqual([]);
+    }
+  });
+
+  // The forest world, so wood (not the walls) never holds back building and training.
+  it('on a home crowded with Hovels finds no ring, gives up after wallAttempts, goes on building and training', () => {
+    const world = aiWorld({ forest: true });
+    openSlot(world, 1);
+    // The Keep, Granary and Stockpile span tx 92..99, so margins 2..6 put the east side at tx 101..105.
+    for (const tx of [101, 103, 105]) {
+      const placed = world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx, ty: 95 }, 1);
+      expect(placed.ok ? 'ok' : placed.reason).toBe('ok');
+    }
+    expect(WallRing.around(world, readRealm(world, 1))).toBeNull();
+    const inbox = new RecordingInbox();
+    const buildingsBefore = [...world.objects()].filter((o) => o.owner === 1).length;
+    const span = AI_CONFIG.dropRetryTicks * (AI_CONFIG.wallAttempts + 1) + 3000;
+    runWithComputers(world, inbox, [new ComputerPlayer(1, peaceful('hard'), 7)], span);
+    expect(inbox.sent.filter(isCastleCommand)).toEqual([]);
+    expect([...world.objects()].filter((o) => o.owner === 1).length).toBeGreaterThan(buildingsBefore + 5);
+    expect(owned(world, ObjectKind.Barracks)).toBeGreaterThan(0);
+    expect([...world.units()].filter((u) => u.owner === 1).length).toBeGreaterThanOrEqual(8);
+  });
+});
+
+/** True for a wall line or the placing of a Gate or Tower. */
+function isCastleCommand(command: WorldCommand): boolean {
+  if (command.type === 'placeWallLine') return true;
+  return command.type === 'placeBuilding' && (command.kind === ObjectKind.Gate || command.kind === ObjectKind.Tower);
+}

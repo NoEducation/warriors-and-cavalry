@@ -7,6 +7,7 @@ import type { WorldCommand } from '../sim/world-command';
 import type { LevelProfile } from './ai-config';
 import { ArmyAdvisor } from './army-advisor';
 import { type BuildRequest, Builder } from './builder';
+import { CastleAdvisor } from './castle-advisor';
 import { DropBook } from './drop-book';
 import { EconomyAdvisor } from './economy-advisor';
 import { LossMemory } from './loss-memory';
@@ -25,6 +26,7 @@ export class ComputerBrain {
   private readonly war = new WarPlanner();
   private readonly drops: DropBook;
   private readonly losses = new LossMemory();
+  private readonly castle = new CastleAdvisor();
 
   /** The mind of slot `slot` playing `profile`; `seed` (the map seed) varies where it searches for sites. */
   public constructor(
@@ -43,18 +45,20 @@ export class ComputerBrain {
    * left), then, once the opening phase is over, the army advisor's Barracks and the economy advisor's building;
    * places what the builder can pay for, and sets aside steps and kinds the builder gave up on until
    * `AI_CONFIG.dropRetryTicks` have passed; kinds whose ground lies nowhere in reach are given up for good. A kind
-   * whose count fell below the most it had is not asked for until `profile.rebuildDelayTicks` passed. After the
-   * placements come the army's `trainUnit` commands (only on a think that placed nothing, so training never spends
-   * what a building was paid with), its home defence (sparing the attack group) and, last, the war planner's
-   * commands. Woodcutter huts with no tree left in reach are demolished first.
+   * whose count fell below the most it had is not asked for until `profile.rebuildDelayTicks` passed. The castle
+   * advisor plans its wall ring first (the finder keeps sites off it) and names its next piece after the placements.
+   * Then come the army's `trainUnit` commands (only on a think that placed no building or castle piece, so training
+   * never spends what a building was paid with), its home defence (sparing the attack group) and, last, the war
+   * planner's commands. Woodcutter huts with no tree left in reach are demolished first.
    */
   public think(world: World): readonly WorldCommand[] {
     const economy = world.economyOf(this.slot);
     const population = world.populationOf(this.slot);
     if (economy === null || population === null) return [];
-    this.finder.newThink();
-    this.drops.retryDue(world.tickCount);
     const snapshot = readRealm(world, this.slot);
+    this.castle.plan(world, snapshot, this.profile);
+    this.finder.newThink(this.castle.reserved());
+    this.drops.retryDue(world.tickCount);
     this.losses.look(snapshot);
     const step = this.openingStep(world, snapshot);
     const requests: BuildRequest[] = step === null ? [] : [{ kind: step.kind, reason: 'opening' }];
@@ -63,9 +67,10 @@ export class ComputerBrain {
     }
     const commands = this.builder.place(world, snapshot, requests, economy, this.profile);
     this.drops.noteDrops(step, world.tickCount);
-    const army = this.armyCommands(world, snapshot, economy, commands.length > 0);
+    const castle = this.castle.commands(world, snapshot, economy, this.profile, world.tickCount);
+    const army = this.armyCommands(world, snapshot, economy, commands.length + castle.length > 0);
     const dry = this.economy.dryHuts(world, snapshot);
-    return [...dry, ...commands, ...army, ...this.war.plan(world, snapshot, this.profile)];
+    return [...dry, ...commands, ...castle, ...army, ...this.war.plan(world, snapshot, this.profile)];
   }
 
   /**

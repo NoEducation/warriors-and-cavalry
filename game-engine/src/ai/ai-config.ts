@@ -40,6 +40,8 @@ export interface LevelProfile {
   readonly raidsEconomy: boolean;
   /** Whether an attack of at least `attackMinSoldiers` splits, half striking from the side (`FlankPlan`). */
   readonly flanks: boolean;
+  /** Whether it rings its Keep with walls, a Gate and two Towers (`CastleAdvisor`). */
+  readonly walls: boolean;
 }
 
 const K = ObjectKind;
@@ -77,6 +79,10 @@ export const AI_CONFIG: Readonly<{
   hutMinTrees: number;
   /** A resource at this share (tenths) of capacity asks for storage (up to the profile's `storage` caps). */
   storageFullTenths: number;
+  /** Tiles the wall ring may lie out from the Keep, Granaries and Stockpiles, tried in this order. */
+  wallMargins: readonly number[];
+  /** Times a wall ring is planned in all; after that many drops it never builds walls again. */
+  wallAttempts: number;
 }> = Object.freeze({
   levels: Object.freeze({
     easy: Object.freeze({
@@ -98,6 +104,7 @@ export const AI_CONFIG: Readonly<{
       rebuildDelayTicks: 1200,
       raidsEconomy: false,
       flanks: false,
+      walls: false,
     }),
     medium: Object.freeze({
       thinkTicks: 20,
@@ -120,6 +127,7 @@ export const AI_CONFIG: Readonly<{
       rebuildDelayTicks: 0,
       raidsEconomy: false,
       flanks: false,
+      walls: false,
     }),
     hard: Object.freeze({
       thinkTicks: 10,
@@ -143,6 +151,7 @@ export const AI_CONFIG: Readonly<{
       rebuildDelayTicks: 0,
       raidsEconomy: true,
       flanks: true,
+      walls: true,
     }),
   }),
   siteTriesPerThink: 400,
@@ -160,4 +169,6 @@ export const AI_CONFIG: Readonly<{
   flankWaitTicks: 1200,
   storageFullTenths: 9,
   hutMinTrees: 10,
+  wallMargins: Object.freeze([2, 3, 4, 5, 6]),
+  wallAttempts: 2,
 });

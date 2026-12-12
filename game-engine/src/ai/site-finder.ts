@@ -2,11 +2,12 @@
 import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
-import { AI_CONFIG } from './ai-config';
 import type { RealmSnapshot } from './realm-snapshot';
 import { HutTrees } from './hut-trees';
 import { SiteBudget } from './site-budget';
+import { touchesRing, worthTrying } from './site-checks';
 import { groundWithin, ringStart, ringTiles, searchCentre, searchRadius } from './site-rings';
+import type { WallRing } from './wall-ring';
 
 /**
  * Where the search for one kind stands: the ring being walked, the step in it, whether all rings are done, and, for
@@ -27,6 +28,8 @@ export class SiteFinder {
   private readonly noGround = new Map<ObjectKind, boolean>();
   private readonly budget = new SiteBudget();
   private readonly trees = new HutTrees();
+  /** The planned wall ring of this think, whose tiles and their neighbours no site may cover. */
+  private ring: WallRing | null = null;
 
   /** A finder for slot `slot`'s sites; `seed` (the map seed) picks where each ring's walk starts. */
   public constructor(private readonly slot: number, private readonly seed: number) {}
@@ -35,10 +38,10 @@ export class SiteFinder {
    * A tile where `kind` may be placed for the slot, searching on from where the last search for `kind` stopped; null
    * when this think's budgets (`AI_CONFIG.siteTriesPerThink` canPlace calls and `siteScansPerThink` examined tiles,
    * shared by all kinds) or the current `share` of them ran out, or every ring up to the search radius was tried
-   * (then `exhausted(kind)` is true). A Woodcutter hut search that met no tile with `hutMinTrees` trees ends on the
-   * placeable tile with the most trees it passed (at least 1). The returned tile is consumed: later searches for
-   * `kind` skip it until `reset(kind)`, so call this only when about to place, and call `reset(kind)` after a
-   * placement.
+   * (then `exhausted(kind)` is true). A site touching the planned wall ring (see `newThink`) is never offered. A
+   * Woodcutter hut search that met no tile with `hutMinTrees` trees ends on the placeable tile with the most trees it
+   * passed (at least 1). The returned tile is consumed: later searches for `kind` skip it until `reset(kind)`, so call
+   * this only when about to place, and call `reset(kind)` after a placement.
    */
   public find(world: World, kind: ObjectKind, snapshot: RealmSnapshot): TileCoord | null {
     const area = world.homeAreas.find((a) => a.slot === this.slot);
@@ -52,8 +55,12 @@ export class SiteFinder {
       while (search.step < ring.length) {
         if (!this.budget.canScan) return null;
         const tile = ring[(search.step + offset) % ring.length]!;
+        if (touchesRing(this.ring, kind, tile)) {
+          this.spendScan(search);
+          continue;
+        }
         const trees = this.trees.count(world, kind, tile, centre, maxRing);
-        if (!this.worthTrying(world, kind, tile, trees)) {
+        if (!worthTrying(world, kind, tile, trees)) {
           this.spendScan(search);
           if (trees !== null && trees > search.sparseTrees) this.trySparse(world, kind, tile, trees, search);
           continue;
@@ -94,8 +101,12 @@ export class SiteFinder {
     return none;
   }
 
-  /** Starts a new think's budget (all of it for the next search); call once at the start of every think. */
-  public newThink(): void {
+  /**
+   * Starts a new think's budget (all of it for the next search) with `ring` the planned wall ring to keep clear (null:
+   * none); call once at the start of every think.
+   */
+  public newThink(ring: WallRing | null = null): void {
+    this.ring = ring;
     this.budget.newThink();
     this.trees.newThink();
   }
@@ -128,13 +139,6 @@ export class SiteFinder {
   private spendScan(search: Search): void {
     this.budget.spendScan();
     search.step++;
-  }
-
-  /** The cheap checks that skip a tile without spending tries: wrong ground, fewer than `hutMinTrees` in reach. */
-  private worthTrying(world: World, kind: ObjectKind, tile: TileCoord, trees: number | null): boolean {
-    const ground = OBJECT_KINDS[kind].ground;
-    if (ground !== null) return world.map.tileAt(tile.tx, tile.ty) === ground;
-    return trees === null || trees >= AI_CONFIG.hutMinTrees;
   }
 
   /** Notes `tile` (with `trees` trees, more than the best so far) as the sparse fallback when it may be placed. */

@@ -1,0 +1,26 @@
+// The cheap checks the site finder makes before spending a canPlace try on a tile.
+import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
+import type { TileCoord } from '../sim/tile-coord';
+import type { World } from '../sim/world';
+import { AI_CONFIG } from './ai-config';
+import type { WallRing } from './wall-ring';
+
+/** False for a tile of the wrong ground, or for a Woodcutter hut with fewer than `hutMinTrees` trees (`trees`). */
+export function worthTrying(world: World, kind: ObjectKind, tile: TileCoord, trees: number | null): boolean {
+  const ground = OBJECT_KINDS[kind].ground;
+  if (ground !== null) return world.map.tileAt(tile.tx, tile.ty) === ground;
+  return trees === null || trees >= AI_CONFIG.hutMinTrees;
+}
+
+/**
+ * True when `kind` at `tile` would cover a tile `ring` holds or stand right beside one (edge or corner): a free tile
+ * is kept round the walls, so the Gate stays open both ways and the way along the walls inside stays walkable.
+ */
+export function touchesRing(ring: WallRing | null, kind: ObjectKind, tile: TileCoord): boolean {
+  if (ring === null) return false;
+  const info = OBJECT_KINDS[kind];
+  for (let ty = tile.ty - 1; ty <= tile.ty + info.height; ty++) {
+    for (let tx = tile.tx - 1; tx <= tile.tx + info.width; tx++) if (ring.holds(tx, ty)) return true;
+  }
+  return false;
+}
