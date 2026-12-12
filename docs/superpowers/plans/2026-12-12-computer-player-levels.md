@@ -309,5 +309,9 @@ later PR.
   perimeter tile holding a tree or stump now fits when a Wall would stand there once it is gone, up to
   `wallTreeTiles` (12) such tiles per ring; the Gate tile, the Tower footprints and the corridor stay strict. The castle
   advisor passes over a side whose only gaps are trees or stumps and walls them on a later think, once a woodcutter has
-  cleared them. Trees do not block walking, so those gaps stay open until then; on seed 4242 they lie out of reach of
-  every hut and stay open (a follow-up: a hut placed to clear them).
+  cleared them. Trees do not block walking, so those gaps stay open until then. When no own hut fells one of those
+  trees next, the advisor asks the builder for one Woodcutter hut within `clearingHutReach` (4) of the first tree
+  (nearest first, then fewest trees to fell before it; off the ring, its corridor, and only where the home stays
+  open), and waits for that hut while the tree stands. On seed 4242 (peaceful Hard) this closes 5 of the 7 tree gaps
+  by tick 9131. The last two stand in thick forest: their huts have 2 or 3 trees to fell first, and from about tick
+  12000 Hard's wood store is full, so its woodcutters stop.
