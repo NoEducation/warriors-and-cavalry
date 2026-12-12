@@ -21,13 +21,16 @@ interface Search {
 export class SiteFinder {
   private readonly searches = new Map<ObjectKind, Search>();
   private budget: number = AI_CONFIG.siteTriesPerThink;
+  private scans: number = AI_CONFIG.siteScansPerThink;
 
   public constructor(private readonly slot: number, private readonly seed: number) {}
 
   /**
    * A tile where `kind` may be placed for the slot, searching on from where the last search for `kind` stopped; null
-   * when this think's budget (`AI_CONFIG.siteTriesPerThink` canPlace calls, shared by all kinds) ran out or every
-   * ring up to the search radius was tried (then `exhausted(kind)` is true).
+   * when this think's budgets (`AI_CONFIG.siteTriesPerThink` canPlace calls and `siteScansPerThink` examined tiles,
+   * both shared by all kinds) ran out or every ring up to the search radius was tried (then `exhausted(kind)` is
+   * true). The returned tile is consumed: later searches for `kind` skip it until `reset(kind)`, so call this only
+   * when about to place, and call `reset(kind)` after a placement.
    */
   public find(world: World, kind: ObjectKind, snapshot: RealmSnapshot): TileCoord | null {
     const area = world.homeAreas.find((a) => a.slot === this.slot);
@@ -37,14 +40,18 @@ export class SiteFinder {
     const maxRing = this.maxRing(kind, area);
     while (!search.done) {
       const ring = this.ringTiles(centre, search.ring);
+      const offset = this.startOffset(search.ring, ring.length);
       while (search.step < ring.length) {
-        const tile = ring[(search.step + this.startOffset(search.ring, ring.length)) % ring.length]!;
+        if (this.scans <= 0) return null;
+        const tile = ring[(search.step + offset) % ring.length]!;
         if (!this.worthTrying(world, kind, tile)) {
+          this.scans--;
           search.step++;
           continue;
         }
         if (this.budget <= 0) return null;
         this.budget--;
+        this.scans--;
         search.step++;
         if (world.canPlace(kind, tile.tx, tile.ty, this.slot).ok) return tile;
       }
@@ -63,6 +70,7 @@ export class SiteFinder {
   /** Starts a new think's budget; call once at the start of every think. */
   public newThink(): void {
     this.budget = AI_CONFIG.siteTriesPerThink;
+    this.scans = AI_CONFIG.siteScansPerThink;
   }
 
   /** Forgets the search state for `kind` (after a placement, so the next search starts near the centre again). */
@@ -119,6 +127,7 @@ export class SiteFinder {
     return true;
   }
 
+  /** Whether a Tree stands within `TREE_REACH` (4) tiles of the footprint at `tile`. */
   private treeNear(world: World, tile: TileCoord, width: number, height: number): boolean {
     for (let ty = tile.ty - TREE_REACH; ty < tile.ty + height + TREE_REACH; ty++) {
       for (let tx = tile.tx - TREE_REACH; tx < tile.tx + width + TREE_REACH; tx++) {

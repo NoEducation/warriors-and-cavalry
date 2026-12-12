@@ -54,8 +54,9 @@ describe('SiteFinder', () => {
     expect(quarry).not.toBeNull();
     expect(quarry.tx).toBeGreaterThanOrEqual(112);
     expect(quarry.ty).toBeGreaterThanOrEqual(84);
-    expect(quarry.tx + 3 - 1).toBeLessThanOrEqual(117);
-    expect(quarry.ty + 3 - 1).toBeLessThanOrEqual(89);
+    const { width, height } = OBJECT_KINDS[ObjectKind.Quarry];
+    expect(quarry.tx + width - 1).toBeLessThanOrEqual(117);
+    expect(quarry.ty + height - 1).toBeLessThanOrEqual(89);
   });
 
   it('continues in the next think when the budget runs out, without trying a tile twice', () => {
@@ -84,7 +85,11 @@ describe('SiteFinder', () => {
   it('reports a kind exhausted when no ground for it exists', () => {
     const world = matchWorld(warSetup());
     const finder = new SiteFinder(1, 7);
-    expect(finder.find(world, ObjectKind.Quarry, readRealm(world, 1))).toBeNull();
+    const snapshot = readRealm(world, 1);
+    for (let i = 0; i < 100 && !finder.exhausted(ObjectKind.Quarry); i++) {
+      expect(finder.find(world, ObjectKind.Quarry, snapshot)).toBeNull();
+      finder.newThink();
+    }
     expect(finder.exhausted(ObjectKind.Quarry)).toBe(true);
     expect(finder.exhausted(ObjectKind.Keep)).toBe(false);
   });
@@ -100,5 +105,36 @@ describe('SiteFinder', () => {
     expect(sitesFor(3)).toEqual(sitesFor(3));
     const all = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => JSON.stringify(sitesFor(seed)));
     expect(new Set(all).size).toBeGreaterThan(1);
+  });
+
+  it('spreads a hopeless hut search over several thinks', () => {
+    const world = matchWorld(warSetup());
+    const finder = new SiteFinder(1, 7);
+    const snapshot = readRealm(world, 1);
+    let thinks = 0;
+    while (!finder.exhausted(ObjectKind.WoodcutterHut)) {
+      expect(finder.find(world, ObjectKind.WoodcutterHut, snapshot)).toBeNull();
+      thinks++;
+      finder.newThink();
+      expect(thinks).toBeLessThan(100);
+    }
+    expect(thinks).toBeGreaterThan(3);
+  });
+
+  it('examines at most the scan cap per think when no ore exists', () => {
+    const world = matchWorld(warSetup());
+    const tileAt = vi.spyOn(world.map, 'tileAt');
+    const finder = new SiteFinder(1, 7);
+    const snapshot = readRealm(world, 1);
+    let thinks = 0;
+    while (!finder.exhausted(ObjectKind.IronMine)) {
+      tileAt.mockClear();
+      expect(finder.find(world, ObjectKind.IronMine, snapshot)).toBeNull();
+      expect(tileAt.mock.calls.length).toBeLessThanOrEqual(1500);
+      thinks++;
+      finder.newThink();
+      expect(thinks).toBeLessThan(100);
+    }
+    expect(thinks).toBeGreaterThan(3);
   });
 });

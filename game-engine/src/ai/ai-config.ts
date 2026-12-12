@@ -41,6 +41,8 @@ export const AI_CONFIG: Readonly<{
   levels: Readonly<Record<Level, LevelProfile>>;
   /** Candidate sites tried in one think. */
   siteTriesPerThink: number;
+  /** Candidate tiles examined (placeable or not) in one think. */
+  siteScansPerThink: number;
   /** Thinks without a site after which the step is dropped. */
   giveUpTries: number;
   /** Tiles from the own Keep toward the enemy Keep where an attack group gathers. */
@@ -106,6 +108,7 @@ export const AI_CONFIG: Readonly<{
     }),
   }),
   siteTriesPerThink: 400,
+  siteScansPerThink: 1500,
   giveUpTries: 8,
   rallyDistance: 10,
   scoutRadius: 14,
