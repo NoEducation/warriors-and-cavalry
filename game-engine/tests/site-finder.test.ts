@@ -97,6 +97,57 @@ describe('SiteFinder', () => {
     expect(finder.exhausted(ObjectKind.Keep)).toBe(false);
   });
 
+  it('reports a kind impossible when no tile of its ground lies in its search square', () => {
+    const snapshotOf = (world: World): ReturnType<typeof readRealm> => readRealm(world, 1);
+    const bare = matchWorld(warSetup());
+    const finder = new SiteFinder(1, 7);
+    expect(finder.impossible(bare, ObjectKind.Quarry, snapshotOf(bare))).toBe(true);
+    expect(finder.impossible(bare, ObjectKind.IronMine, snapshotOf(bare))).toBe(true);
+    expect(finder.impossible(bare, ObjectKind.WoodcutterHut, snapshotOf(bare))).toBe(false); // trees may grow back
+    const world = aiWorld();
+    const other = new SiteFinder(1, 7);
+    expect(other.impossible(world, ObjectKind.Quarry, snapshotOf(world))).toBe(false);
+    expect(other.impossible(world, ObjectKind.IronMine, snapshotOf(world))).toBe(false);
+  });
+
+  it('puts a Woodcutter hut by the most trees there are when no site has enough', () => {
+    const world = matchWorld(warSetup());
+    const finder = new SiteFinder(1, 7);
+    placeKeep(world, finder);
+    for (const tx of [116, 117, 118]) world.spawn(ObjectKind.Tree, tx, 100); // a sparse stand east of the Keep
+    world.spawn(ObjectKind.Tree, 80, 100); // and a lone tree west of it
+    let hut: TileCoord | null = null;
+    for (let i = 0; i < 100 && hut === null && !finder.exhausted(ObjectKind.WoodcutterHut); i++) {
+      finder.newThink();
+      hut = finder.find(world, ObjectKind.WoodcutterHut, readRealm(world, 1));
+    }
+    expect(hut).not.toBeNull();
+    const { width, height, production } = OBJECT_KINDS[ObjectKind.WoodcutterHut];
+    const r = production!.treeRadius!;
+    let trees = 0;
+    for (let ty = hut!.ty - r; ty < hut!.ty + height + r; ty++) {
+      for (let tx = hut!.tx - r; tx < hut!.tx + width + r; tx++) {
+        if (world.objectAt(tx, ty)?.kind === ObjectKind.Tree) trees++;
+      }
+    }
+    expect(trees).toBe(3);
+    expect(world.canPlace(ObjectKind.WoodcutterHut, hut!.tx, hut!.ty, 1).ok).toBe(true);
+  });
+
+  it('stops a search at its share of the think\'s budget and leaves the rest to later searches', () => {
+    const world = matchWorld(warSetup());
+    const tileAt = vi.spyOn(world.map, 'tileAt');
+    const finder = new SiteFinder(1, 7);
+    const snapshot = readRealm(world, 1);
+    finder.newThink();
+    finder.share(3);
+    expect(finder.find(world, ObjectKind.IronMine, snapshot)).toBeNull();
+    expect(tileAt.mock.calls.length).toBe(AI_CONFIG.siteScansPerThink / 3);
+    finder.share(2);
+    expect(finder.find(world, ObjectKind.Quarry, snapshot)).toBeNull();
+    expect(tileAt.mock.calls.length).toBe(AI_CONFIG.siteScansPerThink * 2 / 3);
+  });
+
   it('gives the same sites for the same seed, and may start rings elsewhere for another', () => {
     const sitesFor = (seed: number): TileCoord[] => {
       const world = aiWorld();

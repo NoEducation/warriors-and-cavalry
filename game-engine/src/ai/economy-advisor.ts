@@ -7,7 +7,7 @@ import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
 import type { RealmSnapshot } from './realm-snapshot';
-import { TreeTally, treeReach } from './tree-tally';
+import { TreeTally } from './tree-tally';
 
 /** Buildings that employ a worker (or, for the Barracks, the room it asks of the housing). */
 const JOB_KINDS: readonly ObjectKind[] = Object.freeze([
@@ -32,8 +32,9 @@ export class EconomyAdvisor {
   /**
    * After the opening: the gathering, housing or storage building wanted now, or null. The first rule that applies:
    * storage when a resource is at `AI_CONFIG.storageFullTenths` of its capacity (a Granary for Food, else a
-   * Stockpile) and the slot owns fewer of that storage than `profile.storage` allows; a Hovel when the workers fill the housing and the job buildings outnumber it; the gatherer of the
-   * scarcest of Wood, Stone and Food (lowest tenths of capacity, ties in `RESOURCE_KINDS` order) that is below its cap.
+   * Stockpile) and the slot owns fewer of that storage than `profile.storage` allows; a Hovel when the workers fill
+   * the housing and the job buildings outnumber it; the gatherer of the scarcest of Wood, Stone and Food (lowest
+   * tenths of capacity, ties in `RESOURCE_KINDS` order) that is below its cap.
    * Kinds in `skipped` (the brain's dropped kinds: no site anywhere) never apply.
    */
   public wants(
@@ -59,7 +60,7 @@ export class EconomyAdvisor {
     const radius = info.production?.treeRadius ?? 0;
     for (const hut of snapshot.buildings) {
       if (hut.kind !== ObjectKind.WoodcutterHut) continue;
-      const reach = treeReach(hut.tx, hut.ty, info.width, info.height, radius);
+      const reach = TreeTally.reach(hut.tx, hut.ty, info.width, info.height, radius);
       if (new TreeTally(world, reach).count(reach) === 0) commands.push({ type: 'demolish', objectId: hut.id });
     }
     return commands;

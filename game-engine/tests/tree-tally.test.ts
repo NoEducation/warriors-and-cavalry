@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TreeTally, treeReach } from '../src/ai/tree-tally';
+import { TreeTally } from '../src/ai/tree-tally';
 import { ObjectKind } from '../src/sim/object-kind';
 import { matchWorld } from './match-world';
 
@@ -15,6 +15,6 @@ describe('TreeTally', () => {
   });
 
   it('gives a hut reach of its footprint grown by the radius on every side', () => {
-    expect(treeReach(10, 20, 2, 2, 8)).toEqual({ x0: 2, y0: 12, x1: 19, y1: 29 });
+    expect(TreeTally.reach(10, 20, 2, 2, 8)).toEqual({ x0: 2, y0: 12, x1: 19, y1: 29 });
   });
 });

@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AI_CONFIG } from '../src/ai/ai-config';
 import { ComputerPlayer } from '../src/ai/computer-player';
+import { SiteFinder } from '../src/ai/site-finder';
 import { LocalInbox } from '../src/multiplayer/local-inbox';
 import { ObjectKind } from '../src/sim/object-kind';
 import { ResourceKind } from '../src/sim/resource-kind';
@@ -70,6 +71,49 @@ describe('the computer economy', () => {
     expect(owned(world, ObjectKind.Quarry)).toBe(0);
     expect(owned(world, ObjectKind.Hovel)).toBeGreaterThanOrEqual(1);
   });
+});
+
+/** The first tick (sampled every 20) by which slot 1 owns `count` buildings of `kind` within `limit` ticks, or null. */
+function tickOf(world: World, player: ComputerPlayer, kind: ObjectKind, count: number, limit: number): number | null {
+  const inbox = new LocalInbox();
+  while (world.tickCount < limit) {
+    if (owned(world, kind) >= count) return world.tickCount;
+    runWithComputers(world, inbox, [player], 20);
+  }
+  return null;
+}
+
+describe('the computer economy without quarry ground', () => {
+  it('passes the Quarry step over at once and builds the rest as early as with a Quarry', () => {
+    const medium = AI_CONFIG.levels.medium;
+    const withQuarry = aiWorld();
+    const without = aiWorld({ quarryGround: false });
+    const hovel = [withQuarry, without].map((w) =>
+      tickOf(w, new ComputerPlayer(1, medium, 7), ObjectKind.Hovel, 1, 6000),
+    );
+    expect(hovel[0]).not.toBeNull();
+    expect(hovel[1]).not.toBeNull();
+    expect(hovel[1]!).toBeLessThanOrEqual(hovel[0]! + 200);
+    const barracks = [aiWorld(), aiWorld({ quarryGround: false })].map((w) =>
+      tickOf(w, new ComputerPlayer(1, medium, 7), ObjectKind.Barracks, medium.barracks, 9000),
+    );
+    expect(barracks[0]).not.toBeNull();
+    expect(barracks[1]).not.toBeNull();
+    expect(barracks[1]!).toBeLessThanOrEqual(barracks[0]! + 200);
+  }, 120_000);
+
+  it('never searches for a Quarry again once it found no quarry ground', () => {
+    const world = aiWorld({ quarryGround: false, forest: true });
+    const player = new ComputerPlayer(1, AI_CONFIG.levels.medium, 7);
+    const inbox = new LocalInbox();
+    runWithComputers(world, inbox, [player], 3000);
+    expect(world.openingOf(1)?.phase).toBe('playing');
+    const find = vi.spyOn(SiteFinder.prototype, 'find');
+    runWithComputers(world, inbox, [player], 2 * AI_CONFIG.dropRetryTicks + 200);
+    const quarrySearches = find.mock.calls.filter(([, kind]) => kind === ObjectKind.Quarry).length;
+    find.mockRestore();
+    expect(quarrySearches).toBe(0);
+  }, 120_000);
 });
 
 describe('the computer economy after a drop', () => {

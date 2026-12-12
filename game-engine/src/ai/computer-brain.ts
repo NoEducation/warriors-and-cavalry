@@ -1,13 +1,14 @@
 // The computer player's mind: one think reads the realm, gathers the advisors' wishes and turns them into commands.
 import type { EconomyView } from '../sim/economy';
 import type { ObjectKind } from '../sim/object-kind';
+import type { PopulationSummary } from '../sim/population';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
 import { ArmyAdvisor } from './army-advisor';
 import { type BuildRequest, Builder } from './builder';
 import { EconomyAdvisor } from './economy-advisor';
-import { OpeningAdvisor } from './opening-advisor';
+import { OpeningAdvisor, type OpeningStep } from './opening-advisor';
 import { type RealmSnapshot, readRealm } from './realm-snapshot';
 import { SiteFinder } from './site-finder';
 import { WarPlanner } from './war-planner';
@@ -34,6 +35,8 @@ export class ComputerBrain {
   private readonly droppedKinds = new Set<ObjectKind>();
   /** Every drop not yet retried, in the order it was dropped. */
   private drops: Drop[] = [];
+  /** Kinds whose ground the finder never met: given up for good, every opening step of them included. */
+  private readonly impossible = new Set<ObjectKind>();
 
   /** The mind of slot `slot` playing `profile`; `seed` (the map seed) varies where it searches for sites. */
   public constructor(
@@ -50,10 +53,10 @@ export class ComputerBrain {
    * One think: the commands to submit now, in order. Asks for the opening's next step (while the list has steps
    * left), then, once the opening phase is over, the army advisor's Barracks and the economy advisor's building;
    * places what the builder can pay for, and sets aside steps and kinds the builder gave up on until
-   * `AI_CONFIG.dropRetryTicks` have passed. After the placements come the army's `trainUnit` commands (only on a
-   * think that placed nothing, so training never spends what a building was paid with), its home defence (sparing the
-   * attack group) and, last, the war planner's commands. Woodcutter huts with no tree left in reach are demolished
-   * first.
+   * `AI_CONFIG.dropRetryTicks` have passed; kinds whose ground lies nowhere in reach are given up for good. After the
+   * placements come the army's `trainUnit` commands (only on a think that placed nothing, so training never spends
+   * what a building was paid with), its home defence (sparing the attack group) and, last, the war planner's
+   * commands. Woodcutter huts with no tree left in reach are demolished first.
    */
   public think(world: World): readonly WorldCommand[] {
     const economy = world.economyOf(this.slot);
@@ -62,29 +65,54 @@ export class ComputerBrain {
     this.finder.newThink();
     this.retryDue(world.tickCount);
     const snapshot = readRealm(world, this.slot);
-    const requests: BuildRequest[] = [];
-    const step = this.opening.next(snapshot, this.droppedSteps);
-    if (step !== null) requests.push({ kind: step.kind, reason: 'opening' });
+    const step = this.openingStep(world, snapshot);
+    const requests: BuildRequest[] = step === null ? [] : [{ kind: step.kind, reason: 'opening' }];
     if (world.openingOf(this.slot)?.phase !== 'opening') {
-      for (const request of this.army.buildRequests(snapshot, this.profile)) {
-        if (!this.droppedKinds.has(request.kind)) requests.push(request);
-      }
-      const wanted = this.economy.wants(snapshot, economy, population, this.profile, this.droppedKinds);
-      if (wanted !== null) requests.push({ kind: wanted, reason: 'economy' });
+      requests.push(...this.laterRequests(world, snapshot, economy, population));
     }
     const commands = this.builder.place(world, snapshot, requests, economy, this.profile);
-    for (const request of this.builder.takeDropped()) {
-      if (request.reason === 'opening' && step !== null) {
-        this.droppedSteps.add(step.step);
-        this.drops.push({ request, step: step.step, tick: world.tickCount });
-      } else if (request.reason !== 'opening') {
-        this.droppedKinds.add(request.kind);
-        this.drops.push({ request, step: null, tick: world.tickCount });
-      }
-    }
+    this.noteDrops(step, world.tickCount);
     const army = this.armyCommands(world, snapshot, economy, commands.length > 0);
     const dry = this.economy.dryHuts(world, snapshot);
     return [...dry, ...commands, ...army, ...this.war.plan(world, snapshot, this.profile)];
+  }
+
+  /** The opening's next step whose kind can stand somewhere (kinds that cannot are given up), or null. */
+  private openingStep(world: World, snapshot: RealmSnapshot): OpeningStep | null {
+    for (;;) {
+      const step = this.opening.next(snapshot, this.droppedSteps);
+      if (step === null || this.possible(world, step.kind, snapshot)) return step;
+    }
+  }
+
+  /** After the opening: the army's Barracks and the economy's building, passing over dropped and impossible kinds. */
+  private laterRequests(
+    world: World,
+    snapshot: RealmSnapshot,
+    economy: EconomyView,
+    population: PopulationSummary,
+  ): BuildRequest[] {
+    const out = this.army.buildRequests(snapshot, this.profile).filter(
+      (request) => !this.droppedKinds.has(request.kind) && this.possible(world, request.kind, snapshot),
+    );
+    for (;;) {
+      const wanted = this.economy.wants(snapshot, economy, population, this.profile, this.droppedKinds);
+      if (wanted === null) return out;
+      if (this.possible(world, wanted, snapshot)) return [...out, { kind: wanted, reason: 'economy' }];
+    }
+  }
+
+  /** Sets aside what the builder gave up this think (`step`: this think's opening step), to retry from `tick` on. */
+  private noteDrops(step: OpeningStep | null, tick: number): void {
+    for (const request of this.builder.takeDropped()) {
+      if (request.reason === 'opening' && step !== null) {
+        this.droppedSteps.add(step.step);
+        this.drops.push({ request, step: step.step, tick });
+      } else if (request.reason !== 'opening') {
+        this.droppedKinds.add(request.kind);
+        this.drops.push({ request, step: null, tick });
+      }
+    }
   }
 
   /** The army's `trainUnit` commands (none when `placed`) and its `orderAttack` commands defending the home area. */
@@ -96,6 +124,20 @@ export class ComputerBrain {
   }
 
   /**
+   * False, and `kind` given up for good, when the finder says no site for it can ever exist: then it is dropped as an
+   * economy or army kind and as every opening step asking for it, and never retried.
+   */
+  private possible(world: World, kind: ObjectKind, snapshot: RealmSnapshot): boolean {
+    if (!this.finder.impossible(world, kind, snapshot)) return true;
+    this.impossible.add(kind);
+    this.droppedKinds.add(kind);
+    this.profile.opening.forEach((stepKind, index) => {
+      if (stepKind === kind) this.droppedSteps.add(index);
+    });
+    return false;
+  }
+
+  /**
    * Takes back every drop at least `AI_CONFIG.dropRetryTicks` old: the step or kind is wanted again, its failed
    * thinks are forgotten and the finder searches for its kind from the start.
    */
@@ -104,6 +146,7 @@ export class ComputerBrain {
     if (due.length === 0) return;
     this.drops = this.drops.filter((drop) => tick - drop.tick < AI_CONFIG.dropRetryTicks);
     for (const drop of due) {
+      if (this.impossible.has(drop.request.kind)) continue;
       if (drop.step !== null) this.droppedSteps.delete(drop.step);
       else this.droppedKinds.delete(drop.request.kind);
       this.builder.forget(drop.request);

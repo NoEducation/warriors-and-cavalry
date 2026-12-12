@@ -21,6 +21,7 @@ export interface BuildRequest {
 export class Builder {
   /** Failed thinks per request key (`reason:kind`), inserted in the order they first failed. */
   private readonly failures = new Map<string, number>();
+  /** The requests given up since the last `takeDropped`, in the order they were given up. */
   private dropped: BuildRequest[] = [];
 
   /** A builder placing on the sites `finder` offers. */
@@ -28,10 +29,12 @@ export class Builder {
 
   /**
    * Commands placing `requests` in order, at most `profile.buildsPerThink`, only those the economy can afford now
-   * (a request it cannot afford stops the list: no skipping ahead to cheaper ones). An affordable request with no
-   * site is passed over; when the finder has tried every ring for its kind, the think counts as failed for its key,
-   * and after `AI_CONFIG.giveUpTries` failed thinks the request is reported by `takeDropped`. A search that only ran
-   * out of this think's budget is not a failure: it goes on next think. Call once per think.
+   * (a request it cannot afford stops the list: no skipping ahead to cheaper ones). Each request's search gets an even
+   * share of what is left of the finder's think budget, so a long search does not starve the requests after it. An
+   * affordable request with no site is passed over; when the finder has tried every ring for its kind, the think
+   * counts as failed for its key, and after `AI_CONFIG.giveUpTries` failed thinks the request is reported by
+   * `takeDropped`. A search that only ran out of its share is not a failure: it goes on next think. Call once per
+   * think.
    */
   public place(
     world: World,
@@ -44,11 +47,12 @@ export class Builder {
     const planned: Footprint[] = [];
     const spent = RESOURCE_KINDS.map(() => 0);
     const opening = world.openingOf(snapshot.slot);
-    for (const request of requests) {
+    for (const [index, request] of requests.entries()) {
       if (commands.length >= profile.buildsPerThink) break;
       const free = opening?.phase === 'opening' && OPENING_KINDS.includes(request.kind);
       const cost = free ? NO_RESOURCES : OBJECT_KINDS[request.kind].cost;
       if (!this.affordable(economy, spent, cost)) break;
+      this.finder.share(requests.length - index);
       const site = this.siteFor(world, request.kind, snapshot, planned);
       const key = `${request.reason}:${request.kind}`;
       if (site === null) {

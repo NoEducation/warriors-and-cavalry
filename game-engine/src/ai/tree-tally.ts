@@ -17,6 +17,11 @@ export class TreeTally {
   private readonly width: number;
   private readonly height: number;
 
+  /** The tiles a woodcutter fells trees in for a `width` by `height` hut at (tx, ty): the footprint plus `radius`. */
+  public static reach(tx: number, ty: number, width: number, height: number, radius: number): TileRect {
+    return { x0: tx - radius, y0: ty - radius, x1: tx + width - 1 + radius, y1: ty + height - 1 + radius };
+  }
+
   /** Counts the trees of `world` in `bounds`. */
   public constructor(world: World, private readonly bounds: TileRect) {
     this.width = Math.max(0, bounds.x1 - bounds.x0 + 1);
@@ -43,9 +48,4 @@ export class TreeTally {
     const s = this.sums;
     return s[y1 * stride + x1]! - s[y0 * stride + x1]! - s[y1 * stride + x0]! + s[y0 * stride + x0]!;
   }
-}
-
-/** The tiles a woodcutter fells trees in for a `width` by `height` hut at (tx, ty): its footprint grown by `radius`. */
-export function treeReach(tx: number, ty: number, width: number, height: number, radius: number): TileRect {
-  return { x0: tx - radius, y0: ty - radius, x1: tx + width - 1 + radius, y1: ty + height - 1 + radius };
 }
