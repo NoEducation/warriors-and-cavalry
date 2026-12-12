@@ -7,6 +7,7 @@ import { Battlefield } from './battlefield';
 import { Breach } from './breach';
 import type { MapObject } from './map-object';
 import { OBJECT_KINDS, ObjectKind } from './object-kind';
+import { RAID_STRENGTHS, type RaidStrength } from './raid-strength';
 import { RaidSchedule, type RaidView, waveArchers, waveSize } from './raid-schedule';
 import { RaidSpawner } from './raid-spawner';
 import { RaiderBrain } from './raider-brain';
@@ -35,7 +36,7 @@ export class Army {
   private readonly raiderBrain: RaiderBrain;
   /** Standing buildings raiders may attack, by id (ascending). */
   private readonly buildings = new Map<number, MapObject>();
-  private readonly raids = new RaidSchedule();
+  private readonly raids: RaidSchedule;
   private readonly spawner: RaidSpawner;
   /** True while a raider's strike is wrecking a building, so the loss of the last Keep counts as a defeat. */
   private wrecking = false;
@@ -45,8 +46,9 @@ export class Army {
   private raidsOff = false;
   private nextId = 1;
 
-  /** The army of `world`. Create once per world. */
-  public constructor(private readonly world: ArmyHost) {
+  /** The army of `world`, its raids as strong as `raidStrength` (default: medium). Create once per world. */
+  public constructor(private readonly world: ArmyHost, raidStrength: RaidStrength = RAID_STRENGTHS.medium) {
+    this.raids = new RaidSchedule(raidStrength);
     const walker = new StepWalker(world.map.width, world.map.height, (tx, ty) => world.walkClass(tx, ty));
     const field = new Battlefield(world, this.byId, (id, amount) => this.wreck(id, amount));
     const walks = new UnitWalks(world, walker, field);
@@ -175,8 +177,9 @@ export class Army {
     const keep = this.keep();
     const tile = keep ? this.spawner.tileFor(keep, wave) : null;
     if (!tile) return;
-    const archers = waveArchers(wave);
-    const size = waveSize(wave);
+    const strength = this.raids.strength;
+    const archers = waveArchers(wave, strength);
+    const size = waveSize(wave, strength);
     for (let i = 0; i < size; i++) this.spawn(RAIDERS, i < size - archers ? UnitKind.Spearman : UnitKind.Archer, tile.tx, tile.ty);
   }
 

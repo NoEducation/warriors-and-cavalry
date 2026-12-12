@@ -9,6 +9,7 @@ import { ObjectKind } from './object-kind';
 import type { HomeArea } from './home-area';
 import { Listeners } from './listeners';
 import { MatchRules } from './match-rules';
+import type { Level } from './level';
 import type { MatchSetup } from './match-setup';
 import type { OpeningView } from './opening';
 import { type CaptureHold, Captures } from './captures';
@@ -19,6 +20,7 @@ import type { PopulationSummary } from './population';
 import type { ProductionState } from './production';
 import { isWorldCommand } from './command-schema';
 import type { RaidView } from './raid-schedule';
+import { RAID_STRENGTHS } from './raid-strength';
 import { Realms } from './realms';
 import { type HitPoints, Structures } from './structures';
 import { Stumps } from './stumps';
@@ -55,6 +57,7 @@ export class World {
   private readonly wildlife: Wildlife;
   private readonly match: MatchRules;
   private readonly captures = new Captures(this);
+  private readonly raidLevelOfMatch: Level;
   private ticks = 0;
 
   /**
@@ -68,6 +71,7 @@ export class World {
     setup: MatchSetup | null = null,
   ) {
     this.match = new MatchRules(setup);
+    this.raidLevelOfMatch = setup?.raidStrength ?? 'medium';
     this.index = new ObjectIndex(map);
     const { players, homeSlot } = this.match;
     const isTreeAt = (tx: number, ty: number): boolean => this.objectAt(tx, ty)?.kind === ObjectKind.Tree;
@@ -75,7 +79,10 @@ export class World {
     this.realms = new Realms(this, map, players, homeSlot, economyState, otherStart, isTreeAt);
     const { index, structures, realms, stumps, listeners, match } = this;
     const destroy = (object: MapObject): void => this.lifecycle.remove(object);
-    this.army = new Army(new WorldArmyHost(this, { structures, realms, destroy }));
+    this.army = new Army(
+      new WorldArmyHost(this, { structures, realms, destroy }),
+      RAID_STRENGTHS[this.raidLevelOfMatch],
+    );
     const followers = { index, realms, structures, army: this.army, stumps, listeners, match };
     this.lifecycle = new ObjectLifecycle(map, followers);
     this.walls = new WallBuilder(this.lifecycle, realms);
@@ -199,6 +206,11 @@ export class World {
   /** Every Barracks' queue in ascending id order, as [id, queue]; for the checksum. */
   public trainingQueues(): Iterable<readonly [number, TrainingQueueView]> {
     return this.army.trainingQueues();
+  }
+
+  /** The level of the raiders' waves; medium without a match or a chosen level. */
+  public get raidLevel(): Level {
+    return this.raidLevelOfMatch;
   }
 
   /** The raid timer, whether the Keep has fallen, and the raiders alive. */

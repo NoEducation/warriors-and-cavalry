@@ -389,7 +389,8 @@ body.in-menu {
   background: radial-gradient(ellipse at 70% 40%, var(--sky) 0%, var(--sky-dark) 100%);
 }
 #menu[hidden],
-#loading[hidden] {
+#loading[hidden],
+.start-panel[hidden] {
   display: none;
 }
 .menu-panel,
@@ -905,7 +906,8 @@ body.in-menu .online-badge {
     border-color 0.15s,
     background 0.15s;
 }
-.start-panel .entry.primary {
+.start-panel .entry.primary,
+.setup-panel .entry.primary {
   padding: 11px 14px;
   font-size: 19px;
   color: var(--parchment);
@@ -919,7 +921,9 @@ body.in-menu .online-badge {
   outline: none;
 }
 .start-panel .entry.primary:hover:not(:disabled),
-.start-panel .entry.primary:focus-visible {
+.start-panel .entry.primary:focus-visible,
+.setup-panel .entry.primary:hover:not(:disabled),
+.setup-panel .entry.primary:focus-visible {
   background: linear-gradient(180deg, var(--banner-light), var(--banner-light));
   box-shadow: 0 0 0 3px var(--gold-faint);
 }
@@ -1145,4 +1149,124 @@ body.in-menu .online-badge {
 }
 .sound-row.checkbox input {
   accent-color: var(--gold);
+}
+
+/* The setup screen: the start panel's plaque look with a level choice, gold trim on the chosen level. */
+.setup-panel {
+  position: absolute;
+  top: 50%;
+  left: 32px;
+  transform: translateY(-50%);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 8px;
+  width: 300px;
+  padding: 16px;
+  border-radius: 14px;
+  outline: 1px solid var(--gold-sheen);
+  outline-offset: 3px;
+}
+.setup-panel h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: 20px var(--serif);
+  text-align: center;
+  color: var(--gold);
+}
+.setup-panel .level-switch {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--parchment-dim);
+}
+.setup-panel .levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.setup-panel .levels button,
+.setup-panel .back,
+.setup-panel .entry {
+  padding: 8px 6px;
+  font: 15px var(--serif);
+  color: var(--parchment);
+  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bottom));
+  border: 1px solid var(--bronze);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.setup-panel .levels button[aria-checked='true'] {
+  border: 1.5px solid var(--gold);
+  background: linear-gradient(180deg, var(--banner-light), var(--banner));
+}
+.setup-panel .levels button:hover,
+.setup-panel .back:hover {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, var(--plaque-active-top), var(--plaque-active-bottom));
+}
+.setup-panel .levels button:focus-visible,
+.setup-panel .back:focus-visible,
+.setup-panel .entry:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.setup-panel .setup-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+.setup-panel .back {
+  padding: 8px 14px;
+  font-size: 15px;
+  color: var(--parchment-dim);
+}
+.setup-panel .level-hint {
+  min-height: 2.6em;
+}
+.setup-panel .seed-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--parchment-dim);
+}
+.setup-panel .seed-line input {
+  width: 110px;
+  padding: 4px 8px;
+  font: 14px var(--serif);
+  font-variant-numeric: tabular-nums;
+  color: var(--parchment);
+  background: var(--oak-dark);
+  border: 1px solid var(--bronze);
+  border-radius: 8px;
+}
+.setup-panel .seed-line input:focus-visible {
+  outline: 1px solid var(--gold);
+}
+.setup-panel .seed-line input.invalid {
+  border-color: var(--danger);
+}
+.setup-panel .dice {
+  align-self: end;
+  display: flex;
+  padding: 5px;
+  background: var(--oak-dark);
+  border: 1px solid var(--bronze);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.setup-panel .dice:hover,
+.setup-panel .dice:focus-visible {
+  border-color: var(--gold);
+  outline: none;
+}
+.setup-panel .hint:empty {
+  display: none;
+}
+.setup-panel .hint {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--danger);
 }

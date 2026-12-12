@@ -1,6 +1,7 @@
 // The kind of game chosen in the start menu: against the raider waves, a computer player, or another player online.
 // No DOM in the pure parts (unit-tested in Node).
-import type { MenuEntry } from '../ui/start-menu';
+import type { Level } from '../sim/level';
+import type { MenuEntry } from '../ui/entry-list';
 
 /** Every game type, in menu order. */
 export const GAME_TYPES = Object.freeze(['raiders', 'computer', 'online'] as const);
@@ -10,18 +11,33 @@ export type GameType = (typeof GAME_TYPES)[number];
 export interface MatchPlayers {
   readonly players: readonly number[];
   readonly raids: boolean;
+  /** How strong the raider waves are: the chosen level for a raiders game, Medium otherwise. */
+  readonly raidStrength: Level;
 }
 
 /** The start menu's entries, in menu order: the computer (the main entry), the raiders, online. */
 const ENTRIES: MenuEntry<GameType>[] = [
-  { value: 'computer', label: (m) => m.menu.entries.computer, icon: 'play', primary: true },
-  { value: 'raiders', label: (m) => m.menu.entries.raiders, icon: 'swords', primary: false },
-  { value: 'online', label: (m) => m.menu.entries.online, icon: 'globe', primary: false },
+  { value: 'computer', label: (m) => m.menu.entries.computer, icon: 'play', primary: true,
+    setup: { levelLabel: (m) => m.menu.setup.computerLevel, hints: (m) => m.menu.setup.computerHints } },
+  { value: 'raiders', label: (m) => m.menu.entries.raiders, icon: 'swords', primary: false,
+    setup: { levelLabel: (m) => m.menu.setup.raiderLevel, hints: (m) => m.menu.setup.raiderHints } },
+  { value: 'online', label: (m) => m.menu.entries.online, icon: 'globe', primary: false, setup: null },
 ];
 export const GAME_TYPE_ENTRIES: readonly MenuEntry<GameType>[] = Object.freeze(ENTRIES.map((entry) => Object.freeze(entry)));
 
 /** The URL query parameter that holds the game type. */
 const MODE_PARAM = 'mode';
+
+/** The game types that open a setup screen (level and map seed) before they start. */
+export const GAME_TYPES_WITH_SETUP: readonly GameType[] = Object.freeze(
+  GAME_TYPE_ENTRIES.filter((entry) => entry.setup !== null).map((entry) => entry.value),
+);
+
+/** The `mode` query parameter when it is exactly a type with a setup screen, otherwise null. */
+export function setupTypeIn(search: string): GameType | null {
+  const raw = new URLSearchParams(search).get(MODE_PARAM);
+  return GAME_TYPES_WITH_SETUP.find((type) => type === raw) ?? null;
+}
 
 /** The `mode` query parameter when it names a game type exactly, otherwise `'computer'`: the entry focused first. */
 export function parseGameType(search: string): GameType {
@@ -34,9 +50,9 @@ export function parseGameType(search: string): GameType {
  * without raids (the computer, or the other online player, in slot 1). A map with room for one castle only gives the
  * raiders game.
  */
-export function matchPlayers(type: GameType, homeAreaCount: number): MatchPlayers {
-  if (type !== 'raiders' && homeAreaCount >= 2) return { players: [0, 1], raids: false };
-  return { players: [0], raids: true };
+export function matchPlayers(type: GameType, homeAreaCount: number, level: Level = 'medium'): MatchPlayers {
+  if (type !== 'raiders' && homeAreaCount >= 2) return { players: [0, 1], raids: false, raidStrength: 'medium' };
+  return { players: [0], raids: true, raidStrength: type === 'raiders' ? level : 'medium' };
 }
 
 /** Puts `type` in the page URL's query string without reloading, so a reload or shared link plays the same game. */
