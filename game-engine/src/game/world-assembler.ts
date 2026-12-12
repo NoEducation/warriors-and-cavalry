@@ -20,8 +20,8 @@ export class WorldAssembler {
 
   /**
    * Wraps `result`'s arrays in a map and makes its world, spawning the planned trees, as a match of game `type` (see
-   * `matchPlayers`) whose opening lasts `openingTicks`, played from `homeSlot` at `level` (the raider strength of a raiders game; one of the match's players); a map
-   * without home areas gives a world without a match. Every slot starts with the same resources, so the worlds for
+   * `matchPlayers`) whose opening lasts `openingTicks`, played from `homeSlot` (one of the match's players). `level` is
+   * the raider strength of a raiders game. A map without home areas gives a world without a match. Every slot starts with the same resources, so the worlds for
    * different home slots of one seed are the same world. Takes ownership of the arrays.
    */
   public assemble(

@@ -1,7 +1,24 @@
 // The menu's entry buttons, one per game type: building them, enabling them and working out which one was chosen.
+import type { Messages, TextPick } from '../i18n/messages';
+import type { Level } from '../sim/level';
+import { iconSvg, type IconName } from './icons';
 import type { TextScope } from '../i18n/text-scope';
-import { iconSvg } from './icons';
-import type { MenuEntry } from './start-menu';
+
+/** What an entry's setup screen says: the label of its level switch and the hint under each level. */
+export interface EntrySetup {
+  readonly levelLabel: TextPick;
+  readonly hints: (m: Messages) => Record<Level, string>;
+}
+
+/** One menu entry: the game type it starts, its words and icon, whether it is the main one, and its setup screen. */
+export interface MenuEntry<T extends string> {
+  readonly value: T;
+  readonly label: TextPick;
+  readonly icon: IconName;
+  readonly primary: boolean;
+  /** The setup screen the entry opens before it starts, or null when pressing it starts at once. */
+  readonly setup: EntrySetup | null;
+}
 
 export class EntryList<T extends string> {
   private readonly buttons = new Map<T, HTMLButtonElement>();

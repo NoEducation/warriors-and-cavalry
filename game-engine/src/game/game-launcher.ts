@@ -112,8 +112,8 @@ export class GameLauncher {
   }
 
   /**
-   * Loads the first map for `seed` as a game of `type` at `level` behind the loader, then creates and starts the game on it; an
-   * Online game opens the lobby instead, where `seed` is the first seed offered for a new lobby.
+   * Loads the first map for `seed` as a game of `type` at `level` behind the loader, then creates and starts the game on
+   * it; an Online game opens the lobby instead, where `seed` is the first seed offered for a new lobby.
    */
   private begin(seed: number, type: GameType, level: Level): Effect.Effect<void> {
     return Effect.suspend(() => {

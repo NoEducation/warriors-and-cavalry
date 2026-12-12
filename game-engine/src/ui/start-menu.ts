@@ -1,31 +1,14 @@
 // The start screen: the game's name, the menu (one entry per game type), the player and the chronicle, each in its own
 // corner. Pressing an entry opens its setup screen (level and map seed), or starts its game type at once when it has
 // none. Its text follows the player's language without being built again.
-import type { Messages, TextPick } from '../i18n/messages';
+import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 import type { Level } from '../sim/level';
 import { SetupPanel, type SetupChoice } from './setup-panel';
-import { EntryList } from './entry-list';
-import type { IconName } from './icons';
+import { EntryList, type MenuEntry } from './entry-list';
 import type { LanguageChoice } from './language-switch';
 import type { SoundChoice } from './sound-control';
 import { menuChronicle, menuPlayer, menuTitle } from './menu-corners';
-
-/** What an entry's setup screen says: the label of its level switch and the hint under each level. */
-export interface EntrySetup {
-  readonly levelLabel: TextPick;
-  readonly hints: (m: Messages) => Record<Level, string>;
-}
-
-/** One menu entry: the game type it starts, its words and icon, whether it is the main one, and its setup screen. */
-export interface MenuEntry<T extends string> {
-  readonly value: T;
-  readonly label: TextPick;
-  readonly icon: IconName;
-  readonly primary: boolean;
-  /** The setup screen the entry opens before it starts, or null when pressing it starts at once. */
-  readonly setup: EntrySetup | null;
-}
 
 /**
  * What the start screen needs from the game: its first seed and level, how to read and roll seeds, the entries with the
@@ -40,8 +23,7 @@ export interface StartMenuOptions<T extends string> {
   readonly entries: readonly MenuEntry<T>[];
   /** The level a setup screen shows first. */
   readonly initialLevel: Level;
-  /** The entry with the keyboard focus at first, which Enter on the menu opens
-   * the setup of, or starts when it has none. */
+  /** The entry with the keyboard focus at first; Enter on the menu opens its setup, or starts it when it has none. */
   readonly focused: T;
   /** The entry whose setup screen is open from the start (a link to it), or null for the main panel. */
   readonly openSetup: T | null;

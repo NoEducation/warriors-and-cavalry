@@ -906,7 +906,8 @@ body.in-menu .online-badge {
     border-color 0.15s,
     background 0.15s;
 }
-.start-panel .entry.primary {
+.start-panel .entry.primary,
+.setup-panel .entry.primary {
   padding: 11px 14px;
   font-size: 19px;
   color: var(--parchment);
@@ -920,7 +921,9 @@ body.in-menu .online-badge {
   outline: none;
 }
 .start-panel .entry.primary:hover:not(:disabled),
-.start-panel .entry.primary:focus-visible {
+.start-panel .entry.primary:focus-visible,
+.setup-panel .entry.primary:hover:not(:disabled),
+.setup-panel .entry.primary:focus-visible {
   background: linear-gradient(180deg, var(--banner-light), var(--banner-light));
   box-shadow: 0 0 0 3px var(--gold-faint);
 }
@@ -1183,6 +1186,7 @@ body.in-menu .online-badge {
   gap: 6px;
 }
 .setup-panel .levels button,
+.setup-panel .back,
 .setup-panel .entry {
   padding: 8px 6px;
   font: 15px var(--serif);
@@ -1196,11 +1200,27 @@ body.in-menu .online-badge {
   border: 1.5px solid var(--gold);
   background: linear-gradient(180deg, var(--banner-light), var(--banner));
 }
+.setup-panel .levels button:hover,
+.setup-panel .back:hover {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, var(--plaque-active-top), var(--plaque-active-bottom));
+}
 .setup-panel .levels button:focus-visible,
-.setup-panel .entry:focus-visible,
-.setup-panel .back:focus-visible {
+.setup-panel .back:focus-visible,
+.setup-panel .entry:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
+}
+.setup-panel .setup-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+.setup-panel .back {
+  padding: 8px 14px;
+  font-size: 15px;
+  color: var(--parchment-dim);
 }
 .setup-panel .level-hint {
   min-height: 2.6em;
@@ -1249,8 +1269,4 @@ body.in-menu .online-badge {
   grid-column: 1 / -1;
   font-size: 13px;
   color: var(--danger);
-}
-.setup-panel .back,
-.setup-panel .entry {
-  grid-column: auto;
 }

@@ -2,7 +2,10 @@
 import { COMBAT_CONFIG } from './combat-config';
 import type { Level } from './level';
 
-/** One raider level's waves: wave n has floor(n * sizeTimes / sizeOver) + sizePlus raiders, floor(n * archersTimes / archersOver) of them Archers. */
+/**
+ * One raider level's waves: wave n has floor(n * sizeTimes / sizeOver) + sizePlus raiders, floor(n * archersTimes /
+ * archersOver) of them Archers.
+ */
 export interface RaidStrength {
   readonly firstWaveTicks: number;
   readonly waveIntervalTicks: number;

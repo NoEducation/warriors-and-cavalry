@@ -1,7 +1,7 @@
 // The kind of game chosen in the start menu: against the raider waves, a computer player, or another player online.
 // No DOM in the pure parts (unit-tested in Node).
 import type { Level } from '../sim/level';
-import type { MenuEntry } from '../ui/start-menu';
+import type { MenuEntry } from '../ui/entry-list';
 
 /** Every game type, in menu order. */
 export const GAME_TYPES = Object.freeze(['raiders', 'computer', 'online'] as const);
@@ -29,7 +29,9 @@ export const GAME_TYPE_ENTRIES: readonly MenuEntry<GameType>[] = Object.freeze(E
 const MODE_PARAM = 'mode';
 
 /** The game types that open a setup screen (level and map seed) before they start. */
-export const GAME_TYPES_WITH_SETUP: readonly GameType[] = Object.freeze(['computer', 'raiders'] as const);
+export const GAME_TYPES_WITH_SETUP: readonly GameType[] = Object.freeze(
+  GAME_TYPE_ENTRIES.filter((entry) => entry.setup !== null).map((entry) => entry.value),
+);
 
 /** The `mode` query parameter when it is exactly a type with a setup screen, otherwise null. */
 export function setupTypeIn(search: string): GameType | null {

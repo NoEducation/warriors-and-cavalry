@@ -7,8 +7,8 @@ import type { World } from './world';
 /**
  * Feeds -1 for a world without a match; else, for each playing slot in order, the slot, its opening phase's index in
  * `OPENING_PHASES`, the ticks left and each placed flag as 0 or 1; then the free building ids (count, then each) and
- * each home area's slot, cx, cy and radius; a raider level other than medium, then its index in `LEVELS`; in a war match only, then the outcome's phase (playing 0, ended 1),
- * winner (-1 for none), the count of slots out and each.
+ * each home area's slot, cx, cy and radius; a raider level other than medium, then its index in `LEVELS`; in a war
+ * match only, then the outcome's phase (playing 0, ended 1), winner (-1 for none), the count of slots out and each.
  */
 export function feedMatch(hash: number, world: World): number {
   if (!world.opening) return feedInt32(hash, -1);

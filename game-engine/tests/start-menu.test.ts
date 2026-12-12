@@ -4,7 +4,8 @@ import { EN, type Messages, PL } from '../src/i18n/messages';
 import { Translator } from '../src/i18n/translator';
 import type { Level } from '../src/sim/level';
 import type { SetupChoice } from '../src/ui/setup-panel';
-import { type MenuEntry, StartMenu } from '../src/ui/start-menu';
+import type { MenuEntry } from '../src/ui/entry-list';
+import { StartMenu } from '../src/ui/start-menu';
 import { FakeElement, installFakeDocument, keyEvent } from './fake-dom';
 
 let made: FakeElement[] = [];

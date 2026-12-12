@@ -56,7 +56,7 @@ export class SetupPanel {
     this.hint = this.form.appendChild(document.createElement('div'));
     this.hint.className = 'hint';
     const back = this.button(
-      'back entry',
+      'back',
       (m) => m.menu.setup.back,
       () => this.back(),
     );
@@ -65,8 +65,10 @@ export class SetupPanel {
       (m) => m.menu.setup.start,
       () => this.start(),
     );
-    this.form.appendChild(back);
-    this.form.appendChild(start);
+    const actions = this.form.appendChild(document.createElement('div'));
+    actions.className = 'setup-actions';
+    actions.appendChild(back);
+    actions.appendChild(start);
     start.focus();
   }
 

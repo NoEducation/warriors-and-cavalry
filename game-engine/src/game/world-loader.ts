@@ -15,8 +15,8 @@ import { messageOf, WorldGenFailed } from './world-gen-errors';
 /** The world loader. */
 export interface WorldLoaderShape {
   /**
-   * Makes the world for `params` as a game of `type` at `level` (default Medium) played from `homeSlot` (default 0), calling `onStage` as each
-   * step starts: the slow part in the worker when it runs, else on the main thread after a paint. The same params and
+   * Makes the world for `params` as a game of `type` at `level` (default Medium) played from `homeSlot` (default 0),
+   * calling `onStage` as each step starts: the slow part in the worker when it runs, else on the main thread after a paint. The same params and
    * type always give the same world, whatever the home slot.
    */
   readonly load: (
