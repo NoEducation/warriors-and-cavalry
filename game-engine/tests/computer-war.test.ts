@@ -10,13 +10,12 @@ import { ObjectKind } from '../src/sim/object-kind';
 import type { TileCoord } from '../src/sim/tile-coord';
 import { UnitKind } from '../src/sim/unit-kind';
 import type { UnitView } from '../src/sim/unit-view';
-import type { World } from '../src/sim/world';
+import { World } from '../src/sim/world';
 import type { WorldCommand } from '../src/sim/world-command';
 import { Economy } from '../src/sim/economy';
 import { GameMap } from '../src/sim/game-map';
 import { resources } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
-import { World as SimWorld } from '../src/sim/world';
 import { aiWorld, runWithComputers } from './ai-world';
 import { MATCH_SIZE, openSlot, openSlotZero, warSetup } from './match-world';
 
@@ -412,7 +411,7 @@ function moatWorld(): World {
   }
   const heights = new Float32Array((MATCH_SIZE + 1) * (MATCH_SIZE + 1));
   const map = new GameMap(MATCH_SIZE, MATCH_SIZE, 1, heights, tiles);
-  const world = openSlotZero(new SimWorld(map, new Economy(resources(100, 100, 100)), warSetup()));
+  const world = openSlotZero(new World(map, new Economy(resources(100, 100, 100)), warSetup()));
   openSlot(world, 1);
   return world;
 }
@@ -426,41 +425,51 @@ function slotZeroHurt(world: World): boolean {
   });
 }
 
+/**
+ * `profile` attacking from the first think with an `attackDeadlineTicks` of `deadline`: the stall clock runs as in
+ * play, only shorter, so the moat tests stay cheap (stuck soldiers are re-sent every think until the attack ends).
+ */
+function quick(profile: LevelProfile, deadline: number): LevelProfile {
+  return { ...profile, firstAttackTick: 0, attackDeadlineTicks: deadline };
+}
+
 describe('a stalled attack', () => {
   it('ends after attackDeadlineTicks without hurting a building, and the next attack takes the idle soldiers', () => {
     const world = moatWorld();
+    const profile = quick(MEDIUM, 600);
     const rally = rallyPoint(world, readRealm(world, 1))!;
-    // 11 Spearmen: the 3 lowest ids guard the home, so 8 go out, enough to attack at firstAttackTick.
+    // 11 Spearmen: the 3 lowest ids guard the home, so 8 go out, enough to attack at once.
     for (const tile of tilesAround(world, rally, 11)) world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty);
-    const run = new PlannerRun(world);
-    for (let i = 0; i < 1000 && run.planner.group.size === 0; i++) run.think();
+    const run = new PlannerRun(world, profile);
+    for (let i = 0; i < 100 && run.planner.group.size === 0; i++) run.think();
     expect(run.planner.group.size).toBe(8);
     const started = world.tickCount;
     const idle = tilesAround(world, rally, 4).map((tile) => world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty).id);
-    const limit = MEDIUM.attackDeadlineTicks + 3 * MEDIUM.thinkTicks;
-    for (let i = 0; i < limit && run.planner.group.size > 0; i += MEDIUM.thinkTicks) run.think();
+    const limit = profile.attackDeadlineTicks + 3 * profile.thinkTicks;
+    for (let i = 0; i < limit && run.planner.group.size > 0; i += profile.thinkTicks) run.think();
     expect(run.planner.group.size).toBe(0);
-    expect(world.tickCount - started).toBeGreaterThanOrEqual(MEDIUM.attackDeadlineTicks);
+    expect(world.tickCount - started).toBeGreaterThanOrEqual(profile.attackDeadlineTicks);
     expect(slotZeroHurt(world)).toBe(false);
-    for (let i = 0; i < 6000 && run.planner.group.size === 0; i += MEDIUM.thinkTicks) run.think();
+    for (let i = 0; i < 3000 && run.planner.group.size === 0; i += profile.thinkTicks) run.think();
     const next = run.planner.group;
     expect(next.size).toBeGreaterThan(0);
     expect(idle.every((id) => next.has(id))).toBe(true);
-  }, 60_000);
+  });
 
   it('a Hard flank attack that never reaches its points ends by flankWaitTicks + attackDeadlineTicks', () => {
     const world = moatWorld();
+    const profile = quick(HARD, 300);
     const rally = rallyPoint(world, readRealm(world, 1))!;
     // 12 Spearmen: the 4 lowest ids guard the home, so 8 go out and split into two halves.
     for (const tile of tilesAround(world, rally, 12)) world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty);
-    const run = new PlannerRun(world, HARD);
-    for (let i = 0; i < 1000 && run.planner.group.size === 0; i++) run.think();
+    const run = new PlannerRun(world, profile);
+    for (let i = 0; i < 100 && run.planner.group.size === 0; i++) run.think();
     expect(run.planner.group.size).toBe(8);
     const started = world.tickCount;
-    const limit = AI_CONFIG.flankWaitTicks + HARD.attackDeadlineTicks + 3 * HARD.thinkTicks;
-    for (let i = 0; i < limit && run.planner.group.size > 0; i += HARD.thinkTicks) run.think();
+    const limit = AI_CONFIG.flankWaitTicks + profile.attackDeadlineTicks + 3 * profile.thinkTicks;
+    for (let i = 0; i < limit && run.planner.group.size > 0; i += profile.thinkTicks) run.think();
     expect(run.planner.group.size).toBe(0);
     expect(world.tickCount - started).toBeLessThanOrEqual(limit);
     expect(slotZeroHurt(world)).toBe(false);
-  }, 60_000);
+  });
 });
