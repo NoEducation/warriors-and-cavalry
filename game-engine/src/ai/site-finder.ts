@@ -103,7 +103,7 @@ export class SiteFinder {
     return area.radius;
   }
 
-  /** The tiles of ring `r` around `centre`, row by row (the same order as the idle rival's search). */
+  /** The tiles of ring `r` around `centre`, row by row. */
   private ringTiles(centre: TileCoord, r: number): TileCoord[] {
     const tiles: TileCoord[] = [];
     for (let ty = centre.ty - r; ty <= centre.ty + r; ty++) {

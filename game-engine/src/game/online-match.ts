@@ -90,7 +90,7 @@ export class OnlineMatch {
       self.beforeGame();
       document.body.classList.remove('in-menu');
       self.overlay.hide();
-      const game = new Game(self.elements, loaded, () => Effect.void, self.translator.scope(), match);
+      const game = new Game(self.elements, loaded, () => Effect.void, self.translator.scope(), 'medium', match);
       self.game = game;
       game.start();
       if (DEV_AIDS) {

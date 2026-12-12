@@ -130,7 +130,7 @@ export class GameLauncher {
       return this.loadWorld(seed, (loaded) => {
         this.backdrop.stop();
         document.body.classList.remove('in-menu');
-        this.game = new Game(this.elements, loaded, this.loadWorld, this.translator.scope());
+        this.game = new Game(this.elements, loaded, this.loadWorld, this.translator.scope(), this.level);
         this.game.start();
       });
     });
