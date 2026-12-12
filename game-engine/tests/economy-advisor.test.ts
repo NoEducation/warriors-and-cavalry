@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { AI_CONFIG } from '../src/ai/ai-config';
+import { EconomyAdvisor } from '../src/ai/economy-advisor';
+import { readRealm } from '../src/ai/realm-snapshot';
+import type { EconomyView } from '../src/sim/economy';
+import { ObjectKind } from '../src/sim/object-kind';
+import type { ResourceAmounts, ResourceKind } from '../src/sim/resource-kind';
+import { warWorld } from './match-world';
+
+/** An economy with fixed amounts and capacities (wood, stone, food, iron). */
+class FixedEconomy implements EconomyView {
+  public constructor(private readonly amounts: number[], private readonly capacities: number[]) {}
+
+  public amount(kind: ResourceKind): number {
+    return this.amounts[kind]!;
+  }
+
+  public capacity(kind: ResourceKind): number {
+    return this.capacities[kind]!;
+  }
+
+  public canAfford(cost: ResourceAmounts): boolean {
+    return this.missing(cost) === null;
+  }
+
+  public missing(_cost: ResourceAmounts): ResourceKind | null {
+    return null;
+  }
+}
+
+describe('EconomyAdvisor', () => {
+  const world = warWorld();
+  const snapshot = readRealm(world, 1);
+  const population = { count: 0, housing: 4 };
+  const profile = AI_CONFIG.levels.medium;
+  const nearlyFull = new FixedEconomy([95, 10, 290, 0], [100, 250, 300, 50]); // wood and food at 9 tenths and more
+
+  it('asks for storage of the first nearly full resource', () => {
+    expect(new EconomyAdvisor().wants(snapshot, nearlyFull, population, profile)).toBe(ObjectKind.Stockpile);
+  });
+
+  it('asks for the next nearly full resource storage when the first storage kind is skipped', () => {
+    const skipped = new Set([ObjectKind.Stockpile]);
+    expect(new EconomyAdvisor().wants(snapshot, nearlyFull, population, profile, skipped)).toBe(ObjectKind.Granary);
+  });
+
+  it('asks for no more storage of a kind at its profile cap', () => {
+    const counts = new Map([...snapshot.counts, [ObjectKind.Stockpile, profile.storage.stockpiles]]);
+    const full = { ...snapshot, counts };
+    expect(new EconomyAdvisor().wants(full, nearlyFull, population, profile)).toBe(ObjectKind.Granary);
+    const both = { ...snapshot, counts: new Map([...counts, [ObjectKind.Granary, profile.storage.granaries]]) };
+    const wanted = new EconomyAdvisor().wants(both, nearlyFull, population, profile);
+    expect(wanted === ObjectKind.Stockpile || wanted === ObjectKind.Granary).toBe(false);
+  });
+});

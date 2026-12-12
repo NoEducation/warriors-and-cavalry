@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SIM_DIR = join(__dirname, '..', 'src', 'sim');
+const AI_DIR = join(__dirname, '..', 'src', 'ai');
 const ALLOWED_MATH = new Set(['floor', 'sqrt', 'abs', 'min', 'max', 'imul']);
 const BANNED: { pattern: RegExp; reason: string }[] = [
   { pattern: /\bfrom\s*['"]three(\/[^'"]*)?['"]/, reason: "imports from 'three'" },
@@ -86,17 +87,28 @@ describe('simViolations', () => {
   }
 });
 
-describe('src/sim purity', () => {
-  const files = listTsFiles(SIM_DIR);
-
-  it('finds sim source files', () => {
-    expect(files.length).toBeGreaterThan(0);
+describe('src/ai fixture', () => {
+  it('flags Math.random in a src/ai file', () => {
+    expect(simViolations('export const x = Math.random();')).not.toEqual([]);
   });
-
-  for (const file of files) {
-    it(`${file} uses no rendering, DOM or non-deterministic APIs`, () => {
-      const source = readFileSync(join(SIM_DIR, file), 'utf8');
-      expect(simViolations(source), file).toEqual([]);
-    });
-  }
 });
+
+for (const [name, dir] of [
+  ['src/sim', SIM_DIR],
+  ['src/ai', AI_DIR],
+] as const) {
+  describe(`${name} purity`, () => {
+    const files = listTsFiles(dir);
+
+    it(`finds ${name} source files`, () => {
+      expect(files.length).toBeGreaterThan(0);
+    });
+
+    for (const file of files) {
+      it(`${file} uses no rendering, DOM or non-deterministic APIs`, () => {
+        const source = readFileSync(join(dir, file), 'utf8');
+        expect(simViolations(source), file).toEqual([]);
+      });
+    }
+  });
+}
