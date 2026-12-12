@@ -203,7 +203,7 @@ describe('the computer rebuilding at the pace of its level', () => {
 
 describe('the computer storage', () => {
   it('keeps its Stockpiles and Granaries few over a long game with full stores', () => {
-    const world = aiWorld();
+    const world = aiWorld({ forest: true });
     const peaceful = { ...AI_CONFIG.levels.medium, firstAttackTick: 1_000_000, attackDeadlineTicks: 1_000_000 };
     const player = new ComputerPlayer(1, peaceful, 7);
     runWithComputers(world, new LocalInbox(), [player], 24_000);
