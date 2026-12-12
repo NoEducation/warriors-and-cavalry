@@ -1,0 +1,130 @@
+// Finds tiles where the computer may place buildings: rings out from its Keep, resumable across thinks.
+import type { HomeArea } from '../sim/home-area';
+import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
+import { hash2 } from '../sim/rng';
+import type { TileCoord } from '../sim/tile-coord';
+import type { World } from '../sim/world';
+import { AI_CONFIG } from './ai-config';
+import type { RealmSnapshot } from './realm-snapshot';
+
+/** Tiles around a hut's footprint searched for a Tree. */
+const TREE_REACH = 4;
+
+/** Where the search for one kind stands: the ring being walked, the step in it, and whether all rings are done. */
+interface Search {
+  ring: number;
+  step: number;
+  done: boolean;
+}
+
+/** Where the search for a kind starts and what ground it wants. */
+export class SiteFinder {
+  private readonly searches = new Map<ObjectKind, Search>();
+  private budget: number = AI_CONFIG.siteTriesPerThink;
+
+  public constructor(private readonly slot: number, private readonly seed: number) {}
+
+  /**
+   * A tile where `kind` may be placed for the slot, searching on from where the last search for `kind` stopped; null
+   * when this think's budget (`AI_CONFIG.siteTriesPerThink` canPlace calls, shared by all kinds) ran out or every
+   * ring up to the search radius was tried (then `exhausted(kind)` is true).
+   */
+  public find(world: World, kind: ObjectKind, snapshot: RealmSnapshot): TileCoord | null {
+    const area = world.homeAreas.find((a) => a.slot === this.slot);
+    if (area === undefined) return null;
+    const search = this.searchFor(kind);
+    const centre = this.centreOf(area, snapshot);
+    const maxRing = this.maxRing(kind, area);
+    while (!search.done) {
+      const ring = this.ringTiles(centre, search.ring);
+      while (search.step < ring.length) {
+        const tile = ring[(search.step + this.startOffset(search.ring, ring.length)) % ring.length]!;
+        if (!this.worthTrying(world, kind, tile)) {
+          search.step++;
+          continue;
+        }
+        if (this.budget <= 0) return null;
+        this.budget--;
+        search.step++;
+        if (world.canPlace(kind, tile.tx, tile.ty, this.slot).ok) return tile;
+      }
+      search.ring++;
+      search.step = 0;
+      if (search.ring > maxRing) search.done = true;
+    }
+    return null;
+  }
+
+  /** Whether every ring up to the search radius of `kind` was tried without finding a site. */
+  public exhausted(kind: ObjectKind): boolean {
+    return this.searchFor(kind).done;
+  }
+
+  /** Starts a new think's budget; call once at the start of every think. */
+  public newThink(): void {
+    this.budget = AI_CONFIG.siteTriesPerThink;
+  }
+
+  /** Forgets the search state for `kind` (after a placement, so the next search starts near the centre again). */
+  public reset(kind: ObjectKind): void {
+    this.searches.delete(kind);
+  }
+
+  private searchFor(kind: ObjectKind): Search {
+    let search = this.searches.get(kind);
+    if (search === undefined) {
+      search = { ring: 0, step: 0, done: false };
+      this.searches.set(kind, search);
+    }
+    return search;
+  }
+
+  /** The Keep's centre tile, or the home area's centre before the Keep stands. */
+  private centreOf(area: HomeArea, snapshot: RealmSnapshot): TileCoord {
+    const keep = snapshot.keep;
+    if (keep === null) return { tx: area.cx, ty: area.cy };
+    const size = OBJECT_KINDS[keep.kind];
+    return { tx: keep.tx + Math.floor(size.width / 2), ty: keep.ty + Math.floor(size.height / 2) };
+  }
+
+  /** The last ring searched: the area radius for home kinds, farther for gatherers that need special ground. */
+  private maxRing(kind: ObjectKind, area: HomeArea): number {
+    const info = OBJECT_KINDS[kind];
+    if (info.ground !== null) return area.radius * 2;
+    if (kind === ObjectKind.WheatFarm || kind === ObjectKind.WoodcutterHut) return Math.floor((area.radius * 3) / 2);
+    return area.radius;
+  }
+
+  /** The tiles of ring `r` around `centre`, row by row (the same order as the idle rival's search). */
+  private ringTiles(centre: TileCoord, r: number): TileCoord[] {
+    const tiles: TileCoord[] = [];
+    for (let ty = centre.ty - r; ty <= centre.ty + r; ty++) {
+      for (let tx = centre.tx - r; tx <= centre.tx + r; tx++) {
+        if (Math.max(Math.abs(tx - centre.tx), Math.abs(ty - centre.ty)) === r) tiles.push({ tx, ty });
+      }
+    }
+    return tiles;
+  }
+
+  /** Where in a ring of `count` tiles its walk starts: the seed picks one of four quadrants per ring. */
+  private startOffset(ring: number, count: number): number {
+    return Math.floor((Math.floor(hash2(this.seed, this.slot, ring) * 4) * count) / 4);
+  }
+
+  /** The cheap checks that skip a tile without spending budget: wrong ground, no tree near a hut. */
+  private worthTrying(world: World, kind: ObjectKind, tile: TileCoord): boolean {
+    const info = OBJECT_KINDS[kind];
+    if (info.ground !== null) return world.map.tileAt(tile.tx, tile.ty) === info.ground;
+    if (kind === ObjectKind.WoodcutterHut) return this.treeNear(world, tile, info.width, info.height);
+    return true;
+  }
+
+  private treeNear(world: World, tile: TileCoord, width: number, height: number): boolean {
+    for (let ty = tile.ty - TREE_REACH; ty < tile.ty + height + TREE_REACH; ty++) {
+      for (let tx = tile.tx - TREE_REACH; tx < tile.tx + width + TREE_REACH; tx++) {
+        if (world.objectAt(tx, ty)?.kind === ObjectKind.Tree) return true;
+      }
+    }
+    return false;
+  }
+}
