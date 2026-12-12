@@ -1,6 +1,7 @@
 // What a match is set up with when its world is made: the home areas, the players, which slot this world's player
 // holds, the opening time and whether raiders come.
 import type { HomeArea } from './home-area';
+import type { Level } from './level';
 import type { ResourceAmounts } from './resource-kind';
 
 /** The settings a `World` takes for a match; plain data, chosen before the game starts. */
@@ -15,6 +16,8 @@ export interface MatchSetup {
   readonly players: readonly number[];
   /** Whether raider waves come. Raiders: true. */
   readonly raids: boolean;
+  /** How strong the raider waves are; default `'medium'`. Only matters when `raids`. */
+  readonly raidStrength?: Level;
   /** What every slot but the home slot starts with (the home slot's economy is the one passed to `World`). Default: ECONOMY_CONFIG.startAmounts. */
   readonly startAmounts?: ResourceAmounts;
 }

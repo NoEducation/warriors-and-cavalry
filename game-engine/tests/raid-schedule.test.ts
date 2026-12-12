@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ObjectKind } from '../src/sim/object-kind';
-import { waveArchers, waveSize } from '../src/sim/raid-schedule';
+import { RaidSchedule, waveArchers, waveSize } from '../src/sim/raid-schedule';
+import { RAID_STRENGTHS } from '../src/sim/raid-strength';
 import { RAIDERS } from '../src/sim/owner';
 import { UnitKind } from '../src/sim/unit-kind';
 import type { World } from '../src/sim/world';
@@ -10,8 +11,17 @@ const raiders = (world: World) => [...world.units()].filter((u) => u.owner === R
 
 describe('raid schedule', () => {
   it('sizes wave n at n + 1 raiders, floor(n / 2) of them Archers', () => {
-    expect([1, 2, 3, 4, 5].map(waveSize)).toEqual([2, 3, 4, 5, 6]);
-    expect([1, 2, 3, 4, 5].map(waveArchers)).toEqual([0, 1, 1, 2, 2]);
+    expect([1, 2, 3, 4, 5].map((n) => waveSize(n))).toEqual([2, 3, 4, 5, 6]);
+    expect([1, 2, 3, 4, 5].map((n) => waveArchers(n))).toEqual([0, 1, 1, 2, 2]);
+  });
+
+  it('times a hard schedule from its strength: wave 1 on tick 2400, wave 2 1500 ticks later', () => {
+    const schedule = new RaidSchedule(RAID_STRENGTHS.hard);
+    schedule.keepBuilt();
+    for (let t = 1; t < 2400; t++) expect(schedule.tick()).toBe(0);
+    expect(schedule.tick()).toBe(1);
+    for (let t = 1; t < 1500; t++) expect(schedule.tick()).toBe(0);
+    expect(schedule.tick()).toBe(2);
   });
 
   it('sends no raiders while no Keep stands', () => {
