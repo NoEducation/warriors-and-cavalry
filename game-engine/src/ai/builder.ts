@@ -17,6 +17,7 @@ export interface BuildRequest {
   readonly reason: 'opening' | 'economy' | 'army';
 }
 
+/** Places wanted buildings it can pay for, and gives up on those that find no site think after think. */
 export class Builder {
   /** Failed thinks per request key (`reason:kind`), inserted in the order they first failed. */
   private readonly failures = new Map<string, number>();
@@ -70,13 +71,23 @@ export class Builder {
     return out;
   }
 
+  /** Forgets the failed thinks counted for `request`; call when a dropped request is tried again. */
+  public forget(request: BuildRequest): void {
+    this.failures.delete(`${request.reason}:${request.kind}`);
+  }
+
   /** True when what is left after `spent` covers `cost`. */
   private affordable(economy: EconomyView, spent: readonly number[], cost: ResourceAmounts): boolean {
     return RESOURCE_KINDS.every((kind) => economy.amount(kind) - spent[kind]! >= cost[kind]);
   }
 
   /** The finder's next site for `kind` that overlaps none of this think's planned footprints, or null. */
-  private siteFor(world: World, kind: ObjectKind, snapshot: RealmSnapshot, planned: readonly Footprint[]): TileCoord | null {
+  private siteFor(
+    world: World,
+    kind: ObjectKind,
+    snapshot: RealmSnapshot,
+    planned: readonly Footprint[],
+  ): TileCoord | null {
     for (;;) {
       const site = this.finder.find(world, kind, snapshot);
       if (site === null) return null;

@@ -5,6 +5,7 @@ import { LocalInbox } from '../src/multiplayer/local-inbox';
 import { ObjectKind } from '../src/sim/object-kind';
 import type { World } from '../src/sim/world';
 import { aiWorld, runWithComputers } from './ai-world';
+import { openSlot } from './match-world';
 
 /** How many buildings of `kind` slot 1 owns. */
 function owned(world: World, kind: ObjectKind): number {
@@ -49,11 +50,27 @@ describe('the computer economy', () => {
   });
 
   it('drops a Quarry step that can never be placed and builds the Hovel after it', () => {
-    const world = aiWorld(false);
+    const world = aiWorld({ quarryGround: false });
     const { player, inbox } = medium();
     runWithComputers(world, inbox, [player], 3000);
     expect(world.openingOf(1)?.phase).toBe('playing');
     expect(owned(world, ObjectKind.Quarry)).toBe(0);
     expect(owned(world, ObjectKind.Hovel)).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('the computer economy after a drop', () => {
+  it('tries a dropped Wheat farm again once its ground is free, within dropRetryTicks', () => {
+    const world = aiWorld({ farmPatchOnly: true });
+    openSlot(world, 1);
+    // A Hovel in the middle of the only Grass patch: no 4 × 4 farm fits anywhere until it is demolished.
+    const blocker = world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 114, ty: 114 }, 1);
+    if (blocker.ok !== true) throw new Error(`blocker not placed: ${blocker.reason}`);
+    const { player, inbox } = medium();
+    runWithComputers(world, inbox, [player], 800); // the farm search is exhausted and the step dropped by now
+    expect(owned(world, ObjectKind.WheatFarm)).toBe(0);
+    expect(world.apply({ type: 'demolish', objectId: blocker.object.id }, 1).ok).toBe(true);
+    runWithComputers(world, inbox, [player], AI_CONFIG.dropRetryTicks + 400);
+    expect(owned(world, ObjectKind.WheatFarm)).toBe(1);
   });
 });

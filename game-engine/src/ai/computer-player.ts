@@ -10,11 +10,13 @@ export interface CommandSink {
   submit(world: World, slot: number, command: WorldCommand): unknown;
 }
 
+/** One slot played by the computer: owns its brain and decides when it thinks. */
 export class ComputerPlayer {
   private readonly brain: ComputerBrain;
 
   /** The computer playing slot `slot` at `profile`'s level; `seed` is the map seed. */
   public constructor(
+    /** The slot it plays and submits its commands as. */
     public readonly slot: number,
     private readonly profile: LevelProfile,
     seed: number,

@@ -8,6 +8,7 @@ export interface OpeningStep {
   readonly kind: ObjectKind;
 }
 
+/** Walks a level's opening list and names the first step not yet standing; holds no state of its own. */
 export class OpeningAdvisor {
   /** An advisor for the opening list `steps` (a level profile's `opening`). */
   public constructor(private readonly steps: readonly ObjectKind[]) {}

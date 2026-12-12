@@ -24,6 +24,7 @@ const GATHERERS: readonly { resource: ResourceKind; kind: ObjectKind; cap: keyof
 
 const NOTHING_SKIPPED: ReadonlySet<ObjectKind> = new Set();
 
+/** Decides which storage, housing or gathering building the economy needs next; holds no state. */
 export class EconomyAdvisor {
   /**
    * After the opening: the gathering, housing or storage building wanted now, or null. The first rule that applies:
@@ -39,17 +40,21 @@ export class EconomyAdvisor {
     profile: LevelProfile,
     skipped: ReadonlySet<ObjectKind> = NOTHING_SKIPPED,
   ): ObjectKind | null {
-    const storage = this.storageWanted(economy);
-    if (storage !== null && !skipped.has(storage)) return storage;
+    const storage = this.storageWanted(economy, skipped);
+    if (storage !== null) return storage;
     if (!skipped.has(ObjectKind.Hovel) && this.needsHousing(snapshot, population)) return ObjectKind.Hovel;
     return this.gathererWanted(snapshot, economy, profile, skipped);
   }
 
-  /** The storage building for the first resource (in `RESOURCE_KINDS` order) that is nearly full, or null. */
-  private storageWanted(economy: EconomyView): ObjectKind | null {
+  /**
+   * The storage building for the first resource (in `RESOURCE_KINDS` order) that is nearly full and whose storage
+   * kind is not skipped, or null.
+   */
+  private storageWanted(economy: EconomyView, skipped: ReadonlySet<ObjectKind>): ObjectKind | null {
     for (const kind of RESOURCE_KINDS) {
       if (economy.amount(kind) * 10 < AI_CONFIG.storageFullTenths * economy.capacity(kind)) continue;
-      return kind === ResourceKind.Food ? ObjectKind.Granary : ObjectKind.Stockpile;
+      const storage = kind === ResourceKind.Food ? ObjectKind.Granary : ObjectKind.Stockpile;
+      if (!skipped.has(storage)) return storage;
     }
     return null;
   }

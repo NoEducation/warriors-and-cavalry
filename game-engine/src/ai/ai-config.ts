@@ -45,6 +45,8 @@ export const AI_CONFIG: Readonly<{
   siteScansPerThink: number;
   /** Thinks without a site after which the step is dropped. */
   giveUpTries: number;
+  /** Ticks after a step or kind was dropped when it is tried again from scratch (its sites may have come back). */
+  dropRetryTicks: number;
   /** Tiles from the own Keep toward the enemy Keep where an attack group gathers. */
   rallyDistance: number;
   /** Enemy soldiers this close (tiles) to the attack group count against it. */
@@ -110,6 +112,7 @@ export const AI_CONFIG: Readonly<{
   siteTriesPerThink: 400,
   siteScansPerThink: 1500,
   giveUpTries: 8,
+  dropRetryTicks: 1800,
   rallyDistance: 10,
   scoutRadius: 14,
   storageFullTenths: 9,
