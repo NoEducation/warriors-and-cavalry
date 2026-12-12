@@ -8,15 +8,20 @@ import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
+import { clearingSite } from './clearing-site';
 import { keepsHomeOpen } from './home-access';
 import type { RealmSnapshot } from './realm-snapshot';
 import type { SiteFinder } from './site-finder';
 import { woodReserve } from './wood-reserve';
 
-/** A building the brain wants, in priority order; `reason` only for tests and debugging. */
+/**
+ * A building the brain wants, in priority order; `reason` only for tests and debugging. With `near`, it is wanted in
+ * reach of that tile (a Woodcutter hut to clear a tree off the wall ring, see `clearingSite`).
+ */
 export interface BuildRequest {
   readonly kind: ObjectKind;
-  readonly reason: 'opening' | 'economy' | 'army';
+  readonly reason: 'opening' | 'economy' | 'army' | 'castle';
+  readonly near?: TileCoord;
 }
 
 /** Places wanted buildings it can pay for, and gives up on those that find no site think after think. */
@@ -38,7 +43,7 @@ export class Builder {
    * after `AI_CONFIG.giveUpTries` failed thinks the request is reported by `takeDropped`. A search that only ran out of
    * its share is not a failure: it goes on next think. While the slot owns fewer Woodcutter huts than
    * `profile.minHuts`, a hut's wood is kept (`woodReserve`): a request other than a hut that would leave less is passed
-   * over. Call once per think.
+   * over. A request with `near` is sited by `clearingSite` and never counted as failed. Call once per think.
    */
   public place(
     world: World,
@@ -67,14 +72,17 @@ export class Builder {
       const left = economy.amount(ResourceKind.Wood) - spent[ResourceKind.Wood]! - wood;
       if (!hut && wood > 0 && left < reserve) continue;
       this.finder.share(requests.length - index);
-      const site = this.siteFor(world, request.kind, snapshot, planned);
+      const near = request.near;
+      const site = near === undefined
+        ? this.siteFor(world, request.kind, snapshot, planned)
+        : clearingSite(world, snapshot, this.finder.reserved, request.kind, near, planned);
       const key = `${request.reason}:${request.kind}`;
       if (site === null) {
-        if (this.finder.exhausted(request.kind)) this.failed(key, request);
+        if (near === undefined && this.finder.exhausted(request.kind)) this.failed(key, request);
         continue;
       }
       this.failures.delete(key);
-      this.finder.reset(request.kind);
+      if (near === undefined) this.finder.reset(request.kind);
       for (const kind of RESOURCE_KINDS) spent[kind]! += cost[kind];
       planned.push(Footprint.of(request.kind, site.tx, site.ty));
       commands.push({ type: 'placeBuilding', kind: request.kind, tx: site.tx, ty: site.ty });

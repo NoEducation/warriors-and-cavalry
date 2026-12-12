@@ -7,7 +7,10 @@ import { wallLineTiles } from '../sim/wall-line';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
+import type { BuildRequest } from './builder';
+import { ownPiece, ownTowerAt } from './castle-pieces';
 import type { RealmSnapshot } from './realm-snapshot';
+import { TreeClearing } from './tree-clearing';
 import { WallRing } from './wall-ring';
 import { wallAfterClearing } from './wall-trees';
 
@@ -26,6 +29,8 @@ export class CastleAdvisor {
   private failures = 0;
   /** True once building began (opening over, a Barracks, `attackMinSoldiers` soldiers); it then never waits again. */
   private started = false;
+  /** Asks for huts to fell the trees left on the ring. */
+  private readonly clearing = new TreeClearing();
 
   /**
    * Plans a new ring with `WallRing.around` when the profile builds walls, the opening phase is over, no ring is
@@ -66,7 +71,7 @@ export class CastleAdvisor {
     if (ring === null || !this.ready(world, snapshot, profile)) return [];
     const slot = snapshot.slot;
     for (const { tx, ty } of ring.towers) {
-      if (this.towerAt(world, slot, tx, ty)) continue;
+      if (ownTowerAt(world, slot, tx, ty)) continue;
       return this.piece(world, economy, { type: 'placeBuilding', kind: ObjectKind.Tower, tx, ty }, slot, tick);
     }
     const { tx, ty } = ring.gate;
@@ -76,7 +81,7 @@ export class CastleAdvisor {
       return this.piece(world, economy, command, slot, tick);
     }
     for (const { from, to } of ring.sides()) {
-      const missing = wallLineTiles(from, to).filter((t) => !WallRing.ownPiece(world, slot, t.tx, t.ty));
+      const missing = wallLineTiles(from, to).filter((t) => !ownPiece(world, slot, t.tx, t.ty));
       // Done, or only trees and stumps are left on it: a later think walls those once a woodcutter clears them.
       if (missing.every((t) => wallAfterClearing(world, slot, t.tx, t.ty))) continue;
       if (world.previewWallLine(from, to, slot).placedCount > 0) {
@@ -87,6 +92,14 @@ export class CastleAdvisor {
     }
     this.failures = 0;
     return [];
+  }
+
+  /**
+   * A Woodcutter hut wanted by a tree left on the ring once building has begun (see `TreeClearing.request`), or
+   * null. Call once per think, after `plan`, and pass it to the builder.
+   */
+  public clearingRequest(world: World, snapshot: RealmSnapshot): BuildRequest | null {
+    return this.ring === null || !this.started ? null : this.clearing.request(world, snapshot, this.ring);
   }
 
   /** True once building may begin; latches, so a later smaller army does not stop it. */
@@ -101,12 +114,6 @@ export class CastleAdvisor {
   /** True when some tile of the line from `from` to `to` may take a Wall for `slot` now (cost aside). */
   private anyValid(world: World, from: TileCoord, to: TileCoord, slot: number): boolean {
     return wallLineTiles(from, to).some((t) => world.canPlace(ObjectKind.Wall, t.tx, t.ty, slot).ok);
-  }
-
-  /** True when an own Tower stands with its footprint corner at (tx, ty). */
-  private towerAt(world: World, slot: number, tx: number, ty: number): boolean {
-    const object = world.objectAt(tx, ty);
-    return object?.kind === ObjectKind.Tower && object.owner === slot && object.tx === tx && object.ty === ty;
   }
 
   /** `command` (a Tower or the Gate) as this think's step; none while stone is short; a failed try if it may not be. */

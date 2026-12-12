@@ -87,6 +87,10 @@ export const AI_CONFIG: Readonly<{
   wallAttempts: number;
   /** Most perimeter tiles of one ring that may hold a tree or stump (each walled once a woodcutter clears it). */
   wallTreeTiles: number;
+  /** Tiles (max of |dx|, |dy|) from a tree on the wall ring within which a hut to fell it is placed. */
+  clearingHutReach: number;
+  /** Sites by a ring tree a clearing Woodcutter hut checks with the home-access fill in one think. */
+  clearingSiteTries: number;
   /** Tiles outward from the Gate (3 wide) kept free of buildings, so the way out cannot be boxed in. */
   gateCorridorDepth: number;
   /** Archers kept on each own Tower by a profile with `walls` (`TowerWatch`). */
@@ -183,6 +187,8 @@ export const AI_CONFIG: Readonly<{
   wallMargins: Object.freeze([2, 3, 4, 5, 6]),
   wallAttempts: 2,
   wallTreeTiles: 12,
+  clearingHutReach: 4,
+  clearingSiteTries: 8,
   gateCorridorDepth: 3,
   towerArchers: 2,
 });

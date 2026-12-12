@@ -79,6 +79,11 @@ export class SiteFinder {
     return sparse !== null && world.canPlace(kind, sparse.tx, sparse.ty, this.slot).ok ? sparse : null;
   }
 
+  /** The planned wall ring of this think (see `newThink`), or null. */
+  public get reserved(): WallRing | null {
+    return this.ring;
+  }
+
   /** Whether every ring up to the search radius of `kind` was tried without finding a site. */
   public exhausted(kind: ObjectKind): boolean {
     return this.searchFor(kind).done;

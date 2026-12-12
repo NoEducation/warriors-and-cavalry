@@ -48,7 +48,8 @@ export class ComputerBrain {
    * places what the builder can pay for, and sets aside steps and kinds the builder gave up on until
    * `AI_CONFIG.dropRetryTicks` have passed; kinds whose ground lies nowhere in reach are given up for good. A kind
    * whose count fell below the most it had is not asked for until `profile.rebuildDelayTicks` passed. The castle
-   * advisor plans its wall ring first (the finder keeps sites off it) and names its next piece after the placements.
+   * advisor plans its wall ring first (the finder keeps sites off it), asks for a Woodcutter hut to clear trees off it
+   * when none can, and names its next piece after the placements.
    * Then come the army's `trainUnit` commands (only on a think that placed no building or castle piece, so training
    * never spends what a building was paid with), the tower watch's posting of Archers on own Towers, the home defence
    * (sparing the attack group and the posted Archers) and, last, the war planner's commands. Woodcutter huts with no
@@ -65,6 +66,8 @@ export class ComputerBrain {
     this.losses.look(snapshot);
     const step = this.openingStep(world, snapshot);
     const requests: BuildRequest[] = step === null ? [] : [{ kind: step.kind, reason: 'opening' }];
+    const clearing = this.castle.clearingRequest(world, snapshot);
+    if (clearing !== null) requests.push(clearing);
     if (world.openingOf(this.slot)?.phase !== 'opening') {
       requests.push(...this.laterRequests(world, snapshot, economy, population));
     }

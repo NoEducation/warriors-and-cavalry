@@ -6,13 +6,12 @@ import { WALL_LINE_CONFIG } from '../sim/wall-line';
 import { WalkClass } from '../sim/walk-rules';
 import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
+import { ownPiece, ownTowerAt } from './castle-pieces';
 import { enemySide } from './enemy-side';
 import { gateCorridor, inBox, type TileBox } from './gate-corridor';
 import type { RealmSnapshot } from './realm-snapshot';
 import { wallAfterClearing } from './wall-trees';
 
-/** The kinds a ring is built of. */
-const CASTLE_KINDS: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower];
 /** The kinds the ring encloses. */
 const ENCLOSED: readonly ObjectKind[] = [ObjectKind.Keep, ObjectKind.Granary, ObjectKind.Stockpile];
 /** A wall line of the ring from one corner to the next. */
@@ -76,12 +75,6 @@ export class WallRing {
     return null;
   }
 
-  /** True when tile (tx, ty) holds a Wall, Gate or Tower of `slot`. */
-  public static ownPiece(world: World, slot: number, tx: number, ty: number): boolean {
-    const object = world.objectAt(tx, ty);
-    return object !== undefined && object.owner === slot && CASTLE_KINDS.includes(object.kind);
-  }
-
   /** The facing the Gate is placed with so it passes through its side: north–south on the north and south sides. */
   public get gateFacing(): Facing {
     return this.side === 'north' || this.side === 'south' ? 'north' : 'east';
@@ -140,17 +133,15 @@ export class WallRing {
     if (longest > WALL_LINE_CONFIG.maxTiles) return false;
     let trees = 0;
     for (const t of this.tiles()) {
-      if (world.canPlace(ObjectKind.Wall, t.tx, t.ty, slot).ok || WallRing.ownPiece(world, slot, t.tx, t.ty)) continue;
+      if (world.canPlace(ObjectKind.Wall, t.tx, t.ty, slot).ok || ownPiece(world, slot, t.tx, t.ty)) continue;
       if (!wallAfterClearing(world, slot, t.tx, t.ty) || ++trees > AI_CONFIG.wallTreeTiles) return false;
     }
     for (const t of this.towers) {
-      const tower = world.objectAt(t.tx, t.ty);
-      const built = tower?.kind === ObjectKind.Tower && tower.owner === slot && tower.tx === t.tx && tower.ty === t.ty;
-      if (!built && !world.canPlace(ObjectKind.Tower, t.tx, t.ty, slot).ok) return false;
+      if (!ownTowerAt(world, slot, t.tx, t.ty) && !world.canPlace(ObjectKind.Tower, t.tx, t.ty, slot).ok) return false;
     }
     const [dx, dy] = this.gateFacing === 'north' ? [0, 1] : [1, 0];
     const { tx, ty } = this.gate;
-    if (!WallRing.ownPiece(world, slot, tx, ty) && !world.canPlace(ObjectKind.Gate, tx, ty, slot).ok) return false;
+    if (!ownPiece(world, slot, tx, ty) && !world.canPlace(ObjectKind.Gate, tx, ty, slot).ok) return false;
     if (!world.isWalkable(tx - dx, ty - dy) || !world.isWalkable(tx + dx, ty + dy)) return false;
     const { x0, y0, x1, y1 } = this.corridor;
     const free = (x: number, y: number): boolean => world.walkClass(x, y) === WalkClass.Ground;
