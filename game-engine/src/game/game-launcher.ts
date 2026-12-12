@@ -2,6 +2,7 @@
 // world source the Game loads later maps from, behind the same loader.
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
+import type { Level } from '../sim/level';
 import type { Translator } from '../i18n/translator';
 import { HubConnection, type HubConnectionShape } from '../multiplayer/hub-connection';
 import type { MatchLinkShape } from '../multiplayer/match-link';
@@ -16,6 +17,7 @@ import { OnlineMatch } from './online-match';
 import { isSelfTestPage, selfTestPage } from './self-test-page';
 import { GAME_CONFIG } from './game-config';
 import { GAME_TYPE_ENTRIES, type GameType, parseGameType, writeGameTypeToUrl } from './game-type';
+import { writeLevelToUrl } from './level-choice';
 import { loadPlayerName } from './player-name';
 import { parseSeed, parseSeedText, randomSeed, writeSeedToUrl } from './seed';
 import { serverStatusState, serverStatusText } from './server-status-text';
@@ -40,6 +42,8 @@ export class GameLauncher {
   private game: Game | null = null;
   /** The game type chosen in the start menu; "New map" keeps it. */
   private gameType: GameType = 'raiders';
+  /** The level chosen for a computer or raiders game; "New map" keeps it. */
+  private level: Level = 'medium';
   /** The showcase map behind the start and lobby screens. */
   private readonly backdrop: MenuBackdrop;
 
@@ -78,7 +82,7 @@ export class GameLauncher {
       randomSeed,
       entries: GAME_TYPE_ENTRIES,
       focused: parseGameType(location.search),
-      onStart: (seed, type) => void Effect.runFork(this.begin(seed, type)),
+      onStart: (seed, type) => void Effect.runFork(this.begin(seed, type, 'medium')),
       texts: this.translator.scope(),
       language: { current: this.translator.language, choose: (language) => this.translator.setLanguage(language) },
       playerName: (m) => loadPlayerName(m.lobby.defaultPlayer),
@@ -103,10 +107,10 @@ export class GameLauncher {
   }
 
   /**
-   * Loads the first map for `seed` as a game of `type` behind the loader, then creates and starts the game on it; an
+   * Loads the first map for `seed` as a game of `type` at `level` behind the loader, then creates and starts the game on it; an
    * Online game opens the lobby instead, where `seed` is the first seed offered for a new lobby.
    */
-  private begin(seed: number, type: GameType): Effect.Effect<void> {
+  private begin(seed: number, type: GameType, level: Level): Effect.Effect<void> {
     return Effect.suspend(() => {
       // A showcase map still being made would hold up the worker: give it up, the sky stays.
       if (!this.backdrop.showing) this.backdrop.stop();
@@ -115,6 +119,8 @@ export class GameLauncher {
         return new OnlineMatch(this.elements, this.loader, this.link, this.overlay, this.elements.menuRoot, seed, this.translator, this.backdrop.stop).play();
       }
       this.gameType = type;
+      this.level = level;
+      writeLevelToUrl(level);
       writeSeedToUrl(seed);
       return this.loadWorld(seed, (loaded) => {
         this.backdrop.stop();
@@ -131,7 +137,7 @@ export class GameLauncher {
       this.overlay.show((m) => m.match.makingMap(seed));
       const params = { seed, width: GAME_CONFIG.mapSize, height: GAME_CONFIG.mapSize };
       const onStage = (stage: WorldGenStage): void => this.overlay.setStage(WORLD_GEN_STAGES[stage]);
-      return this.loader.load(params, onStage, this.gameType).pipe(
+      return this.loader.load(params, onStage, this.gameType, 0, this.level).pipe(
         Effect.matchEffect({
           onFailure: (error) => this.loadFailed(error),
           onSuccess: (loaded) => this.showLoaded(loaded, show),
