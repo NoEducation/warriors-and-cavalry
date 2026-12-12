@@ -6,9 +6,7 @@ import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
 import type { RealmSnapshot } from './realm-snapshot';
-
-/** Tiles around a hut's footprint searched for a Tree. */
-const TREE_REACH = 4;
+import { TreeTally, treeReach } from './tree-tally';
 
 /** Where the search for one kind stands: the ring being walked, the step in it, and whether all rings are done. */
 interface Search {
@@ -22,6 +20,8 @@ export class SiteFinder {
   private readonly searches = new Map<ObjectKind, Search>();
   private budget: number = AI_CONFIG.siteTriesPerThink;
   private scans: number = AI_CONFIG.siteScansPerThink;
+  /** This think's tree count over the hut search area; made by the first hut search of the think. */
+  private trees: TreeTally | null = null;
 
   public constructor(private readonly slot: number, private readonly seed: number) {}
 
@@ -44,7 +44,7 @@ export class SiteFinder {
       while (search.step < ring.length) {
         if (this.scans <= 0) return null;
         const tile = ring[(search.step + offset) % ring.length]!;
-        if (!this.worthTrying(world, kind, tile)) {
+        if (!this.worthTrying(world, kind, tile, centre, maxRing)) {
           this.scans--;
           search.step++;
           continue;
@@ -71,6 +71,7 @@ export class SiteFinder {
   public newThink(): void {
     this.budget = AI_CONFIG.siteTriesPerThink;
     this.scans = AI_CONFIG.siteScansPerThink;
+    this.trees = null;
   }
 
   /** Forgets the search state for `kind` (after a placement, so the next search starts near the centre again). */
@@ -119,21 +120,25 @@ export class SiteFinder {
     return Math.floor((Math.floor(hash2(this.seed, this.slot, ring) * 4) * count) / 4);
   }
 
-  /** The cheap checks that skip a tile without spending budget: wrong ground, no tree near a hut. */
-  private worthTrying(world: World, kind: ObjectKind, tile: TileCoord): boolean {
+  /** The cheap checks that skip a tile without spending budget: wrong ground, too few trees in a hut's reach. */
+  private worthTrying(world: World, kind: ObjectKind, tile: TileCoord, centre: TileCoord, maxRing: number): boolean {
     const info = OBJECT_KINDS[kind];
     if (info.ground !== null) return world.map.tileAt(tile.tx, tile.ty) === info.ground;
-    if (kind === ObjectKind.WoodcutterHut) return this.treeNear(world, tile, info.width, info.height);
-    return true;
+    const radius = info.production?.treeRadius;
+    if (radius == null) return true;
+    const reach = treeReach(tile.tx, tile.ty, info.width, info.height, radius);
+    return this.treeTally(world, centre, maxRing + Math.max(info.width, info.height) + radius).count(reach) >=
+      AI_CONFIG.hutMinTrees;
   }
 
-  /** Whether a Tree stands within `TREE_REACH` (4) tiles of the footprint at `tile`. */
-  private treeNear(world: World, tile: TileCoord, width: number, height: number): boolean {
-    for (let ty = tile.ty - TREE_REACH; ty < tile.ty + height + TREE_REACH; ty++) {
-      for (let tx = tile.tx - TREE_REACH; tx < tile.tx + width + TREE_REACH; tx++) {
-        if (world.objectAt(tx, ty)?.kind === ObjectKind.Tree) return true;
-      }
-    }
-    return false;
+  /** This think's tree count over the tiles within `extent` of `centre`, made on first use. */
+  private treeTally(world: World, centre: TileCoord, extent: number): TreeTally {
+    this.trees ??= new TreeTally(world, {
+      x0: centre.tx - extent,
+      y0: centre.ty - extent,
+      x1: centre.tx + extent,
+      y1: centre.ty + extent,
+    });
+    return this.trees;
   }
 }

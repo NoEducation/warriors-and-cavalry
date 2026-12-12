@@ -1,10 +1,13 @@
 // The economy advisor: after the opening, the storage, housing or gathering building the computer wants next.
 import type { EconomyView } from '../sim/economy';
-import { ObjectKind } from '../sim/object-kind';
+import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import type { PopulationSummary } from '../sim/population';
 import { RESOURCE_KINDS, ResourceKind } from '../sim/resource-kind';
+import type { World } from '../sim/world';
+import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
 import type { RealmSnapshot } from './realm-snapshot';
+import { TreeTally, treeReach } from './tree-tally';
 
 /** Buildings that employ a worker (or, for the Barracks, the room it asks of the housing). */
 const JOB_KINDS: readonly ObjectKind[] = Object.freeze([
@@ -44,6 +47,22 @@ export class EconomyAdvisor {
     if (storage !== null) return storage;
     if (!skipped.has(ObjectKind.Hovel) && this.needsHousing(snapshot, population)) return ObjectKind.Hovel;
     return this.gathererWanted(snapshot, economy, profile, skipped);
+  }
+
+  /**
+   * `demolish` commands for the own Woodcutter huts with no tree left within their tree radius: they gather nothing,
+   * yet fill the woodcutter cap and keep a worker. Call once per think; the gatherer is then built again by the trees.
+   */
+  public dryHuts(world: World, snapshot: RealmSnapshot): readonly WorldCommand[] {
+    const commands: WorldCommand[] = [];
+    const info = OBJECT_KINDS[ObjectKind.WoodcutterHut];
+    const radius = info.production?.treeRadius ?? 0;
+    for (const hut of snapshot.buildings) {
+      if (hut.kind !== ObjectKind.WoodcutterHut) continue;
+      const reach = treeReach(hut.tx, hut.ty, info.width, info.height, radius);
+      if (new TreeTally(world, reach).count(reach) === 0) commands.push({ type: 'demolish', objectId: hut.id });
+    }
+    return commands;
   }
 
   /**

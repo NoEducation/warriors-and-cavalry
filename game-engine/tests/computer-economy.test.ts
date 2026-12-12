@@ -49,6 +49,18 @@ describe('the computer economy', () => {
     expect(huts.some((o) => o.id > hut.id)).toBe(true);
   });
 
+  it('demolishes a woodcutter hut with no tree in its reach and builds one by the trees', () => {
+    const world = aiWorld();
+    const { player, inbox } = medium();
+    openSlot(world, 1);
+    const placed = world.apply({ type: 'placeBuilding', kind: ObjectKind.WoodcutterHut, tx: 120, ty: 100 }, 1);
+    expect(placed.ok ? 'ok' : placed.reason).toBe('ok');
+    const hutId = placed.ok ? placed.object.id : -1;
+    runWithComputers(world, inbox, [player], 600);
+    expect(world.objectById(hutId)).toBeUndefined();
+    expect(owned(world, ObjectKind.WoodcutterHut)).toBeGreaterThanOrEqual(2);
+  });
+
   it('drops a Quarry step that can never be placed and builds the Hovel after it', () => {
     const world = aiWorld({ quarryGround: false });
     const { player, inbox } = medium();

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { AI_CONFIG } from '../src/ai/ai-config';
 import { readRealm } from '../src/ai/realm-snapshot';
 import { SiteFinder } from '../src/ai/site-finder';
 import { ObjectKind, OBJECT_KINDS } from '../src/sim/object-kind';
@@ -30,20 +31,22 @@ describe('SiteFinder', () => {
     expect(world.canPlace(ObjectKind.Keep, site.tx, site.ty, 1).ok).toBe(true);
   });
 
-  it('puts a Woodcutter hut within 4 tiles of a tree', () => {
+  it('puts a Woodcutter hut where enough trees stand in its woodcutter\'s reach, passing a lone tree by the Keep', () => {
     const world = aiWorld();
     const finder = new SiteFinder(1, 7);
-    placeKeep(world, finder);
+    const keep = placeKeep(world, finder);
+    world.spawn(ObjectKind.Tree, keep.tx - 2, keep.ty); // a lone tree right by the Keep
     const hut = finder.find(world, ObjectKind.WoodcutterHut, readRealm(world, 1))!;
     expect(hut).not.toBeNull();
-    const { width, height } = OBJECT_KINDS[ObjectKind.WoodcutterHut];
-    let near = false;
-    for (let ty = hut.ty - 4; ty < hut.ty + height + 4; ty++) {
-      for (let tx = hut.tx - 4; tx < hut.tx + width + 4; tx++) {
-        if (world.objectAt(tx, ty)?.kind === ObjectKind.Tree) near = true;
+    const { width, height, production } = OBJECT_KINDS[ObjectKind.WoodcutterHut];
+    const r = production!.treeRadius!;
+    let trees = 0;
+    for (let ty = hut.ty - r; ty < hut.ty + height + r; ty++) {
+      for (let tx = hut.tx - r; tx < hut.tx + width + r; tx++) {
+        if (world.objectAt(tx, ty)?.kind === ObjectKind.Tree) trees++;
       }
     }
-    expect(near).toBe(true);
+    expect(trees).toBeGreaterThanOrEqual(AI_CONFIG.hutMinTrees);
   });
 
   it('puts a Quarry on the quarry ground', () => {

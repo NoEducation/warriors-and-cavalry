@@ -122,8 +122,8 @@ describe('the war planner', () => {
 
   it('a demolished target gets a new one on the next think, and no order names a dead unit', () => {
     const world = aiWorld();
-    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.WoodcutterHut, tx: 72, ty: 72 }, 0).ok).toBe(true);
-    const hut = world.objectAt(72, 72)!;
+    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.WoodcutterHut, tx: 74, ty: 74 }, 0).ok).toBe(true);
+    const hut = world.objectAt(74, 74)!; // within castleSkipRadius of the gathered group
     const { player, inbox } = computer();
     const bad: string[] = [];
     checking(inbox, bad);

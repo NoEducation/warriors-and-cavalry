@@ -52,7 +52,8 @@ export class ComputerBrain {
    * places what the builder can pay for, and sets aside steps and kinds the builder gave up on until
    * `AI_CONFIG.dropRetryTicks` have passed. After the placements come the army's `trainUnit` commands (only on a
    * think that placed nothing, so training never spends what a building was paid with), its home defence (sparing the
-   * attack group) and, last, the war planner's commands.
+   * attack group) and, last, the war planner's commands. Woodcutter huts with no tree left in reach are demolished
+   * first.
    */
   public think(world: World): readonly WorldCommand[] {
     const economy = world.economyOf(this.slot);
@@ -82,7 +83,8 @@ export class ComputerBrain {
       }
     }
     const army = this.armyCommands(world, snapshot, economy, commands.length > 0);
-    return [...commands, ...army, ...this.war.plan(world, snapshot, this.profile)];
+    const dry = this.economy.dryHuts(world, snapshot);
+    return [...dry, ...commands, ...army, ...this.war.plan(world, snapshot, this.profile)];
   }
 
   /** The army's `trainUnit` commands (none when `placed`) and its `orderAttack` commands defending the home area. */

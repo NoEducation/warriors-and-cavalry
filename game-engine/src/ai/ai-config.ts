@@ -55,6 +55,8 @@ export const AI_CONFIG: Readonly<{
   castleSkipRadius: number;
   /** Enemy soldiers this close (tiles) to the attack group count against it. */
   scoutRadius: number;
+  /** Fewest trees a new Woodcutter hut wants within its woodcutter's tree radius. */
+  hutMinTrees: number;
   /** A resource at this share (tenths) of capacity asks for storage. */
   storageFullTenths: number;
 }> = Object.freeze({
@@ -122,4 +124,5 @@ export const AI_CONFIG: Readonly<{
   castleSkipRadius: 30,
   scoutRadius: 14,
   storageFullTenths: 9,
+  hutMinTrees: 10,
 });
