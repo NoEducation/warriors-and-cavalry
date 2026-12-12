@@ -19,6 +19,13 @@ describe('AI_CONFIG', () => {
     }
   });
 
+  it('rebuilds slowly only on easy', () => {
+    const { easy, medium, hard } = AI_CONFIG.levels;
+    expect(easy.rebuildDelayTicks).toBeGreaterThan(medium.rebuildDelayTicks);
+    expect(medium.rebuildDelayTicks).toBe(0);
+    expect(hard.rebuildDelayTicks).toBe(0);
+  });
+
   it('opens with a Keep first', () => {
     for (const level of LEVELS) expect(AI_CONFIG.levels[level].opening[0]).toBe(2);
   });

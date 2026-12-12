@@ -34,6 +34,8 @@ export interface LevelProfile {
   readonly retreatBelowTenths: number;
   /** Whether it rebuilds a lost Barracks. */
   readonly rebuildsBarracks: boolean;
+  /** Ticks after a kind's count fell below the most it ever had before it places that kind again; 0 at once. */
+  readonly rebuildDelayTicks: number;
 }
 
 const K = ObjectKind;
@@ -83,6 +85,7 @@ export const AI_CONFIG: Readonly<{
       homeGuard: 2,
       retreatBelowTenths: 0,
       rebuildsBarracks: false,
+      rebuildDelayTicks: 1200,
     }),
     medium: Object.freeze({
       thinkTicks: 20,
@@ -102,6 +105,7 @@ export const AI_CONFIG: Readonly<{
       homeGuard: 3,
       retreatBelowTenths: 6,
       rebuildsBarracks: true,
+      rebuildDelayTicks: 0,
     }),
     hard: Object.freeze({
       thinkTicks: 10,
@@ -122,6 +126,7 @@ export const AI_CONFIG: Readonly<{
       homeGuard: 4,
       retreatBelowTenths: 8,
       rebuildsBarracks: true,
+      rebuildDelayTicks: 0,
     }),
   }),
   siteTriesPerThink: 400,
