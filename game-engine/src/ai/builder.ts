@@ -8,6 +8,7 @@ import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
+import { keepsHomeOpen } from './home-access';
 import type { RealmSnapshot } from './realm-snapshot';
 import type { SiteFinder } from './site-finder';
 import { woodReserve } from './wood-reserve';
@@ -97,7 +98,10 @@ export class Builder {
     return RESOURCE_KINDS.every((kind) => economy.amount(kind) - spent[kind]! >= cost[kind]);
   }
 
-  /** The finder's next site for `kind` that overlaps none of this think's planned footprints, or null. */
+  /**
+   * The finder's next site for `kind` that overlaps none of this think's planned footprints and keeps the home open
+   * (`keepsHomeOpen`, run once per such site), or null.
+   */
   private siteFor(
     world: World,
     kind: ObjectKind,
@@ -108,7 +112,8 @@ export class Builder {
       const site = this.finder.find(world, kind, snapshot);
       if (site === null) return null;
       const footprint = Footprint.of(kind, site.tx, site.ty);
-      if (!planned.some((other) => this.overlaps(footprint, other))) return site;
+      if (planned.some((other) => this.overlaps(footprint, other))) continue;
+      if (keepsHomeOpen(world, snapshot, planned, footprint)) return site;
     }
   }
 
