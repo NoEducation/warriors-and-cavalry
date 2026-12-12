@@ -76,4 +76,14 @@ describe('Builder wood reserve', () => {
     ];
     expect(placed(world, requests, AI_CONFIG.levels.hard)).toEqual([ObjectKind.WoodcutterHut]);
   });
+
+  it('places an affordable hut past an unaffordable Barracks, but nothing else past it', () => {
+    const world = withHuts(0);
+    const barracks: BuildRequest = { kind: ObjectKind.Barracks, reason: 'army' };
+    expect(placed(world, [barracks, { kind: ObjectKind.WoodcutterHut, reason: 'economy' }])).toEqual([
+      ObjectKind.WoodcutterHut,
+    ]);
+    const full = withHuts(2);
+    expect(placed(full, [barracks, { kind: ObjectKind.Hovel, reason: 'economy' }])).toEqual([]);
+  });
 });
