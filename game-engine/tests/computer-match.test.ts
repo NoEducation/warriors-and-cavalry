@@ -80,25 +80,32 @@ describe('a match against the computer', () => {
       expect(ended).toBe(3);
       expect(mediumWins).toBeGreaterThanOrEqual(2);
     }, 1_800_000);
-  });
 
-  it('thinks at Medium in under 8 ms on average on a generated map after 6000 ticks', () => {
-    const world = generatedWorld(1);
-    const players = [new ComputerPlayer(0, AI_CONFIG.levels.easy, 1), new ComputerPlayer(1, AI_CONFIG.levels.medium, 1)];
-    const inbox = new LocalInbox();
-    runWithComputers(world, inbox, players, 6000);
-    expect(world.outcome.phase).toBe('playing'); // still playing: its thinks do real work
-    expect(world.outcome.out).toEqual([]);
-    const medium = players[1];
-    const every = AI_CONFIG.levels.medium.thinkTicks;
-    let spent = 0;
-    for (let think = 0; think < 50; think++) {
-      while (world.tickCount % every !== 1 % every) world.tick();
-      const start = performance.now();
-      medium.beforeTick(world, inbox);
-      spent += performance.now() - start;
-      world.tick();
-    }
-    expect(spent / 50).toBeLessThan(8);
-  }, 300_000);
+    it('thinks at Medium in under 8 ms on average on a generated map after 6000 ticks', () => {
+      const world = generatedWorld(1);
+      const players = [
+        new ComputerPlayer(0, AI_CONFIG.levels.easy, 1),
+        new ComputerPlayer(1, AI_CONFIG.levels.medium, 1),
+      ];
+      const inbox = new LocalInbox();
+      runWithComputers(world, inbox, players, 6000);
+      expect(world.outcome.phase).toBe('playing'); // still playing: its thinks do real work
+      expect(world.outcome.out).toEqual([]);
+      const medium = players[1];
+      const every = AI_CONFIG.levels.medium.thinkTicks;
+      let spent = 0;
+      let most = 0;
+      for (let think = 0; think < 50; think++) {
+        while (world.tickCount % every !== 1 % every) world.tick();
+        const start = performance.now();
+        medium.beforeTick(world, inbox);
+        const took = performance.now() - start;
+        spent += took;
+        most = Math.max(most, took);
+        world.tick();
+      }
+      console.log(`Medium think: ${(spent / 50).toFixed(2)} ms on average, ${most.toFixed(2)} ms at most`);
+      expect(spent / 50).toBeLessThan(8);
+    }, 300_000);
+  });
 });

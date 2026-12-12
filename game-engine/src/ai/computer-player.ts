@@ -4,7 +4,7 @@ import type { WorldCommand } from '../sim/world-command';
 import type { LevelProfile } from './ai-config';
 import { ComputerBrain } from './computer-brain';
 
-/** Where the computer's commands go: the game's `CommandInbox` fits (declared here so `src/ai/` needs only `src/sim/`). */
+/** Where the computer sends commands; `CommandInbox` fits (declared here so `src/ai/` imports only `src/sim/`). */
 export interface CommandSink {
   /** Takes `command` from `slot` for `world`. */
   submit(world: World, slot: number, command: WorldCommand): unknown;

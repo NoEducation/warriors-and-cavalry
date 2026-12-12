@@ -18,12 +18,19 @@ const JOB_KINDS: readonly ObjectKind[] = Object.freeze([
   ObjectKind.Barracks,
 ]);
 
+/** A gathered resource, the building gathering it and the profile cap that limits that building. */
+interface Gatherer {
+  readonly resource: ResourceKind;
+  readonly kind: ObjectKind;
+  readonly cap: keyof LevelProfile['gatherers'];
+}
+
 /** The gathered resources, each with its gatherer and the profile cap that limits it, in `RESOURCE_KINDS` order. */
-const GATHERERS: readonly { resource: ResourceKind; kind: ObjectKind; cap: keyof LevelProfile['gatherers'] }[] = [
-  { resource: ResourceKind.Wood, kind: ObjectKind.WoodcutterHut, cap: 'woodcutters' },
-  { resource: ResourceKind.Stone, kind: ObjectKind.Quarry, cap: 'quarries' },
-  { resource: ResourceKind.Food, kind: ObjectKind.WheatFarm, cap: 'farms' },
-];
+const GATHERERS: readonly Gatherer[] = Object.freeze([
+  Object.freeze({ resource: ResourceKind.Wood, kind: ObjectKind.WoodcutterHut, cap: 'woodcutters' }),
+  Object.freeze({ resource: ResourceKind.Stone, kind: ObjectKind.Quarry, cap: 'quarries' }),
+  Object.freeze({ resource: ResourceKind.Food, kind: ObjectKind.WheatFarm, cap: 'farms' }),
+] as const);
 
 const NOTHING_SKIPPED: ReadonlySet<ObjectKind> = new Set();
 

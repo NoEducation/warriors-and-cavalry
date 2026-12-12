@@ -48,7 +48,12 @@ export class ArmyAdvisor {
    * (lowest id on a tie), queues below `COMBAT_CONFIG.queueLimit`; at most one per Barracks per think. Reads the
    * training queues of the slot's own Barracks only. Call once per think, after the builder spent its share.
    */
-  public train(world: World, snapshot: RealmSnapshot, economy: EconomyView, profile: LevelProfile): readonly WorldCommand[] {
+  public train(
+    world: World,
+    snapshot: RealmSnapshot,
+    economy: EconomyView,
+    profile: LevelProfile,
+  ): readonly WorldCommand[] {
     const queues: BarracksQueue[] = [];
     let spearmen = 0;
     let archers = 0;
