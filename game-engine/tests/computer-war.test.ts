@@ -12,8 +12,13 @@ import { UnitKind } from '../src/sim/unit-kind';
 import type { UnitView } from '../src/sim/unit-view';
 import type { World } from '../src/sim/world';
 import type { WorldCommand } from '../src/sim/world-command';
+import { Economy } from '../src/sim/economy';
+import { GameMap } from '../src/sim/game-map';
+import { resources } from '../src/sim/resource-kind';
+import { TileType } from '../src/sim/tiles';
+import { World as SimWorld } from '../src/sim/world';
 import { aiWorld, runWithComputers } from './ai-world';
-import { openSlot } from './match-world';
+import { MATCH_SIZE, openSlot, openSlotZero, warSetup } from './match-world';
 
 const MEDIUM = AI_CONFIG.levels.medium;
 const HARD = AI_CONFIG.levels.hard;
@@ -391,4 +396,55 @@ describe('a Hard computer attacking from two sides', () => {
     expect(attacks[0]!.type === 'orderAttack' && [...attacks[0]!.unitIds]).toEqual(group);
     expect(commands.some((c) => c.type === 'orderMove' && c.unitIds.some((id) => group.includes(id)))).toBe(false);
   });
+});
+
+/**
+ * A war world where slot 1's home is a small island in a two-tile water moat 18 and 19 tiles from (97, 97): its
+ * soldiers can never reach slot 0, and their searches stay small.
+ */
+function moatWorld(): World {
+  const tiles = new Uint8Array(MATCH_SIZE * MATCH_SIZE).fill(TileType.Grass);
+  for (let ty = 70; ty < MATCH_SIZE; ty++) {
+    for (let tx = 70; tx < MATCH_SIZE; tx++) {
+      const ring = Math.max(Math.abs(tx - 97), Math.abs(ty - 97));
+      if (ring === 18 || ring === 19) tiles[ty * MATCH_SIZE + tx] = TileType.Water;
+    }
+  }
+  const heights = new Float32Array((MATCH_SIZE + 1) * (MATCH_SIZE + 1));
+  const map = new GameMap(MATCH_SIZE, MATCH_SIZE, 1, heights, tiles);
+  const world = openSlotZero(new SimWorld(map, new Economy(resources(100, 100, 100)), warSetup()));
+  openSlot(world, 1);
+  return world;
+}
+
+/** Whether any of slot 0's buildings has lost hit points. */
+function slotZeroHurt(world: World): boolean {
+  return [...world.objects()].some((o) => {
+    if (o.owner !== 0) return false;
+    const hp = world.buildingHitPoints(o.id);
+    return hp !== null && hp.current < hp.max;
+  });
+}
+
+describe('a stalled attack', () => {
+  it('ends after attackDeadlineTicks without hurting a building, and the next attack takes the idle soldiers', () => {
+    const world = moatWorld();
+    const rally = rallyPoint(world, readRealm(world, 1))!;
+    // 11 Spearmen: the 3 lowest ids guard the home, so 8 go out, enough to attack at firstAttackTick.
+    for (const tile of tilesAround(world, rally, 11)) world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty);
+    const run = new PlannerRun(world);
+    for (let i = 0; i < 1000 && run.planner.group.size === 0; i++) run.think();
+    expect(run.planner.group.size).toBe(8);
+    const started = world.tickCount;
+    const idle = tilesAround(world, rally, 4).map((tile) => world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty).id);
+    const limit = MEDIUM.attackDeadlineTicks + 3 * MEDIUM.thinkTicks;
+    for (let i = 0; i < limit && run.planner.group.size > 0; i += MEDIUM.thinkTicks) run.think();
+    expect(run.planner.group.size).toBe(0);
+    expect(world.tickCount - started).toBeGreaterThanOrEqual(MEDIUM.attackDeadlineTicks);
+    expect(slotZeroHurt(world)).toBe(false);
+    for (let i = 0; i < 6000 && run.planner.group.size === 0; i += MEDIUM.thinkTicks) run.think();
+    const next = run.planner.group;
+    expect(next.size).toBeGreaterThan(0);
+    expect(idle.every((id) => next.has(id))).toBe(true);
+  }, 60_000);
 });

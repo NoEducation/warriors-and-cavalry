@@ -8,6 +8,7 @@ import { FlankPlan } from './flank-plan';
 import { type HomeAlarm, HomeWatch } from './home-watch';
 import { nearPoint, needsRally, rallyPoint } from './rally-point';
 import type { RealmSnapshot } from './realm-snapshot';
+import { SiegeProgress } from './siege-progress';
 import { outmatched, strengthOf } from './strength';
 import { attackTarget, groupCentre, targetStands } from './war-target';
 
@@ -29,6 +30,8 @@ export class WarPlanner {
   private readonly watch = new HomeWatch();
   /** The current attack's flank (profiles with `flanks`); null without one. */
   private flank: FlankPlan | null = null;
+  /** When the current attack last hurt an enemy building. */
+  private readonly progress = new SiegeProgress();
 
   /** The planner of one slot; `posted` (the tower watch's live set) are never counted among its free soldiers. */
   public constructor(private readonly posted: ReadonlySet<number> = new Set()) {}
@@ -44,10 +47,10 @@ export class WarPlanner {
    * enough, or the deadline passed; with `flanks`, a group of `attackMinSoldiers` or more splits in two and stages
    * before striking (`FlankPlan`; enemies near either half count against the whole group). Attacking: the group (but
    * a staging group, or a flank busy with its own target) is sent at its target, re-targeted only when it fell or the
-   * group shrank; it pulls back when losing (the deadline clock restarts then) and is called home when an intruder
-   * hurts the Keep or nears it. Gathering holds still while the home is threatened, and for an idle intruder at most
-   * `AI_CONFIG.gatherPauseThinks` thinks. None once the slot is out or the match ended. Call once per think, after
-   * the army advisor's commands.
+   * group shrank; it pulls back when losing or when no enemy building lost hit points for `attackDeadlineTicks` after
+   * staging (the deadline clock restarts then), and is called home when an intruder hurts the Keep or nears it.
+   * Gathering holds still while the home is threatened, and for an idle intruder at most `gatherPauseThinks` thinks.
+   * None once the slot is out or the match ended. Call once per think, after the army advisor's commands.
    */
   public plan(world: World, snapshot: RealmSnapshot, profile: LevelProfile): readonly WorldCommand[] {
     const outcome = world.outcome;
@@ -79,6 +82,7 @@ export class WarPlanner {
     this.phase = 'attacking';
     this.targetId = target;
     this.lastAttackTick = snapshot.tick;
+    this.progress.restart(world, snapshot);
     for (const soldier of gathered) this.members.add(soldier.id);
     if (!profile.flanks || gathered.length < profile.attackMinSoldiers) {
       return [{ type: 'orderAttack', unitIds: gathered.map((s) => s.id), targetObjectId: target }];
@@ -109,19 +113,17 @@ export class WarPlanner {
     const centre = groupCentre(main.length > 0 ? main : group);
     const centres = this.flank?.staging === true ? this.flank.centres(snapshot) : [centre];
     const losing = outmatched(group, snapshot.enemyUnits, centres, profile.retreatBelowTenths);
-    if (rally !== null && profile.retreatBelowTenths > 0 && losing) {
+    const stalled = this.progress.stalled(world, snapshot, this.flank?.staging === true, profile.attackDeadlineTicks);
+    if (rally !== null && ((profile.retreatBelowTenths > 0 && losing) || stalled)) {
       this.endAttack();
-      this.lastAttackTick = snapshot.tick; // the deadline counts from the retreat, so a half group is not sent back
+      this.lastAttackTick = snapshot.tick; // the deadline counts from the regroup, so a half group is not sent back
       return [{ type: 'orderMove', unitIds, tx: rally.tx, ty: rally.ty }];
     }
     if (this.groupShrank || this.targetId === null || !targetStands(world, snapshot, this.targetId)) {
       this.targetId = attackTarget(world, snapshot, centre, profile.raidsEconomy);
     }
     const target = this.targetId;
-    if (target === null) {
-      this.endAttack();
-      return [];
-    }
+    if (target === null) return this.endAttack();
     if (flankCommands.length > 0) return flankCommands; // the strike orders both halves already
     const resend = main.filter((s) => s.order !== 'attack' || s.target?.type !== 'building' || s.target.id !== target);
     if (resend.length === 0) return [];
@@ -139,11 +141,12 @@ export class WarPlanner {
     return living;
   }
 
-  /** Back to gathering: the group is let go, the target and flank forgotten; `lastAttackTick` stays. */
-  private endAttack(): void {
+  /** Back to gathering: the group is let go, the target and flank forgotten; `lastAttackTick` stays. No commands. */
+  private endAttack(): WorldCommand[] {
     this.phase = 'gathering';
     this.members.clear();
     this.targetId = null;
     this.flank = null;
+    return [];
   }
 }
