@@ -1,0 +1,113 @@
+// Every tunable of the computer player, per level and shared. Frozen; tune by editing the source.
+import { ObjectKind } from '../sim/object-kind';
+import type { Level } from '../sim/level';
+
+/** What one level of computer player builds, wants and dares. */
+export interface LevelProfile {
+  /** Ticks between two thinks. */
+  readonly thinkTicks: number;
+  /** Buildings it may place in one think. */
+  readonly buildsPerThink: number;
+  /** The buildings of its opening, in order. */
+  readonly opening: readonly ObjectKind[];
+  /** Caps on gatherer buildings. */
+  readonly gatherers: Readonly<Record<'woodcutters' | 'farms' | 'quarries', number>>;
+  /** How many Barracks it builds. */
+  readonly barracks: number;
+  /** The army it trains toward. */
+  readonly wantedArmy: number;
+  /** Spearmen to archers in what it trains. */
+  readonly mix: readonly [spearmen: number, archers: number];
+  /** The tick of the earliest attack. */
+  readonly firstAttackTick: number;
+  /** Fewest soldiers sent to attack. */
+  readonly attackMinSoldiers: number;
+  /** Own strength must be at least enemy strength times this over 10. */
+  readonly attackMarginTenths: number;
+  /** Ticks since the last attack started after which it attacks anyway. */
+  readonly attackDeadlineTicks: number;
+  /** Soldiers kept at home when attacking. */
+  readonly homeGuard: number;
+  /** An attack group retreats below this share (tenths) of its starting strength; 0 never. */
+  readonly retreatBelowTenths: number;
+  /** Whether it rebuilds a lost Barracks. */
+  readonly rebuildsBarracks: boolean;
+}
+
+const K = ObjectKind;
+
+/** The computer player's settings. */
+export const AI_CONFIG: Readonly<{
+  levels: Readonly<Record<Level, LevelProfile>>;
+  /** Candidate sites tried in one think. */
+  siteTriesPerThink: number;
+  /** Thinks without a site after which the step is dropped. */
+  giveUpTries: number;
+  /** Tiles from the own Keep toward the enemy Keep where an attack group gathers. */
+  rallyDistance: number;
+  /** Enemy soldiers this close (tiles) to the attack group count against it. */
+  scoutRadius: number;
+  /** A resource at this share (tenths) of capacity asks for storage. */
+  storageFullTenths: number;
+}> = Object.freeze({
+  levels: Object.freeze({
+    easy: Object.freeze({
+      thinkTicks: 30,
+      buildsPerThink: 1,
+      opening: Object.freeze([K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WheatFarm, K.Hovel]),
+      gatherers: Object.freeze({ woodcutters: 2, farms: 2, quarries: 1 }),
+      barracks: 1,
+      wantedArmy: 8,
+      mix: Object.freeze([3, 1] as const),
+      firstAttackTick: 6000,
+      attackMinSoldiers: 6,
+      attackMarginTenths: 15,
+      attackDeadlineTicks: 3600,
+      homeGuard: 2,
+      retreatBelowTenths: 0,
+      rebuildsBarracks: false,
+    }),
+    medium: Object.freeze({
+      thinkTicks: 20,
+      buildsPerThink: 1,
+      opening: Object.freeze([
+        K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.Quarry, K.Hovel,
+      ]),
+      gatherers: Object.freeze({ woodcutters: 4, farms: 4, quarries: 2 }),
+      barracks: 2,
+      wantedArmy: 14,
+      mix: Object.freeze([2, 1] as const),
+      firstAttackTick: 4200,
+      attackMinSoldiers: 8,
+      attackMarginTenths: 12,
+      attackDeadlineTicks: 2400,
+      homeGuard: 3,
+      retreatBelowTenths: 6,
+      rebuildsBarracks: true,
+    }),
+    hard: Object.freeze({
+      thinkTicks: 10,
+      buildsPerThink: 2,
+      opening: Object.freeze([
+        K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.WheatFarm, K.Quarry,
+        K.Quarry, K.Hovel,
+      ]),
+      gatherers: Object.freeze({ woodcutters: 5, farms: 5, quarries: 3 }),
+      barracks: 3,
+      wantedArmy: 24,
+      mix: Object.freeze([1, 1] as const),
+      firstAttackTick: 3000,
+      attackMinSoldiers: 8,
+      attackMarginTenths: 10,
+      attackDeadlineTicks: 1800,
+      homeGuard: 4,
+      retreatBelowTenths: 8,
+      rebuildsBarracks: true,
+    }),
+  }),
+  siteTriesPerThink: 400,
+  giveUpTries: 8,
+  rallyDistance: 10,
+  scoutRadius: 14,
+  storageFullTenths: 9,
+});
