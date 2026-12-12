@@ -12,6 +12,7 @@ import { MATCH_SIZE, openSlotZero, warSetup } from './match-world';
 export interface AiWorldOptions {
   readonly quarryGround?: boolean;
   readonly farmPatchOnly?: boolean;
+  readonly forest?: boolean;
 }
 
 /**
@@ -21,7 +22,7 @@ export interface AiWorldOptions {
  * makes the ground Sand except a 6 × 6 Grass patch at tx 112..117, ty 112..117, the only place a Wheat farm fits.
  */
 export function aiWorld(options: AiWorldOptions = {}): World {
-  const { quarryGround = true, farmPatchOnly = false } = options;
+  const { quarryGround = true, farmPatchOnly = false, forest = false } = options;
   const tiles = new Uint8Array(MATCH_SIZE * MATCH_SIZE).fill(farmPatchOnly ? TileType.Sand : TileType.Grass);
   const paint = (x0: number, x1: number, y0: number, y1: number, type: TileType): void => {
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) tiles[ty * MATCH_SIZE + tx] = type;
@@ -32,8 +33,9 @@ export function aiWorld(options: AiWorldOptions = {}): World {
   const heights = new Float32Array((MATCH_SIZE + 1) * (MATCH_SIZE + 1));
   const map = new GameMap(MATCH_SIZE, MATCH_SIZE, 1, heights, tiles);
   const world = new World(map, new Economy(resources(100, 100, 100)), warSetup());
-  for (let ty = 112; ty <= 118; ty++) {
-    for (let tx = 84; tx <= 90; tx++) if ((tx + ty) % 2 === 0) world.spawn(ObjectKind.Tree, tx, ty);
+  const [x0, x1, y0, y1] = forest ? [66, 92, 104, 127] : [84, 90, 112, 118];
+  for (let ty = y0; ty <= y1; ty++) {
+    for (let tx = x0; tx <= x1; tx++) if ((tx + ty) % 2 === 0) world.spawn(ObjectKind.Tree, tx, ty);
   }
   return openSlotZero(world);
 }

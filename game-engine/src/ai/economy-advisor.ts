@@ -32,7 +32,7 @@ export class EconomyAdvisor {
   /**
    * After the opening: the gathering, housing or storage building wanted now, or null. The first rule that applies:
    * storage when a resource is at `AI_CONFIG.storageFullTenths` of its capacity (a Granary for Food, else a
-   * Stockpile); a Hovel when the workers fill the housing and the job buildings outnumber it; the gatherer of the
+   * Stockpile) and the slot owns fewer of that storage than `profile.storage` allows; a Hovel when the workers fill the housing and the job buildings outnumber it; the gatherer of the
    * scarcest of Wood, Stone and Food (lowest tenths of capacity, ties in `RESOURCE_KINDS` order) that is below its cap.
    * Kinds in `skipped` (the brain's dropped kinds: no site anywhere) never apply.
    */
@@ -43,7 +43,7 @@ export class EconomyAdvisor {
     profile: LevelProfile,
     skipped: ReadonlySet<ObjectKind> = NOTHING_SKIPPED,
   ): ObjectKind | null {
-    const storage = this.storageWanted(economy, skipped);
+    const storage = this.storageWanted(snapshot, economy, profile, skipped);
     if (storage !== null) return storage;
     if (!skipped.has(ObjectKind.Hovel) && this.needsHousing(snapshot, population)) return ObjectKind.Hovel;
     return this.gathererWanted(snapshot, economy, profile, skipped);
@@ -67,13 +67,20 @@ export class EconomyAdvisor {
 
   /**
    * The storage building for the first resource (in `RESOURCE_KINDS` order) that is nearly full and whose storage
-   * kind is not skipped, or null.
+   * kind is neither skipped nor at its `profile.storage` cap, or null.
    */
-  private storageWanted(economy: EconomyView, skipped: ReadonlySet<ObjectKind>): ObjectKind | null {
+  private storageWanted(
+    snapshot: RealmSnapshot,
+    economy: EconomyView,
+    profile: LevelProfile,
+    skipped: ReadonlySet<ObjectKind>,
+  ): ObjectKind | null {
     for (const kind of RESOURCE_KINDS) {
       if (economy.amount(kind) * 10 < AI_CONFIG.storageFullTenths * economy.capacity(kind)) continue;
-      const storage = kind === ResourceKind.Food ? ObjectKind.Granary : ObjectKind.Stockpile;
-      if (!skipped.has(storage)) return storage;
+      const food = kind === ResourceKind.Food;
+      const storage = food ? ObjectKind.Granary : ObjectKind.Stockpile;
+      const cap = food ? profile.storage.granaries : profile.storage.stockpiles;
+      if (!skipped.has(storage) && (snapshot.counts.get(storage) ?? 0) < cap) return storage;
     }
     return null;
   }

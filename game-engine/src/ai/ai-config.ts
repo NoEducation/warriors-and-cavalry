@@ -12,6 +12,8 @@ export interface LevelProfile {
   readonly opening: readonly ObjectKind[];
   /** Caps on gatherer buildings. */
   readonly gatherers: Readonly<Record<'woodcutters' | 'farms' | 'quarries', number>>;
+  /** Caps on storage buildings asked for by full stores (the opening's count too). */
+  readonly storage: Readonly<Record<'stockpiles' | 'granaries', number>>;
   /** How many Barracks it builds. */
   readonly barracks: number;
   /** The army it trains toward. */
@@ -57,7 +59,7 @@ export const AI_CONFIG: Readonly<{
   scoutRadius: number;
   /** Fewest trees a new Woodcutter hut wants within its woodcutter's tree radius. */
   hutMinTrees: number;
-  /** A resource at this share (tenths) of capacity asks for storage. */
+  /** A resource at this share (tenths) of capacity asks for storage (up to the profile's `storage` caps). */
   storageFullTenths: number;
 }> = Object.freeze({
   levels: Object.freeze({
@@ -66,6 +68,7 @@ export const AI_CONFIG: Readonly<{
       buildsPerThink: 1,
       opening: Object.freeze([K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WheatFarm, K.Hovel]),
       gatherers: Object.freeze({ woodcutters: 2, farms: 2, quarries: 1 }),
+      storage: Object.freeze({ stockpiles: 2, granaries: 2 }),
       barracks: 1,
       wantedArmy: 8,
       mix: Object.freeze([3, 1] as const),
@@ -84,6 +87,7 @@ export const AI_CONFIG: Readonly<{
         K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.Quarry, K.Hovel,
       ]),
       gatherers: Object.freeze({ woodcutters: 4, farms: 4, quarries: 2 }),
+      storage: Object.freeze({ stockpiles: 3, granaries: 2 }),
       barracks: 2,
       wantedArmy: 14,
       mix: Object.freeze([2, 1] as const),
@@ -103,6 +107,7 @@ export const AI_CONFIG: Readonly<{
         K.Quarry, K.Hovel,
       ]),
       gatherers: Object.freeze({ woodcutters: 5, farms: 5, quarries: 3 }),
+      storage: Object.freeze({ stockpiles: 4, granaries: 3 }),
       barracks: 3,
       wantedArmy: 24,
       mix: Object.freeze([1, 1] as const),

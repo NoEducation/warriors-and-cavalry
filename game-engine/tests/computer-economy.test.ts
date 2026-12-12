@@ -3,6 +3,7 @@ import { AI_CONFIG } from '../src/ai/ai-config';
 import { ComputerPlayer } from '../src/ai/computer-player';
 import { LocalInbox } from '../src/multiplayer/local-inbox';
 import { ObjectKind } from '../src/sim/object-kind';
+import { ResourceKind } from '../src/sim/resource-kind';
 import type { World } from '../src/sim/world';
 import { aiWorld, runWithComputers } from './ai-world';
 import { openSlot } from './match-world';
@@ -85,4 +86,18 @@ describe('the computer economy after a drop', () => {
     runWithComputers(world, inbox, [player], AI_CONFIG.dropRetryTicks + 400);
     expect(owned(world, ObjectKind.WheatFarm)).toBe(1);
   });
+});
+
+describe('the computer storage', () => {
+  it('keeps its Stockpiles and Granaries few over a long game with full stores', () => {
+    const world = aiWorld({ forest: true });
+    const peaceful = { ...AI_CONFIG.levels.medium, firstAttackTick: 1_000_000, attackDeadlineTicks: 1_000_000 };
+    const player = new ComputerPlayer(1, peaceful, 7);
+    runWithComputers(world, new LocalInbox(), [player], 24_000);
+    expect(world.outcome.phase).toBe('playing');
+    const economy = world.economyOf(1)!;
+    expect(economy.amount(ResourceKind.Stone) * 10).toBeGreaterThanOrEqual(9 * economy.capacity(ResourceKind.Stone));
+    expect(owned(world, ObjectKind.Stockpile)).toBeLessThanOrEqual(peaceful.storage.stockpiles);
+    expect(owned(world, ObjectKind.Granary)).toBeLessThanOrEqual(peaceful.storage.granaries);
+  }, 120_000);
 });

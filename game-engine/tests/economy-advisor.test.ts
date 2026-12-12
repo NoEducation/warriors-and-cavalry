@@ -43,4 +43,13 @@ describe('EconomyAdvisor', () => {
     const skipped = new Set([ObjectKind.Stockpile]);
     expect(new EconomyAdvisor().wants(snapshot, nearlyFull, population, profile, skipped)).toBe(ObjectKind.Granary);
   });
+
+  it('asks for no more storage of a kind at its profile cap', () => {
+    const counts = new Map([...snapshot.counts, [ObjectKind.Stockpile, profile.storage.stockpiles]]);
+    const full = { ...snapshot, counts };
+    expect(new EconomyAdvisor().wants(full, nearlyFull, population, profile)).toBe(ObjectKind.Granary);
+    const both = { ...snapshot, counts: new Map([...counts, [ObjectKind.Granary, profile.storage.granaries]]) };
+    const wanted = new EconomyAdvisor().wants(both, nearlyFull, population, profile);
+    expect(wanted === ObjectKind.Stockpile || wanted === ObjectKind.Granary).toBe(false);
+  });
 });
