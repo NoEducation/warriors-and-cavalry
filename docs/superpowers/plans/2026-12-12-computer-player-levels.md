@@ -305,3 +305,9 @@ later PR.
   once per candidate that passed the cheap checks. If the home is closed already without the candidate, the site is
   allowed, so the builder never stops altogether. `WallRing.fits` also requires every Gate-corridor tile to be free
   ground. Together these stop a computer from walling itself in with its own buildings.
+- **A wall ring may run over trees.** On wooded maps every margin met a tree, so Hard never planned its ring. A
+  perimeter tile holding a tree or stump now fits when a Wall would stand there once it is gone, up to
+  `wallTreeTiles` (12) such tiles per ring; the Gate tile, the Tower footprints and the corridor stay strict. The castle
+  advisor passes over a side whose only gaps are trees or stumps and walls them on a later think, once a woodcutter has
+  cleared them. Trees do not block walking, so those gaps stay open until then; on seed 4242 they lie out of reach of
+  every hut and stay open (a follow-up: a hut placed to clear them).
