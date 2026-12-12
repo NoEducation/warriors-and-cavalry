@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Language } from '../src/i18n/language';
-import { EN, PL } from '../src/i18n/messages';
+import { EN, type Messages, PL } from '../src/i18n/messages';
 import { Translator } from '../src/i18n/translator';
+import type { Level } from '../src/sim/level';
+import type { SetupChoice } from '../src/ui/setup-panel';
 import { type MenuEntry, StartMenu } from '../src/ui/start-menu';
-import { FakeElement, installFakeDocument } from './fake-dom';
+import { FakeElement, installFakeDocument, keyEvent } from './fake-dom';
 
 let made: FakeElement[] = [];
 const all = (tag: string): FakeElement[] => made.filter((e) => e.tagName === tag);
@@ -17,27 +19,39 @@ const entry = (value: string): FakeElement => {
   if (!found) throw new Error(`no entry ${value}`);
   return found;
 };
-const seedField = (): FakeElement => all('input').find((e) => e.inputMode === 'numeric')!;
-const dice = (): FakeElement => all('button').find((e) => e.name !== 'type')!;
+const seedField = (): FakeElement => all('input').filter((e) => e.inputMode === 'numeric').at(-1)!;
+const dice = (): FakeElement => all('button').find((e) => e.className === 'dice')!;
+const panel = (name: string): FakeElement | undefined => all('form').find((e) => e.className.startsWith(name) && !e.removed);
+const press = (text: string): void => {
+  all('button').findLast((e) => e.textContent === text)!.dispatchEvent(new Event('click'));
+};
 
 type Type = 'raiders' | 'computer' | 'online';
+const COMPUTER = { levelLabel: (m: Messages) => m.menu.setup.computerLevel, hints: (m: Messages) => m.menu.setup.computerHints };
+const RAIDERS = { levelLabel: (m: Messages) => m.menu.setup.raiderLevel, hints: (m: Messages) => m.menu.setup.raiderHints };
 const ENTRIES: readonly MenuEntry<Type>[] = [
-  { value: 'computer', label: (m) => m.menu.entries.computer, icon: 'play', primary: true },
-  { value: 'raiders', label: (m) => m.menu.entries.raiders, icon: 'swords', primary: false },
-  { value: 'online', label: (m) => m.menu.entries.online, icon: 'globe', primary: false },
+  { value: 'computer', label: (m) => m.menu.entries.computer, icon: 'play', primary: true, setup: COMPUTER },
+  { value: 'raiders', label: (m) => m.menu.entries.raiders, icon: 'swords', primary: false, setup: RAIDERS },
+  { value: 'online', label: (m) => m.menu.entries.online, icon: 'globe', primary: false, setup: null },
 ];
 
 interface Built {
   readonly start: StartMenu<Type>;
   readonly root: FakeElement;
-  readonly started: [number, Type][];
+  readonly started: [Type, SetupChoice | null][];
   readonly chosen: Language[];
   readonly sounds: { muted: boolean; music: number; effects: number }[];
 }
 
-function menu(translator: Translator, focused: Type = 'computer'): Built {
+interface Extra {
+  readonly focused?: Type;
+  readonly openSetup?: Type | null;
+  readonly level?: Level;
+}
+
+function menu(translator: Translator, extra: Extra = {}): Built {
   const root = new FakeElement('div');
-  const started: [number, Type][] = [];
+  const started: [Type, SetupChoice | null][] = [];
   const chosen: Language[] = [];
   const sounds: { muted: boolean; music: number; effects: number }[] = [];
   const start = new StartMenu<Type>(root as unknown as HTMLElement, {
@@ -45,9 +59,12 @@ function menu(translator: Translator, focused: Type = 'computer'): Built {
     parseSeed: (text) => (/^\d+$/.test(text) ? Number(text) : null),
     randomSeed: () => 99,
     entries: ENTRIES,
-    focused,
-    onStart: (seed, type) => started.push([seed, type]),
+    initialLevel: extra.level ?? 'medium',
+    focused: extra.focused ?? 'computer',
+    openSetup: extra.openSetup ?? null,
+    onStart: (type, choice) => started.push([type, choice]),
     texts: translator.scope(),
+    newScope: () => translator.scope(),
     language: { current: translator.language, choose: (language) => chosen.push(language) },
     playerName: (m) => m.lobby.defaultPlayer,
     sound: { current: { muted: false, music: 0.5, effects: 0.8 }, change: (settings) => sounds.push({ ...settings }) },
@@ -92,50 +109,87 @@ describe('StartMenu', () => {
     ]);
   });
 
-  it('pressing an entry starts its game type with the typed seed', () => {
+  it('has no seed line on the main panel', () => {
+    menu(new Translator('en'));
+    expect(all('label').filter((e) => e.className === 'seed-line' && !e.removed)).toHaveLength(0);
+    expect(panel('setup-panel')).toBeUndefined();
+  });
+
+  it('computer opens its setup', () => {
     const { started, root } = menu(new Translator('en'));
-    seedField().value = '42';
     submit(entry('computer'));
-    expect(started).toEqual([[42, 'computer']]);
+    expect(panel('start-panel')!.hidden).toBe(true);
+    expect(panel('setup-panel')).toBeDefined();
+    expect(root.hidden).toBe(false);
+    press(EN.menu.setup.start);
+    expect(started).toEqual([['computer', { seed: 7, level: 'medium' }]]);
     expect(root.hidden).toBe(true);
   });
 
-  it('an invalid seed starts nothing and shows the hint until the field is edited', () => {
+  it('online starts at once', () => {
     const { started } = menu(new Translator('en'));
-    seedField().value = 'abc';
-    submit(entry('raiders'));
-    expect(started).toEqual([]);
-    const hint = all('div').find((e) => e.className === 'hint')!;
-    expect(hint.textContent).toBe(EN.menu.seedHint);
-    seedField().dispatchEvent(new Event('input'));
-    expect(hint.textContent).toBe('');
+    submit(entry('online'));
+    expect(started).toEqual([['online', null]]);
+    expect(panel('setup-panel')).toBeUndefined();
   });
 
-  it('a disabled entry cannot be started, and Enter starts the first enabled one instead', () => {
-    const { start, started } = menu(new Translator('en'), 'online');
+  it('Back returns to the menu, keeping the typed seed and the level', () => {
+    const { started } = menu(new Translator('en'));
+    submit(entry('raiders'));
+    seedField().value = '55';
+    press(EN.menu.setup.levels.hard);
+    press(EN.menu.setup.back);
+    expect(panel('setup-panel')).toBeUndefined();
+    expect(panel('start-panel')!.hidden).toBe(false);
+    expect(entry('raiders').focused).toBe(true);
+    submit(entry('computer'));
+    expect(seedField().value).toBe('55');
+    press(EN.menu.setup.start);
+    expect(started).toEqual([['computer', { seed: 55, level: 'hard' }]]);
+  });
+
+  it('a link opens the setup', () => {
+    const { started } = menu(new Translator('en'), { openSetup: 'raiders', level: 'hard' });
+    expect(panel('start-panel')!.hidden).toBe(true);
+    press(EN.menu.setup.start);
+    expect(started).toEqual([['raiders', { seed: 7, level: 'hard' }]]);
+  });
+
+  it('an invalid seed in the setup starts nothing', () => {
+    const { started } = menu(new Translator('en'));
+    submit(entry('raiders'));
+    seedField().value = 'abc';
+    press(EN.menu.setup.start);
+    expect(started).toEqual([]);
+    expect(seedField().focused).toBe(true);
+  });
+
+  it('Escape in the setup goes back', () => {
+    menu(new Translator('en'));
+    submit(entry('computer'));
+    panel('setup-panel')!.dispatchEvent(keyEvent('Escape'));
+    expect(panel('setup-panel')).toBeUndefined();
+  });
+
+  it('a disabled entry cannot be started, and Enter opens the first enabled one instead', () => {
+    const { start, started } = menu(new Translator('en'), { focused: 'online' });
     start.setChoiceEnabled('online', false);
     expect(entry('online').disabled).toBe(true);
     submit(null);
-    expect(started).toEqual([[7, 'computer']]);
+    expect(started).toEqual([]);
+    expect(panel('setup-panel')).toBeDefined();
   });
 
-  it('Enter in the seed field starts the focused entry', () => {
-    const { started } = menu(new Translator('en'), 'raiders');
+  it('Enter opens the setup of the focused entry', () => {
+    const { started } = menu(new Translator('en'), { focused: 'raiders' });
     submit(null);
-    expect(started).toEqual([[7, 'raiders']]);
-  });
-
-  it('Enter in the seed field starts the focused entry, not the first button', () => {
-    const { started } = menu(new Translator('en'), 'raiders');
-    const enter = new Event('keydown', { cancelable: true });
-    Object.defineProperty(enter, 'key', { value: 'Enter' });
-    seedField().dispatchEvent(enter);
-    expect(started).toEqual([[7, 'raiders']]);
-    expect(enter.defaultPrevented).toBe(true);
+    expect(started).toEqual([]);
+    expect(panel('setup-panel')).toBeDefined();
+    expect(all('h2').find((e) => e.textContent === EN.menu.entries.raiders)).toBeDefined();
   });
 
   it('the focused entry gets the focus back when it is enabled again', () => {
-    const { start } = menu(new Translator('en'), 'online');
+    const { start } = menu(new Translator('en'), { focused: 'online' });
     start.setChoiceEnabled('online', false);
     expect(entry('online').focused).toBe(false);
     start.setChoiceEnabled('online', true);
@@ -143,19 +197,19 @@ describe('StartMenu', () => {
   });
 
   it('the dice rolls a new seed', () => {
-    menu(new Translator('en'));
+    menu(new Translator('en'), { openSetup: 'computer' });
     dice().dispatchEvent(new Event('click'));
     expect(seedField().value).toBe('99');
   });
 
   it('the focused entry has the keyboard focus', () => {
-    menu(new Translator('en'), 'online');
+    menu(new Translator('en'), { focused: 'online' });
     expect(entry('online').focused).toBe(true);
   });
 
   it('every zone follows the language, keeping what the player typed', () => {
     const translator = new Translator('en');
-    const { start } = menu(translator);
+    const { start } = menu(translator, { openSetup: 'computer' });
     seedField().value = '123';
     start.setServerStatus((m) => m.menu.server.checking, 'checking');
     const count = made.length;

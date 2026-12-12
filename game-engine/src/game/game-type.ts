@@ -17,9 +17,11 @@ export interface MatchPlayers {
 
 /** The start menu's entries, in menu order: the computer (the main entry), the raiders, online. */
 const ENTRIES: MenuEntry<GameType>[] = [
-  { value: 'computer', label: (m) => m.menu.entries.computer, icon: 'play', primary: true },
-  { value: 'raiders', label: (m) => m.menu.entries.raiders, icon: 'swords', primary: false },
-  { value: 'online', label: (m) => m.menu.entries.online, icon: 'globe', primary: false },
+  { value: 'computer', label: (m) => m.menu.entries.computer, icon: 'play', primary: true,
+    setup: { levelLabel: (m) => m.menu.setup.computerLevel, hints: (m) => m.menu.setup.computerHints } },
+  { value: 'raiders', label: (m) => m.menu.entries.raiders, icon: 'swords', primary: false,
+    setup: { levelLabel: (m) => m.menu.setup.raiderLevel, hints: (m) => m.menu.setup.raiderHints } },
+  { value: 'online', label: (m) => m.menu.entries.online, icon: 'globe', primary: false, setup: null },
 ];
 export const GAME_TYPE_ENTRIES: readonly MenuEntry<GameType>[] = Object.freeze(ENTRIES.map((entry) => Object.freeze(entry)));
 

@@ -24,8 +24,8 @@ export interface SetupPanelOptions {
   readonly texts: TextScope;
   /** Runs when the player starts with a valid seed. */
   readonly onStart: (choice: SetupChoice) => void;
-  /** Runs on Back or Escape, with the seed text as typed so far. */
-  readonly onBack: (seedText: string) => void;
+  /** Runs on Back or Escape, with the seed text as typed so far and the level chosen so far. */
+  readonly onBack: (seedText: string, level: Level) => void;
 }
 
 export class SetupPanel {
@@ -130,7 +130,7 @@ export class SetupPanel {
   private back(): void {
     if (this.done) return;
     this.done = true;
-    this.options.onBack(this.input.value);
+    this.options.onBack(this.input.value, this.levels.value);
   }
 
   private setInvalid(invalid: boolean): void {

@@ -16,8 +16,8 @@ import type { GameElements } from './game-elements';
 import { OnlineMatch } from './online-match';
 import { isSelfTestPage, selfTestPage } from './self-test-page';
 import { GAME_CONFIG } from './game-config';
-import { GAME_TYPE_ENTRIES, type GameType, parseGameType, writeGameTypeToUrl } from './game-type';
-import { writeLevelToUrl } from './level-choice';
+import { GAME_TYPE_ENTRIES, type GameType, parseGameType, setupTypeIn, writeGameTypeToUrl } from './game-type';
+import { parseLevel, writeLevelToUrl } from './level-choice';
 import { loadPlayerName } from './player-name';
 import { parseSeed, parseSeedText, randomSeed, writeSeedToUrl } from './seed';
 import { serverStatusState, serverStatusText } from './server-status-text';
@@ -76,14 +76,19 @@ export class GameLauncher {
     }
     this.backdrop.start(this.loader);
     this.elements.audio.menu();
+    const onlineSeed = new URLSearchParams(location.search).has('seed') ? parseSeed(location.search) : randomSeed();
     const menu = new StartMenu<GameType>(this.elements.menuRoot, {
       initialSeed: parseSeed(location.search),
       parseSeed: parseSeedText,
       randomSeed,
       entries: GAME_TYPE_ENTRIES,
+      initialLevel: parseLevel(location.search),
       focused: parseGameType(location.search),
-      onStart: (seed, type) => void Effect.runFork(this.begin(seed, type, 'medium')),
+      openSetup: setupTypeIn(location.search),
+      onStart: (type, choice) =>
+        void Effect.runFork(this.begin(choice?.seed ?? onlineSeed, type, choice?.level ?? 'medium')),
       texts: this.translator.scope(),
+      newScope: () => this.translator.scope(),
       language: { current: this.translator.language, choose: (language) => this.translator.setLanguage(language) },
       playerName: (m) => loadPlayerName(m.lobby.defaultPlayer),
       sound: this.elements.audio.sound,
