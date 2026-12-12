@@ -12,6 +12,7 @@ import type { UnitView } from '../src/sim/unit-view';
 import type { World } from '../src/sim/world';
 import type { WorldCommand } from '../src/sim/world-command';
 import { aiWorld, runWithComputers } from './ai-world';
+import { openSlot } from './match-world';
 
 const MEDIUM = AI_CONFIG.levels.medium;
 
@@ -161,5 +162,93 @@ describe('the war planner', () => {
     runWithComputers(world, inbox, [player], 600);
     expect(inbox.log.length).toBe(before);
     expect(new WarPlanner().plan(world, readRealm(world, 1), MEDIUM)).toEqual([]);
+  });
+});
+
+/** A Medium war planner for slot 1 driven by hand, its commands applied as slot 1 after every think. */
+class PlannerRun {
+  public readonly planner = new WarPlanner();
+  /** Every command the planner gave, with the tick it gave it. */
+  public readonly given: { tick: number; command: WorldCommand }[] = [];
+
+  public constructor(public readonly world: World) {}
+
+  /** Runs `thinks` Medium thinks (one plan, then `thinkTicks` ticks each). */
+  public think(thinks = 1): void {
+    for (let i = 0; i < thinks; i++) {
+      for (const command of this.planner.plan(this.world, readRealm(this.world, 1), MEDIUM)) {
+        this.given.push({ tick: this.world.tickCount, command });
+        this.world.apply(command, 1);
+      }
+      for (let t = 0; t < MEDIUM.thinkTicks; t++) this.world.tick();
+    }
+  }
+
+  /** The commands given from tick `from` on that send the attack group at the unit `id`. */
+  public recallsAt(id: number, from: number): number {
+    return this.given.filter((g) => g.tick >= from && g.command.type === 'orderAttack' && g.command.targetUnitId === id)
+      .length;
+  }
+}
+
+/** Slot 1's Keep and its hit points now. */
+function keepOf(world: World): { id: number; current: number } {
+  const keep = [...world.objects()].find((o) => o.owner === 1 && o.kind === ObjectKind.Keep)!;
+  return { id: keep.id, current: world.buildingHitPoints(keep.id)!.current };
+}
+
+/**
+ * A war world where slot 1 has its opening and twelve Spearmen at its rally point, and a slot-0 Spearman (the
+ * returned scout) hurt slot 1's Keep and then walked to an idle spot in slot 1's home area far from the Keep, all
+ * while the planner thought.
+ */
+function hurtKeepWithScout(): { run: PlannerRun; scout: number } {
+  const world = aiWorld();
+  openSlot(world, 1);
+  const rally = rallyPoint(world, readRealm(world, 1))!;
+  for (const tile of tilesAround(world, rally, 12)) world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty);
+  const run = new PlannerRun(world);
+  const scout = world.spawnUnit(0, UnitKind.Spearman, 97, 96).id; // by the Keep's south-east corner
+  const keep = keepOf(world);
+  expect(world.apply({ type: 'orderAttack', unitIds: [scout], targetObjectId: keep.id }, 0).ok).toBe(true);
+  for (let i = 0; i < 100 && keepOf(world).current === keep.current; i++) run.think();
+  expect(keepOf(world).current).toBeLessThan(keep.current);
+  expect(world.apply({ type: 'orderMove', unitIds: [scout], tx: 118, ty: 108 }, 0).ok).toBe(true);
+  run.think(30); // the scout walks off and stands idle
+  expect(world.unitById(scout)!.order).toBe('idle');
+  return { run, scout };
+}
+
+describe('the war planner with an intruder at home', () => {
+  it('starts its attack despite a lone idle scout, and a hurt Keep the scout left does not call it home', () => {
+    const { run, scout } = hurtKeepWithScout();
+    const world = run.world;
+    while (world.tickCount < MEDIUM.firstAttackTick) run.think();
+    const attacking = (): boolean => run.planner.group.size > 0;
+    const limit = (AI_CONFIG.gatherPauseThinks + 5) * MEDIUM.thinkTicks;
+    for (let t = 0; t < limit && !attacking(); t += MEDIUM.thinkTicks) run.think();
+    expect(attacking()).toBe(true);
+    const from = world.tickCount;
+    run.think(20);
+    expect(run.recallsAt(scout, from)).toBe(0);
+    expect(run.planner.group.size).toBeGreaterThan(0);
+  });
+
+  it('calls the attack group home when the Keep is losing hit points now', () => {
+    const { run, scout } = hurtKeepWithScout();
+    const world = run.world;
+    while (world.tickCount < MEDIUM.firstAttackTick) run.think();
+    for (let i = 0; i < AI_CONFIG.gatherPauseThinks + 5 && run.planner.group.size === 0; i++) run.think();
+    expect(run.planner.group.size).toBeGreaterThan(0);
+    const keep = keepOf(world);
+    expect(world.apply({ type: 'orderAttack', unitIds: [scout], targetObjectId: keep.id }, 0).ok).toBe(true);
+    let hitAt = -1;
+    for (let i = 0; i < 100 && hitAt < 0; i++) {
+      run.think();
+      if (keepOf(world).current < keep.current) hitAt = world.tickCount;
+    }
+    expect(hitAt).toBeGreaterThan(0);
+    run.think(2);
+    expect(run.recallsAt(scout, hitAt - MEDIUM.thinkTicks)).toBeGreaterThan(0);
   });
 });

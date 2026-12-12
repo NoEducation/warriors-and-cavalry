@@ -1,10 +1,10 @@
 // The war planner: gathers soldiers at the rally point, sends them at the enemy and pulls them back when losing.
-import { tileInArea } from '../sim/home-area';
 import type { TileCoord } from '../sim/tile-coord';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
+import { type HomeAlarm, HomeWatch } from './home-watch';
 import { rallyPoint } from './rally-point';
 import type { RealmSnapshot } from './realm-snapshot';
 import { strengthOf } from './strength';
@@ -24,6 +24,8 @@ export class WarPlanner {
   private lastAttackTick: number | null = null;
   /** True when the last `livingGroup` call dropped a member. */
   private groupShrank = false;
+  /** Watches the home for intruders and the Keep's hit points. */
+  private readonly watch = new HomeWatch();
 
   /** The ids of soldiers in the current attack group (empty between attacks). */
   public get group(): ReadonlySet<number> {
@@ -34,22 +36,24 @@ export class WarPlanner {
    * The war's commands for this think. Gathering: soldiers beyond `homeGuard` (the guard is the lowest ids) walk to
    * the rally point, and an attack starts when the gathered are many and strong enough, or the deadline passed.
    * Attacking: the group is sent at its target, re-targeted only when it fell or the group shrank; it pulls back when
-   * losing and is called home when the Keep is hurt with an enemy at home. None once the slot is out or the match
-   * ended. Call once per think, after the army advisor's commands.
+   * losing (the deadline clock restarts then) and is called home when an intruder hurts the Keep or nears it.
+   * Gathering holds still while the home is threatened, and for an idle intruder at most
+   * `AI_CONFIG.gatherPauseThinks` thinks. None once the slot is out or the match ended. Call once per think, after
+   * the army advisor's commands.
    */
   public plan(world: World, snapshot: RealmSnapshot, profile: LevelProfile): readonly WorldCommand[] {
     const outcome = world.outcome;
     if (outcome.phase === 'ended' || outcome.out.includes(snapshot.slot)) return [];
+    const alarm = this.watch.look(world, snapshot);
     const group = this.livingGroup(snapshot);
     if (this.phase === 'attacking' && group.length === 0) this.endAttack();
     const rally = rallyPoint(world, snapshot);
-    if (this.phase === 'attacking') return this.attack(world, snapshot, profile, group, rally);
-    return rally === null ? [] : this.gather(world, snapshot, profile, rally);
+    if (this.phase === 'attacking') return this.attack(world, snapshot, profile, group, rally, alarm);
+    return rally === null || alarm.hold ? [] : this.gather(world, snapshot, profile, rally);
   }
 
-  /** Moves the free soldiers to `rally` and starts an attack when it is time. Holds still while an enemy is home. */
+  /** Moves the free soldiers to `rally` and starts an attack when it is time. */
   private gather(world: World, snapshot: RealmSnapshot, profile: LevelProfile, rally: TileCoord): WorldCommand[] {
-    if (this.intruder(world, snapshot) !== null) return [];
     const free = snapshot.soldiers.slice(Math.min(profile.homeGuard, snapshot.soldiers.length));
     const gathered = free.filter((s) => s.order === 'idle' && near(s.tx, s.ty, rally));
     const commands: WorldCommand[] = [];
@@ -77,13 +81,12 @@ export class WarPlanner {
     profile: LevelProfile,
     group: readonly UnitView[],
     rally: TileCoord | null,
+    alarm: HomeAlarm,
   ): WorldCommand[] {
     const unitIds = group.map((s) => s.id);
-    const intruder = this.intruder(world, snapshot);
-    const keep = snapshot.keep === null ? null : world.buildingHitPoints(snapshot.keep.id);
-    if (intruder !== null && keep !== null && keep.current < keep.max) {
+    if (alarm.threat && alarm.intruder !== null) {
       this.endAttack();
-      return [{ type: 'orderAttack', unitIds, targetUnitId: intruder.id }];
+      return [{ type: 'orderAttack', unitIds, targetUnitId: alarm.intruder.id }];
     }
     const centre = groupCentre(group);
     const scout = AI_CONFIG.scoutRadius * AI_CONFIG.scoutRadius;
@@ -91,6 +94,7 @@ export class WarPlanner {
     const losing = strengthOf(group) * 10 < strengthOf(close) * profile.retreatBelowTenths;
     if (rally !== null && profile.retreatBelowTenths > 0 && losing) {
       this.endAttack();
+      this.lastAttackTick = snapshot.tick; // the deadline counts from the retreat, so a half group is not sent back
       return [{ type: 'orderMove', unitIds, tx: rally.tx, ty: rally.ty }];
     }
     if (this.groupShrank || this.targetId === null || !targetStands(world, snapshot, this.targetId)) {
@@ -122,20 +126,6 @@ export class WarPlanner {
     this.phase = 'gathering';
     this.members.clear();
     this.targetId = null;
-  }
-
-  /** The enemy unit inside the own home area nearest its centre (lowest id on a tie), or null. */
-  private intruder(world: World, snapshot: RealmSnapshot): UnitView | null {
-    const area = world.homeAreas.find((home) => home.slot === snapshot.slot);
-    if (area === undefined) return null;
-    let best: UnitView | null = null;
-    let bestDistance = 0;
-    for (const enemy of snapshot.enemyUnits) {
-      if (!tileInArea(area, enemy.tx, enemy.ty)) continue;
-      const distance = (enemy.tx - area.cx) ** 2 + (enemy.ty - area.cy) ** 2;
-      if (best === null || distance < bestDistance) [best, bestDistance] = [enemy, distance];
-    }
-    return best;
   }
 }
 

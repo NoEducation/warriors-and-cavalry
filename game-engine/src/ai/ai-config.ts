@@ -57,6 +57,10 @@ export const AI_CONFIG: Readonly<{
   castleSkipRadius: number;
   /** Enemy soldiers this close (tiles) to the attack group count against it. */
   scoutRadius: number;
+  /** An intruder within this many tiles (max of |dx|, |dy|) of the own Keep's centre calls an attack home. */
+  keepAlarmRadius: number;
+  /** Thinks in a row that gathering holds still for an intruder that neither hurts nor nears the Keep. */
+  gatherPauseThinks: number;
   /** Fewest trees a new Woodcutter hut wants within its woodcutter's tree radius. */
   hutMinTrees: number;
   /** A resource at this share (tenths) of capacity asks for storage (up to the profile's `storage` caps). */
@@ -128,6 +132,8 @@ export const AI_CONFIG: Readonly<{
   rallyRadius: 5,
   castleSkipRadius: 30,
   scoutRadius: 14,
+  keepAlarmRadius: 8,
+  gatherPauseThinks: 15,
   storageFullTenths: 9,
   hutMinTrees: 10,
 });
