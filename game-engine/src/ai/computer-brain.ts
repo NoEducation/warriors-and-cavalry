@@ -14,6 +14,7 @@ import { LossMemory } from './loss-memory';
 import { OpeningAdvisor, type OpeningStep } from './opening-advisor';
 import { type RealmSnapshot, readRealm } from './realm-snapshot';
 import { SiteFinder } from './site-finder';
+import { TowerWatch } from './tower-watch';
 import { WarPlanner } from './war-planner';
 
 /** Thinks for one slot: asks the advisors, places through the builder, and retries what it gave up after a while. */
@@ -23,7 +24,8 @@ export class ComputerBrain {
   private readonly opening: OpeningAdvisor;
   private readonly economy = new EconomyAdvisor();
   private readonly army = new ArmyAdvisor();
-  private readonly war = new WarPlanner();
+  private readonly towers = new TowerWatch();
+  private readonly war = new WarPlanner(this.towers.posted);
   private readonly drops: DropBook;
   private readonly losses = new LossMemory();
   private readonly castle = new CastleAdvisor();
@@ -48,8 +50,9 @@ export class ComputerBrain {
    * whose count fell below the most it had is not asked for until `profile.rebuildDelayTicks` passed. The castle
    * advisor plans its wall ring first (the finder keeps sites off it) and names its next piece after the placements.
    * Then come the army's `trainUnit` commands (only on a think that placed no building or castle piece, so training
-   * never spends what a building was paid with), its home defence (sparing the attack group) and, last, the war
-   * planner's commands. Woodcutter huts with no tree left in reach are demolished first.
+   * never spends what a building was paid with), the tower watch's posting of Archers on own Towers, the home defence
+   * (sparing the attack group and the posted Archers) and, last, the war planner's commands. Woodcutter huts with no
+   * tree left in reach are demolished first.
    */
   public think(world: World): readonly WorldCommand[] {
     const economy = world.economyOf(this.slot);
@@ -122,11 +125,14 @@ export class ComputerBrain {
     return this.losses.held(kind, snapshot.tick, this.profile.rebuildDelayTicks);
   }
 
-  /** The army's `trainUnit` commands (none when `placed`) and its `orderAttack` commands defending the home area. */
+  /** The army's `trainUnit` commands (none when `placed`), the tower watch's posts and the home area's defence. */
   private armyCommands(world: World, snapshot: RealmSnapshot, economy: EconomyView, placed: boolean): WorldCommand[] {
     const out: WorldCommand[] = placed ? [] : [...this.army.train(world, snapshot, economy, this.profile)];
     const area = world.homeAreas.find((home) => home.slot === this.slot);
-    if (area !== undefined) out.push(...this.army.defend(snapshot, area, this.war.group));
+    out.push(...this.towers.commands(snapshot, this.profile, this.war.group));
+    const posted = this.towers.posted;
+    const busy = posted.size === 0 ? this.war.group : new Set([...this.war.group, ...posted]);
+    if (area !== undefined) out.push(...this.army.defend(snapshot, area, busy));
     return out;
   }
 }

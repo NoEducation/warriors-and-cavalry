@@ -4,11 +4,14 @@ import { type CommandSink, ComputerPlayer } from '../src/ai/computer-player';
 import { readRealm } from '../src/ai/realm-snapshot';
 import { WallRing } from '../src/ai/wall-ring';
 import { LocalInbox } from '../src/multiplayer/local-inbox';
+import type { MapObject } from '../src/sim/map-object';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
 import { ResourceKind } from '../src/sim/resource-kind';
 import { Footprint } from '../src/sim/footprint';
 import type { TileCoord } from '../src/sim/tile-coord';
+import type { Unit } from '../src/sim/unit';
 import { UnitKind } from '../src/sim/unit-kind';
+import type { UnitView } from '../src/sim/unit-view';
 import type { World } from '../src/sim/world';
 import type { WorldCommand } from '../src/sim/world-command';
 import { aiWorld, runWithComputers } from './ai-world';
@@ -181,6 +184,92 @@ describe('the Hard computer castle', () => {
     expect([...world.objects()].filter((o) => o.owner === 1).length).toBeGreaterThan(buildingsBefore + 5);
     expect(owned(world, ObjectKind.Barracks)).toBeGreaterThan(0);
     expect([...world.units()].filter((u) => u.owner === 1).length).toBeGreaterThanOrEqual(8);
+  });
+});
+
+/** Slot 1's standing Towers, ascending id. */
+function towers(world: World): MapObject[] {
+  return [...world.objects()].filter((o) => o.owner === 1 && o.kind === ObjectKind.Tower);
+}
+
+/** Slot 1's living Archers. */
+function archers(world: World): UnitView[] {
+  return [...world.units()].filter((u) => u.owner === 1 && u.kind === UnitKind.Archer && u.hitPoints > 0);
+}
+
+/** The ids of slot 1's Archers standing on `tower`'s footprint, ascending. */
+function archersOn(world: World, tower: MapObject): number[] {
+  const footprint = Footprint.of(ObjectKind.Tower, tower.tx, tower.ty);
+  return archers(world).filter((u) => footprint.covers(u.tx, u.ty)).map((u) => u.id);
+}
+
+/** True when both Towers stand and each has `AI_CONFIG.towerArchers` own Archers on it. */
+function manned(world: World): boolean {
+  const own = towers(world);
+  return own.length === 2 && own.every((t) => archersOn(world, t).length === AI_CONFIG.towerArchers);
+}
+
+/** Runs `player` until both Towers stand and slot 1 has ≥ 4 Archers (at most to tick `until`). */
+function untilTowersAndArchers(world: World, player: ComputerPlayer, inbox: LocalInbox, until: number): void {
+  while (towers(world).length < 2 || archers(world).length < 4) {
+    if (world.tickCount >= until) {
+      throw new Error(`tick ${world.tickCount}: ${towers(world).length} towers, ${archers(world).length} archers`);
+    }
+    runWithComputers(world, inbox, [player], 10);
+  }
+}
+
+/** Runs `player` until both Towers are manned, at most `ticks` ticks; returns the ticks it took. */
+function untilManned(world: World, player: ComputerPlayer, inbox: LocalInbox, ticks: number): number {
+  const start = world.tickCount;
+  while (!manned(world)) {
+    if (world.tickCount - start >= ticks) {
+      const on = towers(world).map((t) => archersOn(world, t).length);
+      throw new Error(`not manned after ${world.tickCount - start} ticks: ${on.join(', ')} on the towers`);
+    }
+    runWithComputers(world, inbox, [player], 10);
+  }
+  return world.tickCount - start;
+}
+
+/** True when some slot 1 soldier is ordered at a building of slot 0. */
+function attacking(world: World): boolean {
+  return [...world.units()].some(
+    (u) => u.owner === 1 && u.order === 'attack' && u.target?.type === 'building' &&
+      world.objectById(u.target.id)?.owner === 0,
+  );
+}
+
+describe('the Hard computer tower archers', () => {
+  it('posts 2 Archers on each Tower within 600 ticks; they stay up while an attack group marches out', () => {
+    const world = aiWorld({ forest: true });
+    const inbox = new LocalInbox();
+    const player = new ComputerPlayer(1, AI_CONFIG.levels.hard, 7);
+    untilTowersAndArchers(world, player, inbox, 20000);
+    expect(untilManned(world, player, inbox, 600)).toBeLessThanOrEqual(600);
+    const posted = towers(world).map((t) => archersOn(world, t));
+    let marched = false;
+    for (let i = 0; i < 400 && !(marched && i > 60); i++) {
+      runWithComputers(world, inbox, [player], 10);
+      marched ||= attacking(world);
+      expect(towers(world).map((t) => archersOn(world, t))).toEqual(posted);
+    }
+    expect(marched).toBe(true);
+  });
+
+  it('replaces a posted Archer that is killed', () => {
+    const world = aiWorld({ forest: true });
+    const inbox = new LocalInbox();
+    const player = new ComputerPlayer(1, peaceful('hard'), 7);
+    untilTowersAndArchers(world, player, inbox, 20000);
+    untilManned(world, player, inbox, 600);
+    const tower = towers(world)[0]!;
+    const killed = archersOn(world, tower)[0]!;
+    (world.unitById(killed) as Unit).hitPoints = 0;
+    world.tick();
+    expect(world.unitById(killed)).toBeUndefined();
+    untilManned(world, player, inbox, 600);
+    expect(archersOn(world, tower)).not.toContain(killed);
   });
 });
 

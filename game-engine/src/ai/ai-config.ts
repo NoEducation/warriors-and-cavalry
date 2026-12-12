@@ -40,7 +40,7 @@ export interface LevelProfile {
   readonly raidsEconomy: boolean;
   /** Whether an attack of at least `attackMinSoldiers` splits, half striking from the side (`FlankPlan`). */
   readonly flanks: boolean;
-  /** Whether it rings its Keep with walls, a Gate and two Towers (`CastleAdvisor`). */
+  /** Whether it rings its Keep with walls, a Gate and two Towers (`CastleAdvisor`) and posts Archers on them. */
   readonly walls: boolean;
 }
 
@@ -85,6 +85,8 @@ export const AI_CONFIG: Readonly<{
   wallAttempts: number;
   /** Tiles outward from the Gate (3 wide) kept free of buildings, so the way out cannot be boxed in. */
   gateCorridorDepth: number;
+  /** Archers kept on each own Tower by a profile with `walls` (`TowerWatch`). */
+  towerArchers: number;
 }> = Object.freeze({
   levels: Object.freeze({
     easy: Object.freeze({
@@ -174,4 +176,5 @@ export const AI_CONFIG: Readonly<{
   wallMargins: Object.freeze([2, 3, 4, 5, 6]),
   wallAttempts: 2,
   gateCorridorDepth: 3,
+  towerArchers: 2,
 });

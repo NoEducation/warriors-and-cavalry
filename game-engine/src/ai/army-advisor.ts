@@ -89,8 +89,9 @@ export class ArmyAdvisor {
   }
 
   /**
-   * `orderAttack` commands sending idle home soldiers (not in `busy`, the war planner's attack group) at the enemy
-   * unit inside `area` nearest its centre (lowest id on a tie); none when no enemy is inside or no soldier is idle.
+   * `orderAttack` commands sending idle home soldiers (not in `busy`: the war planner's attack group and the tower
+   * watch's posted Archers, who shoot from height) at the enemy unit inside `area` nearest its centre (lowest id on a
+   * tie); none when no enemy is inside or no soldier is idle.
    */
   public defend(snapshot: RealmSnapshot, area: HomeArea, busy: ReadonlySet<number>): readonly WorldCommand[] {
     let target: UnitView | null = null;
