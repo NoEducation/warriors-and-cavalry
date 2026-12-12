@@ -398,7 +398,7 @@ describe('a Hard computer attacking from two sides', () => {
 });
 
 /**
- * A war world where slot 1's home is a small island in a two-tile water moat 18 and 19 tiles from (97, 97): its
+ * A war world where slot 1's home is a small island in a two-tile water moat 13 and 14 tiles from (97, 97): its
  * soldiers can never reach slot 0, and their searches stay small.
  */
 function moatWorld(): World {
@@ -406,7 +406,7 @@ function moatWorld(): World {
   for (let ty = 70; ty < MATCH_SIZE; ty++) {
     for (let tx = 70; tx < MATCH_SIZE; tx++) {
       const ring = Math.max(Math.abs(tx - 97), Math.abs(ty - 97));
-      if (ring === 18 || ring === 19) tiles[ty * MATCH_SIZE + tx] = TileType.Water;
+      if (ring === 13 || ring === 14) tiles[ty * MATCH_SIZE + tx] = TileType.Water;
     }
   }
   const heights = new Float32Array((MATCH_SIZE + 1) * (MATCH_SIZE + 1));
