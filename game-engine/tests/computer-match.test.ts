@@ -5,10 +5,10 @@ import { ComputerSeats } from '../src/game/computer-seats';
 import { GAME_CONFIG } from '../src/game/game-config';
 import { WorldAssembler } from '../src/game/world-assembler';
 import { WorldGenJob } from '../src/game/world-gen-job';
+import type { LoggedCommand } from '../src/multiplayer/command-inbox';
 import { LocalInbox } from '../src/multiplayer/local-inbox';
 import type { World } from '../src/sim/world';
 import { worldChecksum } from '../src/sim/world-checksum';
-import type { WorldCommand } from '../src/sim/world-command';
 import { aiWorld, runWithComputers } from './ai-world';
 
 /** Runs `world` for `ticks` ticks with `seats` thinking before each, through `inbox`. */
@@ -17,17 +17,6 @@ function runSeats(world: World, seats: ComputerSeats, inbox: LocalInbox, ticks: 
     seats.beforeTick(world, inbox);
     world.tick();
   }
-}
-
-/** True when every object and unit id `command` names is in `world`. */
-function namesOnlyIdsOf(world: World, command: WorldCommand): boolean {
-  const unitIds = 'unitIds' in command ? [...command.unitIds] : [];
-  const objects: number[] = [];
-  if (command.type === 'demolish') objects.push(command.objectId);
-  if (command.type === 'trainUnit') objects.push(command.barracksId);
-  if (command.type === 'orderAttack' && command.targetObjectId !== undefined) objects.push(command.targetObjectId);
-  if (command.type === 'orderAttack' && command.targetUnitId !== undefined) unitIds.push(command.targetUnitId);
-  return unitIds.every((id) => world.unitById(id) !== undefined) && objects.every((id) => world.objectById(id) !== undefined);
 }
 
 /** The generated 512 map of `seed` as a computer game played from slot 0. */
@@ -41,24 +30,28 @@ describe('a match against the computer', () => {
     const checksums = [0, 1].map(() => {
       const world = aiWorld();
       runSeats(world, new ComputerSeats(world, 'medium', false), new LocalInbox(), 6000);
+      expect([...world.objects()].filter((o) => o.owner === 1).length).toBeGreaterThan(3); // more than its opening
       return worldChecksum(world);
     });
     expect(checksums[1]).toBe(checksums[0]);
   }, 60_000);
 
-  it('starts afresh on a new map: the first think names only ids of the new world', () => {
-    const first = aiWorld();
-    runSeats(first, new ComputerSeats(first, 'medium', false), new LocalInbox(), 6000);
-    expect(first.soldiersOf(1).count).toBeGreaterThan(0); // it had an army to remember
-    const second = aiWorld();
-    const inbox = new LocalInbox();
-    const seats = new ComputerSeats(second, 'medium', false);
-    for (let i = 0; i < 2000 && inbox.log.length === 0; i++) {
-      seats.beforeTick(second, inbox);
-      second.tick();
-    }
-    expect(inbox.log.length).toBeGreaterThan(0);
-    for (const { command } of inbox.log) expect(namesOnlyIdsOf(second, command)).toBe(true);
+  it('starts afresh on a new map: a new world is played exactly as by a computer that never played before', () => {
+    // On the first map no Quarry fits anywhere, so the computer gives the step up and remembers that; the next map
+    // has quarry ground, where a computer still holding that memory would play differently.
+    const first = aiWorld({ quarryGround: false });
+    runSeats(first, new ComputerSeats(first, 'medium', false), new LocalInbox(), 3000);
+    const playedLog = (world: World, seats: ComputerSeats): readonly LoggedCommand[] => {
+      const inbox = new LocalInbox();
+      runSeats(world, seats, inbox, 3000);
+      return inbox.log;
+    };
+    const second = aiWorld(); // "New map": Game makes new seats for the new world
+    const afterNewMap = playedLog(second, new ComputerSeats(second, 'medium', false));
+    const untouched = aiWorld();
+    const neverPlayed = playedLog(untouched, new ComputerSeats(untouched, 'medium', false));
+    expect(neverPlayed.length).toBeGreaterThan(0);
+    expect(afterNewMap).toEqual(neverPlayed);
   }, 60_000);
 
   describe.runIf(process.env.AI_MATCHES)('headless matches (AI_MATCHES)', () => {
@@ -106,7 +99,6 @@ describe('a match against the computer', () => {
       spent += performance.now() - start;
       world.tick();
     }
-    console.log(`Medium think: ${(spent / 50).toFixed(2)} ms on average over 50 thinks`);
     expect(spent / 50).toBeLessThan(8);
   }, 300_000);
 });

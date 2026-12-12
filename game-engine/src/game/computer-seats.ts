@@ -5,6 +5,7 @@ import type { CommandInbox } from '../multiplayer/command-inbox';
 import type { Level } from '../sim/level';
 import type { World } from '../sim/world';
 
+/** The computer players of one world: made with the world, and made anew for every new world. */
 export class ComputerSeats {
   private readonly seats: readonly ComputerPlayer[];
 
@@ -15,9 +16,8 @@ export class ComputerSeats {
   public constructor(world: World, level: Level, online: boolean) {
     const playsAll = world.isWar && !online;
     const profile = AI_CONFIG.levels[level];
-    this.seats = playsAll
-      ? world.players.filter((slot) => slot !== world.homeSlot).map((slot) => new ComputerPlayer(slot, profile, world.map.seed))
-      : [];
+    const slots = playsAll ? world.players.filter((slot) => slot !== world.homeSlot) : [];
+    this.seats = slots.map((slot) => new ComputerPlayer(slot, profile, world.map.seed));
   }
 
   /** The computer players, one per computer-played slot, in slot order. */
