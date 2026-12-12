@@ -4,8 +4,9 @@ import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
+import { FlankPlan } from './flank-plan';
 import { type HomeAlarm, HomeWatch } from './home-watch';
-import { rallyPoint } from './rally-point';
+import { nearPoint, needsRally, rallyPoint } from './rally-point';
 import type { RealmSnapshot } from './realm-snapshot';
 import { strengthOf } from './strength';
 import { attackTarget, groupCentre, targetStands } from './war-target';
@@ -26,6 +27,8 @@ export class WarPlanner {
   private groupShrank = false;
   /** Watches the home for intruders and the Keep's hit points. */
   private readonly watch = new HomeWatch();
+  /** The current attack's flank (profiles with `flanks`); null without one. */
+  private flank: FlankPlan | null = null;
 
   /** The ids of soldiers in the current attack group (empty between attacks). */
   public get group(): ReadonlySet<number> {
@@ -34,12 +37,13 @@ export class WarPlanner {
 
   /**
    * The war's commands for this think. Gathering: soldiers beyond `homeGuard` (the guard is the lowest ids) walk to
-   * the rally point, and an attack starts when the gathered are many and strong enough, or the deadline passed.
-   * Attacking: the group is sent at its target, re-targeted only when it fell or the group shrank; it pulls back when
-   * losing (the deadline clock restarts then) and is called home when an intruder hurts the Keep or nears it.
-   * Gathering holds still while the home is threatened, and for an idle intruder at most
-   * `AI_CONFIG.gatherPauseThinks` thinks. None once the slot is out or the match ended. Call once per think, after
-   * the army advisor's commands.
+   * the rally point, and an attack starts when the gathered are many and strong enough, or the deadline passed; with
+   * `flanks`, a group of `attackMinSoldiers` or more splits in two (`FlankPlan`). Attacking: the group (but a waiting
+   * flank, or one whose own target stands) is sent at its target, re-targeted only when it fell or the group shrank;
+   * the whole group pulls back when losing (the deadline clock restarts then) and is called home when an intruder
+   * hurts the Keep or nears it. Gathering holds still while the home is threatened, and for an idle intruder at most
+   * `AI_CONFIG.gatherPauseThinks` thinks. None once the slot is out or the match ended. Call once per think, after the
+   * army advisor's commands.
    */
   public plan(world: World, snapshot: RealmSnapshot, profile: LevelProfile): readonly WorldCommand[] {
     const outcome = world.outcome;
@@ -55,7 +59,7 @@ export class WarPlanner {
   /** Moves the free soldiers to `rally` and starts an attack when it is time. */
   private gather(world: World, snapshot: RealmSnapshot, profile: LevelProfile, rally: TileCoord): WorldCommand[] {
     const free = snapshot.soldiers.slice(Math.min(profile.homeGuard, snapshot.soldiers.length));
-    const gathered = free.filter((s) => s.order === 'idle' && near(s.tx, s.ty, rally));
+    const gathered = free.filter((s) => s.order === 'idle' && nearPoint(s.tx, s.ty, rally));
     const commands: WorldCommand[] = [];
     const walkers = free.filter((s) => needsRally(s, rally)).map((s) => s.id);
     if (walkers.length > 0) commands.push({ type: 'orderMove', unitIds: walkers, tx: rally.tx, ty: rally.ty });
@@ -71,7 +75,13 @@ export class WarPlanner {
     this.targetId = target;
     this.lastAttackTick = snapshot.tick;
     for (const soldier of gathered) this.members.add(soldier.id);
-    return [{ type: 'orderAttack', unitIds: gathered.map((s) => s.id), targetObjectId: target }];
+    if (!profile.flanks || gathered.length < profile.attackMinSoldiers) {
+      return [{ type: 'orderAttack', unitIds: gathered.map((s) => s.id), targetObjectId: target }];
+    }
+    this.flank = new FlankPlan(snapshot.tick, profile.raidsEconomy);
+    const { main } = this.flank.split(gathered);
+    const send: WorldCommand = { type: 'orderAttack', unitIds: main, targetObjectId: target };
+    return [send, ...this.flank.commands(world, snapshot, snapshot.tick)];
   }
 
   /** The attacking group's commands: called home, pulled back, or (re-)sent at its target. */
@@ -88,7 +98,10 @@ export class WarPlanner {
       this.endAttack();
       return [{ type: 'orderAttack', unitIds, targetUnitId: alarm.intruder.id }];
     }
-    const centre = groupCentre(group);
+    const flankCommands = this.flank?.commands(world, snapshot, snapshot.tick) ?? [];
+    const held = this.flank?.holding(world, snapshot);
+    const main = held === undefined ? group : group.filter((s) => !held.has(s.id));
+    const centre = groupCentre(main.length > 0 ? main : group);
     const scout = AI_CONFIG.scoutRadius * AI_CONFIG.scoutRadius;
     const close = snapshot.enemyUnits.filter((e) => (e.tx - centre.tx) ** 2 + (e.ty - centre.ty) ** 2 <= scout);
     const losing = strengthOf(group) * 10 < strengthOf(close) * profile.retreatBelowTenths;
@@ -105,9 +118,9 @@ export class WarPlanner {
       this.endAttack();
       return [];
     }
-    const resend = group.filter((s) => s.order !== 'attack' || s.target?.type !== 'building' || s.target.id !== target);
-    if (resend.length === 0) return [];
-    return [{ type: 'orderAttack', unitIds: resend.map((s) => s.id), targetObjectId: target }];
+    const resend = main.filter((s) => s.order !== 'attack' || s.target?.type !== 'building' || s.target.id !== target);
+    if (resend.length === 0) return flankCommands;
+    return [...flankCommands, { type: 'orderAttack', unitIds: resend.map((s) => s.id), targetObjectId: target }];
   }
 
   /** The group's living soldiers, ascending id; drops the dead from the group and notes whether any were dropped. */
@@ -121,24 +134,11 @@ export class WarPlanner {
     return living;
   }
 
-  /** Back to gathering: the group is let go, the target forgotten; `lastAttackTick` stays. */
+  /** Back to gathering: the group is let go, the target and flank forgotten; `lastAttackTick` stays. */
   private endAttack(): void {
     this.phase = 'gathering';
     this.members.clear();
     this.targetId = null;
+    this.flank = null;
   }
-}
-
-/** True when tile (tx, ty) is within `AI_CONFIG.rallyRadius` of `rally`. */
-function near(tx: number, ty: number, rally: TileCoord): boolean {
-  return Math.max(Math.abs(tx - rally.tx), Math.abs(ty - rally.ty)) <= AI_CONFIG.rallyRadius;
-}
-
-/**
- * True when `soldier` should be sent to `rally`: idle and not fighting away from it, or walking somewhere else.
- * Soldiers with an attack order (defending) are left to it.
- */
-function needsRally(soldier: UnitView, rally: TileCoord): boolean {
-  if (soldier.order === 'move') return !near(soldier.moveTx, soldier.moveTy, rally);
-  return soldier.order === 'idle' && soldier.target === null && !near(soldier.tx, soldier.ty, rally);
 }

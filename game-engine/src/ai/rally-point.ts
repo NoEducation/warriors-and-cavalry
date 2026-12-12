@@ -2,6 +2,7 @@
 import type { MapObject } from '../sim/map-object';
 import { OBJECT_KINDS } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
+import type { UnitView } from '../sim/unit-view';
 import { WalkClass } from '../sim/walk-rules';
 import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
@@ -26,6 +27,12 @@ export function rallyPoint(world: World, snapshot: RealmSnapshot): TileCoord | n
   const reach = Math.min(AI_CONFIG.rallyDistance, length);
   const ax = length === 0 ? from.tx : from.tx + Math.floor((dx * reach) / length + 0.5);
   const ay = length === 0 ? from.ty : from.ty + Math.floor((dy * reach) / length + 0.5);
+  return walkableNear(world, { tx: ax, ty: ay });
+}
+
+/** The first in-bounds `WalkClass.Ground` tile ring by ring around `at` (within 16 rings); null when none. */
+export function walkableNear(world: World, at: TileCoord): TileCoord | null {
+  const { tx: ax, ty: ay } = at;
   for (let ring = 0; ring <= SEARCH_RINGS; ring++) {
     for (let ty = ay - ring; ty <= ay + ring; ty++) {
       for (let tx = ax - ring; tx <= ax + ring; tx++) {
@@ -41,4 +48,18 @@ export function rallyPoint(world: World, snapshot: RealmSnapshot): TileCoord | n
 export function centreOf(building: MapObject): TileCoord {
   const info = OBJECT_KINDS[building.kind];
   return { tx: building.tx + Math.floor(info.width / 2), ty: building.ty + Math.floor(info.height / 2) };
+}
+
+/** True when tile (tx, ty) is within `AI_CONFIG.rallyRadius` (max of |dx|, |dy|) of `point`. */
+export function nearPoint(tx: number, ty: number, point: TileCoord): boolean {
+  return Math.max(Math.abs(tx - point.tx), Math.abs(ty - point.ty)) <= AI_CONFIG.rallyRadius;
+}
+
+/**
+ * True when `soldier` should be sent to `rally`: idle and not fighting away from it, or walking somewhere else.
+ * Soldiers with an attack order (defending) are left to it.
+ */
+export function needsRally(soldier: UnitView, rally: TileCoord): boolean {
+  if (soldier.order === 'move') return !nearPoint(soldier.moveTx, soldier.moveTy, rally);
+  return soldier.order === 'idle' && soldier.target === null && !nearPoint(soldier.tx, soldier.ty, rally);
 }

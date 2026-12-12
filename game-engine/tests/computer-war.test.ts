@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AI_CONFIG } from '../src/ai/ai-config';
+import { AI_CONFIG, type LevelProfile } from '../src/ai/ai-config';
 import { ComputerPlayer } from '../src/ai/computer-player';
-import { rallyPoint } from '../src/ai/rally-point';
+import { centreOf, rallyPoint } from '../src/ai/rally-point';
 import { readRealm } from '../src/ai/realm-snapshot';
 import { WarPlanner } from '../src/ai/war-planner';
 import { LocalInbox } from '../src/multiplayer/local-inbox';
@@ -166,22 +166,25 @@ describe('the war planner', () => {
   });
 });
 
-/** A Medium war planner for slot 1 driven by hand, its commands applied as slot 1 after every think. */
+/** A war planner for slot 1 (Medium by default) driven by hand, its commands applied as slot 1 after every think. */
 class PlannerRun {
   public readonly planner = new WarPlanner();
   /** Every command the planner gave, with the tick it gave it. */
   public readonly given: { tick: number; command: WorldCommand }[] = [];
 
-  public constructor(public readonly world: World) {}
+  public constructor(
+    public readonly world: World,
+    public readonly profile: LevelProfile = MEDIUM,
+  ) {}
 
-  /** Runs `thinks` Medium thinks (one plan, then `thinkTicks` ticks each). */
+  /** Runs `thinks` thinks (one plan, then the profile's `thinkTicks` ticks each). */
   public think(thinks = 1): void {
     for (let i = 0; i < thinks; i++) {
-      for (const command of this.planner.plan(this.world, readRealm(this.world, 1), MEDIUM)) {
+      for (const command of this.planner.plan(this.world, readRealm(this.world, 1), this.profile)) {
         this.given.push({ tick: this.world.tickCount, command });
         this.world.apply(command, 1);
       }
-      for (let t = 0; t < MEDIUM.thinkTicks; t++) this.world.tick();
+      for (let t = 0; t < this.profile.thinkTicks; t++) this.world.tick();
     }
   }
 
@@ -276,5 +279,84 @@ describe('a Hard computer raiding', () => {
     const first = hurt();
     expect(first.length).toBeGreaterThan(0);
     expect(first.every((id) => gatherers.has(id))).toBe(true);
+  });
+});
+
+/** A war world with slot 1's opening done and `count` slot-1 Spearmen at its rally point; slot 0 has no soldiers. */
+function gatheredWorld(count: number): World {
+  const world = aiWorld();
+  openSlot(world, 1);
+  const rally = rallyPoint(world, readRealm(world, 1))!;
+  for (const tile of tilesAround(world, rally, count)) world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty);
+  return world;
+}
+
+/** Thinks until the planner starts an attack; returns the commands of the think that started it. */
+function firstAttack(run: PlannerRun): WorldCommand[] {
+  for (let i = 0; i < 1000 && run.planner.group.size === 0; i++) run.think();
+  expect(run.planner.group.size).toBeGreaterThan(0);
+  const tick = run.given[run.given.length - 1]!.tick;
+  return run.given.filter((g) => g.tick === tick).map((g) => g.command);
+}
+
+/** Distance from `p` to the segment from `a` to `b`. */
+function segmentDistance(p: TileCoord, a: TileCoord, b: TileCoord): number {
+  const [dx, dy] = [b.tx - a.tx, b.ty - a.ty];
+  const length = dx * dx + dy * dy;
+  const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((p.tx - a.tx) * dx + (p.ty - a.ty) * dy) / length));
+  return Math.sqrt((p.tx - a.tx - t * dx) ** 2 + (p.ty - a.ty - t * dy) ** 2);
+}
+
+describe('a Hard computer attacking from two sides', () => {
+  it('sends one half at a building and moves the other half to a point at least 8 tiles off the main path', () => {
+    const world = gatheredWorld(HARD.homeGuard + 10);
+    const run = new PlannerRun(world, HARD);
+    const commands = firstAttack(run);
+    const group = [...run.planner.group];
+    const attack = commands.find((c) => c.type === 'orderAttack')!;
+    const move = commands.find((c) => c.type === 'orderMove' && c.unitIds.every((id) => group.includes(id)))!;
+    expect(attack.type === 'orderAttack' && move.type === 'orderMove').toBe(true);
+    if (attack.type !== 'orderAttack' || move.type !== 'orderMove') return;
+    expect(attack.unitIds.length).toBe(5);
+    expect(move.unitIds.length).toBe(5);
+    expect([...attack.unitIds, ...move.unitIds].sort((a, b) => a - b)).toEqual(group);
+    const target = world.objectById(attack.targetObjectId!)!;
+    expect(target.owner).toBe(0);
+    const main = group.filter((id) => attack.unitIds.includes(id)).map((id) => world.unitById(id)!);
+    const from = {
+      tx: Math.floor(main.reduce((s, u) => s + u.tx, 0) / main.length),
+      ty: Math.floor(main.reduce((s, u) => s + u.ty, 0) / main.length),
+    };
+    expect(segmentDistance({ tx: move.tx, ty: move.ty }, from, centreOf(target))).toBeGreaterThanOrEqual(8);
+  });
+
+  it('within flankWaitTicks + 600 ticks both halves have attack orders on slot-0 buildings', () => {
+    const world = gatheredWorld(HARD.homeGuard + 10);
+    const run = new PlannerRun(world, HARD);
+    const commands = firstAttack(run);
+    const attack = commands.find((c) => c.type === 'orderAttack')!;
+    if (attack.type !== 'orderAttack') throw new Error('no attack');
+    const main = new Set(attack.unitIds);
+    const flank = [...run.planner.group].filter((id) => !main.has(id));
+    const onSlotZero = (id: number): boolean => {
+      const u = world.unitById(id);
+      if (u === undefined || u.order !== 'attack' || u.target?.type !== 'building') return false;
+      return world.objectById(u.target.id)?.owner === 0;
+    };
+    const both = (): boolean => [...main].some(onSlotZero) && flank.some(onSlotZero);
+    const start = world.tickCount;
+    while (!both() && world.tickCount - start < AI_CONFIG.flankWaitTicks + 600) run.think();
+    expect(both()).toBe(true);
+  });
+
+  it('Medium still attacks as one group', () => {
+    const world = gatheredWorld(MEDIUM.homeGuard + 10);
+    const run = new PlannerRun(world, MEDIUM);
+    const commands = firstAttack(run);
+    const group = [...run.planner.group];
+    const attacks = commands.filter((c) => c.type === 'orderAttack');
+    expect(attacks.length).toBe(1);
+    expect(attacks[0]!.type === 'orderAttack' && [...attacks[0]!.unitIds]).toEqual(group);
+    expect(commands.some((c) => c.type === 'orderMove' && c.unitIds.some((id) => group.includes(id)))).toBe(false);
   });
 });

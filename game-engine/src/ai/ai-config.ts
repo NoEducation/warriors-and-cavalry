@@ -38,6 +38,8 @@ export interface LevelProfile {
   readonly rebuildDelayTicks: number;
   /** Whether attack groups go for exposed gathering buildings first. */
   readonly raidsEconomy: boolean;
+  /** Whether an attack of at least `attackMinSoldiers` splits, half striking from the side (`FlankPlan`). */
+  readonly flanks: boolean;
 }
 
 const K = ObjectKind;
@@ -67,6 +69,10 @@ export const AI_CONFIG: Readonly<{
   keepAlarmRadius: number;
   /** Thinks in a row that gathering holds still for an intruder that neither hurts nor nears the Keep. */
   gatherPauseThinks: number;
+  /** Tiles from the enemy Keep's centre, to the left of the line between the Keeps, where a flank gathers. */
+  flankDistance: number;
+  /** Ticks after an attack started when its flank strikes even if not every member reached the flank point. */
+  flankWaitTicks: number;
   /** Fewest trees a new Woodcutter hut wants within its woodcutter's tree radius. */
   hutMinTrees: number;
   /** A resource at this share (tenths) of capacity asks for storage (up to the profile's `storage` caps). */
@@ -91,6 +97,7 @@ export const AI_CONFIG: Readonly<{
       rebuildsBarracks: false,
       rebuildDelayTicks: 1200,
       raidsEconomy: false,
+      flanks: false,
     }),
     medium: Object.freeze({
       thinkTicks: 20,
@@ -112,6 +119,7 @@ export const AI_CONFIG: Readonly<{
       rebuildsBarracks: true,
       rebuildDelayTicks: 0,
       raidsEconomy: false,
+      flanks: false,
     }),
     hard: Object.freeze({
       thinkTicks: 10,
@@ -134,6 +142,7 @@ export const AI_CONFIG: Readonly<{
       rebuildsBarracks: true,
       rebuildDelayTicks: 0,
       raidsEconomy: true,
+      flanks: true,
     }),
   }),
   siteTriesPerThink: 400,
@@ -147,6 +156,8 @@ export const AI_CONFIG: Readonly<{
   scoutRadius: 14,
   keepAlarmRadius: 8,
   gatherPauseThinks: 15,
+  flankDistance: 12,
+  flankWaitTicks: 300,
   storageFullTenths: 9,
   hutMinTrees: 10,
 });
