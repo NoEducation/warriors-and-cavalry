@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { AI_CONFIG } from '../src/ai/ai-config';
-import { Builder } from '../src/ai/builder';
+import { Builder, type BuildRequest } from '../src/ai/builder';
 import { readRealm } from '../src/ai/realm-snapshot';
 import { SiteFinder } from '../src/ai/site-finder';
+import type { Economy } from '../src/sim/economy';
 import { ObjectKind } from '../src/sim/object-kind';
+import { ResourceKind, resources } from '../src/sim/resource-kind';
 import { aiWorld } from './ai-world';
 import { openSlot } from './match-world';
 
@@ -21,5 +23,44 @@ describe('Builder', () => {
       world, readRealm(world, 1), requests, world.economyOf(1)!, AI_CONFIG.levels.medium,
     );
     expect(commands.map((c) => (c.type === 'placeBuilding' ? c.kind : null))).toEqual([ObjectKind.Hovel]);
+  });
+});
+
+describe('Builder wood reserve', () => {
+  /** Slot 1 with its opening done, `huts` Woodcutter huts and 20 wood (one hut's price). */
+  function withHuts(huts: number): ReturnType<typeof aiWorld> {
+    const world = aiWorld();
+    openSlot(world, 1);
+    for (let i = 0; i < huts; i++) {
+      expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.WoodcutterHut, tx: 104 + 3 * i, ty: 112 }, 1).ok)
+        .toBe(true);
+    }
+    const economy = world.economyOf(1) as Economy;
+    expect(economy.spend(resources(economy.amount(ResourceKind.Wood) - 20, 0, 0))).toBe(true);
+    return world;
+  }
+
+  /** The kinds `requests` places for slot 1 of `world` at Medium. */
+  function placed(world: ReturnType<typeof aiWorld>, requests: readonly BuildRequest[]): (ObjectKind | null)[] {
+    const finder = new SiteFinder(1, 7);
+    finder.newThink();
+    const commands = new Builder(finder).place(
+      world, readRealm(world, 1), requests, world.economyOf(1)!, AI_CONFIG.levels.medium,
+    );
+    return commands.map((c) => (c.type === 'placeBuilding' ? c.kind : null));
+  }
+
+  it('with 20 wood and no hut, a planned Hovel waits and the Woodcutter hut after it is placed', () => {
+    const world = withHuts(0);
+    const requests: BuildRequest[] = [
+      { kind: ObjectKind.Hovel, reason: 'economy' },
+      { kind: ObjectKind.WoodcutterHut, reason: 'opening' },
+    ];
+    expect(placed(world, requests)).toEqual([ObjectKind.WoodcutterHut]);
+  });
+
+  it('places the Hovel once the slot has as many huts as its opening asks', () => {
+    const world = withHuts(AI_CONFIG.levels.medium.opening.filter((kind) => kind === ObjectKind.WoodcutterHut).length);
+    expect(placed(world, [{ kind: ObjectKind.Hovel, reason: 'economy' }])).toEqual([ObjectKind.Hovel]);
   });
 });
