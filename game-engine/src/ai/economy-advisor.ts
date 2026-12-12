@@ -1,0 +1,81 @@
+// The economy advisor: after the opening, the storage, housing or gathering building the computer wants next.
+import type { EconomyView } from '../sim/economy';
+import { ObjectKind } from '../sim/object-kind';
+import type { PopulationSummary } from '../sim/population';
+import { RESOURCE_KINDS, ResourceKind } from '../sim/resource-kind';
+import { AI_CONFIG, type LevelProfile } from './ai-config';
+import type { RealmSnapshot } from './realm-snapshot';
+
+/** Buildings that employ a worker (or, for the Barracks, the room it asks of the housing). */
+const JOB_KINDS: readonly ObjectKind[] = Object.freeze([
+  ObjectKind.WoodcutterHut,
+  ObjectKind.WheatFarm,
+  ObjectKind.Quarry,
+  ObjectKind.IronMine,
+  ObjectKind.Barracks,
+]);
+
+/** The gathered resources, each with its gatherer and the profile cap that limits it, in `RESOURCE_KINDS` order. */
+const GATHERERS: readonly { resource: ResourceKind; kind: ObjectKind; cap: keyof LevelProfile['gatherers'] }[] = [
+  { resource: ResourceKind.Wood, kind: ObjectKind.WoodcutterHut, cap: 'woodcutters' },
+  { resource: ResourceKind.Stone, kind: ObjectKind.Quarry, cap: 'quarries' },
+  { resource: ResourceKind.Food, kind: ObjectKind.WheatFarm, cap: 'farms' },
+];
+
+const NOTHING_SKIPPED: ReadonlySet<ObjectKind> = new Set();
+
+export class EconomyAdvisor {
+  /**
+   * After the opening: the gathering, housing or storage building wanted now, or null. The first rule that applies:
+   * storage when a resource is at `AI_CONFIG.storageFullTenths` of its capacity (a Granary for Food, else a
+   * Stockpile); a Hovel when the workers fill the housing and the job buildings outnumber it; the gatherer of the
+   * scarcest of Wood, Stone and Food (lowest tenths of capacity, ties in `RESOURCE_KINDS` order) that is below its cap.
+   * Kinds in `skipped` (the brain's dropped kinds: no site anywhere) never apply.
+   */
+  public wants(
+    snapshot: RealmSnapshot,
+    economy: EconomyView,
+    population: PopulationSummary,
+    profile: LevelProfile,
+    skipped: ReadonlySet<ObjectKind> = NOTHING_SKIPPED,
+  ): ObjectKind | null {
+    const storage = this.storageWanted(economy);
+    if (storage !== null && !skipped.has(storage)) return storage;
+    if (!skipped.has(ObjectKind.Hovel) && this.needsHousing(snapshot, population)) return ObjectKind.Hovel;
+    return this.gathererWanted(snapshot, economy, profile, skipped);
+  }
+
+  /** The storage building for the first resource (in `RESOURCE_KINDS` order) that is nearly full, or null. */
+  private storageWanted(economy: EconomyView): ObjectKind | null {
+    for (const kind of RESOURCE_KINDS) {
+      if (economy.amount(kind) * 10 < AI_CONFIG.storageFullTenths * economy.capacity(kind)) continue;
+      return kind === ResourceKind.Food ? ObjectKind.Granary : ObjectKind.Stockpile;
+    }
+    return null;
+  }
+
+  /** True when every home is full and the job buildings outnumber the housing. */
+  private needsHousing(snapshot: RealmSnapshot, population: PopulationSummary): boolean {
+    if (population.count < population.housing) return false;
+    let jobs = 0;
+    for (const kind of JOB_KINDS) jobs += snapshot.counts.get(kind) ?? 0;
+    return jobs > population.housing;
+  }
+
+  /** The gatherer of the scarcest resource below its cap and not skipped, or null. */
+  private gathererWanted(
+    snapshot: RealmSnapshot,
+    economy: EconomyView,
+    profile: LevelProfile,
+    skipped: ReadonlySet<ObjectKind>,
+  ): ObjectKind | null {
+    const tenths = (resource: ResourceKind): number =>
+      Math.floor((economy.amount(resource) * 10) / Math.max(1, economy.capacity(resource)));
+    const order = [...GATHERERS].sort((a, b) => tenths(a.resource) - tenths(b.resource)); // stable: ties keep order
+    for (const gatherer of order) {
+      if (skipped.has(gatherer.kind)) continue;
+      if ((snapshot.counts.get(gatherer.kind) ?? 0) < profile.gatherers[gatherer.cap]) return gatherer.kind;
+    }
+    return null;
+  }
+}

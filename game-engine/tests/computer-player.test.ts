@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { AI_CONFIG } from '../src/ai/ai-config';
+import { type CommandSink, ComputerPlayer } from '../src/ai/computer-player';
+import { LocalInbox } from '../src/multiplayer/local-inbox';
+import type { World } from '../src/sim/world';
+import type { WorldCommand } from '../src/sim/world-command';
+import { aiWorld, runWithComputers } from './ai-world';
+
+/** An inbox that applies like a `LocalInbox` and remembers the tick of every submit. */
+class SpyInbox implements CommandSink {
+  public readonly ticks: number[] = [];
+  private readonly inner = new LocalInbox();
+
+  public submit(world: World, slot: number, command: WorldCommand): unknown {
+    this.ticks.push(world.tickCount);
+    return this.inner.submit(world, slot, command);
+  }
+}
+
+describe('ComputerPlayer', () => {
+  it('submits only on its think ticks', () => {
+    const world = aiWorld();
+    const player = new ComputerPlayer(1, AI_CONFIG.levels.medium, 7);
+    const spy = new SpyInbox();
+    runWithComputers(world, spy, [player], 1000);
+    expect(spy.ticks.length).toBeGreaterThan(0);
+    const think = AI_CONFIG.levels.medium.thinkTicks;
+    for (const tick of spy.ticks) expect(tick % think).toBe(1 % think);
+  });
+
+  it('submits nothing once its slot is out', () => {
+    const world = aiWorld();
+    for (let i = 0; i < 1800; i++) world.tick(); // slot 1 never builds: its opening is lost
+    expect(world.outcome.out).toContain(1);
+    const player = new ComputerPlayer(1, AI_CONFIG.levels.medium, 7);
+    const spy = new SpyInbox();
+    runWithComputers(world, spy, [player], 200);
+    expect(spy.ticks).toEqual([]);
+  });
+});

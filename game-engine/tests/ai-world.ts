@@ -1,4 +1,5 @@
 // Test helper: a war world with trees, quarry ground and iron ore near slot 1's home, only slot 0's opening done.
+import type { CommandSink, ComputerPlayer } from '../src/ai/computer-player';
 import { Economy } from '../src/sim/economy';
 import { GameMap } from '../src/sim/game-map';
 import { ObjectKind } from '../src/sim/object-kind';
@@ -10,14 +11,14 @@ import { MATCH_SIZE, openSlotZero, warSetup } from './match-world';
 /**
  * A war match on a flat map. Near slot 1's home (100, 100, radius 24): trees on every other tile of tx 84..90,
  * ty 112..118; quarry ground at tx 112..117, ty 84..89; iron ore at tx 80..83, ty 80..83. Slot 0's opening is done,
- * slot 1's is not.
+ * slot 1's is not. `quarryGround: false` leaves the quarry ground out (grass there), so no Quarry fits anywhere.
  */
-export function aiWorld(): World {
+export function aiWorld(quarryGround = true): World {
   const tiles = new Uint8Array(MATCH_SIZE * MATCH_SIZE).fill(TileType.Grass);
   const paint = (x0: number, x1: number, y0: number, y1: number, type: TileType): void => {
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) tiles[ty * MATCH_SIZE + tx] = type;
   };
-  paint(112, 117, 84, 89, TileType.Quarry);
+  if (quarryGround) paint(112, 117, 84, 89, TileType.Quarry);
   paint(80, 83, 80, 83, TileType.IronOre);
   const heights = new Float32Array((MATCH_SIZE + 1) * (MATCH_SIZE + 1));
   const map = new GameMap(MATCH_SIZE, MATCH_SIZE, 1, heights, tiles);
@@ -26,4 +27,17 @@ export function aiWorld(): World {
     for (let tx = 84; tx <= 90; tx++) if ((tx + ty) % 2 === 0) world.spawn(ObjectKind.Tree, tx, ty);
   }
   return openSlotZero(world);
+}
+
+/** Runs `ticks` ticks of `world`, each preceded by every player's `beforeTick` with `inbox`, in the order given. */
+export function runWithComputers(
+  world: World,
+  inbox: CommandSink,
+  players: readonly ComputerPlayer[],
+  ticks: number,
+): void {
+  for (let i = 0; i < ticks; i++) {
+    for (const player of players) player.beforeTick(world, inbox);
+    world.tick();
+  }
 }

@@ -1,0 +1,103 @@
+// The builder: turns the brain's wanted buildings into placement commands it can pay for, on sites the finder offers.
+import type { EconomyView } from '../sim/economy';
+import { Footprint } from '../sim/footprint';
+import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
+import { OPENING_KINDS } from '../sim/opening';
+import { NO_RESOURCES, RESOURCE_KINDS, type ResourceAmounts } from '../sim/resource-kind';
+import type { TileCoord } from '../sim/tile-coord';
+import type { World } from '../sim/world';
+import type { WorldCommand } from '../sim/world-command';
+import { AI_CONFIG, type LevelProfile } from './ai-config';
+import type { RealmSnapshot } from './realm-snapshot';
+import type { SiteFinder } from './site-finder';
+
+/** A building the brain wants, in priority order; `reason` only for tests and debugging. */
+export interface BuildRequest {
+  readonly kind: ObjectKind;
+  readonly reason: 'opening' | 'economy' | 'army';
+}
+
+export class Builder {
+  /** Failed thinks per request key (`reason:kind`), inserted in the order they first failed. */
+  private readonly failures = new Map<string, number>();
+  private dropped: BuildRequest[] = [];
+
+  /** A builder placing on the sites `finder` offers. */
+  public constructor(private readonly finder: SiteFinder) {}
+
+  /**
+   * Commands placing `requests` in order, at most `profile.buildsPerThink`, only those the economy can afford now
+   * (a request it cannot afford stops the list: no skipping ahead to cheaper ones). An affordable request with no
+   * site is passed over; when the finder has tried every ring for its kind, the think counts as failed for its key,
+   * and after `AI_CONFIG.giveUpTries` failed thinks the request is reported by `takeDropped`. A search that only ran
+   * out of this think's budget is not a failure: it goes on next think. Call once per think.
+   */
+  public place(
+    world: World,
+    snapshot: RealmSnapshot,
+    requests: readonly BuildRequest[],
+    economy: EconomyView,
+    profile: LevelProfile,
+  ): readonly WorldCommand[] {
+    const commands: WorldCommand[] = [];
+    const planned: Footprint[] = [];
+    const spent = RESOURCE_KINDS.map(() => 0);
+    const opening = world.openingOf(snapshot.slot);
+    for (const request of requests) {
+      if (commands.length >= profile.buildsPerThink) break;
+      const free = opening?.phase === 'opening' && OPENING_KINDS.includes(request.kind);
+      const cost = free ? NO_RESOURCES : OBJECT_KINDS[request.kind].cost;
+      if (!this.affordable(economy, spent, cost)) break;
+      const site = this.siteFor(world, request.kind, snapshot, planned);
+      const key = `${request.reason}:${request.kind}`;
+      if (site === null) {
+        if (this.finder.exhausted(request.kind)) this.failed(key, request);
+        continue;
+      }
+      this.failures.delete(key);
+      this.finder.reset(request.kind);
+      for (const kind of RESOURCE_KINDS) spent[kind]! += cost[kind];
+      planned.push(Footprint.of(request.kind, site.tx, site.ty));
+      commands.push({ type: 'placeBuilding', kind: request.kind, tx: site.tx, ty: site.ty });
+    }
+    return commands;
+  }
+
+  /** The requests given up since the last call (no site after `AI_CONFIG.giveUpTries` failed thinks), in order. */
+  public takeDropped(): readonly BuildRequest[] {
+    const out = this.dropped;
+    this.dropped = [];
+    return out;
+  }
+
+  /** True when what is left after `spent` covers `cost`. */
+  private affordable(economy: EconomyView, spent: readonly number[], cost: ResourceAmounts): boolean {
+    return RESOURCE_KINDS.every((kind) => economy.amount(kind) - spent[kind]! >= cost[kind]);
+  }
+
+  /** The finder's next site for `kind` that overlaps none of this think's planned footprints, or null. */
+  private siteFor(world: World, kind: ObjectKind, snapshot: RealmSnapshot, planned: readonly Footprint[]): TileCoord | null {
+    for (;;) {
+      const site = this.finder.find(world, kind, snapshot);
+      if (site === null) return null;
+      const footprint = Footprint.of(kind, site.tx, site.ty);
+      if (!planned.some((other) => this.overlaps(footprint, other))) return site;
+    }
+  }
+
+  /** True when the two footprints share a tile. */
+  private overlaps(a: Footprint, b: Footprint): boolean {
+    return a.tx < b.tx + b.width && b.tx < a.tx + a.width && a.ty < b.ty + b.height && b.ty < a.ty + a.height;
+  }
+
+  /** Counts one failed think for `key`; at `AI_CONFIG.giveUpTries` the request is dropped and its count forgotten. */
+  private failed(key: string, request: BuildRequest): void {
+    const count = (this.failures.get(key) ?? 0) + 1;
+    if (count < AI_CONFIG.giveUpTries) {
+      this.failures.set(key, count);
+      return;
+    }
+    this.failures.delete(key);
+    this.dropped.push(request);
+  }
+}
