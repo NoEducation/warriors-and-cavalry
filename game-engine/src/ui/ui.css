@@ -308,6 +308,36 @@
 .building-panel .training[hidden] {
   display: none;
 }
+.training progress {
+  width: 100%;
+  height: 14px;
+  accent-color: var(--gold);
+}
+.recruits:not([hidden]) {
+  display: flex;
+  gap: 4px;
+}
+.recruits button {
+  display: grid;
+  justify-items: center;
+  flex: 1;
+  padding: 4px;
+  font-size: 12px;
+  background: var(--plaque-bottom);
+  border: 1px solid var(--bronze);
+  border-radius: 4px;
+}
+.recruits button:first-child {
+  border-color: var(--gold);
+  background: var(--plaque-active-top);
+}
+.recruits button:hover {
+  background: var(--bronze);
+}
+.recruits .icon {
+  width: 24px;
+  height: 24px;
+}
 .building-panel .close {
   background: none;
   border: none;

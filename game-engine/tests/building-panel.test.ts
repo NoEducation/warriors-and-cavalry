@@ -1,4 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BuildingInput } from '../src/game/building-input';
+import { senderFor } from '../src/game/command-sender';
+import { LocalInbox } from '../src/multiplayer/local-inbox';
+import { UnitKind } from '../src/sim/unit-kind';
+import { combatWorld, place, run } from './combat-world';
 import { Translator } from '../src/i18n/translator';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
 import { BuildingPanel, type BuildingPanelView } from '../src/ui/building-panel';
@@ -29,7 +34,12 @@ class FakeElement {
     this.parent = null;
   }
 
-  public addEventListener(): void {}
+  public value = 0;
+  public click: () => void = () => {};
+
+  public addEventListener(type: string, handler: () => void): void {
+    if (type === 'click') this.click = handler;
+  }
 
   public setAttribute(): void {}
 }
@@ -60,10 +70,41 @@ describe('BuildingPanel', () => {
     vi.unstubAllGlobals();
   });
 
+  it('shows progress and cancels the selected recruit after switching Barracks', () => {
+    const world = combatWorld(32, () => false, 1);
+    const first = place(world, ObjectKind.Barracks, 4, 4);
+    const second = place(world, ObjectKind.Barracks, 12, 4);
+    for (const barracksId of [first.id, second.id, second.id]) {
+      world.apply({ type: 'trainUnit', barracksId, unitKind: UnitKind.Spearman });
+    }
+    run(world, 50);
+    const parent = new FakeElement();
+    const translator = new Translator('en');
+    const input = new BuildingInput(parent as unknown as HTMLElement, () => world, vi.fn(), senderFor(new LocalInbox()), translator.scope());
+    input.openAt(world, first);
+    input.openAt(world, second);
+    const section = parent.children[0]!.lastElementChild!;
+    const recruits = section.children.find((child) => child.className === 'recruits')!;
+    const progress = section.children[section.children.indexOf(recruits) - 1]!;
+    expect(progress.value).toBe(50);
+    expect(recruits.children).toHaveLength(2);
+    translator.setLanguage('pl');
+    expect(recruits.children[1]!.lastElementChild!.textContent).toBe('Anuluj');
+    recruits.children[1]!.click();
+    input.update(world);
+    expect(world.trainingQueue(second.id)?.entries.map((entry) => entry.id)).toEqual([1]);
+    expect(progress.value).toBe(50);
+    recruits.children[0]!.click();
+    input.update(world);
+    expect(progress.hidden).toBe(true);
+    expect(recruits.hidden).toBe(true);
+    expect(world.trainingQueue(first.id)?.entries).toHaveLength(1);
+  });
+
   it('forgets an info line it takes away, so a language change does not rewrite it', () => {
     const translator = new Translator('en');
     const parent = new FakeElement();
-    const panel = new BuildingPanel(parent as unknown as HTMLElement, translator.scope(), () => {}, () => {});
+    const panel = new BuildingPanel(parent as unknown as HTMLElement, translator.scope(), () => {}, () => {}, () => {});
     const info = parent.children[0]!.children[1]!;
     panel.update(hovel(false));
     expect(info.children).toHaveLength(2);

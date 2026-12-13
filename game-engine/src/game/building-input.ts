@@ -3,11 +3,12 @@
 import { OBJECT_KINDS } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import type { UnitKind } from '../sim/unit-kind';
+import type { TrainingCommand } from '../sim/world-command';
 import type { World } from '../sim/world';
 import { BuildingPanel } from '../ui/building-panel';
 import type { CommandSender } from './command-sender';
 import type { TextPick } from '../i18n/messages';
-import { cannotTrain, trainFailureText } from './failure-text';
+import { commandFailureText } from './failure-text';
 import type { TextScope } from '../i18n/text-scope';
 
 export class BuildingInput {
@@ -23,7 +24,7 @@ export class BuildingInput {
     private readonly send: CommandSender,
     texts: TextScope,
   ) {
-    this.panel = new BuildingPanel(parent, texts, (kind) => this.train(kind), () => this.close());
+    this.panel = new BuildingPanel(parent, texts, (kind) => this.train(kind), (id) => this.cancel(id), () => this.close());
   }
 
   /** True while the panel is open. */
@@ -69,7 +70,17 @@ export class BuildingInput {
 
   private train(kind: UnitKind): void {
     if (this.buildingId === null) return;
-    const result = this.send(this.currentWorld(), { type: 'trainUnit', barracksId: this.buildingId, unitKind: kind });
-    if (!result.ok) this.onMessage(cannotTrain(trainFailureText(result.reason)));
+    this.submit({ type: 'trainUnit', barracksId: this.buildingId, unitKind: kind });
+  }
+
+  private cancel(entryId: number): void {
+    if (this.buildingId === null) return;
+    this.submit({ type: 'cancelTraining', barracksId: this.buildingId, entryId });
+  }
+
+  private submit(command: TrainingCommand): void {
+    const world = this.currentWorld();
+    const result = this.send(world, command);
+    if (!result.ok) this.onMessage(commandFailureText(world, command, result.reason));
   }
 }

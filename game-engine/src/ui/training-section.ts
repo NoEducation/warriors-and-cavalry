@@ -1,8 +1,9 @@
 // The Barracks part of the building panel: a button per soldier kind with its picture and cost, the training queue
 // and the soldier count.
 import type { SoldierSummary } from '../sim/army';
+import { COMBAT_CONFIG } from '../sim/combat-config';
 import type { EconomyView } from '../sim/economy';
-import type { TrainingQueueView } from '../sim/training';
+import type { TrainingEntry, TrainingQueueView } from '../sim/training';
 import { UNIT_KIND_LIST, type UnitKind, UNIT_KINDS } from '../sim/unit-kind';
 import { iconSvg, UNIT_ICONS } from './icons';
 import { soldierCountText, trainButtonText } from './raid-text';
@@ -19,6 +20,9 @@ export class TrainingSection {
   private readonly root: HTMLDivElement;
   private readonly buttons = new Map<UnitKind, HTMLButtonElement>();
   private readonly queueLine: HTMLDivElement;
+  private readonly progress: HTMLProgressElement;
+  private readonly recruits: HTMLDivElement;
+  private readonly cancelButtons = new Map<TrainingEntry, HTMLButtonElement>();
   private readonly soldierLine: HTMLDivElement;
 
   /** Builds the hidden section inside `parent`, its words bound in `texts`; `onTrain` runs when a soldier button is clicked. */
@@ -26,6 +30,7 @@ export class TrainingSection {
     parent: HTMLElement,
     private readonly texts: TextScope,
     onTrain: (kind: UnitKind) => void,
+    private readonly onCancel: (entryId: number) => void,
   ) {
     this.root = parent.appendChild(document.createElement('div'));
     this.root.className = 'training';
@@ -43,6 +48,11 @@ export class TrainingSection {
       this.buttons.set(kind, button);
     }
     this.queueLine = this.root.appendChild(document.createElement('div'));
+    this.progress = this.root.appendChild(document.createElement('progress'));
+    this.progress.max = 100;
+    texts.bindAttribute(this.progress, 'aria-label', (m) => m.panel.trainingProgress);
+    this.recruits = this.root.appendChild(document.createElement('div'));
+    this.recruits.className = 'recruits';
     this.soldierLine = this.root.appendChild(document.createElement('div'));
   }
 
@@ -54,10 +64,13 @@ export class TrainingSection {
     this.root.hidden = view === null;
     if (!view) return;
     const { queue, soldiers, economy } = view;
-    const full = soldiers.count + queue.entries.length >= soldiers.room;
+    const full = queue.entries.length >= COMBAT_CONFIG.queueLimit || soldiers.count + queue.entries.length >= soldiers.room;
     for (const [kind, button] of this.buttons) button.classList.toggle('unaffordable', full || !economy.canAfford(UNIT_KINDS[kind].cost));
     const front = queue.entries[0]?.kind;
     const percent = front === undefined ? 0 : Math.floor((100 * queue.progress) / UNIT_KINDS[front].trainTicks);
+    this.progress.hidden = this.recruits.hidden = front === undefined;
+    if (this.progress.value !== percent) this.progress.value = percent;
+    this.updateRecruits(queue);
     const waiting = queue.entries.length - 1;
     this.texts.bind(this.queueLine, (m) => {
       const training = front === undefined ? m.panel.nobodyTraining : m.panel.training(m.names.units[front], percent);
@@ -65,5 +78,27 @@ export class TrainingSection {
     });
     const count = soldierCountText(soldiers);
     this.texts.bind(this.soldierLine, (m) => m.panel.soldiers(count));
+  }
+
+  private updateRecruits(queue: TrainingQueueView): void {
+    for (const [entry, button] of this.cancelButtons) {
+      if (queue.entries.includes(entry)) continue;
+      this.texts.unbind(button);
+      this.texts.unbind(button.lastElementChild!);
+      button.remove();
+      this.cancelButtons.delete(entry);
+    }
+    for (const entry of queue.entries) {
+      if (this.cancelButtons.has(entry)) continue;
+      const { id, kind } = entry;
+      const button = this.recruits.appendChild(document.createElement('button'));
+      button.type = 'button';
+      button.innerHTML = iconSvg(UNIT_ICONS[kind]);
+      this.texts.bind(button.appendChild(document.createElement('span')), (m) => m.panel.cancel);
+      this.texts.bindAttribute(button, 'aria-label', (m) => m.panel.cancelRecruit(m.names.units[kind]));
+      this.texts.bindAttribute(button, 'title', (m) => m.panel.cancelRecruit(m.names.units[kind]));
+      button.addEventListener('click', () => this.onCancel(id));
+      this.cancelButtons.set(entry, button);
+    }
   }
 }
