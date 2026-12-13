@@ -10,6 +10,7 @@ import { ownPiece, ownTowerAt } from './castle-pieces';
 import { enemySide } from './enemy-side';
 import { gateCorridor, inBox, type TileBox } from './gate-corridor';
 import type { RealmSnapshot } from './realm-snapshot';
+import { keepsHomeOpen } from './home-access';
 import { wallAfterClearing } from './wall-trees';
 
 /** The kinds the ring encloses. */
@@ -70,7 +71,7 @@ export class WallRing {
     const side = enemySide(snapshot);
     for (const m of AI_CONFIG.wallMargins) {
       const ring = WallRing.boxed(bx0 - m, by0 - m, bx1 + m, by1 + m, side);
-      if (ring.fits(world, snapshot.slot)) return ring;
+      if (ring.fits(world, snapshot.slot) && keepsHomeOpen(world, snapshot, [], null, ring)) return ring;
     }
     return null;
   }

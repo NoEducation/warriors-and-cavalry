@@ -147,13 +147,15 @@ describe('the Hard computer castle', () => {
     expect(owned(world, ObjectKind.Tower)).toBe(2);
   }, 60_000);
 
-  it('on Medium and Easy never sends a wall line, a Gate or a Tower', () => {
+  it('on Medium and Easy builds gated walls while keeping an exit', () => {
     for (const level of ['easy', 'medium'] as const) {
       const world = aiWorld();
       const inbox = new RecordingInbox();
       runWithComputers(world, inbox, [new ComputerPlayer(1, peaceful(level), 7)], 9000);
       expect(owned(world, ObjectKind.Barracks)).toBeGreaterThan(0);
-      expect(inbox.sent.filter(isCastleCommand)).toEqual([]);
+      expect(owned(world, ObjectKind.Wall)).toBeGreaterThan(0);
+      expect(owned(world, ObjectKind.Gate)).toBe(1);
+      expect(keepReachesBorder(world, 1)).toBe(true);
     }
   }, 60_000);
 

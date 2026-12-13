@@ -39,7 +39,7 @@ export function clearingSite(
     if (touchesRing(ring, kind, tile) || !world.canPlace(kind, tile.tx, tile.ty, snapshot.slot).ok) continue;
     const footprint = Footprint.of(kind, tile.tx, tile.ty);
     if (planned.some((other) => overlaps(footprint, other))) continue;
-    if (keepsHomeOpen(world, snapshot, planned, footprint)) return tile;
+    if (keepsHomeOpen(world, snapshot, planned, footprint, ring)) return tile;
     if (--tries === 0) return null;
   }
   return null;

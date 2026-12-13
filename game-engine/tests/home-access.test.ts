@@ -37,6 +37,19 @@ function walledIn(gate: 'own' | 'enemy' | null = null): World {
 }
 
 describe('keepsHomeOpen', () => {
+  it('protects the last worker entrance of standing and planned huts', () => {
+    const world = aiWorld();
+    openSlot(world, 1);
+    const kind = ObjectKind.WoodcutterHut;
+    const hut = Footprint.of(kind, 110, 110);
+    const [door, ...edges] = [...hut.edgeNeighbours()];
+    for (const tile of edges) world.spawn(ObjectKind.Wall, tile.tx, tile.ty);
+    const block = new Footprint(door!.tx, door!.ty, 1, 1);
+    expect(keepsHomeOpen(world, readRealm(world, 1), [hut], block)).toBe(false);
+    expect(world.apply({ type: 'placeBuilding', kind, tx: 110, ty: 110 }, 1).ok).toBe(true);
+    expect(keepsHomeOpen(world, readRealm(world, 1), [], block)).toBe(false);
+  });
+
   it('refuses a footprint over the last way out of the Keep', () => {
     const world = walledIn();
     expect(keepsHomeOpen(world, readRealm(world, 1), [], POCKET)).toBe(false);

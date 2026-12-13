@@ -122,7 +122,7 @@ export class Builder {
       if (site === null) return null;
       const footprint = Footprint.of(kind, site.tx, site.ty);
       if (planned.some((other) => this.overlaps(footprint, other))) continue;
-      if (keepsHomeOpen(world, snapshot, planned, footprint)) return site;
+      if (keepsHomeOpen(world, snapshot, planned, footprint, this.finder.reserved)) return site;
     }
   }
 
