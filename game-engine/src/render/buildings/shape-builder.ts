@@ -9,6 +9,7 @@ import {
   FOUNDATION_LIFT,
   SHAPE_COLORS,
 } from './shape-parts';
+import { buildingMaterial, surfaceOf } from './building-material';
 import { shadeVariant } from './shade-variant';
 
 /** The attributes every part keeps; merging needs the same set on every part. */
@@ -18,7 +19,7 @@ export class ShapeBuilder {
   private readonly parts: THREE.BufferGeometry[] = [];
 
   /** Adds `geometry` painted in `color`; the builder takes it over and may dispose it. Returns this builder. */
-  public add(geometry: THREE.BufferGeometry, color: number): this {
+  public add(geometry: THREE.BufferGeometry, color: number, base = color): this {
     const part = geometry.index ? geometry.toNonIndexed() : geometry;
     if (part !== geometry) geometry.dispose();
     for (const name of Object.keys(part.attributes)) {
@@ -29,13 +30,14 @@ export class ShapeBuilder {
     const colors = new Float32Array(part.getAttribute('position').count * 3);
     for (let i = 0; i < colors.length; i += 3) rgb.toArray(colors, i);
     part.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    part.setAttribute('surface', new THREE.BufferAttribute(new Uint8Array(colors.length / 3).fill(surfaceOf(base)), 1));
     this.parts.push(part);
     return this;
   }
 
   /** Adds a box filling `spec`, painted in `color`. Returns this builder. */
-  public addBox(spec: BoxSpec, color: number): this {
-    return this.add(boxGeometry(spec), color);
+  public addBox(spec: BoxSpec, color: number, base = color): this {
+    return this.add(boxGeometry(spec), color, base);
   }
 
   /**
@@ -45,7 +47,7 @@ export class ShapeBuilder {
   public addCourses(spec: BoxSpec, color: number, courses: number, salt: number): this {
     const step = (spec.y1 - spec.y0) / courses;
     for (let i = 0; i < courses; i++) {
-      this.addBox({ ...spec, y0: spec.y0 + i * step, y1: spec.y0 + (i + 1) * step }, shadeVariant(color, salt, i));
+      this.addBox({ ...spec, y0: spec.y0 + i * step, y1: spec.y0 + (i + 1) * step }, shadeVariant(color, salt, i), color);
     }
     return this;
   }
@@ -73,6 +75,6 @@ export class ShapeBuilder {
     for (const part of this.parts) part.dispose();
     this.parts.length = 0;
     if (!geometry) throw new Error('building parts could not be merged');
-    return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    return new THREE.Mesh(geometry, buildingMaterial());
   }
 }

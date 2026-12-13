@@ -1,6 +1,6 @@
 // The Iron mine: a low mound of dark ore rock at the back with a timber-framed adit cut into its face, a heap of rusty
 // ore and a small handcart in front.
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import type { BuildingShape } from './building-shape';
 import { addLog } from './prop-parts';
@@ -36,13 +36,22 @@ export class IronMineShape implements BuildingShape {
   public build(): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.IronMine];
     const shape = new ShapeBuilder().addFoundation(w, d, SHAPE_COLORS.darkStone);
-    MOUND.forEach((layer, i) => shape.addBox(layer, shadeVariant(SHAPE_COLORS.ore, MOUND_SALT, i, 0.12)));
+    MOUND.forEach((layer, i) => shape.addBox(layer, shadeVariant(SHAPE_COLORS.ore, MOUND_SALT, i, 0.12), SHAPE_COLORS.ore));
     for (const [x, y] of [[0.4, 0.5], [1.5, 0.3], [1.0, 1.0]]) {
       shape.addBox({ x0: x, x1: x + 0.18, z0: 0.84, z1: 1.07, y0: y, y1: y + 0.12 }, SHAPE_COLORS.rustOre);
     }
     shape.addBox(ADIT, SHAPE_COLORS.windowDark);
     for (const part of FRAME) shape.addBox(part, SHAPE_COLORS.timber);
-    ORE.forEach((lump, i) => shape.addBox(lump, shadeVariant(SHAPE_COLORS.rustOre, MOUND_SALT, 10 + i, 0.15)));
+    ORE.forEach((lump, i) => shape.addBox(lump, shadeVariant(SHAPE_COLORS.rustOre, MOUND_SALT, 10 + i, 0.15), SHAPE_COLORS.rustOre));
+    // Broken rock along the stepped skyline and at the base of the outcrop.
+    for (const [x, y, z, radius] of [
+      [0.31, 0.81, 0.49, 0.27], [0.63, 1.22, 0.48, 0.31], [1.23, 1.31, 0.41, 0.35],
+      [1.67, 0.87, 0.51, 0.29], [1.68, 0.43, 0.97, 0.24], [0.31, 0.32, 0.96, 0.28],
+    ]) {
+      const rock = new THREE.DodecahedronGeometry(radius);
+      rock.rotateY(x * 7).scale(1, 1.29, 0.84).translate(x, y, z);
+      shape.add(rock, SHAPE_COLORS.ore);
+    }
     this.addCart(shape);
     return shape.build();
   }

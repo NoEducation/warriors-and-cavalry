@@ -152,7 +152,7 @@ export class UnitLayer implements WorldLayer {
         m.push(knife ? PeasantPart.Knife : PeasantPart.Bow, this.parts.tool);
         break;
       case UnitKind.Knight:
-        m.push(PeasantPart.Plate, this.parts.torso, this.tint.set(palette.tunic));
+        m.push(PeasantPart.Plate, this.parts.torso);
         m.push(PeasantPart.KnightHelm, this.parts.head);
         m.push(PeasantPart.HeaterShield, this.parts.leftArm, this.tint.set(palette.shield));
         m.push(PeasantPart.Sword, this.parts.tool);

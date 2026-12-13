@@ -5,6 +5,8 @@ export const GAME_CONFIG = Object.freeze({
   mapSize: 512,
   /** CSS pixels per rendered pixel (rounded to whole device pixels at runtime). */
   pixelScale: 2,
+  /** Use one CSS pixel per rendered pixel when inspecting a small group of figures. */
+  detailDistance: 24,
   /** Frames averaged for the FPS reading. */
   fpsSamples: 60,
   /** Milliseconds between FPS display updates. */

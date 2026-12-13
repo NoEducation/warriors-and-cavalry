@@ -4,7 +4,7 @@ import type * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import type { BuildingShape } from './building-shape';
 import { addArrowSlit, addDoor, addPlinth } from './detail-parts';
-import { gableRoofGeometry } from './roof-parts';
+import { addRoofTrim, gableRoofGeometry } from './roof-parts';
 import { ShapeBuilder } from './shape-builder';
 import { type BoxSpec, SHAPE_COLORS } from './shape-parts';
 
@@ -19,6 +19,7 @@ export class BarracksShape implements BuildingShape {
     shape.addCourses(HALL, SHAPE_COLORS.stone, 4, 14);
     addPlinth(shape, HALL, 0.16, 0.04);
     shape.add(gableRoofGeometry(HALL, 0.55, 0.12), SHAPE_COLORS.hutRoof);
+    addRoofTrim(shape, HALL, 0.55, 0.12);
     addDoor(shape, { wall: HALL, face: 'south', along: 1.5, bottom: 0.16, width: 0.32, height: 0.6 });
     for (const along of [0.6, 1.0, 2.0, 2.4]) {
       addArrowSlit(shape, { wall: HALL, face: 'south', along, bottom: 0.4, width: 0.06, height: 0.3 });

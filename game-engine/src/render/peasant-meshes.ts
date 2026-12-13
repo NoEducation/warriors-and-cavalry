@@ -12,7 +12,6 @@ const TINTED: readonly PeasantPart[] = [
   PeasantPart.ArcherHood,
   PeasantPart.Shield,
   PeasantPart.HeaterShield,
-  PeasantPart.Plate,
 ];
 /** Parts every peasant has two of. */
 const PAIRED: readonly PeasantPart[] = [PeasantPart.Leg, PeasantPart.Arm];

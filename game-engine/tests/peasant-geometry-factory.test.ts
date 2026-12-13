@@ -26,6 +26,23 @@ describe('PeasantGeometryFactory', () => {
     }
   });
 
+  it('rounds the body and headgear without collapsed faces', () => {
+    for (const part of [PeasantPart.Leg, PeasantPart.Arm, PeasantPart.Torso, PeasantPart.Head,
+      PeasantPart.ArcherHood, PeasantPart.Helmet, PeasantPart.KnightHelm]) {
+      const geometry = factory.create(part);
+      const normals = geometry.getAttribute('normal');
+      const normal = new THREE.Vector3();
+      const facets = new Set<number>();
+      for (let i = 0; i < normals.count; i += 3) {
+        normal.fromBufferAttribute(normals, i);
+        expect(normal.length(), String(part)).toBeCloseTo(1);
+        facets.add(Math.round(Math.atan2(normal.x, normal.z) * 10));
+      }
+      expect(facets.size, String(part)).toBeGreaterThanOrEqual(6);
+      geometry.dispose();
+    }
+  });
+
   it('hangs legs and arms down from their joints at the origin', () => {
     const leg = boxOf(PeasantPart.Leg);
     expect(leg.max.y).toBeCloseTo(0);

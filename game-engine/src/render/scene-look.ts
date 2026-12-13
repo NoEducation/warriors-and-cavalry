@@ -12,7 +12,7 @@ export const SCENE_LOOK_CONFIG = Object.freeze({
   skyLight: 0x9fa2a8,
   groundLight: 0x3a2c1e,
   hemisphereIntensity: 1.35,
-  ambientIntensity: 0.16,
+  ambientIntensity: 0.46,
   /** A low, dim, copper sun: long shadows on slopes, warm rims on roofs. */
   sunColor: 0xd9a066,
   sunIntensity: 2.4,

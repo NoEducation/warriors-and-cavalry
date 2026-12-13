@@ -5,7 +5,7 @@ import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import type { BuildingShape } from './building-shape';
 import { addDoor, addPlinth, addTimberFrame, addWindow } from './detail-parts';
 import { addChoppingBlock, addLogPile } from './prop-parts';
-import { gableRoofGeometry } from './roof-parts';
+import { addRoofTrim, gableRoofGeometry } from './roof-parts';
 import { ShapeBuilder } from './shape-builder';
 import { type BoxSpec, FOUNDATION_LIFT, SHAPE_COLORS } from './shape-parts';
 
@@ -28,6 +28,7 @@ export class WoodcutterHutShape implements BuildingShape {
     addWindow(shape, { wall: WALLS, face: 'south', along: 1.32, bottom: 0.42, width: 0.18, height: 0.2 });
     addWindow(shape, { wall: WALLS, face: 'east', along: 0.6, bottom: 0.42, width: 0.16, height: 0.2 });
     shape.add(gableRoofGeometry(WALLS, ROOF.rise, ROOF.overhang), SHAPE_COLORS.hutRoof);
+    addRoofTrim(shape, WALLS, ROOF.rise, ROOF.overhang);
     const ridgeY = WALLS.y1 + ROOF.rise;
     const zc = (WALLS.z0 + WALLS.z1) / 2;
     const ridge: BoxSpec = {

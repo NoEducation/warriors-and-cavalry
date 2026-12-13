@@ -66,6 +66,7 @@ export class Game {
   private readonly runner = new SimulationRunner(TICKS_PER_SECOND);
   /** Steps the simulation while the tab is hidden and no frames come. */
   private readonly backgroundClock = new BackgroundClock(() => this.advance(performance.now(), GAME_CONFIG.maxTicksInBackground));
+  private closeUp = false;
   private readonly pixelRenderer: PixelRenderer;
   private readonly hud: Hud;
   private readonly audio: GameAudio;
@@ -240,6 +241,7 @@ export class Game {
     // Frame order: ticks → camera → hover and wall target → world view update (at the tick fraction) → selection rings and building
     // panel → status → FPS → render.
     const dt = this.advance(time, GAME_CONFIG.maxTicksPerFrame);
+    if (this.closeUp !== (this.rig.viewDistance <= GAME_CONFIG.detailDistance)) this.onResize();
     this.rig.update(dt, this.input.keyboard);
     this.rig.followGround((x, z) => groundHeightAt(this.world.map, x, z), dt);
     this.input.tileHover.update(this.rig.camera, this.world);
@@ -283,7 +285,8 @@ export class Game {
   }
 
   private readonly onResize = (): void => {
-    const size = this.pixelRenderer.resize();
+    this.closeUp = this.rig.viewDistance <= GAME_CONFIG.detailDistance;
+    const size = this.pixelRenderer.resize(this.closeUp);
     if (size) this.rig.setAspect(size.width / size.height);
   };
 }

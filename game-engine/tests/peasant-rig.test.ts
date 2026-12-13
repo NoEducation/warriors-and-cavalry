@@ -30,6 +30,15 @@ describe('PeasantRig', () => {
     expect(neck.z).toBeGreaterThan(0.05);
   });
 
+  it('leads with the opposite shoulder and keeps the gaze forward during a stride', () => {
+    const rig = new PeasantRig();
+    const out = rig.createMatrices();
+    rig.pose(new THREE.Matrix4(), { ...still(), leftLeg: 0.5, rightLeg: -0.5 }, out);
+    expect(origin(out.rightArm).z).toBeGreaterThan(origin(out.leftArm).z);
+    const forward = new THREE.Vector3(0, 0, 1);
+    expect(forward.clone().transformDirection(out.head).z).toBeGreaterThan(forward.transformDirection(out.torso).z);
+  });
+
   it('carries the tool with the right hand when the arm is raised', () => {
     const rig = new PeasantRig();
     const out = rig.createMatrices();

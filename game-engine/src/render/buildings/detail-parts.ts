@@ -38,6 +38,11 @@ function faceBox(at: FaceSpot, a0: number, a1: number, y0: number, y1: number, d
 export function addDoor(shape: ShapeBuilder, at: FaceSpot): void {
   const [l, r, top] = [at.along - at.width / 2, at.along + at.width / 2, at.bottom + at.height];
   shape.addBox(faceBox(at, l, r, at.bottom, top, 0.03), SHAPE_COLORS.door);
+  for (const fraction of [0.2, 0.78]) {
+    const y = at.bottom + at.height * fraction;
+    shape.addBox(faceBox(at, l, r - 0.04, y, y + 0.029, 0.041), SHAPE_COLORS.darkSteel);
+  }
+  shape.addBox(faceBox(at, r - 0.07, r - 0.035, top - at.height / 2, top - at.height / 2 + 0.05, 0.057), 0xcd994e);
   shape.addBox(faceBox(at, l - JAMB, l, at.bottom, top, DETAIL_DEPTH), SHAPE_COLORS.darkTimber);
   shape.addBox(faceBox(at, r, r + JAMB, at.bottom, top, DETAIL_DEPTH), SHAPE_COLORS.darkTimber);
   shape.addBox(faceBox(at, l - JAMB, r + JAMB, top, top + 0.07, DETAIL_DEPTH), SHAPE_COLORS.darkTimber);
@@ -48,6 +53,9 @@ export function addWindow(shape: ShapeBuilder, at: FaceSpot): void {
   const [l, r, top] = [at.along - at.width / 2, at.along + at.width / 2, at.bottom + at.height];
   const shutter = at.width / 2;
   shape.addBox(faceBox(at, l, r, at.bottom, top, 0.02), SHAPE_COLORS.windowDark);
+  const mid = at.bottom + at.height * 0.55;
+  shape.addBox(faceBox(at, at.along - 0.013, at.along + 0.013, at.bottom, top, 0.033), SHAPE_COLORS.timber);
+  shape.addBox(faceBox(at, l, r, mid, mid + 0.022, 0.035), SHAPE_COLORS.timber);
   shape.addBox(faceBox(at, l - shutter, l, at.bottom, top, 0.04), SHAPE_COLORS.shutter);
   shape.addBox(faceBox(at, r, r + shutter, at.bottom, top, 0.04), SHAPE_COLORS.shutter);
   shape.addBox(faceBox(at, l - 0.04, r + 0.04, at.bottom - 0.05, at.bottom, 0.055), SHAPE_COLORS.darkTimber);
