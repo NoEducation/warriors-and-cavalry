@@ -32,13 +32,13 @@ export type PlacementCheck = { readonly ok: true } | { readonly ok: false; reado
 /** A command that changes a World; its shape is `WorldCommandSchema` (see `command-schema.ts`). */
 export type WorldCommand = typeof WorldCommandSchema.Type;
 
-/** The command that pays for a soldier and queues it at a Barracks. */
-export type TrainUnitCommand = Extract<WorldCommand, { type: 'trainUnit' }>;
+/** Commands that add or remove a recruit at a Barracks. */
+export type TrainingCommand = Extract<WorldCommand, { type: 'trainUnit' | 'cancelTraining' }>;
 
 /** The commands that give player soldiers an order. */
 export type OrderCommand = Extract<WorldCommand, { type: 'orderMove' | 'orderAttack' }>;
 
-/** A successful `trainUnit`: the Barracks' queue is now `queued` long. */
+/** A successful training queue change: the Barracks' queue is now `queued` long. */
 export interface TrainUnitSuccess {
   readonly ok: true;
   readonly queued: number;
@@ -85,6 +85,7 @@ export interface CommandFailure {
     | 'KeepDuringOpening'
     | 'UnknownCommand'
     | 'NotABarracks'
+    | 'RecruitGone'
     | 'QueueFull'
     | 'NoSoldierRoom'
     | 'NoUnits'

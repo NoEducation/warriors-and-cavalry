@@ -3,12 +3,14 @@ import type { GameMap } from './game-map';
 import { fbm2 } from './noise';
 import { ObjectKind } from './object-kind';
 import { hash2 } from './rng';
-import { type HomeArea, tileInAnyCore } from './home-area';
+import type { HomeArea } from './home-area';
 import { TileType } from './tiles';
 import type { World } from './world';
 
 /** Forest tuning. Frozen so worlds stay reproducible; tune by editing these values here. */
 export const TREE_CONFIG = Object.freeze({
+  /** Keep square walls and their corners clear without requiring a larger flat terrain core. */
+  castleHalfSize: 16,
   /** Forest density noise frequency per tile, and its octaves. */
   noiseScale: 1 / 32,
   octaves: 4,
@@ -23,7 +25,7 @@ export const TREE_CONFIG = Object.freeze({
 export class TreePlacer {
   /**
    * Lists the tiles (index ty * width + tx, ascending) of `map` that get a tree: grass tiles where the forest score
-   * passes the threshold, outside the clear cores of `homeAreas`. Pure; safe to run away from the world, e.g. in a
+   * passes the threshold, outside the castle squares of `homeAreas`. Pure; safe to run away from the world, e.g. in a
    * worker while generating.
    */
   public plan(map: GameMap, seed: number, homeAreas: readonly HomeArea[] = []): Uint32Array {
@@ -33,10 +35,12 @@ export class TreePlacer {
     const planned: number[] = [];
     for (let ty = 0; ty < height; ty++) {
       for (let tx = 0; tx < width; tx++) {
-        if (tiles[ty * width + tx] !== TileType.Grass || tileInAnyCore(homeAreas, tx, ty)) continue;
+        if (tiles[ty * width + tx] !== TileType.Grass) continue;
         const density = fbm2(treeSeed, tx * c.noiseScale, ty * c.noiseScale, c.octaves);
         const score = (1 - c.hashWeight) * density + c.hashWeight * hash2(treeSeed, tx, ty);
-        if (score > c.densityThreshold) planned.push(ty * width + tx);
+        if (score <= c.densityThreshold) continue;
+        if (homeAreas.some(({ cx, cy }) => Math.abs(tx - cx) <= c.castleHalfSize && Math.abs(ty - cy) <= c.castleHalfSize)) continue;
+        planned.push(ty * width + tx);
       }
     }
     return Uint32Array.from(planned);

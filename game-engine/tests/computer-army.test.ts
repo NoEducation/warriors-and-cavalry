@@ -24,7 +24,7 @@ function soldiers(world: World): UnitView[] {
 function queued(world: World): number {
   let count = 0;
   for (const o of world.objects()) {
-    if (o.owner === 1 && o.kind === ObjectKind.Barracks) count += world.trainingQueue(o.id)?.kinds.length ?? 0;
+    if (o.owner === 1 && o.kind === ObjectKind.Barracks) count += world.trainingQueue(o.id)?.entries.length ?? 0;
   }
   return count;
 }

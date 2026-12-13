@@ -5,9 +5,16 @@ import { OBJECT_KINDS } from './object-kind';
 import type { Owner } from './owner';
 import { type UnitKind, UNIT_KINDS } from './unit-kind';
 
-/** What a Barracks is training: the queued kinds, front first, and the ticks done on the front one. */
+/** Stable within one Barracks even when earlier recruits finish before a command arrives. */
+export interface TrainingEntry {
+  readonly id: number;
+  readonly kind: UnitKind;
+}
+
+/** What a Barracks is training: the queued recruits, front first, and the ticks done on the front one. */
 export interface TrainingQueueView {
-  readonly kinds: readonly UnitKind[];
+  readonly entries: readonly TrainingEntry[];
+  readonly nextId: number;
   readonly progress: number;
 }
 
@@ -15,7 +22,8 @@ export interface TrainingQueueView {
 interface Queue {
   readonly barracks: MapObject;
   readonly owner: Owner;
-  readonly kinds: UnitKind[];
+  readonly entries: TrainingEntry[];
+  nextId: number;
   progress: number;
 }
 
@@ -36,7 +44,7 @@ export class Training {
   /** Soldiers waiting in the queues of `owner`'s Barracks. */
   public queuedOf(owner: Owner): number {
     let count = 0;
-    for (const queue of this.queues.values()) if (queue.owner === owner) count += queue.kinds.length;
+    for (const queue of this.queues.values()) if (queue.owner === owner) count += queue.entries.length;
     return count;
   }
 
@@ -53,7 +61,7 @@ export class Training {
   /** The queue of Barracks `objectId`; null when it is not a standing Barracks. */
   public queue(objectId: number): TrainingQueueView | null {
     const queue = this.queues.get(objectId);
-    return queue ? { kinds: [...queue.kinds], progress: queue.progress } : null;
+    return queue ? { entries: [...queue.entries], nextId: queue.nextId, progress: queue.progress } : null;
   }
 
   /** Every standing Barracks' queue in ascending Barracks id order, as [id, queue]; for the checksum. */
@@ -66,7 +74,7 @@ export class Training {
     const { soldierRoom } = OBJECT_KINDS[object.kind];
     if (soldierRoom === 0) return;
     const owner = object.owner ?? 0;
-    this.queues.set(object.id, { barracks: object, owner, kinds: [], progress: 0 });
+    this.queues.set(object.id, { barracks: object, owner, entries: [], nextId: 1, progress: 0 });
     this.rooms.set(owner, this.roomOf(owner) + soldierRoom);
   }
 
@@ -81,15 +89,25 @@ export class Training {
   /** True when Barracks `objectId` has room for one more in its queue. */
   public hasQueueRoom(objectId: number): boolean {
     const queue = this.queues.get(objectId);
-    return queue !== undefined && queue.kinds.length < COMBAT_CONFIG.queueLimit;
+    return queue !== undefined && queue.entries.length < COMBAT_CONFIG.queueLimit;
   }
 
   /** Adds `kind` to the back of Barracks `objectId`'s queue (paid for already); returns the queue's new length. */
   public enqueue(objectId: number, kind: UnitKind): number {
     const queue = this.queues.get(objectId);
     if (!queue) throw new RangeError(`no Barracks ${objectId}`);
-    queue.kinds.push(kind);
-    return queue.kinds.length;
+    queue.entries.push({ id: queue.nextId++, kind });
+    return queue.entries.length;
+  }
+
+  /** Removes one paid recruit, returning its kind for the refund. A stale id leaves the queue untouched. */
+  public cancel(objectId: number, entryId: number): UnitKind | undefined {
+    const queue = this.queues.get(objectId);
+    if (!queue) return undefined;
+    const index = queue.entries.findIndex((entry) => entry.id === entryId);
+    if (index < 0) return undefined;
+    if (index === 0) queue.progress = 0;
+    return queue.entries.splice(index, 1)[0]!.kind;
   }
 
   /**
@@ -98,12 +116,12 @@ export class Training {
    */
   public tick(exit: SoldierExit): void {
     for (const queue of this.queues.values()) {
-      const front = queue.kinds[0];
+      const front = queue.entries[0]?.kind;
       if (front === undefined) continue;
       const needed = UNIT_KINDS[front].trainTicks;
       if (queue.progress < needed) queue.progress++;
       if (queue.progress < needed || !exit(queue.barracks, front, queue.owner)) continue;
-      queue.kinds.shift();
+      queue.entries.shift();
       queue.progress = 0;
     }
   }

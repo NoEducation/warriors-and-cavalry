@@ -15,6 +15,15 @@ const NEIGHBOURS = [
 ] as const;
 
 describe('TreePlacer', () => {
+  it('keeps a 33 by 33 castle square clear at every start and preserves forests outside', () => {
+    const { map, homeAreas, treeTiles } = generator.generateLayout({ seed: 1, width: 512, height: 512 });
+    const forest = new TreePlacer().plan(map, map.seed);
+    const outside = forest.filter((tile) => homeAreas.every(({ cx, cy }) =>
+      Math.abs(tile % map.width - cx) > 16 || Math.abs(Math.floor(tile / map.width) - cy) > 16));
+    expect(outside.length).toBeLessThan(forest.length);
+    expect(treeTiles).toEqual(outside);
+  });
+
   it('only plants on grass, in row-major order', () => {
     const size = 64;
     const tiles = new Uint8Array(size * size);

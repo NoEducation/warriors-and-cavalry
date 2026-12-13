@@ -31,6 +31,7 @@ export class BuildingPanel {
     parent: HTMLElement,
     private readonly texts: TextScope,
     onTrain: (kind: UnitKind) => void,
+    onCancel: (entryId: number) => void,
     onClose: () => void,
   ) {
     this.root = parent.appendChild(document.createElement('div'));
@@ -49,7 +50,7 @@ export class BuildingPanel {
     close.addEventListener('click', () => onClose());
     this.lines = this.root.appendChild(document.createElement('div'));
     this.lines.className = 'info';
-    this.training = new TrainingSection(this.root, texts, onTrain);
+    this.training = new TrainingSection(this.root, texts, onTrain, onCancel);
   }
 
   /** True while the panel is shown. */
