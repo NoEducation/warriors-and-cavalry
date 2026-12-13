@@ -3,7 +3,6 @@
 import type * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import type { BuildingShape } from './building-shape';
-import { addBanner } from './castle-parts';
 import { addArrowSlit, addDoor, addPlinth } from './detail-parts';
 import { gableRoofGeometry } from './roof-parts';
 import { ShapeBuilder } from './shape-builder';
@@ -27,7 +26,6 @@ export class BarracksShape implements BuildingShape {
     for (const along of [0.5, 0.9]) addArrowSlit(shape, { wall: HALL, face: 'west', along, bottom: 0.4, width: 0.06, height: 0.3 });
     this.addRack(shape);
     this.addTarget(shape);
-    addBanner(shape, 2.55, 1.75, 0, 1.6);
     return shape.build();
   }
 

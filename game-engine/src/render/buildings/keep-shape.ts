@@ -5,7 +5,6 @@ import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import { STAND_HEIGHTS, walkLift } from '../../sim/stand-height';
 import type { BuildingShape } from './building-shape';
 import { addParapet, ALL_SIDES } from './battlements';
-import { addBanner } from './castle-parts';
 import { addArrowSlit, addDoor, addPlinth, type FaceSpot } from './detail-parts';
 import { ShapeBuilder } from './shape-builder';
 import { type BoxSpec, FOUNDATION_LIFT, SHAPE_COLORS } from './shape-parts';
@@ -61,7 +60,6 @@ export class KeepShape implements BuildingShape {
     shape.addCourses(TOWER, SHAPE_COLORS.stone, 9, SALT.tower);
     this.addCrown(shape, TOWER, 0.07);
     addArrowSlit(shape, { wall: TOWER, face: 'west', along: 0.9, bottom: 2.5, width: 0.08, height: 0.4 });
-    addBanner(shape, 0.88, 0.88, TOWER.y1 + 0.15, 1.1);
     this.addForebuilding(shape);
     return shape.build();
   }

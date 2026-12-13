@@ -5,7 +5,7 @@ import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import { STAND_HEIGHTS } from '../../sim/stand-height';
 import type { BuildingShape } from './building-shape';
 import { addParapet, ALL_SIDES } from './battlements';
-import { addBanner, castleFoundation } from './castle-parts';
+import { castleFoundation } from './castle-parts';
 import { addArrowSlit, addDoor, addPlinth, type WallFace } from './detail-parts';
 import { ShapeBuilder } from './shape-builder';
 import { type BoxSpec, FOUNDATION_LIFT, SHAPE_COLORS } from './shape-parts';
@@ -47,7 +47,6 @@ export class TowerShape implements BuildingShape {
     this.addCorbels(shape, shaft);
     shape.addBox({ x0: m, z0: m, x1: w - m, z1: d - m, y0: bandBottom, y1: bandTop }, SHAPE_COLORS.darkStone);
     addParapet(shape, { x0: m, z0: m, x1: w - m, z1: d - m }, ALL_SIDES, bandTop);
-    addBanner(shape, w / 2, d / 2, bandTop, 1.2);
     return shape.build();
   }
 
