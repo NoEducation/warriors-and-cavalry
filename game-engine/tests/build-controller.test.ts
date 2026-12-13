@@ -35,7 +35,7 @@ function setup(world: World = flatWorld()): { world: World; controller: BuildCon
 }
 
 describe('BUILD_TOOLS', () => {
-  it('lists ten buildings on the digit keys 1-9 and 0, Stairs on T, Barracks on B, Iron mine on I, then Demolish on X', () => {
+  it('lists ten buildings on the digit keys 1-9 and 0, Stairs on T, Barracks on B, Iron mine on I, Blacksmith on F, Armourer on M, then Demolish on X', () => {
     expect(BUILD_TOOLS.map((e) => [e.label(EN), e.key])).toEqual([
       ['Keep', 'Digit1'],
       ['Hovel', 'Digit2'],
@@ -50,9 +50,11 @@ describe('BUILD_TOOLS', () => {
       ['Stairs', 'KeyT'],
       ['Barracks', 'KeyB'],
       ['Iron mine', 'KeyI'],
+      ['Blacksmith', 'KeyF'],
+      ['Armourer', 'KeyM'],
       ['Demolish', 'KeyX'],
     ]);
-    expect(BUILD_TOOLS.slice(0, 13).map((e) => e.tool)).toEqual(
+    expect(BUILD_TOOLS.slice(0, 15).map((e) => e.tool)).toEqual(
       [
         ObjectKind.Keep,
         ObjectKind.Hovel,
@@ -67,9 +69,11 @@ describe('BUILD_TOOLS', () => {
         ObjectKind.Stairs,
         ObjectKind.Barracks,
         ObjectKind.IronMine,
+        ObjectKind.Blacksmith,
+        ObjectKind.Armourer,
       ].map((kind) => ({ type: 'build', kind })),
     );
-    expect(BUILD_TOOLS[13].tool).toEqual(DEMOLISH);
+    expect(BUILD_TOOLS[15].tool).toEqual(DEMOLISH);
   });
 });
 

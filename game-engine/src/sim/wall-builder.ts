@@ -127,5 +127,6 @@ export class WallBuilder {
 
 /** `cost` taken `count` times. */
 function times(cost: ResourceAmounts, count: number): ResourceAmounts {
-  return resources(cost[ResourceKind.Wood] * count, cost[ResourceKind.Stone] * count, cost[ResourceKind.Food] * count);
+  const [wood, stone, food, iron, swords, armour] = RESOURCE_KINDS.map((kind) => cost[kind] * count);
+  return resources(wood, stone, food, iron, swords, armour);
 }

@@ -11,6 +11,8 @@ import type { SoundEvent } from './sound-event';
 const TOOL_CUES: ReadonlyMap<ObjectKind, SoundCue> = new Map<ObjectKind, SoundCue>([
   [ObjectKind.Quarry, SoundCue.Pick],
   [ObjectKind.IronMine, SoundCue.Pick],
+  [ObjectKind.Blacksmith, SoundCue.Pick],
+  [ObjectKind.Armourer, SoundCue.Pick],
   [ObjectKind.WheatFarm, SoundCue.Hoe],
 ]);
 

@@ -20,6 +20,8 @@ export const build = {
     stairs: 'Stairs',
     barracks: 'Barracks',
     ironMine: 'Iron mine',
+    blacksmith: 'Blacksmith',
+    armourer: 'Armourer',
     demolish: 'Demolish',
   },
   /** A resource after an amount: `50 wood`. */
@@ -28,6 +30,8 @@ export const build = {
     [ResourceKind.Stone]: 'stone',
     [ResourceKind.Food]: 'food',
     [ResourceKind.Iron]: 'iron',
+    [ResourceKind.Swords]: 'swords',
+    [ResourceKind.Armour]: 'armour',
   } as Record<ResourceKind, string>,
   free: 'free',
   toolTip: (name: string, key: string): string => `${name} (${key})`,

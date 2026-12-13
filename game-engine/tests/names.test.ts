@@ -27,6 +27,6 @@ describe('names', () => {
   it('keeps the English names the game had', () => {
     expect(EN.names.objects[ObjectKind.WoodcutterHut]).toBe("Woodcutter's hut");
     expect(EN.names.terrain[TileType.Water]).toBe('Water');
-    expect(RESOURCE_KINDS.map((k) => EN.names.resources[k])).toEqual(['wood', 'stone', 'food', 'iron']);
+    expect(RESOURCE_KINDS.map((k) => EN.names.resources[k])).toEqual(['wood', 'stone', 'food', 'iron', 'swords', 'armour']);
   });
 });

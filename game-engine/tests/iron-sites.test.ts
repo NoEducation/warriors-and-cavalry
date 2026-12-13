@@ -49,13 +49,17 @@ describe('iron ore sites', () => {
       const { map } = world;
       const iron = patchesOf(map, TileType.IronOre);
 
-      it('has a few small iron sites', () => {
+      it('has a few iron sites, each within its grown size', () => {
         expect(iron.length).toBeGreaterThanOrEqual(2);
         expect(iron.length).toBeLessThanOrEqual(IRON_SITE_CONFIG.maxSites);
         const tiles = (patches: Tile[][]): number => patches.reduce((sum, p) => sum + p.length, 0);
         const side = IRON_SITE_CONFIG.coreSize + 2 * IRON_GROWTH_CONFIG.growRadius;
         expect(tiles(iron)).toBeLessThanOrEqual(IRON_SITE_CONFIG.maxSites * side * side);
         for (const site of iron) expect(site.length).toBeLessThanOrEqual(side * side);
+      });
+
+      it('makes every site big enough to spot: at least a 5 x 5 core', () => {
+        for (const site of iron) expect(site.length, `site at ${site[0].tx}, ${site[0].ty}`).toBeGreaterThanOrEqual(25);
       });
 
       it('gives every site room for an Iron mine', () => {
@@ -121,6 +125,18 @@ describe('lowland iron sites', () => {
     const heights = new Float32Array((width + 1) * (height + 1)).fill(MAPGEN_CONFIG.seaLevel + MAPGEN_CONFIG.sandBand - 0.05);
     const classify = (tx: number, ty: number): TileType =>
       tx >= 3 && tx < 6 && ty >= 3 && ty < 6 ? TileType.Grass : TileType.Sand;
+    const sites = new QuarrySites(IRON_SITE_CONFIG, IRON_GROWTH_CONFIG).carve({ heights, width, height }, 1, classify);
+    expect(sites).toEqual([]);
+  });
+
+  it('refuses a flat core with a slope rising right beside it', () => {
+    // A 13 x 13 grid: a flat grass core at (4, 4) at height 1, beach to the south, and a bank rising to 2 along the north edge.
+    const width = 13;
+    const height = 13;
+    const stride = width + 1;
+    const heights = new Float32Array(stride * (height + 1)).fill(1);
+    for (let cx = 0; cx < 2 * stride; cx++) heights[cx] = 2;
+    const classify = (tx: number, ty: number): TileType => (ty >= 11 ? TileType.Sand : TileType.Grass);
     const sites = new QuarrySites(IRON_SITE_CONFIG, IRON_GROWTH_CONFIG).carve({ heights, width, height }, 1, classify);
     expect(sites).toEqual([]);
   });

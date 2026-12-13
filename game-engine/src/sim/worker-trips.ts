@@ -1,6 +1,7 @@
 // A worker's trips: walking to work, carrying each batch to the nearest storage place, and walking back; a
 // woodcutter's walks to its trees are `WoodcutterTrips`' part.
 import type { Economy } from './economy';
+import type { FetchTrips } from './fetch-trips';
 import type { Jobs } from './jobs';
 import type { Peasant } from './peasant';
 import type { StepWalker } from './step-walker';
@@ -14,7 +15,7 @@ export class WorkerTrips {
   /**
    * Trips in `world` to the storage places `stores`, delivering into `economy`; `jobs` is told when a worker is
    * dismissed, and `woodcutters` takes the woodcutters' walks to their trees. A carrier whose target storage place
-   * is removed re-targets on its next tick.
+   * is removed re-targets on its next tick. `fetches` takes a smith's worker's walks for its building's input.
    */
   public constructor(
     private readonly world: PopulationHost,
@@ -23,6 +24,7 @@ export class WorkerTrips {
     private readonly jobs: Jobs,
     private readonly walker: StepWalker,
     private readonly woodcutters: WoodcutterTrips,
+    private readonly fetches: FetchTrips,
   ) {}
 
   /** Sends the new worker `p` from where it stands to its workplace; false when there is no way there. */
@@ -58,6 +60,7 @@ export class WorkerTrips {
   public isStranded(p: Peasant): boolean {
     if (p.waitTicks === 0) return false;
     if (p.state === 'toWork' || p.state === 'toWorkBack') return true;
+    if (p.state === 'toFetch') return true;
     if (p.state === 'toStore') return p.load !== null && this.stores.anyFor(p.load.resource);
     return this.woodcutters.isCutOff(p);
   }
@@ -70,9 +73,15 @@ export class WorkerTrips {
     switch (p.state) {
       case 'chopping': // production hands it the wood when the tree falls (see `carry`)
         break;
-      case 'working': // stands at work (production hands it each batch), or a woodcutter waits for a free tree
-      case 'toTree':
+      case 'working': // stands at work (production hands it each batch); a smith's worker may set out for iron
+        if (this.fetches.handles(p)) this.fetches.tickWorking(p);
+        else this.woodcutters.tick(p);
+        break;
+      case 'toTree': // a woodcutter walks to its tree or waits for a free one
         this.woodcutters.tick(p);
+        break;
+      case 'toFetch':
+        this.fetches.tick(p);
         break;
       case 'toWork':
       case 'toWorkBack':
@@ -97,7 +106,10 @@ export class WorkerTrips {
     }
     this.walker.tick(p);
     if (!this.isWalkDone(p)) return;
-    if (this.isAt(p, p.workplaceId)) this.woodcutters.arriveAtWork(p);
+    if (this.isAt(p, p.workplaceId)) {
+      this.fetches.arriveWithInput(p);
+      this.woodcutters.arriveAtWork(p);
+    }
     else if (!this.planWorkWalk(p)) p.waitToRetry();
   }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ObjectKind } from '../src/sim/object-kind';
 import { ResourceKind, resources } from '../src/sim/resource-kind';
-import { UnitKind } from '../src/sim/unit-kind';
+import { UNIT_KINDS, UnitKind } from '../src/sim/unit-kind';
 import { combatWorld, place, run } from './combat-world';
 
 const train = (world: ReturnType<typeof combatWorld>, barracksId: number, unitKind: number = UnitKind.Spearman) =>
@@ -106,5 +106,26 @@ describe('Barracks training', () => {
     world.apply({ type: 'demolish', objectId: piece.id });
     run(world, 1);
     expect([...world.units()].map((u) => [u.tx, u.ty])).toEqual([[4, 6]]);
+  });
+});
+
+describe('training a Knight', () => {
+  it('trains a Knight for a sword, an armour and 20 food, out after 200 ticks', () => {
+    const world = combatWorld(32, () => false, 1, resources(0, 0, 20, 0, 1, 1));
+    const barracks = world.spawn(ObjectKind.Barracks, 4, 4);
+    expect(train(world, barracks.id, UnitKind.Knight)).toEqual({ ok: true, queued: 1 });
+    for (const kind of [ResourceKind.Food, ResourceKind.Swords, ResourceKind.Armour]) expect(world.economy.amount(kind)).toBe(0);
+    run(world, 199);
+    expect([...world.units()]).toHaveLength(0);
+    run(world, 1);
+    expect([...world.units()][0]).toMatchObject({ kind: UnitKind.Knight, hitPoints: 180 });
+  });
+
+  it('refuses a Knight without a sword, naming swords as what is missing', () => {
+    const world = combatWorld(32, () => false, 1, resources(100, 100, 100, 0, 0, 1));
+    const barracks = world.spawn(ObjectKind.Barracks, 4, 4);
+    expect(train(world, barracks.id, UnitKind.Knight)).toEqual({ ok: false, reason: 'NotEnoughResources' });
+    expect(world.economy.missing(UNIT_KINDS[UnitKind.Knight].cost)).toBe(ResourceKind.Swords);
+    expect(world.economy.amount(ResourceKind.Armour)).toBe(1);
   });
 });

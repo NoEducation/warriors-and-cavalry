@@ -3,6 +3,7 @@ import type { Economy } from './economy';
 import type { GameMap } from './game-map';
 import type { MapObject } from './map-object';
 import { OBJECT_KINDS, ObjectKind, type ProductionInfo } from './object-kind';
+import type { Load } from './peasant-view';
 import type { ResourceKind } from './resource-kind';
 
 /**
@@ -12,6 +13,8 @@ import type { ResourceKind } from './resource-kind';
 export type ProductionStatus =
   | 'working'
   | 'noTrees'
+  | 'noInput'
+  | 'workerFetching'
   | 'storageFull'
   | 'noWorker'
   | 'workerOnTheWay'
@@ -30,6 +33,8 @@ export interface ProductionState {
   readonly status: ProductionStatus;
   readonly progress: number;
   readonly cycleTicks: number;
+  /** For a building that takes an input: whether it holds one now. Absent for the others. */
+  readonly holdsInput?: boolean;
 }
 
 /** One producing building and its mutable progress. */
@@ -41,6 +46,8 @@ interface Producer {
   progress: number;
   /** Cached tree check for buildings that need trees; null when it must be recomputed. */
   treesNearby: boolean | null;
+  /** True while it holds the input of its next cycle (buildings without an input never do). */
+  holds: boolean;
 }
 
 export class Production {
@@ -64,7 +71,7 @@ export class Production {
     }
     const { production, width, height } = OBJECT_KINDS[object.kind];
     if (!production) return;
-    this.producers.set(object.id, { object, info: production, width, height, progress: 0, treesNearby: null });
+    this.producers.set(object.id, { object, info: production, width, height, progress: 0, treesNearby: null, holds: false });
   }
 
   /** Call for every object removed from the world: forgets a producer, or invalidates tree checks near a tree. */
@@ -90,6 +97,7 @@ export class Production {
       if (p.progress < p.info.cycleTicks) continue;
       outputs.push({ buildingId: p.object.id, resource: p.info.resource, amount: p.info.yield });
       p.progress = 0;
+      p.holds = false;
     }
     return outputs;
   }
@@ -97,7 +105,39 @@ export class Production {
   /** The state of the producer with `objectId`, or null when that object does not exist or does not produce. */
   public state(objectId: number): ProductionState | null {
     const p = this.producers.get(objectId);
-    return p ? { status: this.status(p), progress: p.progress, cycleTicks: p.info.cycleTicks } : null;
+    if (!p) return null;
+    const state = { status: this.status(p), progress: p.progress, cycleTicks: p.info.cycleTicks };
+    return p.info.input ? { ...state, holdsInput: p.holds } : state;
+  }
+
+  /**
+   * The input building `buildingId` waits for: null when it takes none, already holds it, or its output is full (so
+   * no iron is fetched that could not be forged). Its worker fetches this from storage.
+   */
+  public inputNeeded(buildingId: number): Load | null {
+    const p = this.producers.get(buildingId);
+    return p && !this.isFull(p) ? this.inputWanted(buildingId) : null;
+  }
+
+  /**
+   * The input building `buildingId` takes now, full output or not: null when it takes none or already holds it. A
+   * worker already on its way hands over what it carries whenever this is not null, so no fetched iron is lost.
+   */
+  public inputWanted(buildingId: number): Load | null {
+    const p = this.producers.get(buildingId);
+    return p?.info.input && !p.holds ? p.info.input : null;
+  }
+
+  /** True when building `buildingId` makes its goods from an input its worker fetches. */
+  public takesInput(buildingId: number): boolean {
+    return this.producers.get(buildingId)?.info.input !== undefined;
+  }
+
+  /** Hands building `buildingId` the input it asked for; its worker calls this on returning with it. */
+  public giveInput(buildingId: number): void {
+    const p = this.producers.get(buildingId);
+    if (!p?.info.input || p.holds) throw new Error(`building ${buildingId} takes no input now`);
+    p.holds = true;
   }
 
   /** Ticks done in the current cycle of the producer with `objectId`; null when it does not exist or produce. */
@@ -107,9 +147,14 @@ export class Production {
 
   private status(p: Producer): ProductionStatus {
     if (p.info.treeRadius !== null && !this.hasTreesNearby(p)) return 'noTrees';
-    const { resource } = p.info;
-    if (this.economy.amount(resource) >= this.economy.capacity(resource)) return 'storageFull';
+    if (this.isFull(p)) return 'storageFull';
+    if (p.info.input && !p.holds) return 'noInput';
     return 'working';
+  }
+
+  private isFull(p: Producer): boolean {
+    const { resource } = p.info;
+    return this.economy.amount(resource) >= this.economy.capacity(resource);
   }
 
   private hasTreesNearby(p: Producer): boolean {

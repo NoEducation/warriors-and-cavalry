@@ -3,7 +3,7 @@ import { ResourceKind } from '../sim/resource-kind';
 import { UnitKind } from '../sim/unit-kind';
 import { C, HAMMER, log, SHEAF, crenels, line, path, rect } from './icon-shapes';
 import { CREST, DICE, GLOBE, PLAY, SPEAKER, SWORDS } from './menu-icons';
-import { ARCHER, SPEARMAN } from './soldier-icons';
+import { ARCHER, KNIGHT, SPEARMAN } from './soldier-icons';
 
 /** Every icon's name. */
 export type IconName =
@@ -11,6 +11,8 @@ export type IconName =
   | 'stone'
   | 'food'
   | 'iron'
+  | 'sword'
+  | 'armour'
   | 'peasant'
   | 'castle'
   | 'industry'
@@ -23,6 +25,8 @@ export type IconName =
   | 'granary'
   | 'quarry'
   | 'ironMine'
+  | 'blacksmith'
+  | 'armourer'
   | 'farm'
   | 'wall'
   | 'gate'
@@ -32,6 +36,7 @@ export type IconName =
   | 'soldier'
   | 'spearman'
   | 'archer'
+  | 'knight'
   | 'demolish'
   | 'play'
   | 'swords'
@@ -54,6 +59,15 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
     path('M4 9 L5.5 6 L13.5 6 L14 9 Z', C.oreLight) +
     path('M5 8 L6 6.5 L9 6.5 L8 8 Z', C.rust) +
     rect(2, 13, 10, 1, C.dark),
+  sword:
+    path('M7.2 2 L8.8 2 L8.8 10 L8 11.5 L7.2 10 Z', C.iron) +
+    rect(4.5, 10, 7, 1.5, C.gold) +
+    rect(7.25, 11.5, 1.5, 2.5, C.woodDark) +
+    rect(6.75, 14, 2.5, 1, C.gold),
+  armour:
+    path('M4 3 L6.5 2.5 L8 4 L9.5 2.5 L12 3 L12.5 9 L8 14 L3.5 9 Z', C.iron) +
+    line(8, 4, 8, 13.5, 0.8, C.stoneDark) +
+    rect(4.5, 9, 7, 1, C.woodDark),
   peasant:
     `<circle cx="8" cy="4" r="2.5" fill="${C.skin}"/>` +
     path('M4 15 L5 8 L11 8 L12 15 Z', C.cloth) +
@@ -111,6 +125,17 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
     rect(4.5, 9, 1.5, 6, C.wood) +
     rect(10, 9, 1.5, 6, C.wood) +
     [3, 12].map((x) => rect(x, 6, 1.5, 1.5, C.rust)).join(''),
+  blacksmith:
+    path('M2 13 L4 9 L12 9 L12 11 L9 11 L10 13 Z', C.ore) +
+    rect(5, 13, 6, 2, C.woodDark) +
+    rect(11.5, 3, 1.5, 6, C.wood) +
+    rect(9.5, 2, 5.5, 2.5, C.iron) +
+    rect(2, 8, 3, 1, C.red),
+  armourer:
+    rect(7.25, 10, 1.5, 5.5, C.woodDark) +
+    rect(3, 3, 10, 1.5, C.woodDark) +
+    path('M4.5 4.5 L11.5 4.5 L11 10 Q8 12.5 5 10 Z', C.iron) +
+    rect(7.6, 4.5, 0.8, 6.5, C.stoneDark),
   farm:
     rect(1, 7, 14, 8, C.green) +
     [8, 11, 14].map((y) => rect(2, y, 12, 1.5, C.wheat)).join('') +
@@ -154,6 +179,7 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
     path('M12 3 L13 0 L14 3 Z', C.iron),
   spearman: SPEARMAN,
   archer: ARCHER,
+  knight: KNIGHT,
   demolish: HAMMER + line(2, 2, 7, 7, 2, C.red) + line(7, 2, 2, 7, 2, C.red),
   play: PLAY,
   swords: SWORDS,
@@ -169,12 +195,15 @@ export const RESOURCE_ICONS: Readonly<Record<ResourceKind, IconName>> = Object.f
   [ResourceKind.Stone]: 'stone',
   [ResourceKind.Food]: 'food',
   [ResourceKind.Iron]: 'iron',
+  [ResourceKind.Swords]: 'sword',
+  [ResourceKind.Armour]: 'armour',
 });
 
 /** The icon of each soldier kind. */
 export const UNIT_ICONS: Readonly<Record<UnitKind, IconName>> = Object.freeze({
   [UnitKind.Spearman]: 'spearman',
   [UnitKind.Archer]: 'archer',
+  [UnitKind.Knight]: 'knight',
 });
 
 /** The full `<svg>` markup of icon `name`, class `icon`, hidden from screen readers. Set as an element's innerHTML. */

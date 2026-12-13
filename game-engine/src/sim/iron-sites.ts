@@ -1,4 +1,4 @@
-// Iron ore sites: patches of flat coastal lowland, just inland of the beach.
+// Iron ore sites: patches of flat coastal lowland, just inland of the beach, big enough to spot.
 import type { SiteGrowthConfig } from './quarry-site-grower';
 import { QUARRY_GROWTH_CONFIG } from './quarry-site-grower';
 import { QUARRY_CONFIG, type SiteConfig } from './quarry-sites';
@@ -14,10 +14,11 @@ export const IRON_SITE_CONFIG: SiteConfig = Object.freeze({
   minLowlandHeight: 0.6,
   maxLowlandHeight: 1.6,
   minShoreTiles: 3,
-  /** No rock within reach of the furthest grown tile (growth radius 2 plus a 2-tile margin). */
+  maxRingRise: 0.5,
+  /** Wide enough to cover the grown edge (growth 2) and the ground just past it. */
   ringWidth: 4,
-  /** A 4 x 4 core: room for two 2 x 2 iron mines. */
-  coreSize: 4,
+  /** A 5 x 5 core, so a site is easy to find on the map; a 2 x 2 iron mine fits anywhere on it. */
+  coreSize: 5,
   /** Lowland cores are nearly level: flattening a steeper block would cut a rocky bank into the slope above it. */
   maxRange: 0.45,
   minRockTiles: 4,

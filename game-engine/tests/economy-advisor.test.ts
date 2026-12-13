@@ -7,16 +7,16 @@ import { ObjectKind } from '../src/sim/object-kind';
 import type { ResourceAmounts, ResourceKind } from '../src/sim/resource-kind';
 import { warWorld } from './match-world';
 
-/** An economy with fixed amounts and capacities (wood, stone, food, iron). */
+/** An economy with fixed amounts and capacities (wood, stone, food, iron); swords and armour are empty, with room. */
 class FixedEconomy implements EconomyView {
   public constructor(private readonly amounts: number[], private readonly capacities: number[]) {}
 
   public amount(kind: ResourceKind): number {
-    return this.amounts[kind]!;
+    return this.amounts[kind] ?? 0;
   }
 
   public capacity(kind: ResourceKind): number {
-    return this.capacities[kind]!;
+    return this.capacities[kind] ?? 50;
   }
 
   public canAfford(cost: ResourceAmounts): boolean {

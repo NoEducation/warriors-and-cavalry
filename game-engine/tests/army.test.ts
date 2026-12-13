@@ -107,3 +107,14 @@ describe('orders', () => {
     expect(world.apply({ type: 'orderMove', unitIds: [a], tx: 40, ty: 8 })).toEqual({ ok: false, reason: 'OutOfBounds' });
   });
 });
+
+describe('the Knight', () => {
+  it('beats a Spearman one on one, with most of its hit points left', () => {
+    const world = combatWorld();
+    const knight = world.spawnUnit(0, UnitKind.Knight, 5, 5).id;
+    const spearman = world.spawnUnit(RAIDERS, UnitKind.Spearman, 6, 5).id;
+    world.apply({ type: 'orderAttack', unitIds: [knight], targetUnitId: spearman });
+    runUntil(world, () => unit(world, spearman) === undefined, 400);
+    expect(unit(world, knight)?.hitPoints).toBeGreaterThanOrEqual(180 - 60);
+  });
+});

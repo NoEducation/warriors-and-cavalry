@@ -16,6 +16,8 @@ export const failures = {
     [ResourceKind.Stone]: 'not enough stone',
     [ResourceKind.Food]: 'not enough food',
     [ResourceKind.Iron]: 'not enough iron',
+    [ResourceKind.Swords]: 'not enough swords',
+    [ResourceKind.Armour]: 'not enough armour',
   } as Record<ResourceKind, string>,
   /** Where training words a reason differently from `reasons`. */
   train: { NotEnoughResources: 'not enough food or wood', NoSoldierRoom: 'no room for more soldiers: build another barracks' },

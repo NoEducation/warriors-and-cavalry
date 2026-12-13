@@ -16,6 +16,8 @@ describe('productionStatusText', () => {
     const expected: Record<ProductionStatus, string> = {
       working: 'working',
       noTrees: 'no trees nearby',
+      noInput: 'needs iron',
+      workerFetching: 'fetching iron',
       storageFull: 'storage full',
       noWorker: 'no worker',
       workerOnTheWay: 'worker on the way',
@@ -30,5 +32,7 @@ describe('productionStatusText', () => {
   it('names them in Polish too', () => {
     expect(productionStatusText('workerOnTheWay')(PL)).toBe('pracownik w drodze');
     expect(productionStatusText('storageFull')(PL)).toBe('skład pełny');
+    expect(productionStatusText('noInput')(PL)).toBe('brak żelaza');
+    expect(productionStatusText('workerFetching')(PL)).toBe('przynosi żelazo');
   });
 });

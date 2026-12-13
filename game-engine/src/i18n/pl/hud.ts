@@ -34,6 +34,8 @@ export const hud: Messages['hud'] = {
   production: {
     working: 'pracuje',
     noTrees: 'brak drzew w pobliżu',
+    noInput: 'brak żelaza',
+    workerFetching: 'przynosi żelazo',
     storageFull: 'skład pełny',
     noWorker: 'brak pracownika',
     workerOnTheWay: 'pracownik w drodze',

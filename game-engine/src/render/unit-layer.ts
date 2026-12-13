@@ -145,14 +145,23 @@ export class UnitLayer implements WorldLayer {
     m.push(PeasantPart.Arm, this.parts.rightArm);
     m.push(PeasantPart.Torso, this.parts.torso, this.tint.set(palette.tunic));
     m.push(PeasantPart.Head, this.parts.head);
-    if (kind === UnitKind.Archer) {
-      m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(palette.hood));
-      m.push(PeasantPart.Quiver, this.parts.torso);
-      m.push(PeasantPart.Bow, this.parts.tool);
-    } else {
-      m.push(PeasantPart.Helmet, this.parts.head, this.tint.set(palette.helmet));
-      m.push(PeasantPart.Shield, this.parts.leftArm, this.tint.set(palette.shield));
-      m.push(PeasantPart.Spear, this.parts.tool);
+    switch (kind) {
+      case UnitKind.Archer:
+        m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(palette.hood));
+        m.push(PeasantPart.Quiver, this.parts.torso);
+        m.push(PeasantPart.Bow, this.parts.tool);
+        break;
+      case UnitKind.Knight:
+        m.push(PeasantPart.Plate, this.parts.torso, this.tint.set(palette.tunic));
+        m.push(PeasantPart.KnightHelm, this.parts.head);
+        m.push(PeasantPart.HeaterShield, this.parts.leftArm, this.tint.set(palette.shield));
+        m.push(PeasantPart.Sword, this.parts.tool);
+        break;
+      case UnitKind.Spearman:
+        m.push(PeasantPart.Helmet, this.parts.head, this.tint.set(palette.helmet));
+        m.push(PeasantPart.Shield, this.parts.leftArm, this.tint.set(palette.shield));
+        m.push(PeasantPart.Spear, this.parts.tool);
+        break;
     }
   }
 

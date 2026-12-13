@@ -173,3 +173,74 @@ describe('World production state', () => {
     expect(world.productionProgress(99)).toBeNull();
   });
 });
+
+describe('Production with an input', () => {
+  const IRON_IN = { resource: ResourceKind.Iron, amount: 2 };
+
+  /** A Blacksmith at (30, 30) worked on `economy`. */
+  function smithy(economy = new Economy(resources(80, 40, 50, 10))): { production: Production; smith: MapObject } {
+    const p = production(new Set(), economy);
+    const smith: MapObject = { id: 7, kind: ObjectKind.Blacksmith, tx: 30, ty: 30 };
+    p.added(smith);
+    return { production: p, smith };
+  }
+
+  it('makes the Blacksmith take 2 iron and forge 1 sword every 300 ticks', () => {
+    expect(OBJECT_KINDS[ObjectKind.Blacksmith].production).toEqual({
+      resource: ResourceKind.Swords,
+      cycleTicks: 300,
+      yield: 1,
+      treeRadius: null,
+      input: IRON_IN,
+    });
+    expect(OBJECT_KINDS[ObjectKind.Armourer].production).toEqual({
+      resource: ResourceKind.Armour,
+      cycleTicks: 400,
+      yield: 1,
+      treeRadius: null,
+      input: { resource: ResourceKind.Iron, amount: 3 },
+    });
+  });
+
+  it('does not advance without its input, and says noInput', () => {
+    const { production: p, smith } = smithy();
+    expect(run(p, 5)).toEqual([]);
+    expect(p.state(smith.id)).toEqual({ status: 'noInput', progress: 0, cycleTicks: 300, holdsInput: false });
+    expect(p.inputNeeded(smith.id)).toEqual(IRON_IN);
+  });
+
+  it('forges once per held input', () => {
+    const { production: p, smith } = smithy();
+    p.giveInput(smith.id);
+    expect(p.inputNeeded(smith.id)).toBeNull();
+    expect(p.state(smith.id)?.holdsInput).toBe(true);
+    expect(run(p, 299)).toEqual([]);
+    expect(p.tick(ALWAYS)).toEqual([{ buildingId: smith.id, resource: ResourceKind.Swords, amount: 1 }]);
+    expect(p.state(smith.id)).toEqual({ status: 'noInput', progress: 0, cycleTicks: 300, holdsInput: false });
+    expect(p.inputNeeded(smith.id)).toEqual(IRON_IN);
+    expect(run(p, 300)).toEqual([]);
+  });
+
+  it('refuses an input it did not ask for', () => {
+    const { production: p, smith } = smithy();
+    p.giveInput(smith.id);
+    expect(() => p.giveInput(smith.id)).toThrow();
+    const { production: q, hut } = hutProduction([24, 20]);
+    expect(() => q.giveInput(hut.id)).toThrow();
+  });
+
+  it('asks for no input while its output is full', () => {
+    const economy = new Economy(resources(80, 40, 50, 10, 10));
+    const { production: p, smith } = smithy(economy);
+    expect(economy.amount(ResourceKind.Swords)).toBe(economy.capacity(ResourceKind.Swords));
+    expect(p.inputNeeded(smith.id)).toBeNull();
+    expect(p.state(smith.id)?.status).toBe('storageFull');
+  });
+
+  it('leaves buildings without an input as before', () => {
+    const { production: p, hut } = hutProduction([24, 20]);
+    expect(p.inputNeeded(hut.id)).toBeNull();
+    expect(p.state(hut.id)).toEqual({ status: 'working', progress: 0, cycleTicks: 100 });
+  });
+});
+

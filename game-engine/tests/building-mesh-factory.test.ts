@@ -49,8 +49,8 @@ function hits(mesh: THREE.Mesh, origin: THREE.Vector3, direction: THREE.Vector3)
 describe('BuildingMeshFactory', () => {
   const factory = new BuildingMeshFactory();
 
-  it('has thirteen buildable kinds', () => {
-    expect(BUILDABLE_KINDS).toHaveLength(13);
+  it('has fifteen buildable kinds', () => {
+    expect(BUILDABLE_KINDS).toHaveLength(15);
   });
 
   it('creates a non-empty group within its triangle budget and within the footprint for every buildable kind', () => {

@@ -119,6 +119,31 @@ export class Peasant implements PeasantView, Walker {
     return load;
   }
 
+  /** working -> toFetch: a smith's worker heads for storage to fetch its building's input. */
+  public headToFetch(): void {
+    this._state = 'toFetch';
+  }
+
+  /** toFetch -> toWorkBack: takes the input it fetched (already paid from the stock) back to work. */
+  public carryInput(load: Load): void {
+    this._load = load;
+    this._targetId = null;
+    this._state = 'toWorkBack';
+  }
+
+  /** toFetch -> toWorkBack: the stock ran short, so it walks back to work empty-handed. */
+  public returnEmpty(): void {
+    this._targetId = null;
+    this._state = 'toWorkBack';
+  }
+
+  /** Hands over the input it carried back (at its workplace) and returns it; the state is unchanged. */
+  public handInput(): Load | null {
+    const load = this._load;
+    this._load = null;
+    return load;
+  }
+
   /** After a failed search: waits `retryTicks` plus `id % retrySpread` ticks before searching again. */
   public waitToRetry(): void {
     this._waitTicks = POPULATION_CONFIG.retryTicks + (this.id % POPULATION_CONFIG.retrySpread);
