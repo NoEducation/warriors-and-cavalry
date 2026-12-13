@@ -4,7 +4,7 @@ import type { EconomyView } from '../sim/economy';
 import { type HomeArea, tileInArea } from '../sim/home-area';
 import type { MapObject } from '../sim/map-object';
 import { ObjectKind } from '../sim/object-kind';
-import { RESOURCE_KINDS } from '../sim/resource-kind';
+import { RESOURCE_KINDS, ResourceKind } from '../sim/resource-kind';
 import { UnitKind, UNIT_KINDS } from '../sim/unit-kind';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
@@ -12,6 +12,7 @@ import type { WorldCommand } from '../sim/world-command';
 import type { LevelProfile } from './ai-config';
 import type { BuildRequest } from './builder';
 import type { RealmSnapshot } from './realm-snapshot';
+import { woodReserve } from './wood-reserve';
 
 /** One own Barracks and how many soldiers wait in its queue. */
 interface BarracksQueue {
@@ -45,7 +46,8 @@ export class ArmyAdvisor {
   /**
    * `trainUnit` commands: while soldiers + queued < min(wantedArmy, room) and the economy affords one, the kind that
    * keeps Spearmen : Archers closest to `profile.mix` (Spearman on a tie), at the Barracks with the shortest queue
-   * (lowest id on a tie), queues below `COMBAT_CONFIG.queueLimit`; at most one per Barracks per think. Reads the
+   * (lowest id on a tie), queues below `COMBAT_CONFIG.queueLimit`; at most one per Barracks per think; never below
+   * the wood kept for a hut (`woodReserve`, wood-costing soldiers only). Reads the
    * training queues of the slot's own Barracks only. Call once per think, after the builder spent its share.
    */
   public train(
@@ -72,13 +74,14 @@ export class ArmyAdvisor {
     }
     const cap = Math.min(profile.wantedArmy, world.soldiersOf(snapshot.slot).room);
     const spent = RESOURCE_KINDS.map(() => 0);
+    const [wood, reserve] = [ResourceKind.Wood, woodReserve(snapshot, profile)];
     const commands: WorldCommand[] = [];
     while (spearmen + archers < cap) {
       const at = this.shortestQueue(queues);
       if (at === null) break;
       const kind = this.nextKind(spearmen, archers, profile.mix);
       const cost = UNIT_KINDS[kind].cost;
-      if (!RESOURCE_KINDS.every((r) => economy.amount(r) - spent[r]! >= cost[r])) break;
+      if (!RESOURCE_KINDS.every((r) => economy.amount(r) - spent[r]! >= cost[r] + (r === wood ? reserve : 0))) break;
       for (const r of RESOURCE_KINDS) spent[r]! += cost[r];
       if (kind === UnitKind.Spearman) spearmen++;
       else archers++;
@@ -89,8 +92,9 @@ export class ArmyAdvisor {
   }
 
   /**
-   * `orderAttack` commands sending idle home soldiers (not in `busy`, the war planner's attack group) at the enemy
-   * unit inside `area` nearest its centre (lowest id on a tie); none when no enemy is inside or no soldier is idle.
+   * `orderAttack` commands sending idle home soldiers (not in `busy`: the war planner's attack group and the tower
+   * watch's posted Archers, who shoot from height) at the enemy unit inside `area` nearest its centre (lowest id on a
+   * tie); none when no enemy is inside or no soldier is idle.
    */
   public defend(snapshot: RealmSnapshot, area: HomeArea, busy: ReadonlySet<number>): readonly WorldCommand[] {
     let target: UnitView | null = null;

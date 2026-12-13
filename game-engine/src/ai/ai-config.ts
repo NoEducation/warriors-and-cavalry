@@ -10,6 +10,8 @@ export interface LevelProfile {
   readonly buildsPerThink: number;
   /** The buildings of its opening, in order. */
   readonly opening: readonly ObjectKind[];
+  /** Fewest Woodcutter huts it keeps: below it, it asks for a hut and keeps a hut's wood from other spending. */
+  readonly minHuts: number;
   /** Caps on gatherer buildings. */
   readonly gatherers: Readonly<Record<'woodcutters' | 'farms' | 'quarries', number>>;
   /** Caps on storage buildings asked for by full stores (the opening's count too). */
@@ -34,6 +36,14 @@ export interface LevelProfile {
   readonly retreatBelowTenths: number;
   /** Whether it rebuilds a lost Barracks. */
   readonly rebuildsBarracks: boolean;
+  /** Ticks after a kind's count fell below the most it ever had before it places that kind again; 0 at once. */
+  readonly rebuildDelayTicks: number;
+  /** Whether attack groups go for exposed gathering buildings first. */
+  readonly raidsEconomy: boolean;
+  /** Whether an attack of at least `attackMinSoldiers` splits, half striking from the side (`FlankPlan`). */
+  readonly flanks: boolean;
+  /** Whether it rings its Keep with walls, a Gate and two Towers (`CastleAdvisor`) and posts Archers on them. */
+  readonly walls: boolean;
 }
 
 const K = ObjectKind;
@@ -55,22 +65,43 @@ export const AI_CONFIG: Readonly<{
   rallyRadius: number;
   /** An attack passes over walls, gates and stairs while another enemy building stands within this many tiles. */
   castleSkipRadius: number;
+  /** A gathering building with an enemy Wall, Gate or Tower this near (max of |dx|, |dy|) is not exposed. */
+  exposedRadius: number;
   /** Enemy soldiers this close (tiles) to the attack group count against it. */
   scoutRadius: number;
   /** An intruder within this many tiles (max of |dx|, |dy|) of the own Keep's centre calls an attack home. */
   keepAlarmRadius: number;
   /** Thinks in a row that gathering holds still for an intruder that neither hurts nor nears the Keep. */
   gatherPauseThinks: number;
+  /** Tiles from the enemy Keep's centre, to the left of the line between the Keeps, where a flank gathers. */
+  flankDistance: number;
+  /** Ticks after an attack started when both halves strike even if not every member reached its point. */
+  flankWaitTicks: number;
   /** Fewest trees a new Woodcutter hut wants within its woodcutter's tree radius. */
   hutMinTrees: number;
   /** A resource at this share (tenths) of capacity asks for storage (up to the profile's `storage` caps). */
   storageFullTenths: number;
+  /** Tiles the wall ring may lie out from the Keep, Granaries and Stockpiles, tried in this order. */
+  wallMargins: readonly number[];
+  /** Times a wall ring is planned in all; after that many drops it never builds walls again. */
+  wallAttempts: number;
+  /** Most perimeter tiles of one ring that may hold a tree or stump (each walled once a woodcutter clears it). */
+  wallTreeTiles: number;
+  /** Tiles (max of |dx|, |dy|) from a tree on the wall ring within which a hut to fell it is placed. */
+  clearingHutReach: number;
+  /** Sites by a ring tree a clearing Woodcutter hut checks with the home-access fill in one think. */
+  clearingSiteTries: number;
+  /** Tiles outward from the Gate (3 wide) kept free of buildings, so the way out cannot be boxed in. */
+  gateCorridorDepth: number;
+  /** Archers kept on each own Tower by a profile with `walls` (`TowerWatch`). */
+  towerArchers: number;
 }> = Object.freeze({
   levels: Object.freeze({
     easy: Object.freeze({
       thinkTicks: 30,
       buildsPerThink: 1,
       opening: Object.freeze([K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WheatFarm, K.Hovel]),
+      minHuts: 1,
       gatherers: Object.freeze({ woodcutters: 2, farms: 2, quarries: 1 }),
       storage: Object.freeze({ stockpiles: 2, granaries: 2 }),
       barracks: 1,
@@ -83,6 +114,10 @@ export const AI_CONFIG: Readonly<{
       homeGuard: 2,
       retreatBelowTenths: 0,
       rebuildsBarracks: false,
+      rebuildDelayTicks: 1200,
+      raidsEconomy: false,
+      flanks: false,
+      walls: false,
     }),
     medium: Object.freeze({
       thinkTicks: 20,
@@ -90,6 +125,7 @@ export const AI_CONFIG: Readonly<{
       opening: Object.freeze([
         K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.Quarry, K.Hovel,
       ]),
+      minHuts: 2,
       gatherers: Object.freeze({ woodcutters: 4, farms: 4, quarries: 2 }),
       storage: Object.freeze({ stockpiles: 3, granaries: 2 }),
       barracks: 2,
@@ -102,14 +138,19 @@ export const AI_CONFIG: Readonly<{
       homeGuard: 3,
       retreatBelowTenths: 6,
       rebuildsBarracks: true,
+      rebuildDelayTicks: 0,
+      raidsEconomy: false,
+      flanks: false,
+      walls: false,
     }),
     hard: Object.freeze({
       thinkTicks: 10,
       buildsPerThink: 2,
       opening: Object.freeze([
-        K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.WheatFarm, K.Quarry,
-        K.Quarry, K.Hovel,
+        K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.Hovel,
+        K.WheatFarm, K.Quarry, K.Quarry,
       ]),
+      minHuts: 3,
       gatherers: Object.freeze({ woodcutters: 5, farms: 5, quarries: 3 }),
       storage: Object.freeze({ stockpiles: 4, granaries: 3 }),
       barracks: 3,
@@ -122,6 +163,10 @@ export const AI_CONFIG: Readonly<{
       homeGuard: 4,
       retreatBelowTenths: 8,
       rebuildsBarracks: true,
+      rebuildDelayTicks: 0,
+      raidsEconomy: true,
+      flanks: true,
+      walls: true,
     }),
   }),
   siteTriesPerThink: 400,
@@ -131,9 +176,19 @@ export const AI_CONFIG: Readonly<{
   rallyDistance: 10,
   rallyRadius: 5,
   castleSkipRadius: 30,
+  exposedRadius: 6,
   scoutRadius: 14,
   keepAlarmRadius: 8,
   gatherPauseThinks: 15,
+  flankDistance: 12,
+  flankWaitTicks: 1200,
   storageFullTenths: 9,
   hutMinTrees: 10,
+  wallMargins: Object.freeze([2, 3, 4, 5, 6]),
+  wallAttempts: 2,
+  wallTreeTiles: 12,
+  clearingHutReach: 4,
+  clearingSiteTries: 8,
+  gateCorridorDepth: 3,
+  towerArchers: 2,
 });

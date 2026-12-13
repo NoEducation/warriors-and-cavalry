@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { AI_CONFIG } from '../src/ai/ai-config';
+import { AI_CONFIG, type LevelProfile } from '../src/ai/ai-config';
 import { ComputerPlayer } from '../src/ai/computer-player';
-import { rallyPoint } from '../src/ai/rally-point';
+import { FlankPlan } from '../src/ai/flank-plan';
+import { centreOf, rallyPoint } from '../src/ai/rally-point';
 import { readRealm } from '../src/ai/realm-snapshot';
 import { WarPlanner } from '../src/ai/war-planner';
 import { LocalInbox } from '../src/multiplayer/local-inbox';
@@ -9,12 +10,17 @@ import { ObjectKind } from '../src/sim/object-kind';
 import type { TileCoord } from '../src/sim/tile-coord';
 import { UnitKind } from '../src/sim/unit-kind';
 import type { UnitView } from '../src/sim/unit-view';
-import type { World } from '../src/sim/world';
+import { World } from '../src/sim/world';
 import type { WorldCommand } from '../src/sim/world-command';
+import { Economy } from '../src/sim/economy';
+import { GameMap } from '../src/sim/game-map';
+import { resources } from '../src/sim/resource-kind';
+import { TileType } from '../src/sim/tiles';
 import { aiWorld, runWithComputers } from './ai-world';
-import { openSlot } from './match-world';
+import { MATCH_SIZE, openSlot, openSlotZero, warSetup } from './match-world';
 
 const MEDIUM = AI_CONFIG.levels.medium;
+const HARD = AI_CONFIG.levels.hard;
 
 /** Slot 1's living soldiers. */
 function soldiers(world: World): UnitView[] {
@@ -165,22 +171,25 @@ describe('the war planner', () => {
   });
 });
 
-/** A Medium war planner for slot 1 driven by hand, its commands applied as slot 1 after every think. */
+/** A war planner for slot 1 (Medium by default) driven by hand, its commands applied as slot 1 after every think. */
 class PlannerRun {
   public readonly planner = new WarPlanner();
   /** Every command the planner gave, with the tick it gave it. */
   public readonly given: { tick: number; command: WorldCommand }[] = [];
 
-  public constructor(public readonly world: World) {}
+  public constructor(
+    public readonly world: World,
+    public readonly profile: LevelProfile = MEDIUM,
+  ) {}
 
-  /** Runs `thinks` Medium thinks (one plan, then `thinkTicks` ticks each). */
+  /** Runs `thinks` thinks (one plan, then the profile's `thinkTicks` ticks each). */
   public think(thinks = 1): void {
     for (let i = 0; i < thinks; i++) {
-      for (const command of this.planner.plan(this.world, readRealm(this.world, 1), MEDIUM)) {
+      for (const command of this.planner.plan(this.world, readRealm(this.world, 1), this.profile)) {
         this.given.push({ tick: this.world.tickCount, command });
         this.world.apply(command, 1);
       }
-      for (let t = 0; t < MEDIUM.thinkTicks; t++) this.world.tick();
+      for (let t = 0; t < this.profile.thinkTicks; t++) this.world.tick();
     }
   }
 
@@ -251,4 +260,216 @@ describe('the war planner with an intruder at home', () => {
     run.think(2);
     expect(run.recallsAt(scout, hitAt - MEDIUM.thinkTicks)).toBeGreaterThan(0);
   });
+});
+
+describe('a Hard computer raiding', () => {
+  it('damages a gathering building of an idle slot 0 before any other building', () => {
+    const world = aiWorld();
+    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.WoodcutterHut, tx: 60, ty: 40 }, 0).ok).toBe(true);
+    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.WheatFarm, tx: 40, ty: 60 }, 0).ok).toBe(true);
+    const gatherers = new Set([world.objectAt(60, 40)!.id, world.objectAt(40, 60)!.id]);
+    const player = new ComputerPlayer(1, HARD, 7);
+    const inbox = new LocalInbox();
+    const hurt = (): number[] =>
+      [...world.objects()]
+        .filter((o) => o.owner === 0)
+        .filter((o) => {
+          const hp = world.buildingHitPoints(o.id);
+          return hp !== null && hp.current < hp.max;
+        })
+        .map((o) => o.id);
+    for (let i = 0; i < 12000 && hurt().length === 0 && world.outcome.phase !== 'ended'; i += HARD.thinkTicks) {
+      runWithComputers(world, inbox, [player], HARD.thinkTicks);
+    }
+    const first = hurt();
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.every((id) => gatherers.has(id))).toBe(true);
+  });
+});
+
+/** A war world with slot 1's opening done and `count` slot-1 Spearmen at its rally point; slot 0 has no soldiers. */
+function gatheredWorld(count: number): World {
+  const world = aiWorld();
+  openSlot(world, 1);
+  const rally = rallyPoint(world, readRealm(world, 1))!;
+  for (const tile of tilesAround(world, rally, count)) world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty);
+  return world;
+}
+
+/** Thinks until the planner starts an attack; returns the commands of the think that started it. */
+function firstAttack(run: PlannerRun): WorldCommand[] {
+  for (let i = 0; i < 1000 && run.planner.group.size === 0; i++) run.think();
+  expect(run.planner.group.size).toBeGreaterThan(0);
+  const tick = run.given[run.given.length - 1]!.tick;
+  return run.given.filter((g) => g.tick === tick).map((g) => g.command);
+}
+
+/** Distance from `p` to the segment from `a` to `b`. */
+function segmentDistance(p: TileCoord, a: TileCoord, b: TileCoord): number {
+  const [dx, dy] = [b.tx - a.tx, b.ty - a.ty];
+  const length = dx * dx + dy * dy;
+  const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((p.tx - a.tx) * dx + (p.ty - a.ty) * dy) / length));
+  return Math.sqrt((p.tx - a.tx - t * dx) ** 2 + (p.ty - a.ty - t * dy) ** 2);
+}
+
+/** Copies of slot 1's living soldiers `ids` as they stand now (the world's units change as it ticks). */
+function standing(world: World, ids: readonly number[]): UnitView[] {
+  const living = ids.map((id) => world.unitById(id)).filter((u) => u !== undefined && u.hitPoints > 0);
+  return living.map((u) => ({ ...u! }));
+}
+
+/** The middle tile of `units` (rounded down). */
+function middle(units: readonly UnitView[]): TileCoord {
+  const tx = Math.floor(units.reduce((s, u) => s + u.tx, 0) / units.length);
+  return { tx, ty: Math.floor(units.reduce((s, u) => s + u.ty, 0) / units.length) };
+}
+
+describe('a Hard computer attacking from two sides', () => {
+  it('stages both halves at their points, then strikes from two sides at once', () => {
+    const world = gatheredWorld(HARD.homeGuard + 10);
+    const run = new PlannerRun(world, HARD);
+    const plan = new FlankPlan(0, false);
+    const front = plan.frontPoint(world, readRealm(world, 1))!;
+    const side = plan.flankPoint(world, readRealm(world, 1))!;
+    const commands = firstAttack(run);
+    const group = [...run.planner.group];
+    expect(group.length).toBe(10);
+    expect(commands.some((c) => c.type === 'orderAttack')).toBe(false);
+    const moves = commands.filter((c) => c.type === 'orderMove' && c.unitIds.every((id) => group.includes(id)));
+    expect(moves).toEqual([
+      { type: 'orderMove', unitIds: group.filter((_, i) => i % 2 === 0), tx: front.tx, ty: front.ty },
+      { type: 'orderMove', unitIds: group.filter((_, i) => i % 2 === 1), tx: side.tx, ty: side.ty },
+    ]);
+    const main = group.filter((_, i) => i % 2 === 0);
+    const flank = group.filter((_, i) => i % 2 === 1);
+    const start = world.tickCount;
+    let before: UnitView[] = [];
+    let strike: WorldCommand[] = [];
+    while (strike.length === 0 && world.tickCount - start <= AI_CONFIG.flankWaitTicks + 100) {
+      before = standing(world, group);
+      expect(before.some((u) => u.order === 'attack')).toBe(false); // staging: no half attacks yet
+      const from = run.given.length;
+      run.think();
+      strike = run.given.slice(from).map((g) => g.command).filter((c) => c.type === 'orderAttack');
+    }
+    expect(strike.length).toBe(2);
+    expect(world.tickCount - start).toBeLessThan(AI_CONFIG.flankWaitTicks);
+    const settled = (u: UnitView, p: TileCoord): boolean =>
+      u.order === 'idle' || Math.max(Math.abs(u.tx - p.tx), Math.abs(u.ty - p.ty)) <= AI_CONFIG.rallyRadius;
+    for (const u of before) expect(settled(u, main.includes(u.id) ? front : side)).toBe(true);
+    const onMain = strike.find((c) => c.type === 'orderAttack' && c.unitIds.includes(main[0]!))!;
+    const onFlank = strike.find((c) => c.type === 'orderAttack' && c.unitIds.includes(flank[0]!))!;
+    if (onMain.type !== 'orderAttack' || onFlank.type !== 'orderAttack') throw new Error('no strike');
+    const target = world.objectById(onMain.targetObjectId!)!;
+    expect(target.owner).toBe(0);
+    expect(world.objectById(onFlank.targetObjectId!)?.owner).toBe(0);
+    const mainAt = middle(before.filter((u) => main.includes(u.id)));
+    const flankAt = middle(before.filter((u) => flank.includes(u.id)));
+    expect(segmentDistance(flankAt, mainAt, centreOf(target))).toBeGreaterThanOrEqual(8);
+  });
+
+  it('within flankWaitTicks + 600 ticks both halves have attack orders on slot-0 buildings', () => {
+    const world = gatheredWorld(HARD.homeGuard + 10);
+    const run = new PlannerRun(world, HARD);
+    firstAttack(run);
+    const main = [...run.planner.group].filter((_, i) => i % 2 === 0);
+    const flank = [...run.planner.group].filter((_, i) => i % 2 === 1);
+    const onSlotZero = (id: number): boolean => {
+      const u = world.unitById(id);
+      if (u === undefined || u.order !== 'attack' || u.target?.type !== 'building') return false;
+      return world.objectById(u.target.id)?.owner === 0;
+    };
+    const both = (): boolean => main.some(onSlotZero) && flank.some(onSlotZero);
+    const start = world.tickCount;
+    while (!both() && world.tickCount - start < AI_CONFIG.flankWaitTicks + 600) run.think();
+    expect(both()).toBe(true);
+  });
+
+  it('Medium still attacks as one group', () => {
+    const world = gatheredWorld(MEDIUM.homeGuard + 10);
+    const run = new PlannerRun(world, MEDIUM);
+    const commands = firstAttack(run);
+    const group = [...run.planner.group];
+    const attacks = commands.filter((c) => c.type === 'orderAttack');
+    expect(attacks.length).toBe(1);
+    expect(attacks[0]!.type === 'orderAttack' && [...attacks[0]!.unitIds]).toEqual(group);
+    expect(commands.some((c) => c.type === 'orderMove' && c.unitIds.some((id) => group.includes(id)))).toBe(false);
+  });
+});
+
+/**
+ * A war world where slot 1's home is a small island in a two-tile water moat 13 and 14 tiles from (97, 97): its
+ * soldiers can never reach slot 0, and their searches stay small.
+ */
+function moatWorld(): World {
+  const tiles = new Uint8Array(MATCH_SIZE * MATCH_SIZE).fill(TileType.Grass);
+  for (let ty = 70; ty < MATCH_SIZE; ty++) {
+    for (let tx = 70; tx < MATCH_SIZE; tx++) {
+      const ring = Math.max(Math.abs(tx - 97), Math.abs(ty - 97));
+      if (ring === 13 || ring === 14) tiles[ty * MATCH_SIZE + tx] = TileType.Water;
+    }
+  }
+  const heights = new Float32Array((MATCH_SIZE + 1) * (MATCH_SIZE + 1));
+  const map = new GameMap(MATCH_SIZE, MATCH_SIZE, 1, heights, tiles);
+  const world = openSlotZero(new World(map, new Economy(resources(100, 100, 100)), warSetup()));
+  openSlot(world, 1);
+  return world;
+}
+
+/** Whether any of slot 0's buildings has lost hit points. */
+function slotZeroHurt(world: World): boolean {
+  return [...world.objects()].some((o) => {
+    if (o.owner !== 0) return false;
+    const hp = world.buildingHitPoints(o.id);
+    return hp !== null && hp.current < hp.max;
+  });
+}
+
+/**
+ * `profile` attacking from the first think with an `attackDeadlineTicks` of `deadline`: the stall clock runs as in
+ * play, only shorter, so the moat tests stay cheap (stuck soldiers are re-sent every think until the attack ends).
+ */
+function quick(profile: LevelProfile, deadline: number): LevelProfile {
+  return { ...profile, firstAttackTick: 0, attackDeadlineTicks: deadline };
+}
+
+describe('a stalled attack', () => {
+  it('ends after attackDeadlineTicks without hurting a building, and the next attack takes the idle soldiers', () => {
+    const world = moatWorld();
+    const profile = quick(MEDIUM, 600);
+    const rally = rallyPoint(world, readRealm(world, 1))!;
+    // 11 Spearmen: the 3 lowest ids guard the home, so 8 go out, enough to attack at once.
+    for (const tile of tilesAround(world, rally, 11)) world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty);
+    const run = new PlannerRun(world, profile);
+    for (let i = 0; i < 100 && run.planner.group.size === 0; i++) run.think();
+    expect(run.planner.group.size).toBe(8);
+    const started = world.tickCount;
+    const idle = tilesAround(world, rally, 4).map((tile) => world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty).id);
+    const limit = profile.attackDeadlineTicks + 3 * profile.thinkTicks;
+    for (let i = 0; i < limit && run.planner.group.size > 0; i += profile.thinkTicks) run.think();
+    expect(run.planner.group.size).toBe(0);
+    expect(world.tickCount - started).toBeGreaterThanOrEqual(profile.attackDeadlineTicks);
+    expect(slotZeroHurt(world)).toBe(false);
+    for (let i = 0; i < 3000 && run.planner.group.size === 0; i += profile.thinkTicks) run.think();
+    const next = run.planner.group;
+    expect(next.size).toBeGreaterThan(0);
+    expect(idle.every((id) => next.has(id))).toBe(true);
+  }, 60_000);
+
+  it('a Hard flank attack that never reaches its points ends by flankWaitTicks + attackDeadlineTicks', () => {
+    const world = moatWorld();
+    const profile = quick(HARD, 300);
+    const rally = rallyPoint(world, readRealm(world, 1))!;
+    // 12 Spearmen: the 4 lowest ids guard the home, so 8 go out and split into two halves.
+    for (const tile of tilesAround(world, rally, 12)) world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty);
+    const run = new PlannerRun(world, profile);
+    for (let i = 0; i < 100 && run.planner.group.size === 0; i++) run.think();
+    expect(run.planner.group.size).toBe(8);
+    const started = world.tickCount;
+    const limit = AI_CONFIG.flankWaitTicks + profile.attackDeadlineTicks + 3 * profile.thinkTicks;
+    for (let i = 0; i < limit && run.planner.group.size > 0; i += profile.thinkTicks) run.think();
+    expect(run.planner.group.size).toBe(0);
+    expect(world.tickCount - started).toBeLessThanOrEqual(limit);
+    expect(slotZeroHurt(world)).toBe(false);
+  }, 60_000);
 });

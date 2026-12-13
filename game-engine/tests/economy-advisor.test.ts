@@ -52,4 +52,13 @@ describe('EconomyAdvisor', () => {
     const wanted = new EconomyAdvisor().wants(both, nearlyFull, population, profile);
     expect(wanted === ObjectKind.Stockpile || wanted === ObjectKind.Granary).toBe(false);
   });
+
+  it('asks for a Woodcutter hut while the slot has fewer than minHuts, before the scarcest gatherer', () => {
+    const hard = AI_CONFIG.levels.hard;
+    const plain = new FixedEconomy([50, 10, 50, 0], [100, 250, 300, 50]); // stone scarcest, nothing nearly full
+    const short = { ...snapshot, counts: new Map([...snapshot.counts, [ObjectKind.WoodcutterHut, hard.minHuts - 1]]) };
+    expect(new EconomyAdvisor().wants(short, plain, population, hard)).toBe(ObjectKind.WoodcutterHut);
+    const enough = { ...snapshot, counts: new Map([...snapshot.counts, [ObjectKind.WoodcutterHut, hard.minHuts]]) };
+    expect(new EconomyAdvisor().wants(enough, plain, population, hard)).toBe(ObjectKind.Quarry);
+  });
 });

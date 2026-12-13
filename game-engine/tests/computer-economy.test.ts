@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AI_CONFIG } from '../src/ai/ai-config';
+import { AI_CONFIG, type LevelProfile } from '../src/ai/ai-config';
 import { ComputerPlayer } from '../src/ai/computer-player';
 import { SiteFinder } from '../src/ai/site-finder';
 import { LocalInbox } from '../src/multiplayer/local-inbox';
@@ -129,6 +129,75 @@ describe('the computer economy after a drop', () => {
     expect(world.apply({ type: 'demolish', objectId: blocker.object.id }, 1).ok).toBe(true);
     runWithComputers(world, inbox, [player], AI_CONFIG.dropRetryTicks + 400);
     expect(owned(world, ObjectKind.WheatFarm)).toBe(1);
+  });
+});
+
+/** Ids of slot 1's buildings of `kind` newer than `id`. */
+function newer(world: World, kind: ObjectKind, id: number): number[] {
+  return [...world.objects()].filter((o) => o.owner === 1 && o.kind === kind && o.id > id).map((o) => o.id);
+}
+
+/** Demolishes slot 1's lowest-id Woodcutter hut and returns the highest object id then: newer ids came after. */
+function demolishHut(world: World): number {
+  const objects = [...world.objects()];
+  const hut = objects.find((o) => o.owner === 1 && o.kind === ObjectKind.WoodcutterHut)!;
+  const result = world.apply({ type: 'demolish', objectId: hut.id }, 1);
+  expect(result.ok ? 'ok' : result.reason).toBe('ok');
+  return Math.max(...objects.map((o) => o.id));
+}
+
+/** `level`'s profile never attacking, so the match lasts while it rebuilds. */
+function peaceful(level: 'easy' | 'hard'): LevelProfile {
+  return { ...AI_CONFIG.levels[level], firstAttackTick: 1_000_000, attackDeadlineTicks: 1_000_000 };
+}
+
+describe('the computer rebuilding at the pace of its level', () => {
+  it('on easy places no new woodcutter hut for rebuildDelayTicks after losing one, then rebuilds it', () => {
+    const easy = peaceful('easy');
+    const world = aiWorld();
+    const player = new ComputerPlayer(1, easy, 7);
+    const inbox = new LocalInbox();
+    // By 4500 its army is trained and wood gathers, so only the delay holds the rebuilt hut back, not its price.
+    runWithComputers(world, inbox, [player], 4500);
+    const mark = demolishHut(world);
+    for (let ticks = 0; ticks < easy.rebuildDelayTicks; ticks += 10) {
+      runWithComputers(world, inbox, [player], 10);
+      expect(newer(world, ObjectKind.WoodcutterHut, mark)).toEqual([]);
+    }
+    runWithComputers(world, inbox, [player], 400);
+    expect(newer(world, ObjectKind.WoodcutterHut, mark).length).toBeGreaterThan(0);
+  });
+
+  it('on hard places a demolished woodcutter hut again within 100 ticks', () => {
+    const world = aiWorld();
+    const player = new ComputerPlayer(1, peaceful('hard'), 7);
+    const inbox = new LocalInbox();
+    runWithComputers(world, inbox, [player], 3000);
+    // Hard spends its wood on Barracks as it comes; wait until it has no more huts than its opening asks for and could
+    // pay for one, so the lost hut is its opening's step again and only the delay is tested, not the price.
+    const opening = AI_CONFIG.levels.hard.opening.filter((kind) => kind === ObjectKind.WoodcutterHut).length;
+    while (owned(world, ObjectKind.WoodcutterHut) > opening || world.economyOf(1)!.amount(ResourceKind.Wood) < 20) {
+      expect(world.tickCount).toBeLessThan(9000);
+      runWithComputers(world, inbox, [player], 10);
+    }
+    const mark = demolishHut(world);
+    runWithComputers(world, inbox, [player], 100);
+    expect(newer(world, ObjectKind.WoodcutterHut, mark).length).toBeGreaterThan(0);
+  });
+
+  it('on easy goes on with its other opening steps while a lost hut is held', () => {
+    const easy = AI_CONFIG.levels.easy;
+    const world = aiWorld();
+    const player = new ComputerPlayer(1, easy, 7);
+    const inbox = new LocalInbox();
+    while (owned(world, ObjectKind.WoodcutterHut) === 0) runWithComputers(world, inbox, [player], 1);
+    expect(owned(world, ObjectKind.WheatFarm) + owned(world, ObjectKind.Hovel)).toBe(0);
+    runWithComputers(world, inbox, [player], easy.thinkTicks); // one think sees the hut standing
+    const mark = demolishHut(world);
+    runWithComputers(world, inbox, [player], easy.rebuildDelayTicks - 2 * easy.thinkTicks);
+    expect(newer(world, ObjectKind.WoodcutterHut, mark)).toEqual([]);
+    expect(owned(world, ObjectKind.WheatFarm)).toBeGreaterThanOrEqual(1);
+    expect(owned(world, ObjectKind.Hovel)).toBeGreaterThanOrEqual(1);
   });
 });
 

@@ -40,8 +40,8 @@ export class EconomyAdvisor {
    * After the opening: the gathering, housing or storage building wanted now, or null. The first rule that applies:
    * storage when a resource is at `AI_CONFIG.storageFullTenths` of its capacity (a Granary for Food, else a
    * Stockpile) and the slot owns fewer of that storage than `profile.storage` allows; a Hovel when the workers fill
-   * the housing and the job buildings outnumber it; the gatherer of the scarcest of Wood, Stone and Food (lowest
-   * tenths of capacity, ties in `RESOURCE_KINDS` order) that is below its cap.
+   * the housing and the job buildings outnumber it; a Woodcutter hut below `profile.minHuts`; the gatherer of the
+   * scarcest of Wood, Stone and Food (lowest tenths of capacity, ties in `RESOURCE_KINDS` order) below its cap.
    * Kinds in `skipped` (the brain's dropped kinds: no site anywhere) never apply.
    */
   public wants(
@@ -101,13 +101,15 @@ export class EconomyAdvisor {
     return jobs > population.housing;
   }
 
-  /** The gatherer of the scarcest resource below its cap and not skipped, or null. */
+  /** A Woodcutter hut below `profile.minHuts`, else the scarcest resource's gatherer below its cap; not skipped. */
   private gathererWanted(
     snapshot: RealmSnapshot,
     economy: EconomyView,
     profile: LevelProfile,
     skipped: ReadonlySet<ObjectKind>,
   ): ObjectKind | null {
+    const huts = snapshot.counts.get(ObjectKind.WoodcutterHut) ?? 0;
+    if (!skipped.has(ObjectKind.WoodcutterHut) && huts < profile.minHuts) return ObjectKind.WoodcutterHut;
     const tenths = (resource: ResourceKind): number =>
       Math.floor((economy.amount(resource) * 10) / Math.max(1, economy.capacity(resource)));
     const order = [...GATHERERS].sort((a, b) => tenths(a.resource) - tenths(b.resource)); // stable: ties keep order

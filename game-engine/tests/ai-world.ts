@@ -52,3 +52,29 @@ export function runWithComputers(
     world.tick();
   }
 }
+
+/**
+ * True when some access tile of `slot`'s Keep has a ground path (straight steps over `world.isWalkable` tiles; a Gate
+ * is walkable) to a tile outside the slot's home area. Written apart from the computer's own check, as its oracle.
+ */
+export function keepReachesBorder(world: World, slot: number): boolean {
+  const keep = [...world.objects()].find((o) => o.owner === slot && o.kind === ObjectKind.Keep);
+  const area = world.homeAreas.find((a) => a.slot === slot);
+  if (keep === undefined || area === undefined) return false;
+  const key = (tx: number, ty: number): number => ty * world.map.width + tx;
+  const queue = world.accessTiles(keep.id);
+  const seen = new Set(queue.map((t) => key(t.tx, t.ty)));
+  for (let head = 0; head < queue.length; head++) {
+    const { tx, ty } = queue[head]!;
+    const dx = tx - area.cx;
+    const dy = ty - area.cy;
+    if (dx * dx + dy * dy > area.radius * area.radius) return true;
+    for (const [sx, sy] of [[0, -1], [-1, 0], [1, 0], [0, 1]] as const) {
+      const [nx, ny] = [tx + sx, ty + sy];
+      if (seen.has(key(nx, ny)) || !world.isWalkable(nx, ny)) continue;
+      seen.add(key(nx, ny));
+      queue.push({ tx: nx, ty: ny });
+    }
+  }
+  return false;
+}
