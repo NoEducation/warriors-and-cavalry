@@ -53,7 +53,7 @@ export class WorldGenJob {
   /** The buffers of `result` to transfer (not copy) when posting it to another thread. */
   public transferables(result: WorldGenResult): ArrayBuffer[] {
     const arrays: ArrayBufferView[] = [result.heights, result.tiles, result.treeTiles];
-    for (const chunk of result.terrain) arrays.push(chunk.positions, chunk.colors, chunk.normals);
+    for (const chunk of result.terrain) arrays.push(chunk.positions, chunk.colors, chunk.normals, chunk.surfaces);
     return arrays.map((a) => a.buffer as ArrayBuffer);
   }
 }

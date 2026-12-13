@@ -1,10 +1,11 @@
-// The 3D scene for a world: background, fog, lights, terrain, water, trees, buildings, stockpile stacks, crops, peasants,
+// The 3D scene for a world: background, fog, lights, terrain, water, trees, the rocks on mine ground, buildings, stockpile stacks, crops, peasants,
 // soldiers and raiders, mountain mist, arrows, health bars and the markers over buildings without a worker.
 import * as THREE from 'three';
 import type { World } from '../sim/world';
 import { ArrowFlights } from './arrow-flights';
 import { BuildingLayer } from './building-layer';
 import { BuildingMeshFactory } from './building-mesh-factory';
+import { DepositRocks } from './deposit-rocks';
 import { disposeObject } from './dispose-object';
 import { FarmCrops } from './farm-crops';
 import { HealthBars } from './health-bars';
@@ -61,6 +62,7 @@ export class WorldView {
       new TreeShadowLayer(world),
       new TreeLayer(world),
       new StumpLayer(world),
+      new DepositRocks(world),
       new HomeAreaLayer(world),
       new BuildingLayer(world, this.buildingFactory),
       new StockpileStacks(world),

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { TERRAIN_MESH_CONFIG, TerrainMeshBuilder } from '../src/render/terrain-mesh-builder';
 import { GameMap } from '../src/sim/game-map';
+import { TileType } from '../src/sim/tiles';
 
 function flatMap(width: number, height: number): GameMap {
   return new GameMap(width, height, 1, new Float32Array((width + 1) * (height + 1)), new Uint8Array(width * height));
@@ -76,11 +77,11 @@ describe('TerrainMeshBuilder data', () => {
     const map = hillyMap();
     const direct = meshes(builder.build(map));
     const data = builder.buildData(map);
-    const copied = data.map((c) => ({ positions: c.positions.slice(), colors: c.colors.slice(), normals: c.normals.slice() }));
+    const copied = data.map((c) => ({ positions: c.positions.slice(), colors: c.colors.slice(), normals: c.normals.slice(), surfaces: c.surfaces.slice() }));
     const viaData = meshes(builder.fromData(copied));
     expect(viaData).toHaveLength(direct.length);
     for (let i = 0; i < direct.length; i++) {
-      for (const name of ['position', 'color', 'normal']) {
+      for (const name of ['position', 'color', 'normal', 'surface']) {
         expect(Array.from(viaData[i].geometry.getAttribute(name).array)).toEqual(
           Array.from(direct[i].geometry.getAttribute(name).array),
         );
@@ -97,5 +98,22 @@ describe('TerrainMeshBuilder data', () => {
       expect(chunk.colors.length).toBe(chunk.positions.length);
     }
     expect(data[1].positions[0]).toBe(32);
+  });
+
+  it('gives every vertex its tile type and the share of that type around its corner', () => {
+    // A 2 x 2 map: grass, with rock in the last tile.
+    const tiles = new Uint8Array([TileType.Grass, TileType.Grass, TileType.Grass, TileType.Rock]);
+    const map = new GameMap(2, 2, 1, new Float32Array(9), tiles);
+    const [chunk] = builder.buildData(map);
+    const vertex = (tile: number, n: number): [number, number] => {
+      const i = tile * 6 + n;
+      return [chunk.surfaces[i * 2], chunk.surfaces[i * 2 + 1]];
+    };
+    // Tile (0, 0), first vertex at corner (0, 0): all grass around it.
+    expect(vertex(0, 0)).toEqual([TileType.Grass, 1]);
+    // Tile (1, 1), its last vertex at corner (2, 2): the one rock tile around it.
+    expect(vertex(3, 5)).toEqual([TileType.Rock, 1]);
+    // Tile (1, 1), first vertex at corner (1, 1): one rock tile out of four.
+    expect(vertex(3, 0)).toEqual([TileType.Rock, 0.25]);
   });
 });
