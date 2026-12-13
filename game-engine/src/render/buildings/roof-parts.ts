@@ -46,19 +46,38 @@ export function pyramidRoofGeometry(spec: BoxSpec, rise: number, overhang: numbe
   return roof.translate((spec.x0 + spec.x1) / 2, spec.y1 + rise / 2, (spec.z0 + spec.z1) / 2);
 }
 
+/** Fascia boards along the eaves and sloping bargeboards framing both gable ends. */
+export function addRoofTrim(shape: ShapeBuilder, wall: BoxSpec, rise: number, overhang: number): void {
+  const x0 = wall.x0 - overhang;
+  const x1 = wall.x1 + overhang;
+  const centre = (wall.z0 + wall.z1) / 2;
+  const half = (wall.z1 - wall.z0) / 2 + overhang;
+  const y = wall.y1;
+  for (const sign of [-1, 1]) {
+    const z = centre + sign * half;
+    shape.addBox({ x0, x1, z0: z - 0.028, z1: z + 0.028, y0: y - 0.062, y1: y + 0.012 }, SHAPE_COLORS.darkTimber);
+    for (const x of [x0, x1]) {
+      const beam = new THREE.BoxGeometry(0.065, 0.073, Math.hypot(half, rise));
+      beam.rotateX(sign * Math.atan2(rise, half)).translate(x, y + rise / 2, (centre + z) / 2);
+      shape.add(beam, SHAPE_COLORS.timber);
+    }
+  }
+}
+
 /**
  * Adds a thatch gable roof over `spec`: a full lower layer in `color`, a smaller upper layer a shade darker standing
  * just proud of it, and a ridge cap along the top.
  */
 export function addThatchRoof(shape: ShapeBuilder, spec: BoxSpec, rise: number, overhang: number, color: number): void {
   shape.add(gableRoofGeometry(spec, rise, overhang), color);
+  addRoofTrim(shape, spec, rise, overhang);
   const t = THATCH.upperFrom;
   const half = ((spec.z1 - spec.z0) / 2 + overhang) * (1 - t);
   const zc = (spec.z0 + spec.z1) / 2;
   const base = spec.y1 + t * rise + THATCH.lift;
   const profile: ProfilePoint[] = [[zc - half, 0], [zc + half, 0], [zc, rise * (1 - t)]];
   const upper = prism(spec.x0 - overhang * 0.6, spec.x1 + overhang * 0.6, profile, base);
-  shape.add(upper, shadeVariant(color, THATCH.salt, 0, THATCH.darken));
+  shape.add(upper, shadeVariant(color, THATCH.salt, 0, THATCH.darken), color);
   const top = spec.y1 + rise + THATCH.lift;
   const cap = THATCH.capHalfWidth;
   const x0 = spec.x0 - overhang;

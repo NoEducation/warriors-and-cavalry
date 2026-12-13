@@ -29,7 +29,7 @@ export class StockpileShape implements BuildingShape {
     const step = (d - 2 * i) / BOARDS;
     for (let b = 0; b < BOARDS; b++) {
       const board: BoxSpec = { x0: i, x1: w - i, z0: i + b * step, z1: i + (b + 1) * step, y0: 0, y1: top };
-      shape.addBox(board, shadeVariant(SHAPE_COLORS.darkTimber, BOARD_SALT, b, 0.1));
+      shape.addBox(board, shadeVariant(SHAPE_COLORS.darkTimber, BOARD_SALT, b, 0.1), SHAPE_COLORS.darkTimber);
     }
     this.addEdgeBeams(shape, w, d);
     this.addPosts(shape, w, d);

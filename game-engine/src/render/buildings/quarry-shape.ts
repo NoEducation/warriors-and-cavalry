@@ -39,7 +39,7 @@ export class QuarryShape implements BuildingShape {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.Quarry];
     const shape = new ShapeBuilder().addFoundation(w, d, SHAPE_COLORS.darkStone);
     STEPS.forEach((step, i) => this.addStep(shape, step, i));
-    BLOCKS.forEach((block, i) => shape.addBox(block, shadeVariant(SHAPE_COLORS.cutStone, BLOCK_SALT, 50 + i, 0.1)));
+    BLOCKS.forEach((block, i) => shape.addBox(block, shadeVariant(SHAPE_COLORS.cutStone, BLOCK_SALT, 50 + i, 0.1), SHAPE_COLORS.cutStone));
     for (const part of HOIST) shape.addBox(part, SHAPE_COLORS.timber);
     shape.addBox({ x0: 1.99, x1: 2.03, z0: 2.48, z1: 2.52, y0: 0.95, y1: 1.55 }, SHAPE_COLORS.rope);
     shape.addBox({ x0: 1.89, x1: 2.13, z0: 2.38, z1: 2.62, y0: 0.72, y1: 0.95 }, SHAPE_COLORS.cutStone);
@@ -56,7 +56,7 @@ export class QuarryShape implements BuildingShape {
     for (let b = 0; b < count; b++) {
       const y1 = step.y1 + BLOCK_TOPS[(b + index) % count];
       const block: BoxSpec = { ...step, x0: step.x0 + b * width, x1: step.x0 + (b + 1) * width, y1 };
-      shape.addBox(block, shadeVariant(base, BLOCK_SALT, index * count + b, 0.1));
+      shape.addBox(block, shadeVariant(base, BLOCK_SALT, index * count + b, 0.1), base);
       const ledge: BoxSpec = { ...block, z0: step.z1 - 0.06, y0: y1, y1: y1 + 0.04 };
       shape.addBox(ledge, SHAPE_COLORS.darkStone);
     }

@@ -86,6 +86,9 @@ describe('BuildingMeshFactory', () => {
       const [mesh] = meshes;
       expect(mesh.geometry.getAttribute('color'), name).toBeDefined();
       expect(mesh.geometry.getAttribute('color').count, name).toBe(mesh.geometry.getAttribute('position').count);
+      const surface = mesh.geometry.getAttribute('surface');
+      expect(surface.count, name).toBe(mesh.geometry.getAttribute('position').count);
+      expect(surface.array.some((id) => id > 0), name).toBe(true);
       expect(mesh.material, name).toBeInstanceOf(THREE.MeshLambertMaterial);
       const material = mesh.material as THREE.MeshLambertMaterial;
       expect(material.vertexColors, name).toBe(true);
