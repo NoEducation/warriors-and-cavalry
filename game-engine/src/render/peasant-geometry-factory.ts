@@ -1,11 +1,12 @@
 // Low-poly peasant part shapes in vertex colours, one geometry per part, each with its joint at the origin.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { profileGeometry, type FigureProfile } from './figure-profile';
 import { type PartPiece, PEASANT_PART_PIECES, type PeasantPart } from './peasant-parts';
 
 export class PeasantGeometryFactory {
   /**
-   * Builds the geometry of `part` from its boxes: non-indexed with `position`, flat `normal` and `color` attributes,
+   * Builds the geometry of `part` from its pieces: non-indexed with `position`, flat `normal` and `color` attributes,
    * its joint at the origin, facing +z. Call once per part per layer; the caller owns and disposes the result.
    */
   public create(part: PeasantPart): THREE.BufferGeometry {
@@ -13,10 +14,10 @@ export class PeasantGeometryFactory {
   }
 
   /** Merges `pieces` into one geometry as `create` does; `what` names it in the error when merging fails. */
-  public merge(pieces: readonly PartPiece[], what: string): THREE.BufferGeometry {
-    const boxes = pieces.map((piece) => this.box(piece));
-    const geometry = mergeGeometries(boxes);
-    for (const box of boxes) box.dispose();
+  public merge(pieces: readonly (PartPiece | FigureProfile)[], what: string): THREE.BufferGeometry {
+    const parts = pieces.map((piece) => 'rings' in piece ? profileGeometry(piece) : this.box(piece));
+    const geometry = mergeGeometries(parts);
+    for (const part of parts) part.dispose();
     if (!geometry) throw new Error(`${what} could not be merged`);
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
