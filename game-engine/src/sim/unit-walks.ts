@@ -103,8 +103,8 @@ export class UnitWalks {
    * only tiles on the target's own level, wall top or ground; for an Archer only tiles with a clear shot), row by row.
    */
   public reachTiles(unit: Unit, place: TargetPlace): TileCoord[] {
-    const reach = maxReach(unit.kind);
-    const melee = unit.kind !== UnitKind.Archer;
+    const reach = place.building ? 1 : maxReach(unit.kind);
+    const melee = place.building || unit.kind !== UnitKind.Archer;
     const { width, height } = this.world.map;
     const tiles: TileCoord[] = [];
     for (let ty = Math.max(0, place.ty - reach); ty <= Math.min(height - 1, place.ty + place.height - 1 + reach); ty++) {

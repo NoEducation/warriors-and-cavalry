@@ -96,7 +96,7 @@ describe('HealthBars', () => {
     world.spawnUnit(0, UnitKind.Spearman, 2, 2);
     bars.update(world, 0);
     expect(mesh(bars.object, 'health-back').count).toBe(0);
-    world.spawnUnit(RAIDERS, UnitKind.Archer, 15, 20); // shoots the Keep, then fights the Spearman
+    world.spawnUnit(RAIDERS, UnitKind.Archer, 15, 20); // attacks the Keep, then fights the Spearman
     runUntil(world, () => world.buildingHitPoints(keep.id)!.current < 600, 300);
     units.update(world, 0);
     bars.update(world, 0);
@@ -107,9 +107,21 @@ describe('HealthBars', () => {
 });
 
 describe('ArrowFlights', () => {
-  it('looses an arrow for each Archer strike and drops it once landed', () => {
+  it('shows no arrow when an archer strikes the keep with a knife', () => {
     const world = combatWorld();
     place(world, ObjectKind.Keep, 10, 10);
+    const archer = world.spawnUnit(RAIDERS, UnitKind.Archer, 12, 14);
+    runUntil(world, () => archer.lastStrikeTick >= 0, 100);
+    const arrows = new ArrowFlights();
+    arrows.update(world, 0);
+    expect(arrows.inFlight).toBe(0);
+    arrows.dispose();
+  });
+
+  it('looses an arrow against a soldier and drops it once landed', () => {
+    const world = combatWorld();
+    place(world, ObjectKind.Keep, 10, 10);
+    world.spawnUnit(0, UnitKind.Spearman, 15, 16);
     world.spawnUnit(RAIDERS, UnitKind.Archer, 15, 20);
     const arrows = new ArrowFlights();
     runUntil(world, () => {

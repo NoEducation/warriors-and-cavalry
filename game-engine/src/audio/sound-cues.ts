@@ -69,7 +69,7 @@ export class SoundCues {
       if (unit.lastStrikeTick < 0 || this.strikes.get(unit.id) === unit.lastStrikeTick) continue;
       if (unit.owner === world.homeSlot) this.homeStrikeTick = unit.lastStrikeTick;
       const target = this.spotOf(world, unit.target) ?? { x: unit.tx + 0.5, z: unit.ty + 0.5 };
-      if (unit.kind === UnitKind.Archer) {
+      if (unit.kind === UnitKind.Archer && !unit.lastStrikeWithKnife) {
         out.push({ cue: SoundCue.BowLoose, at: { x: unit.tx + 0.5, z: unit.ty + 0.5 }, delaySeconds: 0 });
         out.push({ cue: SoundCue.ArrowHit, at: target, delaySeconds: AUDIO_CONFIG.arrowFlightSeconds });
       } else {

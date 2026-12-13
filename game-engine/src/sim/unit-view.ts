@@ -34,6 +34,8 @@ export interface UnitView extends WalkerView {
   readonly target: UnitTarget | null;
   /** The tick of its last strike; -1 before its first. */
   readonly lastStrikeTick: number;
+  /** Retained for animation and audio even when the strike destroyed the target. */
+  readonly lastStrikeWithKnife: boolean;
   /** Ticks left before it searches again after a failed search; 0 when not waiting. */
   readonly waitTicks: number;
   /** The tile a `move` order walks it to. */

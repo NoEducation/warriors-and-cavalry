@@ -24,6 +24,7 @@ export class Unit implements UnitView, Walker {
   public cooldown = 0;
   public order: UnitOrder = 'idle';
   public target: UnitTarget | null = null;
+  public lastStrikeWithKnife = false;
   public lastStrikeTick = -1;
   public waitTicks = 0;
   public moveTx: number;
@@ -124,7 +125,8 @@ export class Unit implements UnitView, Walker {
   }
 
   /** Strikes at tick `tick`: it may not strike again for its kind's strike ticks. */
-  public strike(tick: number): void {
+  public strike(tick: number, withKnife: boolean): void {
+    this.lastStrikeWithKnife = withKnife;
     this.cooldown = UNIT_KINDS[this.kind].strikeTicks;
     this.lastStrikeTick = tick;
   }
