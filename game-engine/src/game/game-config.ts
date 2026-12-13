@@ -19,6 +19,8 @@ export const GAME_CONFIG = Object.freeze({
   minimapRefreshMs: 250,
   /** Default length of the opening stage in ticks (3 minutes); a setup screen may choose another per match. */
   openingTicks: 1800,
+  /** Opening time in minutes for peaceful practice. Once the castle stands, there is no time limit. */
+  practiceMinutes: Object.freeze({ easy: 15, medium: 6, hard: 3 }),
   /** The showcase map behind the start screen: its seed and size in tiles (smaller than a game map, quick to make). */
   menuSeed: 8,
   menuMapSize: 128,

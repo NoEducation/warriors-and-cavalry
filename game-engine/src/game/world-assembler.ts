@@ -1,6 +1,7 @@
 // Turns a world-generation result into the world and the terrain data to show: the cheap part, on the main thread.
 import type { TerrainChunkData } from '../render/terrain-mesh-builder';
 import { GameMap } from '../sim/game-map';
+import { TICKS_PER_SECOND } from '../sim/game-time';
 import { MapGenerator } from '../sim/map-generator';
 import type { Level } from '../sim/level';
 import type { MatchSetup } from '../sim/match-setup';
@@ -33,6 +34,7 @@ export class WorldAssembler {
   ): LoadedWorld {
     const map = new GameMap(result.width, result.height, result.seed, result.heights, result.tiles);
     const { treeTiles, homeAreas } = result;
+    if (type === 'peaceful') openingTicks = GAME_CONFIG.practiceMinutes[level] * 60 * TICKS_PER_SECOND;
     const setup: MatchSetup | null =
       homeAreas.length > 0 ? { homeAreas, homeSlot, openingTicks, ...matchPlayers(type, homeAreas.length, level) } : null;
     const world = this.generator.buildWorld({ map, treeTiles, homeAreas }, setup);

@@ -1,10 +1,10 @@
-// The kind of game chosen in the start menu: against the raider waves, a computer player, or another player online.
+// The game types in the start menu, including solo castle practice.
 // No DOM in the pure parts (unit-tested in Node).
 import type { Level } from '../sim/level';
 import type { MenuEntry } from '../ui/entry-list';
 
 /** Every game type, in menu order. */
-export const GAME_TYPES = Object.freeze(['raiders', 'computer', 'online'] as const);
+export const GAME_TYPES = Object.freeze(['raiders', 'computer', 'peaceful', 'online'] as const);
 export type GameType = (typeof GAME_TYPES)[number];
 
 /** Who takes part in a match of one game type: the player slots and whether raider waves come. */
@@ -15,12 +15,14 @@ export interface MatchPlayers {
   readonly raidStrength: Level;
 }
 
-/** The start menu's entries, in menu order: the computer (the main entry), the raiders, online. */
+/** The start menu's entries in display order. */
 const ENTRIES: MenuEntry<GameType>[] = [
   { value: 'computer', label: (m) => m.menu.entries.computer, icon: 'play', primary: true,
     setup: { levelLabel: (m) => m.menu.setup.computerLevel, hints: (m) => m.menu.setup.computerHints } },
   { value: 'raiders', label: (m) => m.menu.entries.raiders, icon: 'swords', primary: false,
     setup: { levelLabel: (m) => m.menu.setup.raiderLevel, hints: (m) => m.menu.setup.raiderHints } },
+  { value: 'peaceful', label: (m) => m.menu.entries.peaceful, icon: 'keep', primary: false,
+    setup: { levelLabel: (m) => m.menu.setup.openingTime, hints: (m) => m.menu.setup.peacefulHints } },
   { value: 'online', label: (m) => m.menu.entries.online, icon: 'globe', primary: false, setup: null },
 ];
 export const GAME_TYPE_ENTRIES: readonly MenuEntry<GameType>[] = Object.freeze(ENTRIES.map((entry) => Object.freeze(entry)));
@@ -46,11 +48,11 @@ export function parseGameType(search: string): GameType {
 }
 
 /**
- * The players of a `type` game on a map with `homeAreaCount` home areas: slot 0 alone with raids, or slots 0 and 1
- * without raids (the computer, or the other online player, in slot 1). A map with room for one castle only gives the
- * raiders game.
+ * The players on a map with `homeAreaCount` home areas. Peaceful games always play solo. A competitive game
+ * falls back to raiders when the map has room for only one castle.
  */
 export function matchPlayers(type: GameType, homeAreaCount: number, level: Level = 'medium'): MatchPlayers {
+  if (type === 'peaceful') return { players: [0], raids: false, raidStrength: 'medium' };
   if (type !== 'raiders' && homeAreaCount >= 2) return { players: [0, 1], raids: false, raidStrength: 'medium' };
   return { players: [0], raids: true, raidStrength: type === 'raiders' ? level : 'medium' };
 }
