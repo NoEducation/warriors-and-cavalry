@@ -1,0 +1,22 @@
+import { expect, it } from 'vitest';
+import { ObjectKind } from '../src/sim/object-kind';
+import { warWorld } from './match-world';
+
+it.each([
+  [ObjectKind.WoodcutterHut, 10],
+  [ObjectKind.Quarry, 5],
+  [ObjectKind.IronMine, 3],
+] as const)('limits standing producers of kind %i independently per realm', (kind, limit) => {
+  const world = warWorld();
+  const full = { ok: false, reason: 'GathererLimit' };
+  const first = world.spawn(kind, 5, 50);
+  for (let i = 1; i < limit; i++) {
+    expect(world.canPlace(kind, 35, 35, 0)).not.toEqual(full);
+    world.spawn(kind, 5 + i * 4, 50);
+  }
+  expect(world.canPlace(kind, 35, 35, 0)).toEqual(full);
+  expect(world.apply({ type: 'placeBuilding', kind, tx: 35, ty: 35 }, 0)).toEqual(full);
+  expect(world.canPlace(kind, 110, 110, 1)).not.toEqual(full);
+  expect(world.apply({ type: 'demolish', objectId: first.id }, 0).ok).toBe(true);
+  expect(world.canPlace(kind, 35, 35, 0)).not.toEqual(full);
+});
