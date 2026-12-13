@@ -18,4 +18,10 @@ export const POPULATION_CONFIG = Object.freeze({
   stumpTicks: 600,
   /** Rounds of wood (one woodcutter batch each) a tree gives; it falls on the last. */
   treeChops: 4,
+  /** Ticks no new worker comes to the Keep for each worker killed; the waits of several deaths add up. */
+  fearTicksPerDeath: 150,
+  /** The longest the dead keep new workers away, in ticks, however many died. */
+  maxFearTicks: 1200,
+  /** No new worker comes while an enemy stands this many tiles or fewer (max(|dx|, |dy|)) from the Keep's door. */
+  fearRadius: 8,
 });

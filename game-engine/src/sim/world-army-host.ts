@@ -8,6 +8,7 @@ import type { PeasantView } from './peasant-view';
 import type { Realms } from './realms';
 import type { Structures } from './structures';
 import type { TileCoord } from './tile-coord';
+import type { UnitView } from './unit-view';
 import type { WalkClass } from './walk-rules';
 import type { World } from './world';
 
@@ -45,6 +46,8 @@ export class WorldArmyHost implements ArmyHost {
   public objects(): Iterable<MapObject> { return this.world.objects(); }
   /** See `World.treeChopsTaken`. */
   public treeChopsTaken(objectId: number): number { return this.world.treeChopsTaken(objectId); }
+  /** See `World.units`. */
+  public units(): Iterable<UnitView> { return this.world.units(); }
   /** See `World.peasants`. */
   public peasants(): Iterable<PeasantView> { return this.targets.realms.peasants(); }
   /** The peasant `id`, or undefined. */
