@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ObjectKind } from '../src/sim/object-kind';
 import { RAIDERS } from '../src/sim/owner';
+import { POPULATION_CONFIG } from '../src/sim/population-config';
 import { UnitKind } from '../src/sim/unit-kind';
 import type { World } from '../src/sim/world';
 import type { WorldChange } from '../src/sim/world-command';
@@ -29,7 +30,7 @@ describe('raiders', () => {
     expect(hp(world, hovel.id)).toBe(80);
   });
 
-  it('kill a worker in 2 strikes; its building gets a new worker afterwards', () => {
+  it('kill a worker in 2 strikes; no new worker comes while the fear lasts', () => {
     const world = combatWorld();
     place(world, ObjectKind.Keep, 2, 2);
     const farm = place(world, ObjectKind.WheatFarm, 12, 2);
@@ -38,8 +39,9 @@ describe('raiders', () => {
     world.spawnUnit(RAIDERS, UnitKind.Spearman, worker.tx + 3, worker.ty + 3);
     runUntil(world, () => world.population.count === 0, 200);
     expect(worker.hitPoints).toBeLessThanOrEqual(0);
-    runUntil(world, () => [...world.peasants()].some((p) => p.workplaceId === farm.id), 50);
-    expect([...world.peasants()][0].id).not.toBe(worker.id);
+    for (let i = 0; i < POPULATION_CONFIG.fearTicksPerDeath - 1; i++) world.tick();
+    expect(world.population.count).toBe(0);
+    expect(world.productionState(farm.id)?.status).toBe('noWorker');
   });
 
   it('kill a player Spearman, who fights back while it stands', () => {

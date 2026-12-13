@@ -3,6 +3,7 @@ import type { GameMap } from './game-map';
 import type { MapObject } from './map-object';
 import type { IsWalkable } from './path-finder';
 import type { TileCoord } from './tile-coord';
+import type { UnitView } from './unit-view';
 import type { WalkClassOf } from './walk-rules';
 
 /** The world as `Population` and its helpers see it. `World` is one. */
@@ -17,4 +18,6 @@ export interface PopulationHost {
   objects(): Iterable<MapObject>;
   /** Rounds of wood already taken from the standing tree `objectId`; 0 for an untouched tree. */
   treeChopsTaken(objectId: number): number;
+  /** Every soldier and raider; new workers fear the enemies near the Keep. */
+  units(): Iterable<UnitView>;
 }

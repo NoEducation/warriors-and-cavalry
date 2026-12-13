@@ -9,6 +9,7 @@ import type { MapObject } from './map-object';
 import type { Owner } from './owner';
 import { Peasant } from './peasant';
 import type { PeasantView } from './peasant-view';
+import { SpawnFear } from './spawn-fear';
 import { StepWalker } from './step-walker';
 import type { PopulationHost } from './population-host';
 import type { ProductionOutput, ProductionState } from './production';
@@ -29,6 +30,7 @@ export class Population {
   private readonly byId = new Map<number, Peasant>();
   private readonly housingOf: Housing;
   private readonly jobs = new Jobs();
+  private readonly fear: SpawnFear;
   private readonly stores: StoragePlaces;
   private readonly trips: WorkerTrips;
   private readonly woodcutters: WoodcutterTrips;
@@ -39,7 +41,7 @@ export class Population {
    * realm's production) says which buildings wait for an input their worker fetches.
    */
   public constructor(
-    world: PopulationHost,
+    private readonly world: PopulationHost,
     economy: Economy,
     private readonly owner: Owner,
     private readonly ids: IdCounter,
@@ -48,6 +50,7 @@ export class Population {
   ) {
     const walkClass = (tx: number, ty: number): WalkClass => world.walkClass(tx, ty);
     const walker = new StepWalker(world.map.width, world.map.height, walkClass);
+    this.fear = new SpawnFear(owner);
     this.housingOf = new Housing(world);
     this.stores = new StoragePlaces(world);
     this.woodcutters = new WoodcutterTrips(world, walker, claims);
@@ -80,9 +83,18 @@ export class Population {
     this.byId.get(id)?.takeDamage(amount);
   }
 
-  /** Removes the workers killed this tick, in ascending id order; their buildings get new workers when there is room. */
+  /**
+   * Removes the workers killed this tick, in ascending id order. Their buildings get new workers when there is room,
+   * once the fear of the dead has passed (see `SpawnFear`).
+   */
   public removeDead(): void {
-    for (const p of [...this.byId.values()]) if (p.hitPoints <= 0) this.remove(p);
+    let deaths = 0;
+    for (const p of [...this.byId.values()]) {
+      if (p.hitPoints > 0) continue;
+      this.remove(p);
+      deaths++;
+    }
+    this.fear.scare(deaths);
   }
 
   /** Call for every object added to the world: counts its housing, opens its job, remembers a storage place. */
@@ -106,6 +118,7 @@ export class Population {
 
   /** Advances one tick: workers spawn for the vacant jobs, then every worker in ascending id order walks or works. */
   public tick(): void {
+    this.fear.tick();
     this.spawnWorkers();
     for (const p of this.byId.values()) this.trips.tick(p);
   }
@@ -154,14 +167,19 @@ export class Population {
   /**
    * While the housing has room, each vacant building that is not skipped, in ascending id order, gets a new worker on
    * the Keep's spawn tile, walking to it. A building with no way there from the Keep, or with every tile around the
-   * Keep built over, is skipped instead (`workerCannotReach`).
+   * Keep built over, is skipped instead (`workerCannotReach`). Nobody comes while the workers are afraid (`SpawnFear`).
    */
   private spawnWorkers(): void {
     this.jobs.tick();
+    let checked = false;
     for (const buildingId of this.jobs.vacancies()) {
       if (this.byId.size >= this.housingOf.housing) return;
       const tile = this.housingOf.spawnTile();
       if (!tile && !this.housingOf.keep) return; // no Keep: buildings wait as `noWorker`
+      if (tile && !checked) {
+        if (this.fear.blocks(tile, this.world.units())) return;
+        checked = true;
+      }
       const worker = tile ? new Peasant(this.ids.peek, this.owner, tile.tx, tile.ty, buildingId) : null;
       if (!worker || !this.trips.startWork(worker)) {
         this.jobs.skip(buildingId);

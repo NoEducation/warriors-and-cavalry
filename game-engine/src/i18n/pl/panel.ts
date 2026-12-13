@@ -16,4 +16,6 @@ export const panel: Messages['panel'] = {
   training: (unit, percent) => `Szkolenie: ${unit} ${percent}%`,
   waiting: (count) => ` · ${count} w kolejce`,
   soldiers: (count) => `Żołnierze ${count}`,
+  selected: (count) => `Wybrano żołnierzy: ${count}`,
+  selectedKind: (unit, count) => `${unit} ×${count}`,
 };

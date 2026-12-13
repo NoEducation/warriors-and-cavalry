@@ -16,4 +16,8 @@ export const panel = {
   training: (unit: string, percent: number): string => `Training ${unit} ${percent}%`,
   waiting: (count: number): string => ` · ${count} waiting`,
   soldiers: (count: string): string => `Soldiers ${count}`,
+  /** The heading of the selection panel. */
+  selected: (count: number): string => `Selected: ${count} ${plural('en', count, { one: 'soldier', many: 'soldiers' })}`,
+  /** One line of the selection panel: `unit` is the kind's name. */
+  selectedKind: (unit: string, count: number): string => `${unit} ×${count}`,
 };

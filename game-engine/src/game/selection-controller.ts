@@ -1,7 +1,8 @@
 // The player's selected soldiers: picking them by click or box, and turning a right-click into an order command.
 import { VoiceCue } from '../audio/sound-cue';
 import { isPlayerSlot } from '../sim/owner';
-import type { UnitKind } from '../sim/unit-kind';
+import { UNIT_KIND_LIST, type UnitKind } from '../sim/unit-kind';
+import type { SelectedCount } from '../ui/selection-summary';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
 import type { SubmitResult } from '../multiplayer/command-inbox';
@@ -86,6 +87,16 @@ export class SelectionController {
     const first = world.unitById(this.selected[0]);
     if (result.ok && first) this.speak(first.kind, cue);
     return result;
+  }
+
+  /** How many selected living units of `world` are of each kind, kinds in display order, kinds with none left out. */
+  public counts(world: World): SelectedCount[] {
+    const byKind = new Map<UnitKind, number>();
+    for (const id of this.ids) {
+      const unit = world.unitById(id);
+      if (unit && unit.hitPoints > 0) byKind.set(unit.kind, (byKind.get(unit.kind) ?? 0) + 1);
+    }
+    return UNIT_KIND_LIST.filter((kind) => byKind.has(kind)).map((kind) => ({ kind, count: byKind.get(kind) ?? 0 }));
   }
 
   /** Forgets selected units that are dead or gone. Call once per frame. */
