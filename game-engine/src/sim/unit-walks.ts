@@ -100,7 +100,7 @@ export class UnitWalks {
 
   /**
    * The tiles from which `unit` could strike `place` (within its reach, not on it for a building; for a Spearman only
-   * tiles on the target's own level, wall top or ground), row by row.
+   * tiles on the target's own level, wall top or ground; for an Archer only tiles with a clear shot), row by row.
    */
   public reachTiles(unit: Unit, place: TargetPlace): TileCoord[] {
     const reach = maxReach(unit.kind);
@@ -111,7 +111,7 @@ export class UnitWalks {
       for (let tx = Math.max(0, place.tx - reach); tx <= Math.min(width - 1, place.tx + place.width - 1 + reach); tx++) {
         const d = distanceTo(tx, ty, place);
         if (d > reach || (d === 0 && place.width > 1) || (melee && this.field.isTop(tx, ty) !== place.onTop)) continue;
-        if (d > this.field.reachAt(unit, tx, ty, place)) continue;
+        if (d > this.field.reachAt(unit, tx, ty, place) || !this.field.hasClearShot(unit, tx, ty, place)) continue;
         tiles.push({ tx, ty });
       }
     }
