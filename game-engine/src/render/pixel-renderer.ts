@@ -15,13 +15,13 @@ export class PixelRenderer {
   }
 
   /**
-   * Matches the drawing buffer to the canvas size in device pixels. Call on start and on every window resize.
+   * Matches the drawing buffer to the canvas size in device pixels. Call on start and on resize or when crossing the close-up zoom threshold.
    * Returns the new size, or null when the canvas has no usable size.
    */
-  public resize(): RenderSize | null {
+  public resize(closeUp = false): RenderSize | null {
     // Size in device pixels so each low-res pixel covers a whole number of them, even at a fractional DPR.
     const dpr = usableDpr(window.devicePixelRatio);
-    const block = devicePixelBlock(this.pixelScale, dpr);
+    const block = devicePixelBlock(closeUp ? 1 : this.pixelScale, dpr);
     const size = renderSize(this.canvas.clientWidth * dpr, this.canvas.clientHeight * dpr, block);
     if (size) this.webgl.setSize(size.width, size.height, false);
     return size;

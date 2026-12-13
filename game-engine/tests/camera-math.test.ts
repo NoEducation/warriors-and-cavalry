@@ -58,7 +58,8 @@ describe('zoomDistance', () => {
 
   it('clamps to the distance limits', () => {
     expect(zoomDistance(159, 100)).toBe(160);
-    expect(zoomDistance(21, -100)).toBe(20);
+    expect(zoomDistance(20, -100)).toBeLessThan(20);
+    expect(zoomDistance(9.5, -100)).toBe(9);
   });
 
   it('leaves distance unchanged for zero delta', () => {

@@ -6,7 +6,7 @@ export const CAMERA_CONFIG = {
   minPitchDeg: 25,
   maxPitchDeg: 80,
   dragRadPerPixel: 0.005,
-  minDistance: 20,
+  minDistance: 9,
   maxDistance: 160,
   startDistance: 60,
   /** Zoom when a match starts over the player's home area, so the whole area is in view. */
