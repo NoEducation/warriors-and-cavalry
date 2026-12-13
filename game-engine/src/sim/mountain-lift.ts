@@ -1,4 +1,5 @@
 // Ridged mountain relief added on top of the rolling hills: sharp crests and steep faces where the hills are already high.
+import type { GameMap } from './game-map';
 import { fbm2 } from './noise';
 
 /** Mountain tuning, in world units and per-tile frequencies. Frozen so maps stay reproducible. */
@@ -7,7 +8,7 @@ export const MOUNTAIN_CONFIG = Object.freeze({
   startHeight: 4.4,
   fullHeight: 6.8,
   /** Extra height of a crest at full strength. */
-  peakHeight: 8,
+  crestHeight: 8,
   /** Ridge noise frequency per tile, and its octaves. */
   ridgeScale: 1 / 13,
   ridgeOctaves: 3,
@@ -15,6 +16,8 @@ export const MOUNTAIN_CONFIG = Object.freeze({
   sharpness: 2.2,
   /** Seed offset for the ridge noise, so it differs from the hill and coastline noise. */
   ridgeSeedOffset: 0x41d6e,
+  /** Mean tile height above which a tile is a mountain peak: nobody walks over it and nothing is built on it. */
+  peakHeight: 11.8,
 });
 
 /**
@@ -29,5 +32,10 @@ export function mountainLift(seed: number, cx: number, cy: number, hill: number)
   const n = fbm2((seed + c.ridgeSeedOffset) | 0, cx * c.ridgeScale, cy * c.ridgeScale, c.ridgeOctaves);
   // 1 on the noise's mid-line, falling to 0 either side: a network of crests.
   const ridge = 1 - Math.abs(2 * n - 1);
-  return c.peakHeight * mask * ridge ** c.sharpness;
+  return c.crestHeight * mask * ridge ** c.sharpness;
+}
+
+/** True when tile (tx, ty) of `map` is a mountain peak (see `MOUNTAIN_CONFIG.peakHeight`); false outside the map. */
+export function isPeak(map: GameMap, tx: number, ty: number): boolean {
+  return map.inBounds(tx, ty) && map.tileHeight(tx, ty) > MOUNTAIN_CONFIG.peakHeight;
 }

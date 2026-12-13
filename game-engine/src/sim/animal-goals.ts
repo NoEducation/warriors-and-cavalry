@@ -36,15 +36,13 @@ export class AnimalGoals {
   }
 
   /**
-   * What tile (tx, ty) is to an animal: Blocked on water, outside the map, or under any object other than a tree or
+   * What tile (tx, ty) is to an animal: Blocked on water, on a mountain peak, outside the map, or under any object other than a tree or
    * stump (so gates, stairs, walls and towers too); Ground otherwise. Animals never climb onto the wall walk.
    */
   public readonly walkClass = (tx: number, ty: number): WalkClass => {
-    const tile = this.world.map.tileAt(tx, ty);
-    if (tile === undefined || tile === TileType.Water) return WalkClass.Blocked;
+    if (this.world.walkClass(tx, ty) === WalkClass.Blocked) return WalkClass.Blocked; // water, peaks, most buildings
     const kind = this.world.objectAt(tx, ty)?.kind;
-    if (kind === undefined || kind === ObjectKind.Tree || kind === ObjectKind.Stump) return WalkClass.Ground;
-    return WalkClass.Blocked;
+    return kind === undefined || kind === ObjectKind.Tree || kind === ObjectKind.Stump ? WalkClass.Ground : WalkClass.Blocked;
   };
 
   /** Whether any object of a buildable kind covers a tile within `radius` tiles (Chebyshev distance) of (tx, ty). */

@@ -47,14 +47,6 @@ export function cornerMerlons(
   return merlons;
 }
 
-/** Adds a flagpole standing on y = `y0` at (x, z), `height` tall, with a red banner flying towards +x from its top. */
-export function addBanner(shape: ShapeBuilder, x: number, z: number, y0: number, height: number): void {
-  const pole = 0.03;
-  const top = y0 + height;
-  shape.addBox({ x0: x - pole, x1: x + pole, z0: z - pole, z1: z + pole, y0, y1: top }, SHAPE_COLORS.darkTimber);
-  shape.addBox({ x0: x + pole, x1: x + 0.42, z0: z - 0.025, z1: z + 0.025, y0: top - 0.32, y1: top - 0.04 }, SHAPE_COLORS.banner);
-}
-
 /**
  * How far a Wall or Gate reaches past each side of its tile to meet a castle piece that stands back from its own
  * footprint edge (a Tower); a side left out reaches nowhere.

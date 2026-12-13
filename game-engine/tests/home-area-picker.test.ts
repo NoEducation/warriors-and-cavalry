@@ -11,7 +11,7 @@ const picker = new HomeAreaPicker();
 
 describe('HomeAreaPicker', () => {
   for (let seed = 1; seed <= 12; seed++) {
-    it(`seed ${seed} at 512 x 512: slot 0 and the others on clear flat grass, far apart`, () => {
+    it(`seed ${seed} at 512 x 512: every slot on clear flat grass, far apart`, () => {
       const { map } = generator.generateLayout({ seed, width: 512, height: 512 });
       const areas = picker.pick(map);
       expect(areas.length).toBeGreaterThanOrEqual(1);
@@ -29,6 +29,20 @@ describe('HomeAreaPicker', () => {
       }
       for (const area of areas) expect(coreIsClearFlatGrass(map, area.cx, area.cy)).toBe(true);
       expect(picker.pick(map)).toEqual(areas);
+    });
+  }
+
+  for (let seed = 1; seed <= 12; seed++) {
+    it(`seed ${seed} at 512 x 512: slots 0 and 1 start in opposite corners`, () => {
+      const { map } = generator.generateLayout({ seed, width: 512, height: 512 });
+      const [a, b] = picker.pick(map);
+      expect(b).toBeDefined();
+      // Opposite quarters of the map on both axes: one north-west and one south-east, or north-east and south-west.
+      const half = 256;
+      expect(a.cx < half).not.toBe(b.cx < half);
+      expect(a.cy < half).not.toBe(b.cy < half);
+      // Across the island from each other: at least half the map apart (the corners themselves are sea).
+      expect((a.cx - b.cx) ** 2 + (a.cy - b.cy) ** 2).toBeGreaterThanOrEqual(half * half);
     });
   }
 });
