@@ -2,6 +2,7 @@
 import { Footprint } from './footprint';
 import type { GameMap } from './game-map';
 import type { MapObject } from './map-object';
+import { isPeak } from './mountain-lift';
 import { ObjectKind } from './object-kind';
 import type { TileCoord } from './tile-coord';
 import { TileType } from './tiles';
@@ -12,10 +13,14 @@ export class ObjectIndex {
   private readonly occupancy: Int32Array;
   /** Ids only increase and are never reused, so insertion order is ascending id order. */
   private readonly byId = new Map<number, MapObject>();
+  /** 1 per mountain-peak tile (index ty*width+tx), which nobody walks over. */
+  private readonly peaks: Uint8Array;
 
   /** An empty index for `map`. */
   public constructor(private readonly map: GameMap) {
     this.occupancy = new Int32Array(map.width * map.height);
+    this.peaks = new Uint8Array(map.width * map.height);
+    for (let ty = 0; ty < map.height; ty++) for (let tx = 0; tx < map.width; tx++) if (isPeak(map, tx, ty)) this.peaks[ty * map.width + tx] = 1;
   }
 
   /** Number of objects in the index. */
@@ -52,12 +57,12 @@ export class ObjectIndex {
   }
 
   /**
-   * What tile (tx, ty) is to a walker: Blocked outside the map, on water and under most buildings; Ground when free or
+   * What tile (tx, ty) is to a walker: Blocked outside the map, on water, on a mountain peak and under most buildings; Ground when free or
    * under a tree or stump; Stairs under stairs and gates (a gate in a wall leads up onto it); Top (the wall walk) under a wall; Lookout under a tower or keep.
    */
   public walkClass(tx: number, ty: number): WalkClass {
     const tile = this.map.tileAt(tx, ty);
-    if (tile === undefined || tile === TileType.Water) return WalkClass.Blocked;
+    if (tile === undefined || tile === TileType.Water || this.peaks[ty * this.map.width + tx] === 1) return WalkClass.Blocked;
     const kind = this.objectAt(tx, ty)?.kind;
     if (kind === undefined || kind === ObjectKind.Tree || kind === ObjectKind.Stump) return WalkClass.Ground;
     if (kind === ObjectKind.Stairs || kind === ObjectKind.Gate) return WalkClass.Stairs;

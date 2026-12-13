@@ -1,0 +1,152 @@
+// The war planner: gathers soldiers at the rally point, sends them at the enemy and pulls them back when losing.
+import type { TileCoord } from '../sim/tile-coord';
+import type { UnitView } from '../sim/unit-view';
+import type { World } from '../sim/world';
+import type { WorldCommand } from '../sim/world-command';
+import type { LevelProfile } from './ai-config';
+import { FlankPlan } from './flank-plan';
+import { type HomeAlarm, HomeWatch } from './home-watch';
+import { nearPoint, needsRally, rallyPoint } from './rally-point';
+import type { RealmSnapshot } from './realm-snapshot';
+import { SiegeProgress } from './siege-progress';
+import { outmatched, strengthOf } from './strength';
+import { attackTarget, groupCentre, targetStands } from './war-target';
+
+/** Where the planner is in its round: gathering soldiers, or sending its group at a target. */
+type WarPhase = 'gathering' | 'attacking';
+
+/** Plans one slot's attacks; its state (phase, group, target, last attack tick) is plain data. */
+export class WarPlanner {
+  private phase: WarPhase = 'gathering';
+  /** Soldiers of the attack group, ascending id. */
+  private readonly members = new Set<number>();
+  /** The enemy building the group goes for, or null. */
+  private targetId: number | null = null;
+  /** The tick the last attack started; null before the first (then `firstAttackTick` stands in). */
+  private lastAttackTick: number | null = null;
+  /** True when the last `livingGroup` call dropped a member. */
+  private groupShrank = false;
+  /** Watches the home for intruders and the Keep's hit points. */
+  private readonly watch = new HomeWatch();
+  /** The current attack's flank (profiles with `flanks`); null without one. */
+  private flank: FlankPlan | null = null;
+  /** When the current attack last hurt an enemy building. */
+  private readonly progress = new SiegeProgress();
+
+  /** The planner of one slot; `posted` (the tower watch's live set) are never counted among its free soldiers. */
+  public constructor(private readonly posted: ReadonlySet<number> = new Set()) {}
+
+  /** The ids of soldiers in the current attack group (empty between attacks). */
+  public get group(): ReadonlySet<number> {
+    return this.members;
+  }
+
+  /**
+   * The war's commands for this think. Gathering: soldiers beyond `homeGuard` (the guard is the lowest ids; posted
+   * tower archers left out) walk to the rally point, and an attack starts when the gathered are many and strong
+   * enough, or the deadline passed; with `flanks`, a group of `attackMinSoldiers` or more splits in two and stages
+   * before striking (`FlankPlan`; enemies near either half count against the whole group). Attacking: the group (but
+   * a staging group, or a flank busy with its own target) is sent at its target, re-targeted only when it fell or the
+   * group shrank; it pulls back when losing or when no enemy building lost hit points for `attackDeadlineTicks` after
+   * staging (the deadline clock restarts then), and is called home when an intruder hurts the Keep or nears it.
+   * Gathering holds still while the home is threatened, and for an idle intruder at most `gatherPauseThinks` thinks.
+   * None once the slot is out or the match ended. Call once per think, after the army advisor's commands.
+   */
+  public plan(world: World, snapshot: RealmSnapshot, profile: LevelProfile): readonly WorldCommand[] {
+    const outcome = world.outcome;
+    if (outcome.phase === 'ended' || outcome.out.includes(snapshot.slot)) return [];
+    const alarm = this.watch.look(world, snapshot);
+    const group = this.livingGroup(snapshot);
+    if (this.phase === 'attacking' && group.length === 0) this.endAttack();
+    const rally = rallyPoint(world, snapshot);
+    if (this.phase === 'attacking') return this.attack(world, snapshot, profile, group, rally, alarm);
+    return rally === null || alarm.hold ? [] : this.gather(world, snapshot, profile, rally);
+  }
+
+  /** Moves the free soldiers (beyond the guard, none posted) to `rally` and starts an attack when it is time. */
+  private gather(world: World, snapshot: RealmSnapshot, profile: LevelProfile, rally: TileCoord): WorldCommand[] {
+    const own = snapshot.soldiers.filter((s) => !this.posted.has(s.id));
+    const free = own.slice(Math.min(profile.homeGuard, own.length));
+    const gathered = free.filter((s) => s.order === 'idle' && nearPoint(s.tx, s.ty, rally));
+    const commands: WorldCommand[] = [];
+    const walkers = free.filter((s) => needsRally(s, rally)).map((s) => s.id);
+    if (walkers.length > 0) commands.push({ type: 'orderMove', unitIds: walkers, tx: rally.tx, ty: rally.ty });
+    const since = snapshot.tick - (this.lastAttackTick ?? profile.firstAttackTick);
+    const strong = strengthOf(gathered) * 10 >= strengthOf(snapshot.enemyUnits) * profile.attackMarginTenths;
+    const ready = snapshot.tick >= profile.firstAttackTick && gathered.length >= profile.attackMinSoldiers && strong;
+    const fewest = Math.max(1, Math.floor(profile.attackMinSoldiers / 2));
+    const overdue = since >= profile.attackDeadlineTicks && gathered.length >= fewest;
+    if (!ready && !overdue) return commands;
+    const target = attackTarget(world, snapshot, groupCentre(gathered), profile.raidsEconomy);
+    if (target === null) return commands;
+    this.phase = 'attacking';
+    this.targetId = target;
+    this.lastAttackTick = snapshot.tick;
+    this.progress.restart(world, snapshot);
+    for (const soldier of gathered) this.members.add(soldier.id);
+    if (!profile.flanks || gathered.length < profile.attackMinSoldiers) {
+      return [{ type: 'orderAttack', unitIds: gathered.map((s) => s.id), targetObjectId: target }];
+    }
+    this.flank = new FlankPlan(snapshot.tick, profile.raidsEconomy);
+    this.flank.split(gathered);
+    return this.flank.commands(world, snapshot, snapshot.tick);
+  }
+
+  /** The attacking group's commands: called home, pulled back, or (re-)sent at its target. */
+  private attack(
+    world: World,
+    snapshot: RealmSnapshot,
+    profile: LevelProfile,
+    group: readonly UnitView[],
+    rally: TileCoord | null,
+    alarm: HomeAlarm,
+  ): WorldCommand[] {
+    const unitIds = group.map((s) => s.id);
+    if (alarm.threat && alarm.intruder !== null) {
+      this.endAttack();
+      return [{ type: 'orderAttack', unitIds, targetUnitId: alarm.intruder.id }];
+    }
+    const flankCommands = this.flank?.commands(world, snapshot, snapshot.tick) ?? [];
+    this.targetId = this.flank?.takeMainTarget() ?? this.targetId;
+    const held = this.flank?.holding(world, snapshot);
+    const main = held === undefined ? group : group.filter((s) => !held.has(s.id));
+    const centre = groupCentre(main.length > 0 ? main : group);
+    const centres = this.flank?.staging === true ? this.flank.centres(snapshot) : [centre];
+    const losing = outmatched(group, snapshot.enemyUnits, centres, profile.retreatBelowTenths);
+    const stalled = this.progress.stalled(world, snapshot, this.flank?.staging === true, profile.attackDeadlineTicks);
+    if (rally !== null && ((profile.retreatBelowTenths > 0 && losing) || stalled)) {
+      this.endAttack();
+      this.lastAttackTick = snapshot.tick; // the deadline counts from the regroup, so a half group is not sent back
+      return [{ type: 'orderMove', unitIds, tx: rally.tx, ty: rally.ty }];
+    }
+    if (this.groupShrank || this.targetId === null || !targetStands(world, snapshot, this.targetId)) {
+      this.targetId = attackTarget(world, snapshot, centre, profile.raidsEconomy);
+    }
+    const target = this.targetId;
+    if (target === null) return this.endAttack();
+    if (flankCommands.length > 0) return flankCommands; // the strike orders both halves already
+    const resend = main.filter((s) => s.order !== 'attack' || s.target?.type !== 'building' || s.target.id !== target);
+    if (resend.length === 0) return [];
+    return [{ type: 'orderAttack', unitIds: resend.map((s) => s.id), targetObjectId: target }];
+  }
+
+  /** The group's living soldiers, ascending id; drops the dead from the group and notes whether any were dropped. */
+  private livingGroup(snapshot: RealmSnapshot): UnitView[] {
+    const living = snapshot.soldiers.filter((s) => this.members.has(s.id));
+    this.groupShrank = living.length < this.members.size;
+    if (this.groupShrank) {
+      this.members.clear();
+      for (const soldier of living) this.members.add(soldier.id);
+    }
+    return living;
+  }
+
+  /** Back to gathering: the group is let go, the target and flank forgotten; `lastAttackTick` stays. No commands. */
+  private endAttack(): WorldCommand[] {
+    this.phase = 'gathering';
+    this.members.clear();
+    this.targetId = null;
+    this.flank = null;
+    return [];
+  }
+}

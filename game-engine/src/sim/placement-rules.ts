@@ -1,6 +1,7 @@
 // The rules for where a building may stand: buildable kind, map bounds, mine ground, terrain, free tiles, slope.
 import { Footprint } from './footprint';
 import type { GameMap } from './game-map';
+import { isPeak } from './mountain-lift';
 import { OBJECT_KINDS, ObjectKind, type ObjectKindInfo } from './object-kind';
 import { TileType } from './tiles';
 import type { PlacementCheck, PlacementFailure } from './world-command';
@@ -52,11 +53,12 @@ export function checkPlacement(
 
 /**
  * Every tile is Grass for grass-only kinds; otherwise Grass or Sand, or also Rock for rock-allowed kinds. Never
- * mine ground (quarry ground, iron ore), which is kept for its mines. Assumes the footprint is in bounds.
+ * mine ground (quarry ground, iron ore), which is kept for its mines, and never a mountain peak. Assumes the footprint is in bounds.
  */
 function terrainAllows(map: GameMap, info: ObjectKindInfo, footprint: Footprint): boolean {
   for (const tile of footprint.tiles()) {
     const type = map.tileAt(tile.tx, tile.ty);
+    if (isPeak(map, tile.tx, tile.ty)) return false;
     if (type === TileType.Grass) continue;
     if (info.grassOnly) return false;
     if (type !== TileType.Sand && !(info.rockAllowed && type === TileType.Rock)) return false;

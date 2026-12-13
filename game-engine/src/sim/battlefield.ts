@@ -9,6 +9,7 @@ import { UnitKind, UNIT_KINDS } from './unit-kind';
 import type { UnitTarget } from './unit-view';
 import { standHeight } from './stand-height';
 import { isTopLevel } from './walk-rules';
+import { clearShot, kindBlocksShot } from './line-of-fire';
 
 /** Where a living target stands: its tile, or a building's footprint. */
 export interface TargetPlace {
@@ -93,9 +94,29 @@ export class Battlefield {
     return unit.kind === UnitKind.Archer || place.onTop === this.isTop(unit.tx, unit.ty);
   }
 
-  /** True when `place` is within `unit`'s reach from where it stands and it may strike there. */
+  /** True when `place` is within `unit`'s reach from where it stands, it may strike there and its shot is clear. */
   public inReach(unit: Unit, place: TargetPlace): boolean {
-    return this.canStrike(unit, place) && distanceTo(unit.tx, unit.ty, place) <= this.reachAt(unit, unit.tx, unit.ty, place);
+    return (
+      this.canStrike(unit, place) &&
+      distanceTo(unit.tx, unit.ty, place) <= this.reachAt(unit, unit.tx, unit.ty, place) &&
+      this.hasClearShot(unit, unit.tx, unit.ty, place)
+    );
+  }
+
+  /**
+   * True when `unit` standing on tile (tx, ty) has a clear shot at `place`. Only an Archer on the ground shooting at a
+   * target on the ground can be blocked: by a wall, gate, tower or building on a tile between them (never the target's
+   * own). An Archer up on a wall or tower shoots over everything, and a target up on one stands above it all.
+   */
+  public hasClearShot(unit: Unit, tx: number, ty: number, place: TargetPlace): boolean {
+    if (unit.kind !== UnitKind.Archer || place.onTop || this.isTop(tx, ty)) return true;
+    const nx = Math.min(Math.max(tx, place.tx), place.tx + place.width - 1);
+    const ny = Math.min(Math.max(ty, place.ty), place.ty + place.height - 1);
+    return clearShot(tx, ty, nx, ny, (x, y) => {
+      if (x >= place.tx && y >= place.ty && x < place.tx + place.width && y < place.ty + place.height) return false;
+      const object = this.world.objectAt(x, y);
+      return object !== undefined && kindBlocksShot(object.kind);
+    });
   }
 
   /**
@@ -144,6 +165,7 @@ export class Battlefield {
     if (d >= limit) return limit;
     const place = { tx: other.tx, ty: other.ty, width: 1, height: 1, onTop: this.isTop(other.tx, other.ty) };
     if (!this.canStrike(unit, place)) return limit;
-    return inReach && d > this.reachAt(unit, unit.tx, unit.ty, place) ? limit : d;
+    if (!inReach) return d;
+    return d > this.reachAt(unit, unit.tx, unit.ty, place) || !this.hasClearShot(unit, unit.tx, unit.ty, place) ? limit : d;
   }
 }

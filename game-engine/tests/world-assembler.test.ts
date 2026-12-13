@@ -54,4 +54,13 @@ describe('WorldAssembler', () => {
     }
     expect(worldChecksum(one)).toBe(worldChecksum(zero));
   });
+
+  it('honours the level in a raiders match', () => {
+    expect(new WorldAssembler().assemble(result([AREA]), 1800, 'raiders', 0, 'hard').world.raidLevel).toBe('hard');
+  });
+
+  it('keeps Medium raids in a computer game on a one-home map', () => {
+    expect(new WorldAssembler().assemble(result([AREA]), 1800, 'computer', 0, 'easy').world.raidLevel).toBe('medium');
+    expect(new WorldAssembler().assemble(result([AREA, AREA_1]), 1800, 'computer', 0, 'easy').world.raidLevel).toBe('medium');
+  });
 });

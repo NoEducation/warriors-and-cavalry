@@ -1,5 +1,5 @@
 // Picks the start spots of the player slots from a map: centres on clear, flat grass with enough land around them,
-// slot 0 near the island's middle, each next slot as far as possible from those chosen.
+// slots 0 and 1 in opposite corners, each next slot as far as possible from those chosen.
 import type { GameMap } from './game-map';
 import { type HomeArea, tileInArea, tileInCore } from './home-area';
 import { HOME_AREA_CONFIG } from './home-area-config';
@@ -30,24 +30,23 @@ export class HomeAreaPicker {
     return [];
   }
 
-  /** Slot 0 nearest the map centre (with seeded jitter), then farthest-first while far enough apart. */
+  /**
+   * Slots 0 and 1 in opposite corners: the spots nearest the two ends of whichever map diagonal sets them farther
+   * apart (a seeded coin says which end is slot 0); then farthest-first while far enough apart. Spots nearer each
+   * other than `minSpacing` fall back to slot 0 alone.
+   */
   private choose(map: GameMap, spots: readonly Spot[]): HomeArea[] {
     const c = HOME_AREA_CONFIG;
-    const seed = (map.seed ^ c.seedSalt) | 0;
-    const mx = Math.floor(map.width / 2);
-    const my = Math.floor(map.height / 2);
-    let first = spots[0];
-    let firstKey = Infinity;
-    for (const spot of spots) {
-      const dx = spot.cx - mx;
-      const dy = spot.cy - my;
-      const key = dx * dx + dy * dy + Math.floor(hash2(seed, spot.cx, spot.cy) * c.centreJitter * c.centreJitter);
-      if (key < firstKey) {
-        first = spot;
-        firstKey = key;
-      }
-    }
-    const chosen: Spot[] = [first];
+    const { width: w, height: h } = map;
+    const diagonals = [
+      [this.nearest(spots, 0, 0), this.nearest(spots, w, h)],
+      [this.nearest(spots, w, 0), this.nearest(spots, 0, h)],
+    ];
+    const [one, two] = gap2(diagonals[0][0], diagonals[0][1]) >= gap2(diagonals[1][0], diagonals[1][1]) ? diagonals[0] : diagonals[1];
+    const flip = hash2((map.seed ^ c.seedSalt) | 0, one.cx, two.cy) < 0.5;
+    const first = flip ? two : one;
+    const second = flip ? one : two;
+    const chosen: Spot[] = gap2(first, second) >= c.minSpacing * c.minSpacing ? [first, second] : [first];
     while (chosen.length < c.maxSlots) {
       let best: Spot | null = null;
       let bestGap = c.minSpacing * c.minSpacing - 1;
@@ -62,6 +61,13 @@ export class HomeAreaPicker {
       chosen.push(best);
     }
     return chosen.map((spot, slot) => ({ slot, cx: spot.cx, cy: spot.cy, radius: c.radius }));
+  }
+
+  /** The first of `spots` (row by row) nearest the point (x, y). */
+  private nearest(spots: readonly Spot[], x: number, y: number): Spot {
+    let best = spots[0];
+    for (const spot of spots) if (gap2(spot, { cx: x, cy: y }) < gap2(best, { cx: x, cy: y })) best = spot;
+    return best;
   }
 
   /** Grid spots, row by row, whose whole circle is in the map and whose core is flat grass. */
@@ -110,4 +116,9 @@ export class HomeAreaPicker {
     }
     return land * 100 >= percent * total;
   }
+}
+
+/** Squared distance between two spots. */
+function gap2(a: Spot, b: Spot): number {
+  return (a.cx - b.cx) ** 2 + (a.cy - b.cy) ** 2;
 }

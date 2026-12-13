@@ -19,6 +19,7 @@ import { WorldView } from '../render/world-view';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import type * as THREE from 'three';
 import type { UnitView } from '../sim/unit-view';
+import type { Level } from '../sim/level';
 import type { World } from '../sim/world';
 import type { OutcomeView } from '../sim/world-command';
 import { Hud } from '../ui/hud';
@@ -31,7 +32,7 @@ import type { GameElements, WorldSource } from './game-elements';
 import { senderFor } from './command-sender';
 import { runSelfTest } from './determinism-self-test';
 import { commandFailureText } from './failure-text';
-import { IdleRival } from './idle-rival';
+import { ComputerSeats } from './computer-seats';
 import { listen } from './listen';
 import { advanceLockstep, lockstepDrawFraction } from './lockstep-frame';
 import { GAME_CONFIG } from './game-config';
@@ -74,8 +75,8 @@ export class Game {
   private world: World;
   /** Every command of every player goes through it: the lockstep match's in an online match; cleared with each new map. */
   private readonly inbox: CommandInbox;
-  /** Builds the rival's castle in a war match until the computer player plays it. */
-  private readonly rival = new IdleRival();
+  /** The computer players of the current world (none online or outside a war match); made anew with each new map. */
+  private seats: ComputerSeats;
   private lastFrameTime: number | null = null;
   /** True while a new map is being loaded; "New map" is ignored meanwhile. */
   private loading = false;
@@ -83,20 +84,22 @@ export class Game {
   /**
    * Builds the scene, HUD, resource bar, build bar and input, showing `first`; later maps come from `loadWorld`.
    * With `lockstep`, plays an online match: every command goes through its turns, ticks never pass its gate, pause and
-   * speed are fixed and "New map" does nothing. Throws without WebGL.
+   * speed are fixed and "New map" does nothing. In a local war match the computer plays every other slot at
+   * `computerLevel` (unused online). Throws without WebGL.
    */
   public constructor(
     elements: GameElements,
     first: LoadedWorld,
     private readonly loadWorld: WorldSource,
     private readonly texts: TextScope,
+    private readonly computerLevel: Level,
     private readonly lockstep: LockstepMatch | null = null,
   ) {
     const { canvas, hudRoot, resourceRoot, buildBarRoot } = elements;
     this.pixelRenderer = elements.renderer.get();
     this.world = first.world;
     this.inbox = lockstep?.inbox ?? new LocalInbox();
-    if (!lockstep) this.rival.build(this.world, this.inbox);
+    this.seats = new ComputerSeats(this.world, computerLevel, lockstep !== null);
     this.audio = elements.audio;
     this.hud = new Hud(hudRoot, texts, () => this.onNewMap(), elements.audio.sound);
     if (lockstep) this.joinLockstep(lockstep);
@@ -154,7 +157,7 @@ export class Game {
       const load = this.loadWorld(seed, (loaded) => {
         this.world = loaded.world;
         this.inbox.clear();
-        this.rival.build(this.world, this.inbox);
+        this.seats = new ComputerSeats(this.world, this.computerLevel, false);
         this.input.resetForNewMap();
         this.runner.reset();
         this.showWorld(loaded);
@@ -265,7 +268,12 @@ export class Game {
     if (this.lockstep) {
       const frame = { match: this.lockstep, runner: this.runner, world: this.world, pacing: GAME_CONFIG.lockstepPacing, ticksPerSecond: TICKS_PER_SECOND };
       advanceLockstep(frame, dt, maxTicks);
-    } else for (let left = this.runner.ticksFor(dt, maxTicks); left > 0; left--) this.world.tick();
+    } else {
+      for (let left = this.runner.ticksFor(dt, maxTicks); left > 0; left--) {
+        this.seats.beforeTick(this.world, this.inbox);
+        this.world.tick();
+      }
+    }
     return dt;
   }
 

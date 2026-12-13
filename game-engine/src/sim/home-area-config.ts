@@ -16,8 +16,6 @@ export const HOME_AREA_CONFIG = Object.freeze({
   landSharesPercent: Object.freeze([70, 50, 30] as const),
   /** Largest corner height range over a core; at most the 3 x 3 slope limit, so every opening building fits. */
   coreMaxRange: 0.9,
-  /** Seeded jitter (tiles) added to the distance from the map centre when choosing slot 0. */
-  centreJitter: 64,
-  /** Mixed into the map seed for the jitter. */
+  /** Mixed into the map seed for the coin that says which of the two opposite corners is slot 0. */
   seedSalt: 0x40e3,
 });

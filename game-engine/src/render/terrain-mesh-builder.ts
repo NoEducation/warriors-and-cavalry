@@ -1,10 +1,12 @@
 // Flat-shaded terrain built from a GameMap's corner heights and tile types, split into square chunks; colours come
-// from terrainColor per corner, with a per-triangle speckle.
+// from terrainColor per corner, with a per-triangle speckle; each vertex carries its tile type as `surface`, which picks
+// the fine per-pixel detail the terrain material draws.
 import * as THREE from 'three';
 import type { GameMap } from '../sim/game-map';
 import { hash2 } from '../sim/rng';
 import { TileType } from '../sim/tiles';
 import { terrainCornerColor } from './terrain-corner-color';
+import { createTerrainMaterial } from './terrain-material';
 import { terrainTileShade } from './terrain-tile-shade';
 
 /** Terrain mesh tuning. */
@@ -30,6 +32,11 @@ export interface TerrainChunkData {
   readonly positions: Float32Array;
   readonly colors: Float32Array;
   readonly normals: Float32Array;
+  /**
+   * Per vertex: the tile type under it, and the share of the tiles around its corner that have that type (1 inside an
+   * area of one type, less at its edge), so the terrain material's detail fades out towards other ground.
+   */
+  readonly surfaces: Float32Array;
 }
 
 export class TerrainMeshBuilder {
@@ -65,12 +72,13 @@ export class TerrainMeshBuilder {
   /** Wraps chunk data from `buildData` in one mesh per chunk, sharing one material. The caller owns and disposes the group. */
   public fromData(chunks: readonly TerrainChunkData[]): THREE.Group {
     const group = new THREE.Group();
-    const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const material = createTerrainMaterial();
     for (const chunk of chunks) {
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.BufferAttribute(chunk.positions, 3));
       geometry.setAttribute('color', new THREE.BufferAttribute(chunk.colors, 3));
       geometry.setAttribute('normal', new THREE.BufferAttribute(chunk.normals, 3));
+      geometry.setAttribute('surface', new THREE.BufferAttribute(chunk.surfaces, 2));
       geometry.computeBoundingSphere();
       group.add(new THREE.Mesh(geometry, material));
     }
@@ -82,6 +90,7 @@ export class TerrainMeshBuilder {
     const tileCount = rect.width * rect.height;
     const positions = new Float32Array(tileCount * VERTS_PER_TILE * 3);
     const colors = new Float32Array(tileCount * VERTS_PER_TILE * 3);
+    const surfaces = new Float32Array(tileCount * VERTS_PER_TILE * 2);
     const corner = [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()];
     const scratch = new THREE.Color();
     let i = 0;
@@ -92,6 +101,7 @@ export class TerrainMeshBuilder {
         const cx = [tx, tx + 1, tx, tx + 1];
         const cy = [ty, ty, ty + 1, ty + 1];
         const shade = terrainTileShade(map, type, tx, ty);
+        const strength = [0, 1, 2, 3].map((k) => sameTypeShare(map, type, cx[k], cy[k]));
         for (let k = 0; k < 4; k++) terrainCornerColor(map, type, cx[k], cy[k], corner[k], scratch).multiplyScalar(shade);
         // Corners a, b, c, d; split along the b-c diagonal, which heightfieldRaycast tests too.
         for (const [n, k] of [0, 2, 1, 1, 2, 3].entries()) {
@@ -102,6 +112,8 @@ export class TerrainMeshBuilder {
           colors[i * 3] = corner[k].r * speckle;
           colors[i * 3 + 1] = corner[k].g * speckle;
           colors[i * 3 + 2] = corner[k].b * speckle;
+          surfaces[i * 2] = type;
+          surfaces[i * 2 + 1] = strength[k];
           i++;
         }
       }
@@ -112,6 +124,19 @@ export class TerrainMeshBuilder {
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geometry.computeVertexNormals();
     const normals = geometry.getAttribute('normal').array as Float32Array;
-    return { positions, colors, normals };
+    return { positions, colors, normals, surfaces };
   }
+}
+
+/** The share of the (up to four) tiles around corner (cx, cy) that are of `type`. */
+function sameTypeShare(map: GameMap, type: TileType, cx: number, cy: number): number {
+  let same = 0;
+  let count = 0;
+  for (const [x, y] of [[cx - 1, cy - 1], [cx, cy - 1], [cx - 1, cy], [cx, cy]]) {
+    const tile = map.tileAt(x, y);
+    if (tile === undefined) continue;
+    count++;
+    if (tile === type) same++;
+  }
+  return count === 0 ? 1 : same / count;
 }

@@ -1,5 +1,5 @@
 // When raider waves come and how big they are: a timer that runs only while a Keep stands, and the Keep's fall.
-import { COMBAT_CONFIG } from './combat-config';
+import { RAID_STRENGTHS, type RaidStrength } from './raid-strength';
 
 /** What the HUD shows of the raids. */
 export interface RaidView {
@@ -12,14 +12,14 @@ export interface RaidView {
   readonly raidersAlive: number;
 }
 
-/** Raiders in wave `n` (from 1). */
-export function waveSize(n: number): number {
-  return n + 1;
+/** Raiders in wave `n` (from 1) at `strength`. */
+export function waveSize(n: number, strength: RaidStrength = RAID_STRENGTHS.medium): number {
+  return Math.floor((n * strength.sizeTimes) / strength.sizeOver) + strength.sizePlus;
 }
 
-/** Archers among wave `n`'s raiders; the rest are Spearmen. */
-export function waveArchers(n: number): number {
-  return Math.floor(n / 2);
+/** Archers among wave `n`'s raiders at `strength`, never more than the wave's size; the rest are Spearmen. */
+export function waveArchers(n: number, strength: RaidStrength = RAID_STRENGTHS.medium): number {
+  return Math.min(waveSize(n, strength), Math.floor((n * strength.archersTimes) / strength.archersOver));
 }
 
 export class RaidSchedule {
@@ -27,6 +27,14 @@ export class RaidSchedule {
   /** Ticks to the next wave; -1 while no Keep stands. */
   private countdown = -1;
   private fallen = false;
+
+  /** A schedule timed by `strength`; by default the medium (original) raids. */
+  public constructor(private readonly raidStrength: RaidStrength = RAID_STRENGTHS.medium) {}
+
+  /** The strength this schedule follows. */
+  public get strength(): RaidStrength {
+    return this.raidStrength;
+  }
 
   /** Waves sent since the current Keep was built. */
   public get wave(): number {
@@ -47,7 +55,7 @@ export class RaidSchedule {
   public keepBuilt(): void {
     if (this.countdown >= 0) return;
     this.waves = 0;
-    this.countdown = COMBAT_CONFIG.firstWaveTicks;
+    this.countdown = this.raidStrength.firstWaveTicks;
     this.fallen = false;
   }
 
@@ -60,7 +68,7 @@ export class RaidSchedule {
   /** Counts one tick down while a Keep stands; returns the number of the wave due now, else 0. */
   public tick(): number {
     if (this.countdown < 0 || --this.countdown > 0) return 0;
-    this.countdown = COMBAT_CONFIG.waveIntervalTicks;
+    this.countdown = this.raidStrength.waveIntervalTicks;
     return ++this.waves;
   }
 }

@@ -87,7 +87,7 @@ describe('iron ore sites', () => {
         for (const site of iron) {
           const where = `site at ${site[0].tx}, ${site[0].ty}`;
           const base = Math.min(...site.map((t) => map.tileHeight(t.tx, t.ty)));
-          expect(site.some(({ tx, ty }) => near(tx, ty, 3, [TileType.Sand, TileType.Water])), where).toBe(true);
+          expect(site.some(({ tx, ty }) => near(tx, ty, IRON_SITE_CONFIG.ringWidth, [TileType.Sand, TileType.Water])), where).toBe(true);
           for (const { tx, ty } of site) {
             expect(mountainNear(tx, ty, base), where).toBe(false);
             const h = map.tileHeight(tx, ty);

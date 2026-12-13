@@ -1,4 +1,4 @@
-// Iron ore sites: rare patches of flat coastal lowland, just inland of the beach, big enough to spot.
+// Iron ore sites: patches of flat coastal lowland, just inland of the beach, big enough to spot.
 import type { SiteGrowthConfig } from './quarry-site-grower';
 import { QUARRY_GROWTH_CONFIG } from './quarry-site-grower';
 import { QUARRY_CONFIG, type SiteConfig } from './quarry-sites';
@@ -23,8 +23,8 @@ export const IRON_SITE_CONFIG: SiteConfig = Object.freeze({
   maxRange: 0.45,
   minRockTiles: 4,
   /** Rarer than quarry ground: fewer sites, further apart. */
-  minSpacing: 48,
-  maxSites: 6,
+  minSpacing: 38,
+  maxSites: 10,
   /** Cores keep this far from quarry cores, so iron ore never touches quarry ground. */
   avoidSpacing: 14,
   maxTiltRange: 0.4,

@@ -23,11 +23,11 @@ export const TERRAIN_LOOK_CONFIG = Object.freeze({
   /** Quarry ground: pale cut limestone, warming to ochre in patches. */
   quarryPale: 0xaea283,
   quarryOchre: 0x9c7f52,
-  /** Iron ore: coastal bog — dark peat and moss, murky water pockets, rusty streaks of bog iron. */
-  bogPeat: 0x3a3322,
+  /** Iron ore: coastal bog — rust-brown peat and moss, murky water pockets, rusty streaks of bog iron. */
+  bogPeat: 0x523626,
   bogMoss: 0x4c5530,
-  bogWater: 0x1a221e,
-  bogRust: 0x6a4426,
+  bogWater: 0x26302a,
+  bogRust: 0x8e4a26,
   /** Noise frequency per tile of the bog's moss, its water pockets and its rust: fine, so a small site shows all three. */
   bogScales: [1 / 3, 1 / 2, 1 / 2.5],
   /** Noise frequency per tile of the large grass patches, of the dry spots, and of the fine mottling. */
@@ -98,9 +98,9 @@ export function terrainVertexColor(map: GameMap, type: TileType, cx: number, cy:
       out.set(c.quarryPale).lerp(tmp.set(c.quarryOchre), 0.7 * smooth(0.4, 0.7, n(SALT.dry, c.lichenScale, 2)));
       break;
     case TileType.IronOre:
-      out.set(c.bogPeat).lerp(tmp.set(c.bogMoss), smooth(0.35, 0.65, n(SALT.patch, c.bogScales[0], 2)));
-      out.lerp(tmp.set(c.bogWater), 0.9 * smooth(0.58, 0.7, n(SALT.dry, c.bogScales[1], 1)));
-      out.lerp(tmp.set(c.bogRust), 0.7 * smooth(0.62, 0.78, n(SALT.snow, c.bogScales[2], 1)));
+      out.set(c.bogPeat).lerp(tmp.set(c.bogMoss), 0.5 * smooth(0.35, 0.65, n(SALT.patch, c.bogScales[0], 2)));
+      out.lerp(tmp.set(c.bogWater), 0.6 * smooth(0.58, 0.7, n(SALT.dry, c.bogScales[1], 1)));
+      out.lerp(tmp.set(c.bogRust), 0.8 * smooth(0.5, 0.72, n(SALT.snow, c.bogScales[2], 1)));
       break;
     default:
       seabedColor(map, cx, cy, out);

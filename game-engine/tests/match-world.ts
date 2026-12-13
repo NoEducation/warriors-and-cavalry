@@ -52,7 +52,7 @@ export function warWorld(): World {
 }
 
 /** Ends slot 0's opening in `world` with the Keep, Granary and Stockpile `playingWorld` describes, and returns it. */
-function openSlotZero(world: World): World {
+export function openSlotZero(world: World): World {
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 22, ty: 22 });
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Granary, tx: 27, ty: 22 });
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 22, ty: 27 });

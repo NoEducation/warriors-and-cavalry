@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Level } from '../src/sim/level';
 import { worldChecksum } from '../src/sim/world-checksum';
 import { matchSetup, matchWorld } from './match-world';
 
@@ -19,5 +20,11 @@ describe('the world checksum of a match', () => {
 
   it('tells a match world from one without a match', () => {
     expect(worldChecksum(matchWorld(null))).not.toBe(worldChecksum(matchWorld(matchSetup(100))));
+  });
+
+  it('covers the raider level, with medium the same as none', () => {
+    const sum = (raidStrength?: Level): number => worldChecksum(matchWorld({ ...matchSetup(100), raidStrength }));
+    expect(sum('medium')).toBe(sum());
+    expect(sum('hard')).not.toBe(sum());
   });
 });
