@@ -38,9 +38,13 @@ export class PeasantRig {
     this.limb(out.leftLeg, body, j.hipSide, j.hip, pose.leftLeg);
     this.limb(out.rightLeg, body, -j.hipSide, j.hip, pose.rightLeg);
     out.torso.copy(body).multiply(this.joint.makeTranslation(0, j.waist, 0)).multiply(this.swing.makeRotationX(pose.lean));
+    // The opposite shoulder leads each step. Keep the gaze steadier than the chest.
+    const twist = (pose.leftLeg - pose.rightLeg) * 0.14;
+    if (twist) out.torso.multiply(this.swing.makeRotationY(twist));
     this.limb(out.leftArm, out.torso, j.shoulderSide, j.shoulder - j.waist, pose.leftArm);
     this.limb(out.rightArm, out.torso, -j.shoulderSide, j.shoulder - j.waist, pose.rightArm);
     out.head.copy(out.torso).multiply(this.joint.makeTranslation(0, j.neck - j.waist, 0));
+    if (twist) out.head.multiply(this.swing.makeRotationY(-0.75 * twist));
     out.bundle.copy(out.torso);
     out.tool.copy(out.rightArm).multiply(this.swing.makeRotationX(-pose.tool));
   }

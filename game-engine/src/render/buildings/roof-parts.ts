@@ -51,14 +51,15 @@ export function addRoofTrim(shape: ShapeBuilder, wall: BoxSpec, rise: number, ov
   const x0 = wall.x0 - overhang;
   const x1 = wall.x1 + overhang;
   const centre = (wall.z0 + wall.z1) / 2;
-  const half = (wall.z1 - wall.z0) / 2 + overhang;
+  // Inset the sloping boards so their rotated corners stay inside the roof overhang.
+  const half = (wall.z1 - wall.z0) / 2 + overhang - 0.04;
   const y = wall.y1;
   for (const sign of [-1, 1]) {
     const z = centre + sign * half;
-    shape.addBox({ x0, x1, z0: z - 0.028, z1: z + 0.028, y0: y - 0.062, y1: y + 0.012 }, SHAPE_COLORS.darkTimber);
+    shape.addBox({ x0, x1, z0: z - 0.04, z1: z + 0.04, y0: y, y1: y + 0.055 }, SHAPE_COLORS.darkTimber);
     for (const x of [x0, x1]) {
-      const beam = new THREE.BoxGeometry(0.065, 0.073, Math.hypot(half, rise));
-      beam.rotateX(sign * Math.atan2(rise, half)).translate(x, y + rise / 2, (centre + z) / 2);
+      const beam = new THREE.BoxGeometry(0.065, 0.073, Math.hypot(half, rise - 0.04));
+      beam.rotateX(sign * Math.atan2(rise - 0.04, half)).translate(x, y + rise / 2 + 0.02, (centre + z) / 2);
       shape.add(beam, SHAPE_COLORS.timber);
     }
   }
