@@ -112,7 +112,7 @@ export const PEASANT_PART_PIECES: Readonly<Record<PeasantPart, readonly (PartPie
   [PeasantPart.Head]: [
     { sides: 6, rings: [
       [0, 0.084, 0.086, SKIN], [0.033, 0.091, 0.127, SKIN, 0.021],
-      [0.09, 0.137, 0.159, SKIN, 0.012], 
+      [0.09, 0.137, 0.159, SKIN, 0.012],
       [0.156, 0.131, 0.152, COLORS.hair],
     ] },
     ...[-0.026, 0.026].map((x) => piece(x, 0.076, 0.019, 0.012, 0.084, 0.096, COLORS.eyes)),
@@ -155,11 +155,11 @@ export const PEASANT_PART_PIECES: Readonly<Record<PeasantPart, readonly (PartPie
     piece(0, 0.2, 0.025, 0.9, HAND - 0.012, HAND + 0.012, COLORS.handle),
     piece(0, 0.69, 0.035, 0.1, HAND - 0.02, HAND + 0.02, COLORS.blade),
   ],
-  // A longbow, taller than the archer's arm, so an archer reads as one from afar.
   [PeasantPart.Knife]: [
     piece(0, 0.03, 0.03, 0.08, HAND - 0.015, HAND + 0.015, COLORS.handle),
     piece(0, 0.16, 0.045, 0.18, HAND - 0.01, HAND + 0.01, COLORS.blade),
   ],
+  // Curved limbs meet the string behind the grip.
   [PeasantPart.Bow]: [
     { sides: 4, rings: [
       [HAND - 0.297, 0.018, 0.023, COLORS.bowWood, -0.107],
@@ -171,7 +171,7 @@ export const PEASANT_PART_PIECES: Readonly<Record<PeasantPart, readonly (PartPie
     ] },
     piece(0, -0.107, 0.005, 0.005, HAND - 0.297, HAND + 0.297, COLORS.string),
   ],
-  // A pointed hood with a short cape over the shoulders and a tail down the back, in the side's archer colour.
+  // A pointed hood with a short cape in the side's archer colour.
   [PeasantPart.ArcherHood]: [{ sides: 6, rings: [
     [-0.074, 0.365, 0.27, 0xb9bdb5, -0.013], [-0.055, 0.36, 0.264, WHITE, -0.012],
     [0.028, 0.188, 0.193, WHITE, -0.009], [0.066, 0.178, 0.158, WHITE, -0.026],
