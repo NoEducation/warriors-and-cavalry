@@ -60,7 +60,7 @@ export class ArrowFlights implements WorldLayer {
   public update(world: World, tickFraction: number): void {
     const now = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
     for (const unit of world.units()) {
-      if (unit.kind !== UnitKind.Archer || unit.lastStrikeTick < 0 || this.lastSeen.get(unit.id) === unit.lastStrikeTick) continue;
+      if (unit.kind !== UnitKind.Archer || unit.lastStrikeWithKnife || unit.lastStrikeTick < 0 || this.lastSeen.get(unit.id) === unit.lastStrikeTick) continue;
       this.lastSeen.set(unit.id, unit.lastStrikeTick);
       const to = targetTile(world, unit);
       if (!to || this.flights.length >= ARROW_CONFIG.capacity) continue;

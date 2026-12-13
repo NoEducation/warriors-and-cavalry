@@ -1,4 +1,4 @@
-// The castle advisor: when Hard plans its wall ring, and which piece of it to build next, one step per think.
+// The castle advisor: when the computer plans its wall ring, and which piece of it to build next, one step per think.
 import type { EconomyView } from '../sim/economy';
 import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import { ResourceKind } from '../sim/resource-kind';
@@ -106,7 +106,9 @@ export class CastleAdvisor {
   private ready(world: World, snapshot: RealmSnapshot, profile: LevelProfile): boolean {
     if (this.started) return true;
     const opening = world.openingOf(snapshot.slot)?.phase === 'opening';
-    const barracks = (snapshot.counts.get(ObjectKind.Barracks) ?? 0) > 0;
+    // Without a quarry the starting stone must pay for the barracks before walls can consume it.
+    const minimum = snapshot.counts.has(ObjectKind.Quarry) ? 1 : profile.barracks;
+    const barracks = (snapshot.counts.get(ObjectKind.Barracks) ?? 0) >= minimum;
     this.started = !opening && barracks && snapshot.soldiers.length >= profile.attackMinSoldiers;
     return this.started;
   }

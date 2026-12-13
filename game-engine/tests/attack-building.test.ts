@@ -44,6 +44,17 @@ function ringWithGate(world: World): number {
 }
 
 describe('attacking an enemy building', () => {
+  it('an archer walks up to a building and switches to a knife before dealing damage', () => {
+    const world = warWorld();
+    const id = granaryOf(world);
+    const archer = world.spawnUnit(0, UnitKind.Archer, 98, 87);
+    const hp = world.buildingHitPoints(id)!.current;
+    attack(world, [archer.id], id);
+    runUntil(world, () => world.buildingHitPoints(id)!.current < hp, 300);
+    expect(archer.ty).toBe(91);
+    expect(archer.lastStrikeWithKnife).toBe(true);
+  });
+
   it('stops breaking a gate in the way once its side has captured it', () => {
     const world = warWorld();
     const gate = ringWithGate(world);

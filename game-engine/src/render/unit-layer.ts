@@ -121,7 +121,7 @@ export class UnitLayer implements WorldLayer {
     peasantPose({ activity, distance: this.tracks.distance(unit.id, tickFraction), time: strikeTime, phase: striking ? 0 : hash2(PHASE_SEED, unit.id, 0) }, this.pose);
     this.position.y += this.pose.bob;
     this.body.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);
-    this.pushFigure(unit.kind, unit.owner);
+    this.pushFigure(unit.kind, unit.owner, striking && unit.lastStrikeWithKnife);
   }
 
   /** Draws `body` lying on its back where it fell, sunk as far as it has at world time `time` (in ticks). */
@@ -135,7 +135,7 @@ export class UnitLayer implements WorldLayer {
   }
 
   /** Poses the rig on `this.body` and pushes every part of a unit of `kind` owned by `owner`. */
-  private pushFigure(kind: UnitKind, owner: Owner): void {
+  private pushFigure(kind: UnitKind, owner: Owner, knife = false): void {
     const palette = playerPalette(owner);
     this.rig.pose(this.body, this.pose, this.parts);
     const m = this.meshes;
@@ -149,7 +149,7 @@ export class UnitLayer implements WorldLayer {
       case UnitKind.Archer:
         m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(palette.hood));
         m.push(PeasantPart.Quiver, this.parts.torso);
-        m.push(PeasantPart.Bow, this.parts.tool);
+        m.push(knife ? PeasantPart.Knife : PeasantPart.Bow, this.parts.tool);
         break;
       case UnitKind.Knight:
         m.push(PeasantPart.Plate, this.parts.torso, this.tint.set(palette.tunic));

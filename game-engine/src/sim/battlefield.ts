@@ -19,6 +19,7 @@ export interface TargetPlace {
   readonly height: number;
   /** True for a unit or peasant on the top level (a wall top or a lookout). */
   readonly onTop: boolean;
+  readonly building?: boolean;
 }
 
 /** `max(|dx|, |dy|)` from (tx, ty) to the nearest tile of `place`; 0 on it. */
@@ -69,7 +70,7 @@ export class Battlefield {
       const object = this.world.objectById(target.id);
       if (!object || !this.world.isAttackable(target.id)) return null;
       const { width, height } = Footprint.of(object.kind, object.tx, object.ty);
-      return { tx: object.tx, ty: object.ty, width, height, onTop: false };
+      return { tx: object.tx, ty: object.ty, width, height, onTop: false, building: true };
     }
     const walker = target.type === 'unit' ? this.units.get(target.id) : this.world.peasantById(target.id);
     if (!walker || walker.hitPoints <= 0) return null;
@@ -83,6 +84,7 @@ export class Battlefield {
 
   /** How far `unit` strikes at `place` standing on tile (tx, ty): more for an Archer the higher it is above it. */
   public reachAt(unit: Unit, tx: number, ty: number, place: TargetPlace): number {
+    if (place.building) return 1;
     if (unit.kind !== UnitKind.Archer) return UNIT_KINDS[unit.kind].reach;
     const nx = Math.min(Math.max(tx, place.tx), place.tx + place.width - 1);
     const ny = Math.min(Math.max(ty, place.ty), place.ty + place.height - 1);
@@ -91,7 +93,7 @@ export class Battlefield {
 
   /** True when `unit` may strike something at `place`: melee soldiers only strike on their own level (wall top or ground). */
   public canStrike(unit: Unit, place: TargetPlace): boolean {
-    return unit.kind === UnitKind.Archer || place.onTop === this.isTop(unit.tx, unit.ty);
+    return (unit.kind === UnitKind.Archer && !place.building) || place.onTop === this.isTop(unit.tx, unit.ty);
   }
 
   /** True when `place` is within `unit`'s reach from where it stands, it may strike there and its shot is clear. */
@@ -109,7 +111,7 @@ export class Battlefield {
    * own). An Archer up on a wall or tower shoots over everything, and a target up on one stands above it all.
    */
   public hasClearShot(unit: Unit, tx: number, ty: number, place: TargetPlace): boolean {
-    if (unit.kind !== UnitKind.Archer || place.onTop || this.isTop(tx, ty)) return true;
+    if (place.building || unit.kind !== UnitKind.Archer || place.onTop || this.isTop(tx, ty)) return true;
     const nx = Math.min(Math.max(tx, place.tx), place.tx + place.width - 1);
     const ny = Math.min(Math.max(ty, place.ty), place.ty + place.height - 1);
     return clearShot(tx, ty, nx, ny, (x, y) => {
@@ -145,7 +147,7 @@ export class Battlefield {
   /** `unit` strikes `target` now: the damage lands, and a building at 0 falls. */
   public strike(unit: Unit, target: UnitTarget): void {
     const { damage } = UNIT_KINDS[unit.kind];
-    unit.strike(this.world.tickCount);
+    unit.strike(this.world.tickCount, unit.kind === UnitKind.Archer && target.type === 'building');
     if (target.type === 'unit') {
       const other = this.units.get(target.id);
       if (other) other.hitPoints -= damage;

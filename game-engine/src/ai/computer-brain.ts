@@ -74,7 +74,8 @@ export class ComputerBrain {
     if (clearing !== null) requests.push(clearing);
     const commands = this.builder.place(world, snapshot, requests, economy, this.profile);
     this.drops.noteDrops(step, world.tickCount);
-    const castle = this.castle.commands(world, snapshot, economy, this.profile, world.tickCount);
+    // Finish the economic opening before sending workers on longer trips through a single gate.
+    const castle = step !== null ? [] : this.castle.commands(world, snapshot, economy, this.profile, world.tickCount);
     const army = this.armyCommands(world, snapshot, economy, commands.length + castle.length > 0);
     const dry = this.economy.dryHuts(world, snapshot);
     return [...dry, ...commands, ...castle, ...army, ...this.war.plan(world, snapshot, this.profile)];

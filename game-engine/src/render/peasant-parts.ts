@@ -27,6 +27,7 @@ export const PeasantPart = {
   Sword: 22,
   HeaterShield: 23,
   Plate: 24,
+  Knife: 25,
 } as const;
 export type PeasantPart = (typeof PeasantPart)[keyof typeof PeasantPart];
 
@@ -139,6 +140,10 @@ export const PEASANT_PART_PIECES: Readonly<Record<PeasantPart, readonly PartPiec
     piece(0, 0.69, 0.035, 0.1, HAND - 0.02, HAND + 0.02, COLORS.blade),
   ],
   // A longbow, taller than the archer's arm, so an archer reads as one from afar.
+  [PeasantPart.Knife]: [
+    piece(0, 0.03, 0.03, 0.08, HAND - 0.015, HAND + 0.015, COLORS.handle),
+    piece(0, 0.16, 0.045, 0.18, HAND - 0.01, HAND + 0.01, COLORS.blade),
+  ],
   [PeasantPart.Bow]: [
     piece(0, 0.05, 0.035, 0.035, HAND - 0.34, HAND + 0.34, COLORS.bowWood),
     piece(0, 0.1, 0.035, 0.05, HAND + 0.27, HAND + 0.35, COLORS.bowWood),

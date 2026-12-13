@@ -117,7 +117,7 @@ export const AI_CONFIG: Readonly<{
       rebuildDelayTicks: 1200,
       raidsEconomy: false,
       flanks: false,
-      walls: false,
+      walls: true,
     }),
     medium: Object.freeze({
       thinkTicks: 20,
@@ -141,7 +141,7 @@ export const AI_CONFIG: Readonly<{
       rebuildDelayTicks: 0,
       raidsEconomy: false,
       flanks: false,
-      walls: false,
+      walls: true,
     }),
     hard: Object.freeze({
       thinkTicks: 10,

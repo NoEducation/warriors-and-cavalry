@@ -29,6 +29,7 @@ export const failures: Messages['failures'] = {
     OutsideHomeArea: 'buduj na swoich ziemiach',
     InOtherHomeArea: 'zbyt blisko zamku innego pana',
     NotDuringOpening: 'najpierw wznieś swój zamek',
+    GathererLimit: 'osiągnięto limit tego rodzaju miejsc pracy dla twierdzy',
     AlreadyPlaced: 'już postawiono',
     OneKeepOnly: 'masz już twierdzę',
     GameOver: 'gra się skończyła',

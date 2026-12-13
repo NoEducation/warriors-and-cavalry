@@ -20,6 +20,7 @@ const PAIRED: readonly PeasantPart[] = [PeasantPart.Leg, PeasantPart.Arm];
 const SOLDIER_GEAR: readonly PeasantPart[] = [
   PeasantPart.Spear,
   PeasantPart.Bow,
+  PeasantPart.Knife,
   PeasantPart.Helmet,
   PeasantPart.ArcherHood,
   PeasantPart.Quiver,
