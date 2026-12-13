@@ -44,6 +44,7 @@ export const failures = {
     KeepDuringOpening: 'the keep stays during the opening',
     UnknownCommand: 'unknown command',
     NotABarracks: 'not a barracks',
+    RecruitGone: 'This soldier is no longer in the queue.',
     QueueFull: 'the queue is full',
     NoSoldierRoom: 'no room for more soldiers: build a barracks',
     NoUnits: 'no soldiers selected',

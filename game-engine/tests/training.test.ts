@@ -8,6 +8,27 @@ const train = (world: ReturnType<typeof combatWorld>, barracksId: number, unitKi
   world.apply({ type: 'trainUnit', barracksId, unitKind: unitKind as UnitKind });
 
 describe('Barracks training', () => {
+  it('refunds individual recruits, preserving progress only when the front stays', () => {
+    const world = combatWorld();
+    const { id: barracksId } = place(world, ObjectKind.Barracks, 4, 4);
+    const wood = world.economy.amount(ResourceKind.Wood);
+    train(world, barracksId);
+    train(world, barracksId, UnitKind.Archer);
+    train(world, barracksId);
+    run(world, 50);
+    const cancel = (entryId: number) => world.apply({ type: 'cancelTraining', barracksId, entryId });
+    expect(cancel(2)).toEqual({ ok: true, queued: 2 });
+    expect(world.trainingQueue(barracksId)?.progress).toBe(50);
+    expect(world.economy.amount(ResourceKind.Wood)).toBe(wood - 10);
+    expect(cancel(1)).toEqual({ ok: true, queued: 1 });
+    expect(world.trainingQueue(barracksId)?.progress).toBe(0);
+    expect(cancel(1).ok).toBe(false);
+    expect(world.economy.amount(ResourceKind.Food)).toBe(90);
+    run(world, 100);
+    expect(world.soldiers.count).toBe(1);
+    expect(cancel(3).ok).toBe(false);
+  });
+
   it('gives room for 8 soldiers per Barracks, and none without one', () => {
     const world = combatWorld();
     expect(world.soldiers).toEqual({ count: 0, room: 0 });
@@ -22,14 +43,14 @@ describe('Barracks training', () => {
     expect(train(world, barracks.id)).toEqual({ ok: true, queued: 1 });
     expect(world.economy.amount(ResourceKind.Food)).toBe(90);
     expect(world.economy.amount(ResourceKind.Wood)).toBe(wood - 5);
-    expect(world.trainingQueue(barracks.id)).toEqual({ kinds: [UnitKind.Spearman], progress: 0 });
+    expect(world.trainingQueue(barracks.id)).toMatchObject({ entries: [{ id: 1, kind: UnitKind.Spearman }], progress: 0 });
     run(world, 99);
     expect([...world.units()]).toHaveLength(0);
     run(world, 1);
     const units = [...world.units()];
     expect(units).toHaveLength(1);
     expect(units[0]).toMatchObject({ owner: 0, kind: UnitKind.Spearman, hitPoints: 60, order: 'idle', tx: 4, ty: 7 });
-    expect(world.trainingQueue(barracks.id)).toEqual({ kinds: [], progress: 0 });
+    expect(world.trainingQueue(barracks.id)).toMatchObject({ entries: [], progress: 0 });
     expect(world.soldiers).toEqual({ count: 1, room: 8 });
     expect(world.population.count).toBe(0);
   });
@@ -67,7 +88,7 @@ describe('Barracks training', () => {
     expect(train(world, barracks.id)).toEqual({ ok: false, reason: 'NotEnoughResources' });
     expect(world.economy.amount(ResourceKind.Food)).toBe(8);
     expect(world.economy.amount(ResourceKind.Wood)).toBe(60);
-    expect(world.trainingQueue(barracks.id)).toEqual({ kinds: [], progress: 0 });
+    expect(world.trainingQueue(barracks.id)).toMatchObject({ entries: [], progress: 0 });
   });
 
   it('drops the queue and the room when the Barracks is demolished; trained soldiers stay', () => {
@@ -100,7 +121,7 @@ describe('Barracks training', () => {
     train(world, barracks.id);
     run(world, 150);
     expect([...world.units()]).toHaveLength(0);
-    expect(world.trainingQueue(barracks.id)).toEqual({ kinds: [UnitKind.Spearman], progress: 100 });
+    expect(world.trainingQueue(barracks.id)).toMatchObject({ entries: [{ id: 1, kind: UnitKind.Spearman }], progress: 100 });
     const piece = world.objectAt(4, 6);
     if (!piece) throw new Error('no wall piece');
     world.apply({ type: 'demolish', objectId: piece.id });

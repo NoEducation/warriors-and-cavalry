@@ -34,6 +34,17 @@ function stores(world: World, slot: number): number[] {
 }
 
 describe('the army per owner', () => {
+  it('only lets the owner cancel and refunds that slot', () => {
+    const { world, barracks1 } = twoSlots();
+    const before = stores(world, 1);
+    const barracksId = barracks1.id;
+    world.apply({ type: 'trainUnit', barracksId, unitKind: UnitKind.Spearman }, 1);
+    const cancel = { type: 'cancelTraining', barracksId, entryId: 1 } as const;
+    expect(world.apply(cancel, 0)).toEqual({ ok: false, reason: 'NotYours' });
+    expect(world.apply(cancel, 1)).toEqual({ ok: true, queued: 0 });
+    expect(stores(world, 1)).toEqual(before);
+  });
+
   it('slot 1 trains at its own Barracks and pays from its own stores', () => {
     const { world, barracks1 } = twoSlots();
     const wood0 = wood(world, 0);
@@ -52,7 +63,7 @@ describe('the army per owner', () => {
     expect(result).toEqual({ ok: false, reason: 'NotYours' });
     expect(wood(world, 0)).toBe(wood0);
     expect(wood(world, 1)).toBe(wood1);
-    expect(world.trainingQueue(barracks1.id)?.kinds).toEqual([]);
+    expect(world.trainingQueue(barracks1.id)?.entries).toEqual([]);
   });
 
   it('soldier room is per slot', () => {

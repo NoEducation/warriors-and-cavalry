@@ -33,6 +33,12 @@ const TrainUnit = Schema.Struct({
   unitKind: Schema.Literals(UNIT_KIND_LIST),
 });
 
+const CancelTraining = Schema.Struct({
+  type: Schema.Literal('cancelTraining'),
+  barracksId: Whole,
+  entryId: Whole,
+});
+
 const OrderMove = Schema.Struct({
   type: Schema.Literal('orderMove'),
   unitIds: Schema.Array(Whole),
@@ -57,7 +63,7 @@ const OrderAttack = Schema.Union([
 ]);
 
 /** Every command that changes a World. */
-export const WorldCommandSchema = Schema.Union([PlaceBuilding, Demolish, PlaceWallLine, TrainUnit, OrderMove, OrderAttack]);
+export const WorldCommandSchema = Schema.Union([PlaceBuilding, Demolish, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack]);
 
 /** A command and the player slot that issued it. */
 export const PlayerCommandSchema = Schema.Struct({ slot: Whole, command: WorldCommandSchema });

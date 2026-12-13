@@ -5,7 +5,7 @@ import type { World } from './world';
 
 /**
  * Feeds, as int32s: the id and hit points of each damaged building in id order; each unit in id order (see
- * `feedUnit`); each Barracks' id, queue length, queued kinds and progress in id order; the raid wave, the ticks to
+ * `feedUnit`); each Barracks' id, queue length, next id, queued ids and kinds and progress in id order; the raid wave, the ticks to
  * the next wave (-1 for none), whether the Keep has fallen (1/0); and the next unit id.
  */
 export function feedArmy(hash: number, world: World): number {
@@ -15,8 +15,9 @@ export function feedArmy(hash: number, world: World): number {
   }
   for (const unit of world.units()) hash = feedUnit(hash, unit);
   for (const [id, queue] of world.trainingQueues()) {
-    hash = feedInt32(feedInt32(hash, id), queue.kinds.length);
-    for (const kind of queue.kinds) hash = feedInt32(hash, kind);
+    hash = feedInt32(feedInt32(hash, id), queue.entries.length);
+    hash = feedInt32(hash, queue.nextId);
+    for (const { id, kind } of queue.entries) hash = feedInt32(feedInt32(hash, id), kind);
     hash = feedInt32(hash, queue.progress);
   }
   const { wave, ticksToNextWave, keepFallen } = world.raids;

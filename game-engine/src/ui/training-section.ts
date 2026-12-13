@@ -54,11 +54,11 @@ export class TrainingSection {
     this.root.hidden = view === null;
     if (!view) return;
     const { queue, soldiers, economy } = view;
-    const full = soldiers.count + queue.kinds.length >= soldiers.room;
+    const full = soldiers.count + queue.entries.length >= soldiers.room;
     for (const [kind, button] of this.buttons) button.classList.toggle('unaffordable', full || !economy.canAfford(UNIT_KINDS[kind].cost));
-    const front = queue.kinds[0];
+    const front = queue.entries[0]?.kind;
     const percent = front === undefined ? 0 : Math.floor((100 * queue.progress) / UNIT_KINDS[front].trainTicks);
-    const waiting = queue.kinds.length - 1;
+    const waiting = queue.entries.length - 1;
     this.texts.bind(this.queueLine, (m) => {
       const training = front === undefined ? m.panel.nobodyTraining : m.panel.training(m.names.units[front], percent);
       return waiting > 0 ? training + m.panel.waiting(waiting) : training;

@@ -65,12 +65,12 @@ export class ArmyAdvisor {
     }
     for (const building of snapshot.buildings) {
       if (building.kind !== ObjectKind.Barracks) continue;
-      const kinds = world.trainingQueue(building.id)?.kinds ?? [];
-      for (const kind of kinds) {
+      const entries = world.trainingQueue(building.id)?.entries ?? [];
+      for (const { kind } of entries) {
         if (kind === UnitKind.Spearman) spearmen++;
         else archers++;
       }
-      queues.push({ barracks: building, length: kinds.length });
+      queues.push({ barracks: building, length: entries.length });
     }
     const cap = Math.min(profile.wantedArmy, world.soldiersOf(snapshot.slot).room);
     const spent = RESOURCE_KINDS.map(() => 0);

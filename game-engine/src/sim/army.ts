@@ -8,6 +8,7 @@ import { Breach } from './breach';
 import type { MapObject } from './map-object';
 import { OBJECT_KINDS, ObjectKind } from './object-kind';
 import { RAID_STRENGTHS, type RaidStrength } from './raid-strength';
+import { RESOURCE_KINDS } from './resource-kind';
 import { RaidSchedule, type RaidView, waveArchers, waveSize } from './raid-schedule';
 import { RaidSpawner } from './raid-spawner';
 import { RaiderBrain } from './raider-brain';
@@ -19,7 +20,7 @@ import { type Owner, RAIDERS } from './owner';
 import { UnitKind, UNIT_KINDS } from './unit-kind';
 import type { UnitView } from './unit-view';
 import { UnitWalks } from './unit-walks';
-import type { CommandFailure, OrderCommand, OrderSuccess, TrainUnitCommand, TrainUnitSuccess } from './world-command';
+import type { CommandFailure, OrderCommand, OrderSuccess, TrainingCommand, TrainUnitSuccess } from './world-command';
 
 /** Soldier totals for the UI: one slot's living soldiers, and the room its Barracks give. */
 export interface SoldierSummary {
@@ -128,15 +129,22 @@ export class Army {
   }
 
   /**
-   * Pays for a soldier from `slot`'s stores and queues it at a Barracks of `slot`; see `WorldCommand` `trainUnit` for
-   * the failures. A Barracks of another slot is `NotYours`; the soldier room counts only `slot`'s soldiers and queues.
+   * Queues a soldier or cancels one and returns its cost up to storage capacity. A Barracks of another slot is `NotYours`; the soldier room counts only `slot`'s soldiers and queues.
    */
-  public train(command: TrainUnitCommand, slot: Owner): TrainUnitSuccess | CommandFailure {
-    const { barracksId, unitKind } = command;
+  public train(command: TrainingCommand, slot: Owner): TrainUnitSuccess | CommandFailure {
+    const { barracksId } = command;
     const { training } = this;
     if (!this.world.objectById(barracksId)) return { ok: false, reason: 'UnknownObject' };
     if (!training.isBarracks(barracksId)) return { ok: false, reason: 'NotABarracks' };
     if (training.ownerOf(barracksId) !== slot) return { ok: false, reason: 'NotYours' };
+    if (command.type === 'cancelTraining') {
+      const kind = training.cancel(barracksId, command.entryId);
+      if (kind === undefined) return { ok: false, reason: 'RecruitGone' };
+      const economy = this.world.economyOf(slot)!;
+      for (const resource of RESOURCE_KINDS) economy.add(resource, UNIT_KINDS[kind].cost[resource]);
+      return { ok: true, queued: training.queue(barracksId)!.entries.length };
+    }
+    const { unitKind } = command;
     if (!training.hasQueueRoom(barracksId)) return { ok: false, reason: 'QueueFull' };
     const soldiers = livingUnitsOf(this.byId.values(), slot) + training.queuedOf(slot);
     if (soldiers >= training.roomOf(slot)) return { ok: false, reason: 'NoSoldierRoom' };

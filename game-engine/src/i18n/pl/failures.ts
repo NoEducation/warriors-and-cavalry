@@ -39,6 +39,7 @@ export const failures: Messages['failures'] = {
     KeepDuringOpening: 'twierdza zostaje na czas otwarcia',
     UnknownCommand: 'nieznany rozkaz',
     NotABarracks: 'to nie są koszary',
+    RecruitGone: 'Tego żołnierza nie ma już w kolejce.',
     QueueFull: 'kolejka jest pełna',
     NoSoldierRoom: 'brak miejsca na żołnierzy: zbuduj koszary',
     NoUnits: 'nie wybrano żołnierzy',

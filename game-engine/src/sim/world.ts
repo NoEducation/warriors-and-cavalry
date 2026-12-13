@@ -368,6 +368,7 @@ export class World {
         return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing, slot);
       case 'demolish': return this.lifecycle.demolish(command.objectId, slot);
       case 'placeWallLine': return this.walls.build(command, slot);
+      case 'cancelTraining':
       case 'trainUnit': return this.army.train(command, slot);
       case 'orderMove':
       case 'orderAttack':
