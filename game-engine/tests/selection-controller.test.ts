@@ -38,6 +38,23 @@ describe('unitsInBox', () => {
 });
 
 describe('SelectionController', () => {
+  it('counts the selected soldiers by kind, in display order, leaving out kinds with none', () => {
+    const world = combatWorld();
+    const ids = [
+      world.spawnUnit(0, UnitKind.Knight, 5, 5).id,
+      world.spawnUnit(0, UnitKind.Spearman, 6, 5).id,
+      world.spawnUnit(0, UnitKind.Spearman, 7, 5).id,
+      world.spawnUnit(RAIDERS, UnitKind.Archer, 8, 5).id,
+    ];
+    const selection = new SelectionController(senderFor(new LocalInbox()));
+    expect(selection.counts(world)).toEqual([]);
+    selection.select(world, ids, false);
+    expect(selection.counts(world)).toEqual([
+      { kind: UnitKind.Spearman, count: 2 },
+      { kind: UnitKind.Knight, count: 1 },
+    ]);
+  });
+
   it('selects a soldier by clicking it, adds with shift, and clears on an empty click', () => {
     const world = combatWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 5, 5).id;

@@ -247,7 +247,7 @@ export class Game {
     this.worldView.update(this.world, this.drawFraction);
     const focus = this.rig.focusPoint;
     this.audio.update(this.world, { ...focus, radius: hearingRadius(this.rig.viewDistance), heading: this.rig.heading });
-    this.input.selection.prune(this.world);
+    this.input.showSelection(this.world);
     this.rings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);
     this.reachRings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);
     this.input.buildings.update(this.world);

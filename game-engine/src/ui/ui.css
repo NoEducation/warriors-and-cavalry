@@ -364,6 +364,7 @@ body.in-menu #resources,
 body.in-menu #buildbar,
 body.in-menu #hud,
 body.in-menu .building-panel,
+body.in-menu .selection-summary,
 body.in-menu .facing-panel,
 body.in-menu .raid-warning,
 body.in-menu .minimap,
@@ -590,6 +591,36 @@ body.in-menu {
 }
 body.in-menu .opening-panel {
   display: none;
+}
+
+/* How many soldiers of each kind are selected: the bottom-right corner. */
+.selection-summary {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 150px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  pointer-events: none;
+}
+.selection-summary[hidden] {
+  display: none;
+}
+.selection-summary .title {
+  color: var(--gold);
+}
+.selection-summary .row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.selection-summary .portrait .icon {
+  width: 22px;
+  height: 22px;
 }
 
 /* Which way the chosen Gate, Stairs or Tower will face: centred just above the build bar. */

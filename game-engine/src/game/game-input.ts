@@ -11,6 +11,7 @@ import type * as THREE from 'three';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import type { Hud } from '../ui/hud';
+import { SelectionSummary } from '../ui/selection-summary';
 import { BuildingInput } from './building-input';
 import { BuildController } from './build-controller';
 import { BuildInput, type MapClickTarget } from './build-input';
@@ -60,6 +61,7 @@ export class GameInput {
   /** The building panel (with a Barracks' training buttons); refresh it every frame. */
   public readonly buildings: BuildingInput;
   private readonly selectionInput: SelectionInput;
+  private readonly selectionSummary: SelectionSummary;
   private readonly cameraDragInput: CameraDragInput;
   private readonly timeInput: TimeInput;
 
@@ -79,6 +81,7 @@ export class GameInput {
     const commanding = (): boolean => !this.selection.isEmpty && builder.tool === null;
     this.wallTargetHover = new WallTargetHover(pointer, picker, targets.wallTarget, highlight, commanding);
     this.buildings = new BuildingInput(canvas.parentElement ?? document.body, targets.currentWorld, message, targets.send, targets.texts);
+    this.selectionSummary = new SelectionSummary(canvas.parentElement ?? document.body, targets.texts);
     // Before BuildInput, so a right press that drops a build tool is seen with the tool still chosen.
     this.selectionInput = new SelectionInput(canvas, pointer, window, {
       selection: this.selection,
@@ -103,6 +106,12 @@ export class GameInput {
     this.buildInput.resetForNewMap();
     this.selectionInput.resetForNewMap();
     this.wallTargetHover.reset();
+  }
+
+  /** Forgets dead selected soldiers and shows how many of each kind are selected. Call once per frame, after ticking. */
+  public showSelection(world: World): void {
+    this.selection.prune(world);
+    this.selectionSummary.update(this.selection.counts(world));
   }
 
   /** Mouse wheel zooms; the browser's context menu is suppressed so right-click can deselect the build tool. */
