@@ -3,7 +3,7 @@ import { POPULATION_CONFIG } from './population-config';
 import type { TileCoord } from './tile-coord';
 import type { Owner } from './owner';
 import { type UnitKind, UNIT_KINDS } from './unit-kind';
-import type { UnitOrder, UnitTarget, UnitView } from './unit-view';
+import type { StrikeAim, UnitOrder, UnitTarget, UnitView } from './unit-view';
 import type { Walker } from './walker';
 import { WalkMode } from './walk-rules';
 
@@ -26,6 +26,7 @@ export class Unit implements UnitView, Walker {
   public target: UnitTarget | null = null;
   public lastStrikeWithKnife = false;
   public lastStrikeTick = -1;
+  public lastStrikeAim: StrikeAim | null = null;
   public waitTicks = 0;
   public moveTx: number;
   public moveTy: number;
@@ -125,7 +126,8 @@ export class Unit implements UnitView, Walker {
   }
 
   /** Strikes at tick `tick`: it may not strike again for its kind's strike ticks. */
-  public strike(tick: number, withKnife: boolean): void {
+  public strike(tick: number, withKnife: boolean, aim: StrikeAim): void {
+    this.lastStrikeAim = aim;
     this.lastStrikeWithKnife = withKnife;
     this.cooldown = UNIT_KINDS[this.kind].strikeTicks;
     this.lastStrikeTick = tick;

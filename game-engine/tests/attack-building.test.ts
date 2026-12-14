@@ -44,6 +44,19 @@ function ringWithGate(world: World): number {
 }
 
 describe('attacking an enemy building', () => {
+  it('remembers the soldier actually shot during a building attack after the victim is removed', () => {
+    const world = warWorld();
+    const goal = granaryOf(world);
+    const archers = Array.from({ length: 6 }, () => world.spawnUnit(0, UnitKind.Archer, 45, 50));
+    const victim = world.spawnUnit(1, UnitKind.Archer, 55, 50);
+    attack(world, archers.map((a) => a.id), goal);
+    world.tick();
+    expect(world.unitById(victim.id)).toBeUndefined();
+    expect(archers[5].target).toEqual({ type: 'building', id: goal });
+    expect(archers[5].lastStrikeWithKnife).toBe(false);
+    expect(archers[5].lastStrikeAim).toMatchObject({ fromTx: 45, fromTy: 50, tx: 55, ty: 50, unitId: victim.id });
+  });
+
   it('an archer walks up to a building and switches to a knife before dealing damage', () => {
     const world = warWorld();
     const id = granaryOf(world);

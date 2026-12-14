@@ -1,5 +1,6 @@
 // What render, UI and game code may read of a soldier or raider, and the values it is described by.
 import type { Owner } from './owner';
+import type { TileCoord } from './tile-coord';
 import type { UnitKind } from './unit-kind';
 import type { WalkerView } from './walker';
 
@@ -21,6 +22,16 @@ export interface UnitTarget {
   readonly id: number;
 }
 
+/** Tile of the attacker and footprint of the actual victim at the instant of a strike. For drawing only. */
+export interface StrikeAim extends TileCoord {
+  readonly fromTx: number;
+  readonly fromTy: number;
+  readonly width: number;
+  readonly height: number;
+  /** For the offset that separates soldiers sharing a tile. Null for workers and buildings. */
+  readonly unitId: number | null;
+}
+
 /** Read-only view of a unit. */
 export interface UnitView extends WalkerView {
   readonly owner: Owner;
@@ -34,6 +45,8 @@ export interface UnitView extends WalkerView {
   readonly target: UnitTarget | null;
   /** The tick of its last strike; -1 before its first. */
   readonly lastStrikeTick: number;
+  /** Remains available after a death or a different order. Null before the first strike. */
+  readonly lastStrikeAim: StrikeAim | null;
   /** Retained for animation and audio even when the strike destroyed the target. */
   readonly lastStrikeWithKnife: boolean;
   /** Ticks left before it searches again after a failed search; 0 when not waiting. */

@@ -145,9 +145,12 @@ export class Battlefield {
   }
 
   /** `unit` strikes `target` now: the damage lands, and a building at 0 falls. */
-  public strike(unit: Unit, target: UnitTarget): void {
+  public strike(unit: Unit, target: UnitTarget, place: TargetPlace): void {
     const { damage } = UNIT_KINDS[unit.kind];
-    unit.strike(this.world.tickCount, unit.kind === UnitKind.Archer && target.type === 'building');
+    unit.strike(this.world.tickCount, unit.kind === UnitKind.Archer && target.type === 'building', {
+      fromTx: unit.tx, fromTy: unit.ty, tx: place.tx, ty: place.ty, width: place.width, height: place.height,
+      unitId: target.type === 'unit' ? target.id : null,
+    });
     if (target.type === 'unit') {
       const other = this.units.get(target.id);
       if (other) other.hitPoints -= damage;
