@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_TYPE_ENTRIES, GAME_TYPES, matchPlayers, parseGameType, setupTypeIn } from '../src/game/game-type';
+import { matchSetup, matchWorld, openSlotZero } from './match-world';
 
 describe('parseGameType', () => {
   it('reads the game type from the mode parameter', () => {
@@ -17,15 +18,25 @@ describe('parseGameType', () => {
 });
 
 describe('GAME_TYPE_ENTRIES', () => {
-  it('offers the computer first, as the only primary entry, then the raiders and online', () => {
-    expect(GAME_TYPE_ENTRIES.map((e) => e.value)).toEqual(['computer', 'raiders', 'online']);
+  it('offers practice alongside both opponents and online play', () => {
+    expect(GAME_TYPE_ENTRIES.map((e) => e.value)).toEqual(['computer', 'raiders', 'peaceful', 'online']);
     expect(GAME_TYPE_ENTRIES.filter((e) => e.primary).map((e) => e.value)).toEqual(['computer']);
   });
 });
 
 describe('matchPlayers', () => {
-  it('lists raiders first, then the computer, then online', () => {
-    expect(GAME_TYPES).toEqual(['raiders', 'computer', 'online']);
+  it('recognises a shareable peaceful setup', () => {
+    expect(GAME_TYPES).toEqual(['raiders', 'computer', 'peaceful', 'online']);
+    expect(setupTypeIn('?seed=4&mode=peaceful')).toBe('peaceful');
+  });
+
+  it('keeps practice free of rivals and raids after the castle goes up', () => {
+    const players = matchPlayers('peaceful', 2);
+    expect(matchPlayers('peaceful', 1)).toEqual(players);
+    const world = openSlotZero(matchWorld({ ...matchSetup(), ...players }));
+    expect(world.players).toEqual([0]);
+    expect(world.isWar).toBe(false);
+    expect(world.raids.ticksToNextWave).toBeNull();
   });
 
   it('plays slots 0 and 1 without raids online', () => {

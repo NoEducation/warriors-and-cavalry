@@ -6,12 +6,11 @@ import type { Owner } from './owner';
 import { OBJECT_KINDS } from './object-kind';
 import type { StepWalker } from './step-walker';
 import type { TileCoord } from './tile-coord';
-import { TileType } from './tiles';
 import type { Unit } from './unit';
 import { isGroundLevel, WalkClass, type WalkClassOf, WalkMode } from './walk-rules';
 
 export class Breach {
-  /** Every tile but water (and outside the map) counts as ground: the way a raider would go if no building stood. */
+  /** The route if no buildings stood. Water, cliffs and peaks still block it. */
   private readonly throughBuildings: WalkClassOf;
 
   /** Breaches in `world`, searched with `walker`. Create once per world. */
@@ -19,15 +18,12 @@ export class Breach {
     private readonly world: ArmyHost,
     private readonly walker: StepWalker,
   ) {
-    this.throughBuildings = (tx, ty) => {
-      const tile = world.map.tileAt(tx, ty);
-      return tile === undefined || tile === TileType.Water ? WalkClass.Blocked : WalkClass.Ground;
-    };
+    this.throughBuildings = (tx, ty) => world.isPassable(tx, ty) ? WalkClass.Ground : WalkClass.Blocked;
   }
 
   /**
    * The id of the first building on the way from `unit` to the building at `goal` if no building of another owner
-   * stood (water, and `owner`'s own buildings that cannot be walked through, still stop it), not counting `goalId`
+   * stood (terrain and `owner`'s own buildings that cannot be walked through still stop it), not counting `goalId`
    * itself; null when it is cut off or no other building is in the way. Never one of `owner`'s buildings.
    */
   public find(unit: Unit, goal: TargetPlace, goalId: number, owner: Owner): number | null {

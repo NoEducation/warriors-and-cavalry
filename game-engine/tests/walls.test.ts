@@ -56,6 +56,36 @@ const first = (world: World): PeasantView | undefined => [...world.peasants()].f
 const at = (tx: number, ty: number): TileCoord => ({ tx, ty });
 
 describe('wall placement rules', () => {
+  it('matches rocky wall lines to the ground soldiers can cross, including the 0.8 limit', () => {
+    const map = flatMap(TileType.Rock);
+    map.heights.fill(8);
+    map.heights[4 * (SIZE + 1) + 4] = 8.8;
+    map.heights[4 * (SIZE + 1) + 6] = 8.81;
+    const world = new World(map, new Economy(resources(0, 100, 0)));
+    const passable = [3, 4, 5, 6, 7].map((x) => world.isWalkable(x, 3));
+    expect(passable).toEqual([true, true, false, false, true]);
+    expect(world.previewWallLine(at(3, 3), at(7, 3)).placeable).toEqual(passable);
+    expect(world.canPlace(ObjectKind.Gate, 3, 3).ok).toBe(true);
+    expect(world.apply(line(3, 3, 7, 3))).toEqual({ ok: true, placed: 3, skipped: 2, unpaid: 0 });
+    expect(world.canPlace(ObjectKind.Stairs, 3, 4).ok).toBe(true);
+  });
+
+  it('fits a tower over a gradual rise but rejects a cliff under any one tile or too much total rise', () => {
+    const ramp = (middle: number, end: number): World => {
+      const map = flatMap(TileType.Rock);
+      map.heights.fill(6);
+      for (let y = 3; y <= 5; y++) {
+        map.heights[y * (SIZE + 1) + 4] = middle;
+        map.heights[y * (SIZE + 1) + 5] = end;
+      }
+      return new World(map);
+    };
+    expect(ramp(6.6, 7.2).canPlace(ObjectKind.Tower, 3, 3)).toEqual({ ok: true });
+    for (const world of [ramp(6.2, 7.2), ramp(6.7, 7.3)]) {
+      expect(world.canPlace(ObjectKind.Tower, 3, 3)).toEqual({ ok: false, reason: 'TooSteep' });
+    }
+  });
+
   it('lets a Wall, Gate and Tower stand on rock, but not a Hovel', () => {
     const world = new World(flatMap(TileType.Rock));
     expect(world.canPlace(ObjectKind.Wall, 3, 3)).toEqual({ ok: true });

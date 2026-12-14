@@ -41,16 +41,23 @@ export class PeasantRig {
     // The opposite shoulder leads each step. Keep the gaze steadier than the chest.
     const twist = (pose.leftLeg - pose.rightLeg) * 0.14;
     if (twist) out.torso.multiply(this.swing.makeRotationY(twist));
-    this.limb(out.leftArm, out.torso, j.shoulderSide, j.shoulder - j.waist, pose.leftArm);
-    this.limb(out.rightArm, out.torso, -j.shoulderSide, j.shoulder - j.waist, pose.rightArm);
+    this.limb(out.leftArm, out.torso, j.shoulderSide, j.shoulder - j.waist, pose.leftArm, pose.leftYaw);
+    this.limb(out.rightArm, out.torso, -j.shoulderSide, j.shoulder - j.waist, pose.rightArm, pose.rightYaw);
     out.head.copy(out.torso).multiply(this.joint.makeTranslation(0, j.neck - j.waist, 0));
     if (twist) out.head.multiply(this.swing.makeRotationY(-0.75 * twist));
     out.bundle.copy(out.torso);
-    out.tool.copy(out.rightArm).multiply(this.swing.makeRotationX(-pose.tool));
+    out.tool.copy(out.rightArm);
+    if (pose.tool) {
+      out.tool.multiply(this.joint.makeTranslation(0, j.hand, 0))
+        .multiply(this.swing.makeRotationX(-pose.tool))
+        .multiply(this.joint.makeTranslation(0, -j.hand, 0));
+    }
   }
 
   /** `out` = `parent`, moved to the joint at (x, y, 0) and swung forward by `angle` (toward +z). */
-  private limb(out: THREE.Matrix4, parent: THREE.Matrix4, x: number, y: number, angle: number): void {
-    out.copy(parent).multiply(this.joint.makeTranslation(x, y, 0)).multiply(this.swing.makeRotationX(-angle));
+  private limb(out: THREE.Matrix4, parent: THREE.Matrix4, x: number, y: number, angle: number, yaw = 0): void {
+    out.copy(parent).multiply(this.joint.makeTranslation(x, y, 0));
+    if (yaw) out.multiply(this.swing.makeRotationY(yaw));
+    out.multiply(this.swing.makeRotationX(-angle));
   }
 }

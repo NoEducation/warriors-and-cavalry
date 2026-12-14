@@ -12,6 +12,12 @@ function result(homeAreas: WorldGenResult['homeAreas']): WorldGenResult {
 }
 
 describe('WorldAssembler', () => {
+  it.each([['easy', 15], ['medium', 6], ['hard', 3]] as const)('sets the %s peaceful opening', (level, minutes) => {
+    const { world } = new WorldAssembler().assemble(result([AREA]), undefined, 'peaceful', 0, level);
+    expect(world.opening?.ticksLeft).toBe(minutes * 600);
+    expect(world.players).toEqual([0]);
+  });
+
   it('makes a match world with the opening time when the map has home areas', () => {
     const { world } = new WorldAssembler().assemble(result([AREA]), 1800);
     expect(world.opening).toEqual({ phase: 'opening', ticksLeft: 1800, placed: [false, false, false] });

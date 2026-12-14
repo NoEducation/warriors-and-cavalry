@@ -5,7 +5,7 @@ export const menu: Messages['menu'] = {
   title: 'Wojownicy',
   titleLead: 'Wojownicy',
   titleTail: 'i Kawaleria',
-  entries: { computer: 'Graj z komputerem', raiders: 'Odpieraj najeźdźców', online: 'Graj online' },
+  entries: { computer: 'Graj z komputerem', raiders: 'Odpieraj najeźdźców', peaceful: 'Buduj w spokoju', online: 'Graj online' },
   rollSeed: 'Wylosuj nowe ziarno',
   guest: 'Gość · zapisano w tej przeglądarce',
   chronicle: { title: 'Kronika', version: 'Wersja 0.1', latest: 'Nowy ekran startowy nad żywą mapą' },
@@ -20,6 +20,12 @@ export const menu: Messages['menu'] = {
     offline: 'Serwer nie działa: gra online niedostępna',
   },
   setup: {
+    openingTime: 'Czas na wzniesienie zamku',
+    peacefulHints: {
+      easy: '15 minut na start. Bez najazdów i rywali.',
+      medium: '6 minut na start. Bez najazdów i rywali.',
+      hard: '3 minuty na start. Bez najazdów i rywali.',
+    },
     computerLevel: 'Komputer',
     raiderLevel: 'Fale najeźdźców',
     levels: { easy: 'Łatwy', medium: 'Średni', hard: 'Trudny' },

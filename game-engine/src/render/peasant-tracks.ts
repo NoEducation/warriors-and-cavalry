@@ -81,6 +81,12 @@ export class PeasantTracks {
     return track !== undefined && track.distance !== track.previousDistance;
   }
 
+  /** Keep looking this way until the walker turns again or starts a new step. */
+  public face(id: number, heading: number): void {
+    const track = this.tracks.get(id);
+    if (track) track.heading = heading;
+  }
+
   /** True when walker `id` is out of sight at the previous or the latest tick (climbing inside a tower or keep). */
   public isHidden(id: number): boolean {
     const track = this.tracks.get(id);

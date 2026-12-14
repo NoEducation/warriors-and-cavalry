@@ -4,8 +4,6 @@
 export const AUDIO_CONFIG = Object.freeze({
   /** A tick jump bigger than this between frames (a hidden tab caught up) is skipped silently. */
   staleTicks: 20,
-  /** Seconds an arrow is in the air; equal to `ARROW_CONFIG.flightSeconds`, so the hit sounds when it lands. */
-  arrowFlightSeconds: 0.4,
   /** Sounds are heard up to the camera's distance from its focus times this, in tiles. */
   hearRadiusFactor: 1.2,
   /** Plays of one cue at once. */

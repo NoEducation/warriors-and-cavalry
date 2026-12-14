@@ -125,7 +125,19 @@ describe('PathFinder on a generated 512 x 512 world', () => {
     return t(tx, ty);
   };
 
-  it('expands few tiles beyond the path on a diagonal route', () => {
+  it('expands few tiles beyond the path on a clear diagonal route south of the cliffs', () => {
+    const start = firstWalkable(130, 1, 220);
+    const goal = firstWalkable(400, -1, 370);
+    const finder = new PathFinder(512, 512);
+    const path = finder.find(start, [goal], isWalkable);
+    expect(path).not.toBeNull();
+    expect(path!.length).toBeGreaterThan(250);
+    expectValidPath(start, path!, isWalkable);
+    expect(path!.at(-1)).toEqual(goal);
+    expect(finder.lastExpanded).toBeLessThanOrEqual(5 * path!.length);
+  });
+
+  it('finds a long detour around the mountain faces within a quarter of the search budget', () => {
     const start = firstWalkable(130, 1, 180);
     const goal = firstWalkable(400, -1, 330);
     const finder = new PathFinder(512, 512);
@@ -136,8 +148,7 @@ describe('PathFinder on a generated 512 x 512 world', () => {
     expect(path!.length).toBeGreaterThan(250);
     expectValidPath(start, path!, isWalkable);
     expect(path![path!.length - 1]).toEqual(goal);
-    // The route bends round a mountain peak (impassable), so the search looks a little wider than the path.
-    expect(finder.lastExpanded).toBeLessThanOrEqual(5 * path!.length);
+    expect(finder.lastExpanded).toBeLessThanOrEqual(PATH_CONFIG.maxExpanded / 4);
     expect(elapsed).toBeLessThan(200);
   });
 

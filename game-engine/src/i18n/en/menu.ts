@@ -4,7 +4,7 @@ export const menu = {
   title: 'Warriors and Cavalry',
   titleLead: 'Warriors',
   titleTail: 'and Cavalry',
-  entries: { computer: 'Play vs computer', raiders: 'Hold off raiders', online: 'Play online' },
+  entries: { computer: 'Play vs computer', raiders: 'Hold off raiders', peaceful: 'Build in peace', online: 'Play online' },
   rollSeed: 'Roll a new seed',
   guest: 'Guest · saved in this browser',
   chronicle: { title: 'Chronicle', version: 'Version 0.1', latest: 'A new start screen over a living map' },
@@ -19,6 +19,12 @@ export const menu = {
     offline: 'Server not running: online play unavailable',
   },
   setup: {
+    openingTime: 'Time to raise your castle',
+    peacefulHints: {
+      easy: '15 minutes to start. No raids or rivals.',
+      medium: '6 minutes to start. No raids or rivals.',
+      hard: '3 minutes to start. No raids or rivals.',
+    },
     computerLevel: 'Computer',
     raiderLevel: 'Raider waves',
     levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },

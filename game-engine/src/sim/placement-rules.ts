@@ -3,6 +3,7 @@ import { Footprint } from './footprint';
 import type { GameMap } from './game-map';
 import { isPeak } from './mountain-lift';
 import { OBJECT_KINDS, ObjectKind, type ObjectKindInfo } from './object-kind';
+import { isCliff, SLOPE_CONFIG } from './terrain-slope';
 import { TileType } from './tiles';
 import type { PlacementCheck, PlacementFailure } from './world-command';
 
@@ -12,9 +13,9 @@ export const PLACEMENT_CONFIG = Object.freeze({
   slopePerTile: 0.3,
   /** The smallest allowed corner height range, so a one-tile piece may stand on ground as uneven as a 2 x 2 building. */
   minSlopeLimit: 0.6,
+  /** A tower can span a gradual rise, provided none of its tiles is a cliff. */
+  towerRise: 1.2,
 });
-/** Heights are stored as float32, so a range of exactly the limit can read slightly above it. */
-const SLOPE_TOLERANCE = 1e-5;
 
 /** Why a building of a kind may not cover a footprint because of the match (home areas); null when it may. */
 export type AreaCheck = (info: ObjectKindInfo, footprint: Footprint) => PlacementFailure | null;
@@ -45,10 +46,23 @@ export function checkPlacement(
   if (info.ground === null && !terrainAllows(map, info, footprint)) return { ok: false, reason: 'BadTerrain' };
   if (!isFree(footprint)) return { ok: false, reason: 'Occupied' };
   if (info.needsWall && !besideWall(footprint, kindAt)) return { ok: false, reason: 'NeedsWall' };
-  const range = footprint.cornerHeightRange(map);
-  const limit = Math.max(PLACEMENT_CONFIG.minSlopeLimit, PLACEMENT_CONFIG.slopePerTile * Math.max(info.width, info.height));
-  if (!range || range.max - range.min > limit + SLOPE_TOLERANCE) return { ok: false, reason: 'TooSteep' };
+  if (!slopeAllows(map, kind, footprint)) return { ok: false, reason: 'TooSteep' };
   return { ok: true };
+}
+
+/** On rock, one-tile castle pieces fit wherever a soldier could stand. Towers also need a sound base across all four tiles. */
+function slopeAllows(map: GameMap, kind: ObjectKind, footprint: Footprint): boolean {
+  const { tx, ty, width, height } = footprint;
+  const c = PLACEMENT_CONFIG;
+  let limit = Math.max(c.minSlopeLimit, c.slopePerTile * Math.max(width, height));
+  if (kind === ObjectKind.Tower) {
+    for (const tile of footprint.tiles()) if (isCliff(map, tile.tx, tile.ty)) return false;
+    limit = c.towerRise;
+  } else if (OBJECT_KINDS[kind].rockAllowed && map.tileAt(tx, ty) === TileType.Rock) {
+    return !isCliff(map, tx, ty);
+  }
+  const range = footprint.cornerHeightRange(map);
+  return range !== null && range.max - range.min <= limit + SLOPE_CONFIG.tolerance;
 }
 
 /**

@@ -80,7 +80,7 @@ export class UnitWalks {
   public pursue(unit: Unit, target: UnitTarget, place: TargetPlace): PursuitResult {
     if (this.field.inReach(unit, place)) {
       this.halt(unit);
-      if (unit.stepTicks === 0 && unit.cooldown === 0) this.field.strike(unit, target);
+      if (unit.stepTicks === 0 && unit.cooldown === 0) this.field.strike(unit, target, place);
       return 'busy';
     }
     if (unit.waitTicks > 0 && --unit.waitTicks > 0) return 'busy';

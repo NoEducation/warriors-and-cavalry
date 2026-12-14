@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GAME_TYPE_ENTRIES, type GameType } from '../src/game/game-type';
 import type { Language } from '../src/i18n/language';
-import { EN, type Messages, PL } from '../src/i18n/messages';
+import { EN, PL } from '../src/i18n/messages';
 import { Translator } from '../src/i18n/translator';
 import type { Level } from '../src/sim/level';
 import type { SetupChoice } from '../src/ui/setup-panel';
-import type { MenuEntry } from '../src/ui/entry-list';
 import { StartMenu } from '../src/ui/start-menu';
 import { FakeElement, installFakeDocument, keyEvent } from './fake-dom';
 
@@ -28,45 +28,30 @@ const press = (text: string): void => {
   all('button').findLast((e) => e.textContent === text)!.dispatchEvent(new Event('click'));
 };
 
-type Type = 'raiders' | 'computer' | 'online';
-const COMPUTER = {
-  levelLabel: (m: Messages) => m.menu.setup.computerLevel,
-  hints: (m: Messages) => m.menu.setup.computerHints,
-};
-const RAIDERS = {
-  levelLabel: (m: Messages) => m.menu.setup.raiderLevel,
-  hints: (m: Messages) => m.menu.setup.raiderHints,
-};
-const ENTRIES: readonly MenuEntry<Type>[] = [
-  { value: 'computer', label: (m) => m.menu.entries.computer, icon: 'play', primary: true, setup: COMPUTER },
-  { value: 'raiders', label: (m) => m.menu.entries.raiders, icon: 'swords', primary: false, setup: RAIDERS },
-  { value: 'online', label: (m) => m.menu.entries.online, icon: 'globe', primary: false, setup: null },
-];
-
 interface Built {
-  readonly start: StartMenu<Type>;
+  readonly start: StartMenu<GameType>;
   readonly root: FakeElement;
-  readonly started: [Type, SetupChoice | null][];
+  readonly started: [GameType, SetupChoice | null][];
   readonly chosen: Language[];
   readonly sounds: { muted: boolean; music: number; effects: number }[];
 }
 
 interface Extra {
-  readonly focused?: Type;
-  readonly openSetup?: Type | null;
+  readonly focused?: GameType;
+  readonly openSetup?: GameType | null;
   readonly level?: Level;
 }
 
 function menu(translator: Translator, extra: Extra = {}): Built {
   const root = new FakeElement('div');
-  const started: [Type, SetupChoice | null][] = [];
+  const started: [GameType, SetupChoice | null][] = [];
   const chosen: Language[] = [];
   const sounds: { muted: boolean; music: number; effects: number }[] = [];
-  const start = new StartMenu<Type>(root as unknown as HTMLElement, {
+  const start = new StartMenu<GameType>(root as unknown as HTMLElement, {
     initialSeed: 7,
     parseSeed: (text) => (/^\d+$/.test(text) ? Number(text) : null),
     randomSeed: () => 99,
-    entries: ENTRIES,
+    entries: GAME_TYPE_ENTRIES,
     initialLevel: extra.level ?? 'medium',
     focused: extra.focused ?? 'computer',
     openSetup: extra.openSetup ?? null,

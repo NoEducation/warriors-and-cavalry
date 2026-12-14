@@ -9,44 +9,23 @@ import { UnitKind } from '../sim/unit-kind';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import { PeasantMeshes, UNIT_PARTS } from './peasant-meshes';
-import { PLAYER_COLORS, playerPalette, RAIDER_COLORS, type SoldierPalette } from './player-colors';
+import { playerPalette } from './player-colors';
 import { PeasantPart } from './peasant-parts';
 import { type Pose, peasantPose } from './peasant-pose';
 import { PeasantRig } from './peasant-rig';
 import { PeasantTracks } from './peasant-tracks';
-import { targetTile } from './target-tile';
+import { soldierPose } from './soldier-pose';
+import { strikeTarget } from './strike-position';
+import { UNIT_RENDER_CONFIG, unitSpreadOffset } from './unit-render-config';
 import { CORPSE_CONFIG, type Fallen, UnitCorpses } from './unit-corpses';
 import type { WorldLayer } from './world-layer';
 
-/** Tunable values for drawing units; frozen, tune by editing the source. */
-export const UNIT_RENDER_CONFIG = Object.freeze({
-  initialCapacity: 64,
-  /** Ticks after a strike the unit is drawn swinging. */
-  strikePoseTicks: 6,
-  /** Most a unit is drawn off its tile's centre, so units sharing a tile stand apart. */
-  spread: 0.22,
-  /** Tunic, helmet, Archer's hood and Spearman's shield colours (sRGB) per player slot and of the raiders. */
-  tunic: sides('tunic'),
-  helmet: sides('helmet'),
-  hood: sides('hood'),
-  shield: sides('shield'),
-});
-
-/** One colour of every slot's palette and of the raiders'. */
-function sides(part: keyof SoldierPalette): { readonly slots: readonly number[]; readonly raiders: number } {
-  return Object.freeze({ slots: Object.freeze(PLAYER_COLORS.map((p) => p[part])), raiders: RAIDER_COLORS[part] });
-}
+export { UNIT_RENDER_CONFIG, unitSpreadOffset };
 
 const PHASE_SEED = 0x50d1;
-const SPREAD_SEED = 0x5bead;
 const UP = new THREE.Vector3(0, 1, 0);
 const ACROSS = new THREE.Vector3(1, 0, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
-
-/** How far unit `id` is drawn off its tile's centre along x (`axis` 0) or z (1), so units on one tile stand apart. */
-export function unitSpreadOffset(id: number, axis: 0 | 1): number {
-  return (hash2(SPREAD_SEED, id, axis) - 0.5) * 2 * UNIT_RENDER_CONFIG.spread;
-}
 
 export class UnitLayer implements WorldLayer {
   /** Add this to the scene; holds one instanced mesh per body part (`unit-<part>`). */
@@ -60,7 +39,7 @@ export class UnitLayer implements WorldLayer {
   private readonly turn = new THREE.Quaternion();
   private readonly body = new THREE.Matrix4();
   private readonly tint = new THREE.Color();
-  private readonly aim = new THREE.Vector2();
+  private readonly aim = new THREE.Vector3();
   private readonly corpses = new UnitCorpses();
   private readonly fall = new THREE.Quaternion();
 
@@ -113,20 +92,28 @@ export class UnitLayer implements WorldLayer {
     let heading = this.tracks.place(world, unit, tickFraction, this.position);
     this.position.x += unitSpreadOffset(unit.id, 0);
     this.position.z += unitSpreadOffset(unit.id, 1);
-    const striking = unit.lastStrikeTick >= 0 && world.tickCount - unit.lastStrikeTick < UNIT_RENDER_CONFIG.strikePoseTicks;
-    const aim = striking ? this.aimAt(world, unit) : null;
-    if (aim) heading = Math.atan2(aim.x - this.position.x, aim.y - this.position.z);
-    const activity = striking ? 'work' : this.tracks.isMoving(unit.id) ? 'walk' : 'idle';
-    const strikeTime = striking ? (world.tickCount - unit.lastStrikeTick + tickFraction) / UNIT_RENDER_CONFIG.strikePoseTicks : time;
-    peasantPose({ activity, distance: this.tracks.distance(unit.id, tickFraction), time: strikeTime, phase: striking ? 0 : hash2(PHASE_SEED, unit.id, 0) }, this.pose);
+    const moving = this.tracks.isMoving(unit.id);
+    const age = world.tickCount - unit.lastStrikeTick + tickFraction;
+    const striking = !moving && unit.lastStrikeTick >= 0 && age < UNIT_RENDER_CONFIG.strikePoseTicks;
+    if (striking && unit.lastStrikeAim) {
+      strikeTarget(world, unit.lastStrikeAim, this.aim);
+      heading = Math.atan2(this.aim.x - this.position.x, this.aim.z - this.position.z);
+      this.tracks.face(unit.id, heading);
+    }
+    const knife = striking && unit.lastStrikeWithKnife;
+    soldierPose({
+      kind: unit.kind, distance: moving ? this.tracks.distance(unit.id, tickFraction) : null,
+      time, phase: hash2(PHASE_SEED, unit.id, 0), strikeAge: striking ? age : null, knife,
+    }, this.pose);
     this.position.y += this.pose.bob;
     this.body.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);
-    this.pushFigure(unit.kind, unit.owner, striking && unit.lastStrikeWithKnife);
+    this.pushFigure(unit.kind, unit.owner, knife);
   }
 
   /** Draws `body` lying on its back where it fell, sunk as far as it has at world time `time` (in ticks). */
   private drawBody(body: Fallen, time: number): void {
     peasantPose({ activity: 'idle', distance: 0, time: 0, phase: 0 }, this.pose);
+    this.pose.leftYaw = this.pose.rightYaw = 0;
     this.position.copy(body.position);
     this.position.y += CORPSE_CONFIG.lift - this.corpses.sunk(body, time);
     this.turn.setFromAxisAngle(UP, body.heading).multiply(this.fall.setFromAxisAngle(ACROSS, -Math.PI / 2));
@@ -165,9 +152,4 @@ export class UnitLayer implements WorldLayer {
     }
   }
 
-  /** The ground point (x, z as x, y) of what `unit` strikes; null when it is gone. */
-  private aimAt(world: World, unit: UnitView): THREE.Vector2 | null {
-    const tile = targetTile(world, unit);
-    return tile ? this.aim.set(tile.x, tile.y) : null;
-  }
 }
