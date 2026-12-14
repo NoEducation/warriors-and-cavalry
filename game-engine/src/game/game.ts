@@ -148,7 +148,7 @@ export class Game {
 
   /**
    * Loads the world for `seed` through the world source and shows it, replacing the current one, which keeps running
-   * until then. Build tool, pause and speed are kept; a wall drag in progress is dropped. Ignored while a load runs
+   * until then. Keeps building tools, pause and speed. Drops demolition and any wall drag. Ignored while a load runs
    * and in an online match.
    */
   public loadMap(seed: number): Effect.Effect<void> {

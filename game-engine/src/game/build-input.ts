@@ -52,8 +52,9 @@ export class BuildInput {
     pointer.onCancel(() => this.builder.cancelWallDrag());
   }
 
-  /** Drops a wall drag in progress, which belongs to the old map. Call when a new map is loaded. */
+  /** Drops demolition and any wall drag on a new map. Ordinary building tools stay selected. */
   public resetForNewMap(): void {
+    if (this.builder.tool?.type === 'demolish') this.select(null);
     this.builder.cancelWallDrag();
   }
 
