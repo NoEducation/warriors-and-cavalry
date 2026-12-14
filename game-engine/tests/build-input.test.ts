@@ -161,11 +161,20 @@ describe('BuildInput wall drags', () => {
     expect(s.world.objectCount).toBe(0);
   });
 
+  it('leaves demolition behind when loading a new map', () => {
+    const s = setup();
+    s.keys.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyX' }));
+    expect(s.builder.tool?.type).toBe('demolish');
+    s.input.resetForNewMap();
+    expect(s.builder.tool).toBeNull();
+  });
+
   it('builds nothing when a new map is loaded mid-drag', () => {
     const s = setup();
     startDrag(s);
     s.input.resetForNewMap();
     expect(s.builder.isWallDragging).toBe(false);
+    expect(s.builder.tool).toEqual({ type: 'build', kind: ObjectKind.Wall });
     release(s);
     expect(s.world.objectCount).toBe(0);
   });
