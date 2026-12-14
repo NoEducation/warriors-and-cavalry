@@ -80,7 +80,7 @@ export class World {
     const { index, structures, realms, stumps, listeners, match } = this;
     const destroy = (object: MapObject): void => this.lifecycle.remove(object);
     this.army = new Army(
-      new WorldArmyHost(this, { structures, realms, destroy }),
+      new WorldArmyHost(this, { index, structures, realms, destroy }),
       RAID_STRENGTHS[this.raidLevelOfMatch],
     );
     const followers = { index, realms, structures, army: this.army, stumps, listeners, match };
@@ -307,7 +307,7 @@ export class World {
     return this.index.objectAt(tx, ty);
   }
 
-  /** Whether a walker on the ground may stand on tile (tx, ty): inside the map, not water, and free or under a tree, stump, gate or stairs. */
+  /** Whether a walker can stand here on passable terrain, free or under a tree, stump, gate or stairs. */
   public isWalkable(tx: number, ty: number): boolean {
     return this.index.isWalkable(tx, ty);
   }

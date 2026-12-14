@@ -8,6 +8,8 @@ import type { PopulationHost } from './population-host';
 
 /** The world as `Army` and its helpers see it. `World` builds one. */
 export interface ArmyHost extends PopulationHost {
+  /** Whether the ground would be passable without buildings. */
+  isPassable(tx: number, ty: number): boolean;
   /** Slot `owner`'s economy, which its training pays from; null for an owner that is not a playing slot. */
   economyOf(owner: Owner): Economy | null;
   /** Ticks run so far (the tick being run, while the army ticks). */

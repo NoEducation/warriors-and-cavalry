@@ -3,6 +3,7 @@ import type { ArmyHost } from './army-host';
 import type { Economy } from './economy';
 import type { HomeArea } from './home-area';
 import type { MapObject } from './map-object';
+import type { ObjectIndex } from './object-index';
 import type { Owner } from './owner';
 import type { PeasantView } from './peasant-view';
 import type { Realms } from './realms';
@@ -14,6 +15,7 @@ import type { World } from './world';
 
 /** The parts of a world the army's damage goes to. */
 export interface ArmyTargets {
+  readonly index: ObjectIndex;
   readonly structures: Structures;
   readonly realms: Realms;
   /** Removes a building without a refund (see `ObjectLifecycle.remove`). */
@@ -34,6 +36,8 @@ export class WorldArmyHost implements ArmyHost {
   public economyOf(owner: Owner): Economy | null { return this.targets.realms.of(owner)?.economy ?? null; }
   /** See `World.isWalkable`. */
   public isWalkable(tx: number, ty: number): boolean { return this.world.isWalkable(tx, ty); }
+  /** Whether the ground would be passable without buildings. */
+  public isPassable(tx: number, ty: number): boolean { return this.targets.index.isPassable(tx, ty); }
   /** See `World.walkClass`. */
   public walkClass(tx: number, ty: number): WalkClass { return this.world.walkClass(tx, ty); }
   /** See `World.accessTiles`. */
