@@ -1,46 +1,42 @@
-// Arrows: each Archer's strike sends one flying in an arc from the archer to what it shot at. Render-only; the
-// damage has landed in the simulation already.
+// Render-only. Damage is immediate, while the visible shot follows the archer's release and game clock.
 import * as THREE from 'three';
-import { TICKS_PER_SECOND } from '../sim/game-time';
+import { ARROW_TIMING, arrowFlightTicks } from '../sim/arrow-timing';
 import { UnitKind } from '../sim/unit-kind';
+import type { StrikeAim } from '../sim/unit-view';
 import type { World } from '../sim/world';
-import { targetTile } from './target-tile';
-import { walkHeight } from './walk-height';
+import { arrowGeometry, arrowMaterial } from './arrow-shape';
+import { bowPosition, strikeTarget } from './strike-position';
 import type { WorldLayer } from './world-layer';
 
-/** Arrow look and flight; frozen, tune by editing the source. */
+/** Flight shape in tiles. */
 export const ARROW_CONFIG = Object.freeze({
   capacity: 128,
-  length: 0.4,
-  /** Seconds of game time an arrow is in the air. */
-  flightSeconds: 0.4,
-  /** Height of the bow and of the point hit, above the ground or wall walk. */
-  height: 0.55,
-  arc: 0.6,
-  color: 0x3a2a1a,
+  hitHeight: 0.48,
+  risePerTile: 0.14,
+  minRise: 0.42,
+  maxRise: 2.4,
 });
 
-/** One arrow in the air. */
 interface Flight {
   readonly from: THREE.Vector3;
   readonly to: THREE.Vector3;
-  /** Game time (seconds) it was loosed at. */
   readonly start: number;
+  readonly duration: number;
+  readonly rise: number;
 }
 
 export class ArrowFlights implements WorldLayer {
-  /** Add this to the scene; the arrows' instanced mesh (`arrows`). */
+  /** Add this to the scene. The whole volley uses one draw call. */
   public readonly object = new THREE.Group();
-  private readonly geometry = new THREE.BoxGeometry(0.02, 0.02, ARROW_CONFIG.length);
-  private readonly material = new THREE.MeshBasicMaterial({ color: ARROW_CONFIG.color });
-  private readonly mesh = new THREE.InstancedMesh(this.geometry, this.material, ARROW_CONFIG.capacity);
-  /** The strike tick last seen for each archer, so each strike looses one arrow. */
-  private readonly lastSeen = new Map<number, number>();
-  private flights: Flight[] = [];
+  private readonly mesh = new THREE.InstancedMesh(arrowGeometry(), arrowMaterial(), ARROW_CONFIG.capacity);
+  private readonly trail = new THREE.InstancedBufferAttribute(new Float32Array(ARROW_CONFIG.capacity), 1);
+  private readonly seen = new WeakSet<StrikeAim>();
+  private readonly flights: Flight[] = [];
   private readonly at = new THREE.Vector3();
-  private readonly ahead = new THREE.Vector3();
+  private readonly tangent = new THREE.Vector3();
   private readonly matrix = new THREE.Matrix4();
   private readonly up = new THREE.Vector3(0, 1, 0);
+  private readonly origin = new THREE.Vector3();
 
   /** Creates the empty arrow mesh. */
   public constructor() {
@@ -48,55 +44,69 @@ export class ArrowFlights implements WorldLayer {
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.geometry.setAttribute('trailLength', this.trail.setUsage(THREE.DynamicDrawUsage));
     this.object.add(this.mesh);
   }
 
-  /** Arrows in the air right now. */
+  /** Arrows in the air right now, excluding archers still drawing. */
   public get inFlight(): number {
-    return this.flights.length;
+    return this.mesh.count;
   }
 
-  /** Looses an arrow for each new Archer strike in `world`, moves the arrows in the air and drops landed ones. */
+  /** Record each strike once, even if the victim has already disappeared. Draw only the airborne shots. */
   public update(world: World, tickFraction: number): void {
-    const now = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
+    const now = world.tickCount + tickFraction;
+    const c = ARROW_CONFIG;
     for (const unit of world.units()) {
-      if (unit.kind !== UnitKind.Archer || unit.lastStrikeWithKnife || unit.lastStrikeTick < 0 || this.lastSeen.get(unit.id) === unit.lastStrikeTick) continue;
-      this.lastSeen.set(unit.id, unit.lastStrikeTick);
-      const to = targetTile(world, unit);
-      if (!to || this.flights.length >= ARROW_CONFIG.capacity) continue;
-      const from = new THREE.Vector3(unit.tx + 0.5, walkHeight(world, unit.tx, unit.ty) + ARROW_CONFIG.height, unit.ty + 0.5);
-      const end = new THREE.Vector3(to.x, world.map.tileHeight(Math.floor(to.x), Math.floor(to.y)) + ARROW_CONFIG.height, to.y);
-      this.flights.push({ from, to: end, start: unit.lastStrikeTick / TICKS_PER_SECOND });
+      const aim = unit.lastStrikeAim;
+      if (unit.kind !== UnitKind.Archer || unit.lastStrikeWithKnife || !aim || this.seen.has(aim)) continue;
+      this.seen.add(aim);
+      const start = unit.lastStrikeTick + ARROW_TIMING.releaseTicks;
+      const duration = arrowFlightTicks(aim);
+      if (now >= start + duration) continue;
+      const to = strikeTarget(world, aim, new THREE.Vector3());
+      to.y += c.hitHeight;
+      const from = bowPosition(world, aim, unit.id, to);
+      const distance = Math.hypot(to.x - from.x, to.z - from.z);
+      const rise = THREE.MathUtils.clamp(distance * c.risePerTile, c.minRise, c.maxRise);
+      this.flights.push({ from, to, start, duration, rise });
     }
-    this.flights = this.flights.filter((f) => now - f.start < ARROW_CONFIG.flightSeconds);
-    this.flights.forEach((flight, i) => this.mesh.setMatrixAt(i, this.place(flight, now)));
-    this.mesh.count = this.flights.length;
-    this.mesh.visible = this.flights.length > 0;
-    this.mesh.instanceMatrix.needsUpdate = true;
+
+    let kept = 0;
+    let count = 0;
+    for (const flight of this.flights) {
+      const t = (now - flight.start) / flight.duration;
+      if (t >= 1) continue;
+      this.flights[kept++] = flight;
+      if (t < 0 || count >= c.capacity) continue;
+      this.mesh.setMatrixAt(count, this.place(flight, t));
+      // The wake starts at the bowstring and can only extend over ground already covered.
+      this.trail.setX(count++, 0.1 + this.at.distanceTo(flight.from));
+    }
+    this.flights.length = kept;
+    this.mesh.count = count;
+    this.mesh.visible = count > 0;
+    if (count > 0) {
+      this.mesh.instanceMatrix.needsUpdate = true;
+      this.trail.needsUpdate = true;
+    }
   }
 
   /** Frees the mesh, geometry and material. Call once. */
   public dispose(): void {
     this.mesh.dispose();
-    this.geometry.dispose();
-    this.material.dispose();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+    this.mesh.count = this.flights.length = 0;
     this.object.clear();
-    this.flights = [];
-    this.lastSeen.clear();
   }
 
-  /** The arrow's matrix `now`: along its arc, pointing the way it flies. */
-  private place(flight: Flight, now: number): THREE.Matrix4 {
-    const t = Math.max(0, Math.min(1, (now - flight.start) / ARROW_CONFIG.flightSeconds));
-    this.pointAt(flight, t, this.at);
-    this.pointAt(flight, Math.min(1, t + 0.05), this.ahead);
-    if (this.ahead.distanceToSquared(this.at) < 1e-8) this.ahead.copy(flight.to).add(this.up);
-    return this.matrix.lookAt(this.ahead, this.at, this.up).setPosition(this.at);
-  }
-
-  private pointAt(flight: Flight, t: number, out: THREE.Vector3): THREE.Vector3 {
-    out.lerpVectors(flight.from, flight.to, t);
-    out.y += ARROW_CONFIG.arc * 4 * t * (1 - t);
-    return out;
+  /** Position on a parabola and point local +z along its instantaneous direction of travel. */
+  private place({ from, to, rise }: Flight, t: number): THREE.Matrix4 {
+    this.at.lerpVectors(from, to, t);
+    this.at.y += 4 * rise * t * (1 - t);
+    this.tangent.subVectors(to, from);
+    this.tangent.y += 4 * rise * (1 - 2 * t);
+    return this.matrix.lookAt(this.tangent, this.origin, this.up).setPosition(this.at);
   }
 }

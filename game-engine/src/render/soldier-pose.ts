@@ -1,4 +1,5 @@
 // Distance drives marching. The simulation's strike tick starts one attack, including the return to guard.
+import { ARROW_TIMING } from '../sim/arrow-timing';
 import { UnitKind } from '../sim/unit-kind';
 import type { Pose } from './peasant-pose';
 
@@ -7,7 +8,7 @@ export const SOLDIER_POSE_CONFIG = Object.freeze({
   strideTiles: 0.5,
   idleSeconds: 3.2,
   strikeTicks: 6,
-  releaseTicks: 2,
+  bowYaw: 0.22,
 });
 
 export interface SoldierMotion {
@@ -51,14 +52,14 @@ export function soldierPose(motion: SoldierMotion, out: Pose): void {
   if (strikeAge === null || strikeAge >= c.strikeTicks) return;
 
   const age = strikeAge;
-  const ready = ease(age, 0, c.releaseTicks);
+  const ready = ease(age, 0, bow ? ARROW_TIMING.releaseTicks : 2);
   const recover = 1 - ease(age, 3.5, c.strikeTicks);
   const weight = ready * recover;
   if (bow) {
     // The bow stays vertical as it comes up. The free hand crosses the chest and recoils on release.
-    const draw = ready * (1 - ease(age, c.releaseTicks, 3.4));
+    const draw = ready * (1 - ease(age, ARROW_TIMING.releaseTicks, 3.4));
     out.rightArm += (Math.PI / 2 - out.rightArm) * weight;
-    out.rightYaw = 0.22 * weight;
+    out.rightYaw = c.bowYaw * weight;
     out.leftYaw = -1.05 * draw;
     out.leftArm += (Math.PI / 2 - out.leftArm) * draw - 0.35 * (weight - draw);
     out.tool = out.lean - out.rightArm - 14 * DEG * (1 - weight);

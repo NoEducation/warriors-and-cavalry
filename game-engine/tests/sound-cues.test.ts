@@ -3,7 +3,7 @@ import { AUDIO_CONFIG } from '../src/audio/audio-config';
 import { SoundCue } from '../src/audio/sound-cue';
 import { SoundCues } from '../src/audio/sound-cues';
 import type { SoundEvent } from '../src/audio/sound-event';
-import { ARROW_CONFIG } from '../src/render/arrow-flights';
+import { ArrowFlights } from '../src/render/arrow-flights';
 import { ObjectKind } from '../src/sim/object-kind';
 import { RAIDERS } from '../src/sim/owner';
 import { UnitKind } from '../src/sim/unit-kind';
@@ -23,26 +23,35 @@ function listen(world: World, cues: SoundCues, ticks: number): SoundEvent[] {
 }
 
 describe('SoundCues', () => {
-  it('times the arrow hit to the drawn arrow flight', () => {
-    expect(AUDIO_CONFIG.arrowFlightSeconds).toBe(ARROW_CONFIG.flightSeconds);
-  });
-
-  it('reports one bowLoose and one delayed arrowHit per Archer strike, not one per frame', () => {
+  it.each([[4, 6], [12, 10]])('matches one release and impact to the visible flight over %i tiles', (distance, lands) => {
     const world = combatWorld();
     world.spawnUnit(0, UnitKind.Archer, 5, 5);
-    world.spawnUnit(RAIDERS, UnitKind.Spearman, 9, 5);
+    world.spawnUnit(1, UnitKind.Spearman, 5 + distance, 5);
+    const cues = new SoundCues();
+    const arrows = new ArrowFlights();
+    cues.update(world);
+    for (let tick = 1; tick <= lands + 1; tick++) {
+      world.tick();
+      arrows.update(world, 0);
+      const events = cues.update(world).filter((e) => e.cue === SoundCue.BowLoose || e.cue === SoundCue.ArrowHit);
+      expect(cuesOf(events)).toEqual(tick === 3 ? [SoundCue.BowLoose] : tick === lands ? [SoundCue.ArrowHit] : []);
+      expect(arrows.inFlight).toBe(tick >= 3 && tick < lands ? 1 : 0);
+      if (tick === lands) expect(events[0]).toMatchObject({ at: { x: 5.5 + distance, z: 5.5 }, delaySeconds: 0 });
+      expect(cues.update(world)).toEqual([]);
+    }
+    arrows.dispose();
+  });
+
+  it('does not carry a pending arrow into the next world', () => {
+    const world = combatWorld();
+    world.spawnUnit(0, UnitKind.Archer, 5, 5);
+    world.spawnUnit(1, UnitKind.Spearman, 9, 5);
     const cues = new SoundCues();
     cues.update(world);
-    let events: readonly SoundEvent[] = [];
-    for (let i = 0; i < 100 && events.length === 0; i++) {
-      world.tick();
-      events = cues.update(world).filter((e) => e.cue === SoundCue.BowLoose || e.cue === SoundCue.ArrowHit);
-    }
-    expect(cuesOf(events).sort()).toEqual([SoundCue.ArrowHit, SoundCue.BowLoose]);
-    const hit = events.find((e) => e.cue === SoundCue.ArrowHit)!;
-    expect(hit.delaySeconds).toBe(AUDIO_CONFIG.arrowFlightSeconds);
-    expect(hit.at).not.toBeNull();
-    expect(cuesOf(cues.update(world))).not.toContain(SoundCue.BowLoose);
+    listen(world, cues, 3);
+    const next = combatWorld();
+    cues.update(next);
+    expect(listen(next, cues, 10)).toEqual([]);
   });
 
   it('reports a spearHit at the target of a Spearman strike', () => {
