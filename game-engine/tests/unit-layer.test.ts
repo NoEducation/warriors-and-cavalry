@@ -21,6 +21,23 @@ const colorOf = (m: THREE.InstancedMesh, i: number): number => {
 };
 
 describe('UnitLayer', () => {
+  it('faces the enemy through the shot and recovery with the bow upright at release', () => {
+    const world = combatWorld();
+    world.spawnUnit(0, UnitKind.Archer, 3, 5);
+    world.spawnUnit(1, UnitKind.Spearman, 13, 5);
+    const layer = new UnitLayer();
+    const matrix = new THREE.Matrix4();
+    run(world, 3);
+    layer.update(world, 0);
+    mesh(layer.object, 'unit-bow').getMatrixAt(0, matrix);
+    expect(new THREE.Vector3(0, 1, 0).transformDirection(matrix).y).toBeGreaterThan(0.98);
+    run(world, 6);
+    layer.update(world, 0);
+    mesh(layer.object, 'unit-head').getMatrixAt(0, matrix);
+    expect(new THREE.Vector3(0, 0, 1).transformDirection(matrix).x).toBeGreaterThan(0.98);
+    layer.dispose();
+  });
+
   it('draws each unit with a tunic of its side, and a spear or a bow', () => {
     const world = combatWorld();
     world.spawnUnit(0, UnitKind.Spearman, 2, 2);

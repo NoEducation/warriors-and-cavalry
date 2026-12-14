@@ -54,6 +54,9 @@ export interface Pose {
   rightLeg: number;
   leftArm: number;
   rightArm: number;
+  /** Sideways shoulder turns for soldiers. */
+  leftYaw?: number;
+  rightYaw?: number;
   tool: number;
 }
 

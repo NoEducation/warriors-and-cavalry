@@ -48,6 +48,18 @@ describe('PeasantRig', () => {
     expect(hand.clone().applyMatrix4(out.tool).distanceTo(hand.clone().applyMatrix4(out.rightArm))).toBeCloseTo(0);
   });
 
+  it('pivots the bow at the hand and turns the other arm inward across the body', () => {
+    const rig = new PeasantRig();
+    const out = rig.createMatrices();
+    rig.pose(new THREE.Matrix4(), {
+      ...still(), rightArm: Math.PI / 2, tool: -Math.PI / 2, leftArm: Math.PI / 2, leftYaw: -1,
+    }, out);
+    const hand = new THREE.Vector3(0, PEASANT_JOINTS.hand, 0);
+    expect(hand.clone().applyMatrix4(out.tool).distanceTo(hand.clone().applyMatrix4(out.rightArm))).toBeCloseTo(0);
+    expect(new THREE.Vector3(0, 1, 0).transformDirection(out.tool).y).toBeCloseTo(1);
+    expect(hand.clone().applyMatrix4(out.leftArm).x).toBeLessThan(0);
+  });
+
   it('follows the body: position and heading', () => {
     const rig = new PeasantRig();
     const out = rig.createMatrices();
