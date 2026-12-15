@@ -5,6 +5,7 @@ import { readRealm } from '../src/ai/realm-snapshot';
 import type { Economy } from '../src/sim/economy';
 import { ObjectKind } from '../src/sim/object-kind';
 import { ResourceKind, resources } from '../src/sim/resource-kind';
+import { UnitKind } from '../src/sim/unit-kind';
 import type { World } from '../src/sim/world';
 import { aiWorld } from './ai-world';
 import { openSlot } from './match-world';
@@ -35,6 +36,15 @@ describe('ArmyAdvisor wood reserve', () => {
     const huts = AI_CONFIG.levels.hard.minHuts - 1;
     expect(trained(armyWorld(huts, 24))).toBe(0); // a Spearman (5 wood) would leave 19
     expect(trained(armyWorld(huts, 25))).toBe(1);
+  });
+
+  it('reserves construction wood after mustering an attack force but still trains with surplus', () => {
+    const hard = AI_CONFIG.levels.hard;
+    const world = armyWorld(hard.minHuts, 40);
+    for (let i = 0; i < hard.attackMinSoldiers; i++) world.spawnUnit(1, UnitKind.Spearman, 95, 95);
+    expect(trained(world)).toBe(0);
+    (world.economyOf(1) as Economy).add(ResourceKind.Wood, 20);
+    expect(trained(world)).toBe(1);
   });
 
   it('with minHuts standing, spends its last wood on training', () => {
