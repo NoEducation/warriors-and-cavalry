@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite --port 5180 --strictPort",
     "build": "tsc --noEmit && vite build",
+    "build:opengame": "npm run build -- --mode opengame --outDir dist-opengame",
     "test": "vitest run"
   },
   "dependencies": {

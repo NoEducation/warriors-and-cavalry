@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GAME_TYPE_ENTRIES, type GameType } from '../src/game/game-type';
+import { menuEntries, type GameType } from '../src/game/game-type';
 import type { Language } from '../src/i18n/language';
 import { EN, PL } from '../src/i18n/messages';
 import { Translator } from '../src/i18n/translator';
@@ -37,6 +37,7 @@ interface Built {
 }
 
 interface Extra {
+  readonly online?: boolean;
   readonly focused?: GameType;
   readonly openSetup?: GameType | null;
   readonly level?: Level;
@@ -51,7 +52,7 @@ function menu(translator: Translator, extra: Extra = {}): Built {
     initialSeed: 7,
     parseSeed: (text) => (/^\d+$/.test(text) ? Number(text) : null),
     randomSeed: () => 99,
-    entries: GAME_TYPE_ENTRIES,
+    entries: menuEntries(extra.online ?? true),
     initialLevel: extra.level ?? 'medium',
     focused: extra.focused ?? 'computer',
     openSetup: extra.openSetup ?? null,
@@ -78,6 +79,12 @@ describe('StartMenu', () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('offers only solo games and leaves server status empty without a server', () => {
+    menu(new Translator('en'), { online: false });
+    expect(all('button').filter((e) => e.name === 'type').map((e) => e.value)).toEqual(['computer', 'raiders', 'peaceful']);
+    expect(all('div').find((e) => e.className === 'server-status')?.textContent).toBe('');
   });
 
   it('has a sound control whose mute switch and sliders report the new settings', () => {

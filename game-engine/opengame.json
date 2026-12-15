@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opengame.io/schema/opengame.json",
+  "title": "Warriors and Cavalry",
+  "tagline": "auto",
+  "description": "Build a medieval settlement and keep your granaries stocked. Challenge a computer rival, hold off waves of raiders or build in peace on a map you can recreate from its seed.",
+  "genre": "strategy",
+  "kind": "game",
+  "build": {
+    "command": "npm run build:opengame",
+    "output": "dist-opengame"
+  },
+  "controls": "auto",
+  "players": {
+    "mode": "single"
+  }
+}

@@ -27,6 +27,11 @@ const ENTRIES: MenuEntry<GameType>[] = [
 ];
 export const GAME_TYPE_ENTRIES: readonly MenuEntry<GameType>[] = Object.freeze(ENTRIES.map((entry) => Object.freeze(entry)));
 
+/** Limit static releases to the modes that run without the multiplayer server. */
+export function menuEntries(online: boolean): readonly MenuEntry<GameType>[] {
+  return online ? GAME_TYPE_ENTRIES : GAME_TYPE_ENTRIES.filter((entry) => entry.value !== 'online');
+}
+
 /** The URL query parameter that holds the game type. */
 const MODE_PARAM = 'mode';
 

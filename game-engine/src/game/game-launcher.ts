@@ -16,7 +16,7 @@ import type { GameElements } from './game-elements';
 import { OnlineMatch } from './online-match';
 import { isSelfTestPage, selfTestPage } from './self-test-page';
 import { GAME_CONFIG } from './game-config';
-import { GAME_TYPE_ENTRIES, type GameType, parseGameType, setupTypeIn, writeGameTypeToUrl } from './game-type';
+import { type GameType, menuEntries, parseGameType, setupTypeIn, writeGameTypeToUrl } from './game-type';
 import { parseLevel, writeLevelToUrl } from './level-choice';
 import { loadPlayerName } from './player-name';
 import { parseSeed, parseSeedText, randomSeed, writeSeedToUrl } from './seed';
@@ -77,13 +77,15 @@ export class GameLauncher {
     this.backdrop.start(this.loader);
     this.elements.audio.menu();
     const onlineSeed = new URLSearchParams(location.search).has('seed') ? parseSeed(location.search) : randomSeed();
+    const online = import.meta.env.MODE !== 'opengame';
+    const focused = parseGameType(location.search);
     const menu = new StartMenu<GameType>(this.elements.menuRoot, {
       initialSeed: parseSeed(location.search),
       parseSeed: parseSeedText,
       randomSeed,
-      entries: GAME_TYPE_ENTRIES,
+      entries: menuEntries(online),
       initialLevel: parseLevel(location.search),
-      focused: parseGameType(location.search),
+      focused: !online && focused === 'online' ? 'computer' : focused,
       openSetup: setupTypeIn(location.search),
       onStart: (type, choice) =>
         void Effect.runFork(this.begin(choice?.seed ?? onlineSeed, type, choice?.level ?? 'medium')),
@@ -93,6 +95,8 @@ export class GameLauncher {
       playerName: (m) => loadPlayerName(m.lobby.defaultPlayer),
       sound: this.elements.audio.sound,
     });
+    if (!online) return;
+    menu.setServerStatus((m) => m.menu.server.checking, 'checking');
     menu.setChoiceEnabled('online', false);
     Effect.runFork(this.checkServer(menu));
   }
