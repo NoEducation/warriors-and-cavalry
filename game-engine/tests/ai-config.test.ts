@@ -1,3 +1,4 @@
+import { KEEP_CONFIG } from '../src/sim/keep-config';
 import { describe, expect, it } from 'vitest';
 import { AI_CONFIG } from '../src/ai/ai-config';
 import { LEVELS } from '../src/sim/level';
@@ -13,10 +14,10 @@ describe('AI_CONFIG', () => {
     expect(Object.isFrozen(AI_CONFIG.levels.medium.mix)).toBe(true);
   });
 
-  it('wants an army its Barracks have room for', () => {
+  it('wants an army within the base soldier limit', () => {
     for (const level of LEVELS) {
       const profile = AI_CONFIG.levels[level];
-      expect(profile.wantedArmy).toBeLessThanOrEqual(profile.barracks * 8);
+      expect(profile.wantedArmy).toBeLessThanOrEqual(KEEP_CONFIG.base.soldiers);
     }
   });
 

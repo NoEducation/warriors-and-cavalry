@@ -1,7 +1,7 @@
-// The Barracks: their training queues and the soldier room they give their owners.
+// Independent training queues for each player’s Barracks.
 import { COMBAT_CONFIG } from './combat-config';
 import type { MapObject } from './map-object';
-import { OBJECT_KINDS } from './object-kind';
+import { ObjectKind } from './object-kind';
 import type { Owner } from './owner';
 import { type UnitKind, UNIT_KINDS } from './unit-kind';
 
@@ -33,13 +33,6 @@ export type SoldierExit = (barracks: MapObject, kind: UnitKind, owner: Owner) =>
 export class Training {
   /** Queues by Barracks id; ids only increase, so insertion order is ascending id order. */
   private readonly queues = new Map<number, Queue>();
-  /** The room each owner's standing Barracks give, by owner. */
-  private readonly rooms = new Map<Owner, number>();
-
-  /** Soldiers `owner` may have, trained and queued: the room its standing Barracks give. */
-  public roomOf(owner: Owner): number {
-    return this.rooms.get(owner) ?? 0;
-  }
 
   /** Soldiers waiting in the queues of `owner`'s Barracks. */
   public queuedOf(owner: Owner): number {
@@ -69,21 +62,16 @@ export class Training {
     for (const [id, queue] of this.queues) yield [id, queue];
   }
 
-  /** Call for every object added to the world: a Barracks gets an empty queue and adds its room to its owner's. */
+  /** Call for every object added to the world: a Barracks gets an empty queue. */
   public buildingAdded(object: MapObject): void {
-    const { soldierRoom } = OBJECT_KINDS[object.kind];
-    if (soldierRoom === 0) return;
+    if (object.kind !== ObjectKind.Barracks) return;
     const owner = object.owner ?? 0;
     this.queues.set(object.id, { barracks: object, owner, entries: [], nextId: 1, progress: 0 });
-    this.rooms.set(owner, this.roomOf(owner) + soldierRoom);
   }
 
   /** Call for every object removed from the world: a Barracks' queue is lost (nothing is refunded). */
   public buildingRemoved(object: MapObject): void {
-    const queue = this.queues.get(object.id);
-    if (!queue) return;
     this.queues.delete(object.id);
-    this.rooms.set(queue.owner, this.roomOf(queue.owner) - OBJECT_KINDS[object.kind].soldierRoom);
   }
 
   /** True when Barracks `objectId` has room for one more in its queue. */

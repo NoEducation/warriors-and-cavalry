@@ -10,6 +10,8 @@ import type { PopulationHost } from './population-host';
 export interface ArmyHost extends PopulationHost {
   /** Whether the ground would be passable without buildings. */
   isPassable(tx: number, ty: number): boolean;
+  /** Shared limit for living and queued soldiers. */
+  soldierLimit(owner: Owner): number;
   /** Slot `owner`'s economy, which its training pays from; null for an owner that is not a playing slot. */
   economyOf(owner: Owner): Economy | null;
   /** Ticks run so far (the tick being run, while the army ticks). */

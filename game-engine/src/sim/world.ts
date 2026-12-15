@@ -187,15 +187,18 @@ export class World {
     return this.army.unitById(id);
   }
 
-  /** The home slot's living soldiers, and the room its Barracks give (trained plus queued soldiers may not exceed it). */
+  /** The home slot's living soldiers, and the soldier limit (trained plus queued soldiers may not exceed it). */
   public get soldiers(): SoldierSummary {
     return this.army.soldiersOf(this.homeSlot);
   }
 
-  /** Slot `slot`'s living soldiers, and the room its Barracks give (trained plus queued soldiers may not exceed it). */
+  /** Slot `slot`'s living soldiers, and the soldier limit (trained plus queued soldiers may not exceed it). */
   public soldiersOf(slot: number): SoldierSummary {
     return this.army.soldiersOf(slot);
   }
+
+  /** Home recruits across all queues. */
+  public get queuedSoldiers(): number { return this.army.queuedOf(this.homeSlot); }
 
   /** What Barracks `objectId` is training; null when it is not a standing Barracks. */
   public trainingQueue(objectId: number): TrainingQueueView | null {
@@ -365,6 +368,7 @@ export class World {
     switch (command.type) {
       case 'placeBuilding':
         return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing, slot);
+      case 'upgradeKeep': return this.lifecycle.upgradeKeep(command.objectId, slot);
       case 'demolish': return this.lifecycle.demolish(command.objectId, slot);
       case 'placeWallLine': return this.walls.build(command, slot);
       case 'cancelTraining':

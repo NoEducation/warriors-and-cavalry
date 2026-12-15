@@ -4,10 +4,11 @@ import type { Army } from './army';
 import { autoFacing, type Facing, isTurnable } from './facing';
 import { Footprint } from './footprint';
 import type { GameMap } from './game-map';
+import { KEEP_CONFIG } from './keep-config';
 import type { Listeners } from './listeners';
 import type { Owner } from './owner';
 import type { MapObject } from './map-object';
-import { OBJECT_KINDS, type ObjectKind } from './object-kind';
+import { OBJECT_KINDS, ObjectKind } from './object-kind';
 import type { MatchRules } from './match-rules';
 import type { ObjectIndex } from './object-index';
 import { checkPlacement } from './placement-rules';
@@ -43,7 +44,8 @@ export class ObjectLifecycle implements WallSite {
     if (!OBJECT_KINDS[kind]?.buildable) return { ok: false, reason: 'NotBuildable' };
     const matchFailure = match.placeFailure(kind, slot);
     if (matchFailure) return { ok: false, reason: matchFailure };
-    if (this.parts.realms.of(slot)?.production.atLimit(kind)) return { ok: false, reason: 'GathererLimit' };
+    const realm = this.parts.realms.of(slot);
+    if (realm?.production.atLimit(kind, realm.limits.workplaces[kind])) return { ok: false, reason: 'GathererLimit' };
     const isFree = (footprint: Footprint): boolean => index.isFree(footprint);
     const kindAt = (x: number, y: number): ObjectKind | undefined => index.objectAt(x, y)?.kind;
     return checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint, slot));
@@ -60,6 +62,22 @@ export class ObjectLifecycle implements WallSite {
     if (!realm) return { ok: false, reason: 'UnknownCommand' };
     if (!realm.economy.spend(this.parts.match.costOf(kind, owner))) return { ok: false, reason: 'NotEnoughResources' };
     return { ok: true, object: this.add(kind, tx, ty, facing, owner) };
+  }
+
+  /** Adds the tower in place without restarting the opening, raids or housing. */
+  public upgradeKeep(objectId: number, slot: Owner): ObjectCommandResult {
+    const { index, realms, listeners } = this.parts;
+    const keep = index.objectById(objectId);
+    if (!keep) return { ok: false, reason: 'UnknownObject' };
+    if (keep.owner !== slot) return { ok: false, reason: 'NotYours' };
+    if (keep.kind !== ObjectKind.Keep || keep.upgraded) return { ok: false, reason: 'CannotUpgradeKeep' };
+    const realm = realms.of(slot);
+    if (!realm || !realm.economy.spend(KEEP_CONFIG.cost)) return { ok: false, reason: 'NotEnoughResources' };
+    const object: MapObject = Object.freeze({ ...keep, upgraded: true });
+    index.replace(object);
+    realm.upgradedKeeps.add(objectId);
+    listeners.notify({ type: 'upgraded', object });
+    return { ok: true, object };
   }
 
   /**

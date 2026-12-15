@@ -79,6 +79,7 @@ export class Realms {
   public removed(object: MapObject): void {
     const owner = this.ownerOf(object);
     if (owner) {
+      if (object.upgraded) owner.upgradedKeeps.delete(object.id);
       owner.production.removed(object);
       owner.population.buildingRemoved(object);
     } else if (object.owner === undefined) {

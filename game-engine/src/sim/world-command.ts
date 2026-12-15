@@ -80,6 +80,7 @@ export interface CommandFailure {
   readonly reason:
     | PlacementFailure
     | 'NotEnoughResources'
+    | 'CannotUpgradeKeep'
     | 'UnknownObject'
     | 'NotDemolishable'
     | 'KeepDuringOpening'
@@ -109,7 +110,7 @@ export interface WorldChange {
    * `chopped`: a round of wood was taken from the tree `object`, which still stands. `captured`: the building
    * `object` (same id and place) now belongs to `object.owner`.
    */
-  readonly type: 'added' | 'removed' | 'chopped' | 'captured';
+  readonly type: 'added' | 'removed' | 'chopped' | 'captured' | 'upgraded';
   readonly object: MapObject;
 }
 
