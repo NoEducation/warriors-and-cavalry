@@ -3,7 +3,8 @@
 import type { TextPick } from '../i18n/messages';
 import type { SoldierSummary } from '../sim/army';
 import { TICKS_PER_SECOND } from '../sim/game-time';
-import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
+import { KEEP_CONFIG } from '../sim/keep-config';
+import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import type { PopulationSummary } from '../sim/population';
 import type { ProductionState } from '../sim/production';
 import { RESOURCE_KINDS } from '../sim/resource-kind';
@@ -12,6 +13,7 @@ import { peasantCountText, productionStatusText } from './status-text';
 
 /** What the building panel shows of one building. */
 export interface BuildingInfoView {
+  readonly upgraded?: boolean;
   readonly kind: ObjectKind;
   readonly hitPoints: HitPoints | null;
   readonly production: ProductionState | null;
@@ -39,7 +41,16 @@ export function buildingInfoLines(view: BuildingInfoView): TextPick[] {
   if (stored.length > 0) {
     lines.push((m) => m.panel.stores(stored.map((k) => `${info.storage[k]} ${m.build.amounts[k]}`).join(', ')));
   }
-  if (info.soldierRoom > 0) lines.push((m) => m.panel.soldierRoom(info.soldierRoom));
+  if (view.kind === ObjectKind.Keep) {
+    const { soldiers, workplaces } = KEEP_CONFIG.upgraded;
+    const kinds = [ObjectKind.WoodcutterHut, ObjectKind.Quarry, ObjectKind.IronMine] as const;
+    lines.push((m) => view.upgraded ? m.panel.upgraded : m.panel.upgradeBenefits);
+    lines.push((m) => m.panel.soldiers(view.upgraded ? String(soldiers) : view.soldiers.room + ' → ' + soldiers));
+    for (const kind of kinds) {
+      const current = view.upgraded ? '' : KEEP_CONFIG.base.workplaces[kind] + ' → ';
+      lines.push((m) => m.names.objects[kind] + ' · ' + current + workplaces[kind]);
+    }
+  }
   return lines;
 }
 

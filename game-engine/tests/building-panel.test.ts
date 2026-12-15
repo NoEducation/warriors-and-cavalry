@@ -58,6 +58,7 @@ function hovel(enemy: boolean): BuildingPanelView {
       enemy,
     },
     training: null,
+    upgrade: null,
   };
 }
 
@@ -68,6 +69,24 @@ describe('BuildingPanel', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('upgrades the selected keep once and translates the action', () => {
+    const world = combatWorld();
+    const keep = world.spawn(ObjectKind.Keep, 4, 4);
+    const parent = new FakeElement();
+    const translator = new Translator('en');
+    const input = new BuildingInput(parent as unknown as HTMLElement, () => world, vi.fn(), senderFor(new LocalInbox()), translator.scope());
+    input.openAt(world, keep);
+    const button = parent.children[0]!.children.find((child) => child.className === 'upgrade')!;
+    expect(button.hidden).toBe(false);
+    expect(button.textContent).toContain('80 wood');
+    translator.setLanguage('pl');
+    expect(button.textContent).toContain('Ulepsz twierdzę');
+    button.click();
+    input.update(world);
+    expect(world.soldiers.room).toBe(150);
+    expect(button.hidden).toBe(true);
   });
 
   it('shows progress and cancels the selected recruit after switching Barracks', () => {
@@ -104,7 +123,7 @@ describe('BuildingPanel', () => {
   it('forgets an info line it takes away, so a language change does not rewrite it', () => {
     const translator = new Translator('en');
     const parent = new FakeElement();
-    const panel = new BuildingPanel(parent as unknown as HTMLElement, translator.scope(), () => {}, () => {}, () => {});
+    const panel = new BuildingPanel(parent as unknown as HTMLElement, translator.scope(), () => {}, () => {}, () => {}, () => {});
     const info = parent.children[0]!.children[1]!;
     panel.update(hovel(false));
     expect(info.children).toHaveLength(2);

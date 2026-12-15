@@ -20,8 +20,9 @@ export const failures = {
     [ResourceKind.Armour]: 'not enough armour',
   } as Record<ResourceKind, string>,
   /** Where training words a reason differently from `reasons`. */
-  train: { NotEnoughResources: 'not enough food or wood', NoSoldierRoom: 'no room for more soldiers: build another barracks' },
+  train: { NotEnoughResources: 'not enough food or wood', NoSoldierRoom: 'soldier limit reached' },
   reasons: {
+    CannotUpgradeKeep: 'only a standard keep can be upgraded',
     NotBuildable: 'not buildable',
     OutOfBounds: 'out of bounds',
     BadTerrain: 'bad terrain',
@@ -46,7 +47,7 @@ export const failures = {
     NotABarracks: 'not a barracks',
     RecruitGone: 'This soldier is no longer in the queue.',
     QueueFull: 'the queue is full',
-    NoSoldierRoom: 'no room for more soldiers: build a barracks',
+    NoSoldierRoom: 'soldier limit reached',
     NoUnits: 'no soldiers selected',
     UnknownUnit: 'no enemy there',
     NotYours: 'that belongs to another player',

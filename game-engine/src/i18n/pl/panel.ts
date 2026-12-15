@@ -1,6 +1,5 @@
 // The building panel and its training section, in Polish.
 import type { Messages } from '../messages';
-import { plural } from '../plural';
 
 export const panel: Messages['panel'] = {
   health: (current, max) => `Wytrzymałość ${current}/${max}`,
@@ -10,7 +9,9 @@ export const panel: Messages['panel'] = {
   workerCannotReach: 'Żaden chłop nie dotrze tu od twierdzy',
   houses: (housing, peasants) => `Mieści ${housing} · Chłopi ${peasants}`,
   stores: (list) => `Przechowuje ${list}`,
-  soldierRoom: (room) => `Miejsce dla ${room} ${plural('pl', room, { one: 'żołnierza', many: 'żołnierzy' })}`,
+  upgrade: (wood, stone) => `Ulepsz twierdzę · ${wood} drewna, ${stone} kamienia`,
+  upgradeBenefits: 'Limity po ulepszeniu',
+  upgraded: 'Ulepszona twierdza · Limity',
   trainButton: (unit, cost) => `${unit} · ${cost}`,
   trainingProgress: 'Postęp szkolenia',
   cancel: 'Anuluj',
