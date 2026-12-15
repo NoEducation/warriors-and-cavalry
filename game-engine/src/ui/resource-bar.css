@@ -1,0 +1,70 @@
+/* Keep the count and its inlaid gauge within the height of the resource icon. */
+#resources {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3px;
+  padding: 3px 10px;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  white-space: nowrap;
+}
+#resources .slot {
+  --tone: var(--gold);
+  --shade: var(--bronze);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 3px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--bronze-faint);
+}
+#resources .slot .icon { width: 21px; height: 21px; }
+#resources .people {
+  --tone: color-mix(in srgb, var(--steel), var(--white) 40%);
+  --shade: var(--steel);
+}
+#resources .slot.full {
+  --tone: var(--jade);
+  --shade: var(--moss);
+  border-color: var(--gold-veil);
+  color: var(--gold);
+}
+#resources .slot > span {
+  position: relative;
+  min-width: 4.5ch;
+  line-height: 15px;
+  padding-bottom: 6px;
+  text-align: center;
+}
+#resources .slot > span::before, #resources .slot > span::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  border-radius: 2px;
+}
+#resources .slot > span::before {
+  background: var(--oak-light);
+  box-shadow: inset 0 1px 2px var(--black), 0 1px var(--gold-faint);
+}
+#resources .slot > span::after {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(20% - 1px), var(--shadow-45) calc(20% - 1px) 20%),
+    linear-gradient(var(--parchment), var(--tone) 28%, var(--shade) 90%);
+  clip-path: inset(0 calc(100% - var(--fill, 0%)) 0 0 round 1px);
+}
+@media (max-width: 900px) {
+  #resources { max-width: 93vw; overflow-x: auto; scrollbar-width: none; }
+  #resources::before { display: none; }
+  #resources .slot { gap: 2px; padding-inline: 2px; }
+  #resources .slot .icon { width: 16px; height: 16px; }
+}
+@media (max-width: 640px) {
+  #resources { gap: 2px; padding-inline: 5px; }
+  #resources .slot { font-size: 12px; }
+  #resources .slot > span { min-width: 4ch; }
+}

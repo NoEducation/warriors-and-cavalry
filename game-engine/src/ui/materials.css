@@ -75,8 +75,6 @@
 .menu-panel h1 { font-size: 26px; }
 .game-menu { width: min(300px, 90vw); outline: none; }
 .minimap canvas { width: 146px; height: 146px; }
-#resources .slot { padding: 1px 5px; gap: 3px; font-size: 14px; }
-#resources .slot .icon { width: 21px; height: 21px; }
 .menu-title .lead { font-weight: bold; }
 .menu-title .tail { letter-spacing: .07em; }
 :is(.panel, .plaque, .sound-panel) button:not(.close),
@@ -122,20 +120,14 @@
 }
 .building-panel { max-height: calc(100dvh - var(--tray-height) - 70px); }
 .minimap canvas { outline: 1px solid var(--bronze); }
-#resources { padding: 3px 10px; }
 #loading { z-index: 5; }
 #error:not([hidden]) { color: var(--parchment); background: var(--timber); font: 20px var(--serif); }
 @media (max-width: 1240px) {
   .minimap { top: 72px; }
   .online-badge { top: 44px; right: auto; left: 8px; }
-  #resources .slot { padding-inline: 5px; }
 }
 @media (max-width: 900px) {
   .minimap canvas { width: 108px; height: 108px; }
-  #resources { max-width: 93vw; overflow-x: auto; scrollbar-width: thin; }
-  #resources::before { display: none; }
-  #resources .slot { gap: 2px; padding-inline: 2px; }
-  #resources .slot .icon { width: 16px; height: 16px; }
 }
 @media (max-width: 680px) {
   .opening-panel { left: 8px; transform: none; max-width: calc(100vw - 210px); }
