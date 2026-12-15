@@ -20,9 +20,12 @@ describe('one keep each, and winning and losing', () => {
     expect(world.canPlace(ObjectKind.Keep, 32, 32)).toEqual({ ok: false, reason: 'OneKeepOnly' });
   });
 
-  it('raiders matches keep allowing a second keep', () => {
+  it('raiders matches also limit each player to one standing keep', () => {
     const world = playingWorld();
-    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 32, ty: 32 }).ok).toBe(true);
+    const command = { type: 'placeBuilding', kind: ObjectKind.Keep, tx: 32, ty: 32 } as const;
+    expect(world.apply(command)).toEqual({ ok: false, reason: 'BuildingLimit' });
+    expect(world.apply({ type: 'demolish', objectId: keepOf(world) }).ok).toBe(true);
+    expect(world.canPlace(command.kind, command.tx, command.ty).ok).toBe(true);
   });
 
   it('a keep cannot be demolished during its opening', () => {

@@ -79,7 +79,7 @@ describe('BuildBar during the opening', () => {
     const translator = new Translator('en');
     new BuildBar(new FakeElement() as unknown as HTMLElement, translator.scope(), () => {});
     translator.setLanguage('pl');
-    expect(button('Twierdza').title).toBe('Twierdza (1): 50 drewna, 40 kamienia');
+    expect(button('Twierdza').title).toBe('Twierdza (1): 50 drewna, 40 kamienia · Limit 1');
     expect(button('Chata drwala').title).toMatch(/^Chata drwala \(3\): \d+ drewna/);
     expect(made.some((e) => e.textContent === 'Zamek')).toBe(true);
     expect(made.some((e) => e.dataFree === 'za darmo')).toBe(true);
