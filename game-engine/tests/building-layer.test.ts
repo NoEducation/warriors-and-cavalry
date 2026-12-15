@@ -24,6 +24,21 @@ function banners(layer: BuildingLayer): THREE.Object3D[] {
 }
 
 describe('BuildingLayer', () => {
+  it('replaces the keep hall with a taller, more detailed model in place', () => {
+    const world = warWorld();
+    const layer = new BuildingLayer(world, new BuildingMeshFactory());
+    const mesh = (): THREE.Mesh => layer.object.children.find((o) => o.position.x === 22 && o.position.z === 22) as THREE.Mesh;
+    const hall = mesh();
+    const height = new THREE.Box3().setFromObject(hall).max.y;
+    world.apply({ type: 'upgradeKeep', objectId: world.objectAt(22, 22)!.id });
+    layer.update(world);
+    expect(layer.buildingCount).toBe(6);
+    expect(new THREE.Box3().setFromObject(mesh()).max.y).toBeGreaterThan(height + 1);
+    expect(mesh().geometry.getAttribute('position').count).toBeGreaterThan(hall.geometry.getAttribute('position').count);
+    expect(banners(layer)).toHaveLength(6);
+    layer.dispose();
+  });
+
   it('buildings carry a banner in a war match only', () => {
     const war = warWorld();
     war.apply({ type: 'placeWallLine', fromTx: 34, fromTy: 34, toTx: 36, toTy: 34 });

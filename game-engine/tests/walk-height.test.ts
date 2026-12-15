@@ -28,13 +28,13 @@ describe('walkHeight', () => {
     expect(walkHeight(world, 9, 9)).toBeCloseTo(floorHeight(world.map, ObjectKind.Tower, 8, 8) + TOWER_TOP);
   });
 
-  it('is the corner tower top on the corner tiles of a keep and the hall roof on the rest, above the ground', () => {
+  it('uses the hall roof until the tower is built', () => {
     const world = slopedWorld();
     world.spawn(ObjectKind.Keep, 4, 4);
     const floor = floorHeight(world.map, ObjectKind.Keep, 4, 4);
     expect(walkHeight(world, 5, 5)).toBeCloseTo(floor + keepRoofAt(1, 1).height);
     expect(walkHeight(world, 7, 7)).toBeCloseTo(floor + keepRoofAt(3, 3).height);
-    expect(keepRoofAt(0, 0).height).toBeGreaterThan(keepRoofAt(2, 2).height);
+    expect(keepRoofAt(0, 0, true).height).toBeGreaterThan(keepRoofAt(2, 2).height);
     expect(keepRoofAt(2, 2).height).toBeGreaterThan(WALL_SIZES.walkHeight);
   });
 

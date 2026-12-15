@@ -33,7 +33,6 @@ export class BuildingMeshFactory {
   private readonly stairs = new StairsShape();
   private readonly wall = new WallShape();
   private readonly shapes = new Map<ObjectKind, BuildingShape>([
-    [ObjectKind.Keep, new KeepShape()],
     [ObjectKind.Hovel, new HovelShape()],
     [ObjectKind.WoodcutterHut, new WoodcutterHutShape()],
     [ObjectKind.Stockpile, new StockpileShape()],
@@ -55,7 +54,8 @@ export class BuildingMeshFactory {
    * other kinds. `joins` reaches a Wall or Gate past its tile to meet a Tower; `parapets` are the sides a Wall has
    * battlements on (all round when left out). Throws for kinds that are not buildings (trees).
    */
-  public create(kind: ObjectKind, facing?: Facing, joins: WallJoins = {}, parapets?: readonly Facing[]): THREE.Mesh {
+  public create(kind: ObjectKind, facing?: Facing, joins: WallJoins = {}, parapets?: readonly Facing[], upgraded = false): THREE.Mesh {
+    if (kind === ObjectKind.Keep) return new KeepShape().build(upgraded);
     if (kind === ObjectKind.Gate) {
       return this.gate.build(facing !== undefined && facesNorthSouth(facing) ? 'northSouth' : 'eastWest', joins);
     }

@@ -26,7 +26,7 @@ export function walkHeight(world: World, tx: number, ty: number): number {
 export function onRoof(world: World, tx: number, ty: number, point: GroundPoint): GroundPoint {
   const object = world.objectAt(tx, ty);
   if (object?.kind !== ObjectKind.Keep) return point;
-  const roof = keepRoofAt(tx - object.tx, ty - object.ty);
+  const roof = keepRoofAt(tx - object.tx, ty - object.ty, object.upgraded);
   point.x = Math.min(Math.max(point.x, object.tx + roof.x0), object.tx + roof.x1);
   point.z = Math.min(Math.max(point.z, object.ty + roof.z0), object.ty + roof.z1);
   return point;

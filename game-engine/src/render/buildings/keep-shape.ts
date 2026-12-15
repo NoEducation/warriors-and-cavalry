@@ -39,16 +39,16 @@ const TOWER_ROOF = roofOf(TOWER);
 const HALL_ROOF = roofOf(HALL);
 
 /** The roof a walker on the Keep tile (dx, dy) from its corner stands on: the corner tower's, else the hall's. */
-export function keepRoofAt(dx: number, dy: number): KeepRoof {
-  return walkLift(ObjectKind.Keep, dx, dy) === STAND_HEIGHTS.keepTowerRoof ? TOWER_ROOF : HALL_ROOF;
+export function keepRoofAt(dx: number, dy: number, upgraded = false): KeepRoof {
+  return walkLift(ObjectKind.Keep, dx, dy, upgraded) === STAND_HEIGHTS.keepTowerRoof ? TOWER_ROOF : HALL_ROOF;
 }
 
 export class KeepShape implements BuildingShape {
   /** Creates a new Keep model (see `BuildingShape.build`). */
-  public build(): THREE.Mesh {
+  public build(upgraded = false): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.Keep];
     const shape = new ShapeBuilder().addFoundation(w, d);
-    for (const part of [HALL, TOWER]) {
+    for (const part of upgraded ? [HALL, TOWER] : [HALL]) {
       addPlinth(shape, part, 0.32, 0.06);
       addPlinth(shape, part, 0.16, 0.11);
     }
@@ -57,11 +57,29 @@ export class KeepShape implements BuildingShape {
     this.addCrown(shape, HALL, 0.04);
     this.addButtresses(shape);
     this.addSlits(shape);
-    shape.addCourses(TOWER, SHAPE_COLORS.stone, 9, SALT.tower);
-    this.addCrown(shape, TOWER, 0.07);
-    addArrowSlit(shape, { wall: TOWER, face: 'west', along: 0.9, bottom: 2.5, width: 0.08, height: 0.4 });
+    if (upgraded) this.addTower(shape);
     this.addForebuilding(shape);
     return shape.build();
+  }
+
+  /** The upper storey, dressed stone corbels and paired hanging standards beside the entrance. */
+  private addTower(shape: ShapeBuilder): void {
+    shape.addCourses(TOWER, SHAPE_COLORS.stone, 9, SALT.tower);
+    this.addBand(shape, { ...TOWER, ...STRING_COURSE }, 0.045);
+    this.addBand(shape, { ...TOWER, y0: 3.28, y1: 3.36 }, 0.045);
+    this.addCrown(shape, TOWER, 0.07);
+    for (const face of ALL_SIDES) {
+      addArrowSlit(shape, { wall: TOWER, face, along: 0.875, bottom: 2.67, width: 0.1, height: 0.42 });
+    }
+    for (const x of [0.2, 1.55]) for (const z of [0.2, 1.55]) {
+      shape.addBox({ x0: x - 0.08, x1: x + 0.08, z0: z - 0.08, z1: z + 0.08, y0: 3.1, y1: 3.61 }, SHAPE_COLORS.cutStone);
+    }
+    for (const x of [1.32, 2.68]) {
+      const cloth = { x0: x - 0.1, x1: x + 0.1, z0: 3.25, z1: 3.28, y0: 1.17, y1: 2.18 };
+      shape.addBox(cloth, SHAPE_COLORS.banner);
+      shape.addBox({ ...cloth, z1: 3.29, y0: 1.26, y1: 1.33 }, SHAPE_COLORS.cropGold);
+      shape.addBox({ ...cloth, x0: x - 0.15, x1: x + 0.15, z0: 3.2, z1: 3.31, y0: 2.13 }, SHAPE_COLORS.cutStone);
+    }
   }
 
   /** A darker band round `spec`, standing `proud` out from it. */
