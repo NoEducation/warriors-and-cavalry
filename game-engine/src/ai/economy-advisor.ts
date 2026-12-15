@@ -80,13 +80,13 @@ export class EconomyAdvisor {
     return jobs > population.housing;
   }
 
-  /** Build one mine, then both workshops once iron arrives. Missing deposits must leave other work possible. */
+  /** Build one mine, then the smiths and siege workshop once iron arrives. Missing deposits must leave other work possible. */
   private industryWanted(snapshot: RealmSnapshot, economy: EconomyView, skipped: ReadonlySet<ObjectKind>): ObjectKind | null {
     if (!snapshot.counts.has(ObjectKind.IronMine)) {
       return skipped.has(ObjectKind.IronMine) ? null : ObjectKind.IronMine;
     }
     // Once either shop is running, its worker may take every delivery before the next think.
-    const shops = [ObjectKind.Blacksmith, ObjectKind.Armourer];
+    const shops = [ObjectKind.Blacksmith, ObjectKind.Armourer, ObjectKind.SiegeWorkshop];
     if (!shops.some((kind) => snapshot.counts.has(kind)) && economy.amount(ResourceKind.Iron) === 0) return null;
     for (const kind of shops) {
       if (snapshot.counts.has(kind) || skipped.has(kind)) continue;
