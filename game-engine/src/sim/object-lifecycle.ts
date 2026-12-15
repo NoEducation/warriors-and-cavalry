@@ -1,3 +1,4 @@
+import { BUILDING_LIMITS } from './building-limits';
 // Adding and removing objects: the building rules and cost, then every part of the world that follows the objects,
 // updated in one fixed order.
 import type { Army } from './army';
@@ -43,7 +44,10 @@ export class ObjectLifecycle implements WallSite {
     if (!OBJECT_KINDS[kind]?.buildable) return { ok: false, reason: 'NotBuildable' };
     const matchFailure = match.placeFailure(kind, slot);
     if (matchFailure) return { ok: false, reason: matchFailure };
-    if (this.parts.realms.of(slot)?.production.atLimit(kind)) return { ok: false, reason: 'GathererLimit' };
+    const limit = BUILDING_LIMITS[kind];
+    if (limit !== undefined && (this.parts.realms.of(slot)?.counts.get(kind) ?? 0) >= limit) {
+      return { ok: false, reason: 'BuildingLimit' };
+    }
     const isFree = (footprint: Footprint): boolean => index.isFree(footprint);
     const kindAt = (x: number, y: number): ObjectKind | undefined => index.objectAt(x, y)?.kind;
     return checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint, slot));

@@ -1369,3 +1369,23 @@ body.in-menu .online-badge {
   font-size: 13px;
   color: var(--danger);
 }
+
+.war-objective {
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+
+#hud .order-notice {
+  position: fixed;
+  top: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 18px;
+  border: 1px solid var(--bronze);
+  border-radius: 6px;
+  background: var(--shadow-80);
+  color: var(--gold);
+  font: bold 18px var(--serif);
+  text-align: center;
+  pointer-events: none;
+}

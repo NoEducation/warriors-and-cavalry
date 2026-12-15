@@ -117,11 +117,13 @@ export class Hud {
   }
 
   /** Shows `text` on a message line for `seconds`, replacing any message still shown. Call for player feedback. */
-  public showMessage(text: TextPick, seconds: number): void {
+  public showMessage(text: TextPick, seconds: number, order = false): void {
+    this.messageLine.classList.toggle('order-notice', order);
     if (this.messageTimer !== null) clearTimeout(this.messageTimer);
     this.liveMessage = false;
     this.texts.bind(this.messageLine, text);
     this.messageTimer = setTimeout(() => {
+      this.messageLine.classList.remove('order-notice');
       this.texts.bind(this.messageLine, NO_TEXT);
       this.messageTimer = null;
     }, seconds * 1000);
@@ -139,6 +141,7 @@ export class Hud {
     }
     if (this.messageTimer !== null) clearTimeout(this.messageTimer);
     this.messageTimer = null;
+    this.messageLine.classList.remove('order-notice');
     this.liveMessage = true;
     this.texts.bind(this.messageLine, text);
   }

@@ -33,7 +33,7 @@ export const failures = {
     OutsideHomeArea: 'build inside your home area',
     InOtherHomeArea: "too close to another lord's castle",
     NotDuringOpening: 'raise your castle first',
-    GathererLimit: 'keep limit reached for this workplace',
+    BuildingLimit: 'limit reached for this building type',
     AlreadyPlaced: 'already placed',
     OneKeepOnly: 'you already have a keep',
     GameOver: 'the game is over',

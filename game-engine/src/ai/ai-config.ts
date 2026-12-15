@@ -40,8 +40,6 @@ export interface LevelProfile {
   readonly rebuildsBarracks: boolean;
   /** Ticks after a kind's count fell below the most it ever had before it places that kind again; 0 at once. */
   readonly rebuildDelayTicks: number;
-  /** Whether attack groups go for exposed gathering buildings first. */
-  readonly raidsEconomy: boolean;
   /** Whether an attack of at least `attackMinSoldiers` splits, half striking from the side (`FlankPlan`). */
   readonly flanks: boolean;
   /** Whether it rings its Keep with walls, a Gate and two Towers (`CastleAdvisor`) and posts Archers on them. */
@@ -65,8 +63,8 @@ export const AI_CONFIG: Readonly<{
   rallyDistance: number;
   /** A soldier within this many tiles (max of |dx|, |dy|) of the rally point has gathered. */
   rallyRadius: number;
-  /** An attack passes over walls, gates and stairs while another enemy building stands within this many tiles. */
-  castleSkipRadius: number;
+  /** Additional soldiers sought after each launch. */
+  waveGrowth: number;
   /** A gathering building with an enemy Wall, Gate or Tower this near (max of |dx|, |dy|) is not exposed. */
   exposedRadius: number;
   /** Enemy soldiers this close (tiles) to the attack group count against it. */
@@ -120,7 +118,6 @@ export const AI_CONFIG: Readonly<{
       retreatBelowTenths: 0,
       rebuildsBarracks: false,
       rebuildDelayTicks: 1200,
-      raidsEconomy: false,
       flanks: false,
       walls: true,
     }),
@@ -145,7 +142,6 @@ export const AI_CONFIG: Readonly<{
       retreatBelowTenths: 6,
       rebuildsBarracks: true,
       rebuildDelayTicks: 0,
-      raidsEconomy: false,
       flanks: false,
       walls: true,
     }),
@@ -171,7 +167,6 @@ export const AI_CONFIG: Readonly<{
       retreatBelowTenths: 8,
       rebuildsBarracks: true,
       rebuildDelayTicks: 0,
-      raidsEconomy: true,
       flanks: true,
       walls: true,
     }),
@@ -182,7 +177,7 @@ export const AI_CONFIG: Readonly<{
   dropRetryTicks: 1800,
   rallyDistance: 10,
   rallyRadius: 5,
-  castleSkipRadius: 30,
+  waveGrowth: 2,
   exposedRadius: 6,
   scoutRadius: 14,
   keepAlarmRadius: 8,

@@ -3,6 +3,9 @@ import type { ProductionStatus } from '../../sim/production';
 import { plural } from '../plural';
 
 export const hud = {
+  objective: 'Destroy every enemy Keep to win.',
+  attackOrder: (target: string): string => `Attack · Enemy ${target}`,
+  moveOrder: (x: number, y: number): string => `Move to (${x}, ${y})`,
   newMap: 'New map',
   clock: (day: number, time: string): string => `Day ${day} · ${time}`,
   paused: 'Paused',

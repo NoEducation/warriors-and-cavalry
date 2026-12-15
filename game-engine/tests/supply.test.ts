@@ -1,3 +1,4 @@
+import { checkPlacement } from '../src/sim/placement-rules';
 import { describe, expect, it } from 'vitest';
 import { Economy } from '../src/sim/economy';
 import { GameMap } from '../src/sim/game-map';
@@ -335,8 +336,7 @@ describe('Supply chain determinism and speed', () => {
     for (const [i, kind] of kinds.entries()) {
       const spot = nearestSpot(probe, kind, i >= kinds.length - extraFarms ? 16 : 0);
       const command: WorldCommand = { type: 'placeBuilding', kind, tx: spot[0], ty: spot[1] };
-      const result = probe.apply(command);
-      expect(result.ok, `placing kind ${kind}`).toBe(true);
+      placeCampBuilding(probe, command);
       commands.push(command);
     }
     return commands;
@@ -351,7 +351,13 @@ describe('Supply chain determinism and speed', () => {
       for (let ty = 256 - r; ty <= 256 + r; ty++) {
         for (let tx = 256 - r; tx <= 256 + r; tx++) {
           if (Math.max(Math.abs(tx - 256), Math.abs(ty - 256)) !== r) continue;
-          if (!world.canPlace(kind, tx, ty).ok) continue;
+          if (minRing > 0) {
+            // The stress test needs more farms than one player may build.
+            const site = checkPlacement(world.map, kind, tx, ty,
+              (area) => [...area.tiles()].every((t) => !world.objectAt(t.tx, t.ty)),
+              (x, y) => world.objectAt(x, y)?.kind);
+            if (!site.ok) continue;
+          } else if (!world.canPlace(kind, tx, ty).ok) continue;
           if (kind === ObjectKind.WoodcutterHut && !hasTreeNear(world, tx, ty)) continue;
           return [tx, ty];
         }
@@ -368,11 +374,20 @@ describe('Supply chain determinism and speed', () => {
   }
 
   /** Runs 3000 ticks, applying command i at tick 5 * i; returns the world and the time the ticks took. */
+  /** Keep the 40-worker benchmark independent of the farm cap. */
+  function placeCampBuilding(world: World, command: WorldCommand): void {
+    const result = world.apply(command);
+    if (result.ok) return;
+    if (result.reason === 'BuildingLimit' && command.type === 'placeBuilding' && command.kind === ObjectKind.WheatFarm) {
+      world.spawn(command.kind, command.tx, command.ty);
+    } else throw new Error(result.reason);
+  }
+
   function run(commands: readonly WorldCommand[]): { world: World; ms: number } {
     const world = seedOneWorld(richEconomy());
     const start = performance.now();
     for (let tick = 0; tick < 3000; tick++) {
-      if (tick % 5 === 0 && tick / 5 < commands.length) world.apply(commands[tick / 5]);
+      if (tick % 5 === 0 && tick / 5 < commands.length) placeCampBuilding(world, commands[tick / 5]);
       world.tick();
     }
     return { world, ms: performance.now() - start };
