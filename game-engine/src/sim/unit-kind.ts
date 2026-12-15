@@ -1,11 +1,22 @@
 // Kinds of soldiers, and what each kind costs and can do.
+import { ObjectKind } from './object-kind';
 import { type ResourceAmounts, resources } from './resource-kind';
 
-export const UnitKind = { Spearman: 1, Archer: 2, Knight: 3 } as const;
+export const UnitKind = { Spearman: 1, Archer: 2, Knight: 3, Catapult: 4, BatteringRam: 5 } as const;
 export type UnitKind = (typeof UnitKind)[keyof typeof UnitKind];
 
 /** Every unit kind, in display and checksum order. */
-export const UNIT_KIND_LIST: readonly UnitKind[] = Object.freeze([UnitKind.Spearman, UnitKind.Archer, UnitKind.Knight]);
+export const UNIT_KIND_LIST: readonly UnitKind[] = Object.freeze([UnitKind.Spearman, UnitKind.Archer, UnitKind.Knight, UnitKind.Catapult, UnitKind.BatteringRam]);
+
+/** Siege engines fight structures only. */
+export function isSiege(kind: UnitKind): boolean {
+  return kind === UnitKind.Catapult || kind === UnitKind.BatteringRam;
+}
+
+/** The only building allowed to queue this unit. */
+export function trainedAt(kind: UnitKind): ObjectKind {
+  return isSiege(kind) ? ObjectKind.SiegeWorkshop : ObjectKind.Barracks;
+}
 
 /** Static description of a unit kind. Distances are whole tiles, measured as `max(|dx|, |dy|)`. */
 export interface UnitKindInfo {
@@ -26,6 +37,12 @@ export interface UnitKindInfo {
 
 /** Frozen; tune by editing the source. */
 export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freeze({
+  [UnitKind.Catapult]: Object.freeze({
+    cost: resources(35, 10, 0), trainTicks: 220, hitPoints: 50, damage: 90, strikeTicks: 40, reach: 18, sight: 0,
+  }),
+  [UnitKind.BatteringRam]: Object.freeze({
+    cost: resources(20, 0, 0), trainTicks: 140, hitPoints: 40, damage: 100, strikeTicks: 20, reach: 1, sight: 0,
+  }),
   [UnitKind.Spearman]: Object.freeze({
     cost: resources(5, 0, 10),
     trainTicks: 100,

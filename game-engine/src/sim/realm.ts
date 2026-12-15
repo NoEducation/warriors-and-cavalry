@@ -1,3 +1,4 @@
+import type { ObjectKind } from './object-kind';
 // One player slot's own part of the world: its stores, its production buildings and its workers.
 import { KEEP_CONFIG, type KeepLimits } from './keep-config';
 import type { Economy } from './economy';
@@ -22,6 +23,7 @@ export class Realm {
     return this.upgradedKeeps.size ? KEEP_CONFIG.upgraded : KEEP_CONFIG.base;
   }
 
+  public readonly counts = new Map<ObjectKind, number>();
   public readonly production: Production;
   public readonly population: Population;
 

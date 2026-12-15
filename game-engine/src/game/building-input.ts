@@ -70,7 +70,7 @@ export class BuildingInput {
       },
       upgrade: !enemy && object.kind === ObjectKind.Keep && !object.upgraded
         && (!world.opening || world.opening.phase === 'playing') ? world.economy.canAfford(KEEP_CONFIG.cost) : null,
-      training: queue ? { queue, queued: world.queuedSoldiers, soldiers: world.soldiers, economy: world.economy } : null,
+      training: queue ? { building: object.kind, queue, queued: world.queuedSoldiers, soldiers: world.soldiers, economy: world.economy } : null,
     });
   }
 

@@ -15,7 +15,7 @@ export type PlacementFailure =
   | 'OutsideHomeArea'
   | 'InOtherHomeArea'
   | 'NotDuringOpening'
-  | 'GathererLimit'
+  | 'BuildingLimit'
   | 'AlreadyPlaced'
   | 'OneKeepOnly'
   | 'GameOver';
@@ -85,6 +85,7 @@ export interface CommandFailure {
     | 'NotDemolishable'
     | 'KeepDuringOpening'
     | 'UnknownCommand'
+    | 'StructuresOnly'
     | 'NotABarracks'
     | 'RecruitGone'
     | 'QueueFull'

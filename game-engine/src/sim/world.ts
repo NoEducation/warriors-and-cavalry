@@ -1,6 +1,8 @@
+import type { BuildingLimits } from './building-limits';
 // The simulation state: a map, the objects standing on it and the camp's economy, changed only through commands.
 import type { AnimalKind } from './animal-kind';
 import type { AnimalView } from './animal-view';
+import type { FlyingRock } from './battlefield';
 import { Army, type SoldierSummary } from './army';
 import { Economy, ECONOMY_CONFIG, type EconomyView } from './economy';
 import type { GameMap } from './game-map';
@@ -182,6 +184,11 @@ export class World {
     return this.army.units();
   }
 
+  /** Catapult stones still in flight. */
+  public get rocks(): readonly FlyingRock[] {
+    return this.army.rocks;
+  }
+
   /** The unit `id`, or undefined when there is none. */
   public unitById(id: number): UnitView | undefined {
     return this.army.unitById(id);
@@ -196,6 +203,9 @@ export class World {
   public soldiersOf(slot: number): SoldierSummary {
     return this.army.soldiersOf(slot);
   }
+
+  /** Current placement maxima for the home player's build menu. */
+  public get buildingLimits(): BuildingLimits { return this.realms.of(this.homeSlot)!.limits.buildings; }
 
   /** Home recruits across all queues. */
   public get queuedSoldiers(): number { return this.army.queuedOf(this.homeSlot); }

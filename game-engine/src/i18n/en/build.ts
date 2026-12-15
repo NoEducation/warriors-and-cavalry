@@ -18,6 +18,7 @@ export const build = {
     gate: 'Gate',
     tower: 'Tower',
     stairs: 'Stairs',
+    siegeWorkshop: 'Siege Workshop',
     barracks: 'Barracks',
     ironMine: 'Iron mine',
     blacksmith: 'Blacksmith',
@@ -35,6 +36,7 @@ export const build = {
   } as Record<ResourceKind, string>,
   free: 'free',
   toolTip: (name: string, key: string): string => `${name} (${key})`,
+  limit: (count: number): string => `Maximum ${count}`,
   buildTip: (name: string, key: string, cost: string): string => `${name} (${key}): ${cost}`,
   wallLine: (pieces: number): string => `Wall: ${pieces} ${plural('en', pieces, { one: 'piece', many: 'pieces' })}`,
   facing: {

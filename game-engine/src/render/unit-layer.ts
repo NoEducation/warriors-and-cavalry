@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { hash2 } from '../sim/rng';
 import type { Owner } from '../sim/owner';
-import { UnitKind } from '../sim/unit-kind';
+import { SiegeLayer } from './siege-layer';
+import { isSiege, UnitKind } from '../sim/unit-kind';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import { PeasantMeshes, UNIT_PARTS } from './peasant-meshes';
@@ -30,6 +31,7 @@ const ONE = new THREE.Vector3(1, 1, 1);
 export class UnitLayer implements WorldLayer {
   /** Add this to the scene; holds one instanced mesh per body part (`unit-<part>`). */
   public readonly object = new THREE.Group();
+  private readonly siege = new SiegeLayer(this.object);
   private readonly meshes = new PeasantMeshes(this.object, UNIT_RENDER_CONFIG.initialCapacity, 'unit', UNIT_PARTS);
   private readonly tracks = new PeasantTracks((world) => world.units());
   private readonly rig = new PeasantRig();
@@ -49,9 +51,11 @@ export class UnitLayer implements WorldLayer {
    */
   public update(world: World, tickFraction: number): void {
     this.tracks.refresh(world);
+    this.siege.update(world, tickFraction);
     this.corpses.begin();
     let count = 0;
     for (const unit of world.units()) {
+      if (isSiege(unit.kind)) continue;
       count++;
       const hidden = this.tracks.isHidden(unit.id);
       const heading = this.tracks.place(world, unit, tickFraction, this.position);
@@ -76,6 +80,7 @@ export class UnitLayer implements WorldLayer {
 
   /** Removes the meshes and frees their buffers, the geometries and the material. Call once. */
   public dispose(): void {
+    this.siege.dispose();
     this.meshes.dispose();
     this.object.clear();
     this.tracks.clear();
@@ -100,6 +105,7 @@ export class UnitLayer implements WorldLayer {
       heading = Math.atan2(this.aim.x - this.position.x, this.aim.z - this.position.z);
       this.tracks.face(unit.id, heading);
     }
+    if (isSiege(unit.kind)) return this.siege.draw(unit, this.position, heading, age);
     const knife = striking && unit.lastStrikeWithKnife;
     soldierPose({
       kind: unit.kind, distance: moving ? this.tracks.distance(unit.id, tickFraction) : null,

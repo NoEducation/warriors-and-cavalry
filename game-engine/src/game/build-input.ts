@@ -1,7 +1,6 @@
 // Player input for building: tool keys, Escape, the build bar, and clicks and wall drags on the map drive a
 // BuildController.
 import type { Pointer } from '../input/pointer';
-import type { EconomyView } from '../sim/economy';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
 import { BuildBar } from '../ui/build-bar';
@@ -58,9 +57,10 @@ export class BuildInput {
     this.builder.cancelWallDrag();
   }
 
-  /** Dims the build bar buttons whose cost `economy` cannot pay. Cheap; call every frame. */
-  public showAffordable(economy: EconomyView): void {
-    this.bar.setAffordable(economy);
+  /** Refresh costs and building limits each frame. */
+  public showAffordable(world: World): void {
+    this.bar.setAffordable(world.economy);
+    this.bar.setLimits(world.buildingLimits);
   }
 
   /**

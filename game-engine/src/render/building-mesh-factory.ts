@@ -2,6 +2,7 @@
 import type * as THREE from 'three';
 import { type Facing, facesNorthSouth } from '../sim/facing';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import { SiegeWorkshopShape } from './buildings/siege-workshop-shape';
 import { BarracksShape } from './buildings/barracks-shape';
 import type { BuildingShape } from './buildings/building-shape';
 import { GateShape } from './buildings/gate-shape';
@@ -40,6 +41,7 @@ export class BuildingMeshFactory {
     [ObjectKind.Quarry, new QuarryShape()],
     [ObjectKind.WheatFarm, new WheatFarmShape()],
     [ObjectKind.Tower, new TowerShape()],
+    [ObjectKind.SiegeWorkshop, new SiegeWorkshopShape()],
     [ObjectKind.Barracks, new BarracksShape()],
     [ObjectKind.IronMine, new IronMineShape()],
     [ObjectKind.Blacksmith, new BlacksmithShape()],

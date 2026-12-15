@@ -4,6 +4,7 @@ import type { TileCoord } from './tile-coord';
 import type { Unit } from './unit';
 import { isPlayerSlot, type Owner, RAIDERS } from './owner';
 import { spreadTiles } from './spread-tiles';
+import { isSiege } from './unit-kind';
 import type { UnitTarget } from './unit-view';
 import type { CommandFailure, OrderCommand, OrderSuccess } from './world-command';
 
@@ -33,6 +34,12 @@ export class ArmyOrders {
     }
     if (unitIds.some((id) => this.isOthers(id, slot))) return { ok: false, reason: 'NotYours' };
     const soldiers = this.soldiers(unitIds, slot);
+    if (target?.type === 'unit' && soldiers.length > 0) {
+      const fighters = soldiers.filter(unit => !isSiege(unit.kind));
+      if (!fighters.length) return { ok: false, reason: 'StructuresOnly' };
+      for (const unit of fighters) unit.setOrder('attack', target);
+      return { ok: true, ordered: fighters.length };
+    }
     if (soldiers.length === 0) return { ok: false, reason: 'NoUnits' };
     if (command.type === 'orderAttack') {
       for (const unit of soldiers) unit.setOrder('attack', target);

@@ -55,13 +55,20 @@ describe('the computer army', () => {
     expect(spearmen).toBeGreaterThanOrEqual(army.length - spearmen);
   });
 
-  it('never has more soldiers and queued than its wanted army', () => {
+  it('raises recruitment by two after the first launch', () => {
     const world = aiWorld();
     const { player, inbox } = computer('medium');
+    const initial = AI_CONFIG.levels.medium.wantedArmy;
+    let launched = false;
+    let peak = 0;
     for (let i = 0; i < 9000; i += 20) {
       runWithComputers(world, inbox, [player], 20);
-      expect(soldiers(world).length + queued(world)).toBeLessThanOrEqual(AI_CONFIG.levels.medium.wantedArmy);
+      launched ||= soldiers(world).some((u) => u.order === 'attack');
+      peak = Math.max(peak, soldiers(world).length + queued(world));
+      expect(peak).toBeLessThanOrEqual(initial + (launched ? AI_CONFIG.waveGrowth : 0));
+      if (peak === initial + AI_CONFIG.waveGrowth) break;
     }
+    expect(peak).toBe(initial + 2);
   });
 
   it('attacks an enemy Spearman inside its home area within 2 thinks', () => {

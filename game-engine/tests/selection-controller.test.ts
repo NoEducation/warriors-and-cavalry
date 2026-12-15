@@ -1,3 +1,4 @@
+import { EN, PL, type TextPick } from '../src/i18n/messages';
 import { type CommandSender, senderFor } from '../src/game/command-sender';
 import { LocalInbox } from '../src/multiplayer/local-inbox';
 import * as THREE from 'three';
@@ -156,6 +157,17 @@ describe('SelectionController', () => {
     expect(world.unitById(a)).toMatchObject({ order: 'attack', target: { type: 'building', id: granary.id } });
   });
 
+  it('targets a defended structure when the group includes siege engines', () => {
+    const world = warWorld();
+    const ram = world.spawnUnit(0, UnitKind.BatteringRam, 92, 92);
+    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.Tower, tx: 98, ty: 89 }, 1).ok).toBe(true);
+    world.spawnUnit(1, UnitKind.Archer, 98, 89);
+    const selection = new SelectionController(senderFor(new LocalInbox()));
+    selection.select(world, [ram.id], false);
+    selection.orderAt(world, { tx: 98, ty: 89 });
+    expect(ram.target).toEqual({ type: 'building', id: world.objectAt(98, 89)!.id });
+  });
+
   it('a right click on an own building moves there', () => {
     const world = warWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 40, 40).id;
@@ -221,4 +233,21 @@ describe('SelectionController voices', () => {
     selection.orderAt(world, { tx: 9, ty: 2 });
     expect(said).toEqual([]);
   });
+});
+
+it('confirms the precise target in both languages and ignores rejected orders', () => {
+  const world = warWorld();
+  const messages: TextPick[] = [];
+  const selection = new SelectionController(senderFor(new LocalInbox()), undefined, (text) => messages.push(text));
+  const id = world.spawnUnit(0, UnitKind.Spearman, 58, 60).id;
+  selection.select(world, [id], false);
+  expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.Wall, tx: 85, ty: 85 }, 1).ok).toBe(true);
+  world.spawnUnit(1, UnitKind.Archer, 86, 85);
+  selection.orderAt(world, { tx: 85, ty: 85 });
+  expect(world.unitById(id)?.target).toEqual({ type: 'building', id: world.objectAt(85, 85)!.id });
+  selection.orderAt(world, { tx: 86, ty: 85 });
+  selection.orderAt(world, { tx: 65, ty: 62 });
+  expect(selection.orderAt(world, { tx: -1, ty: -1 })?.ok).toBe(false);
+  expect(messages.map((text) => text(EN))).toEqual(['Attack · Enemy Wall', 'Attack · Enemy Archer', 'Move to (65, 62)']);
+  expect(messages.map((text) => text(PL))).toEqual(['Atak · Mur wroga', 'Atak · Łucznik wroga', 'Ruch do (65, 62)']);
 });

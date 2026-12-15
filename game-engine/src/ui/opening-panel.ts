@@ -8,6 +8,7 @@ const URGENT_TICKS = 300;
 
 export class OpeningPanel {
   private readonly element: HTMLDivElement;
+  private readonly objective: HTMLDivElement;
   private readonly clock: HTMLDivElement;
   private readonly rows: HTMLLIElement[] = [];
   /** What the panel last showed, so the DOM changes only when it does. */
@@ -22,6 +23,9 @@ export class OpeningPanel {
     this.element.className = 'panel opening-panel';
     this.element.hidden = true;
     texts.bind(this.element.appendChild(document.createElement('h2')), (m) => m.hud.opening.title);
+    this.objective = this.element.appendChild(document.createElement('div'));
+    this.objective.className = 'war-objective';
+    texts.bind(this.objective, (m) => m.hud.objective);
     const list = this.element.appendChild(document.createElement('ul'));
     for (const kind of OPENING_KINDS) {
       const row = list.appendChild(document.createElement('li'));
@@ -33,11 +37,12 @@ export class OpeningPanel {
   }
 
   /** Shows `view` while the opening lasts; hides the panel otherwise (null: no match). Cheap; call every frame. */
-  public update(view: OpeningView | null): void {
-    const key = view ? `${view.phase}|${view.ticksLeft}|${view.placed.join(',')}` : '';
+  public update(view: OpeningView | null, war: boolean): void {
+    const key = view ? `${war}|${view.phase}|${view.ticksLeft}|${view.placed.join(',')}` : '';
     if (key === this.shown) return;
     this.shown = key;
     this.element.hidden = view?.phase !== 'opening';
+    this.objective.hidden = !war;
     if (!view) return;
     view.placed.forEach((placed, i) => this.rows[i].classList.toggle('done', placed));
     this.clock.textContent = openingClockText(view.ticksLeft);

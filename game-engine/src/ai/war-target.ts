@@ -1,4 +1,4 @@
-// What an attack group goes for: the nearest enemy building, castle pieces last, else the enemy Keep.
+// Full armies besiege the Keep. Small parties raid exposed producers first.
 import type { MapObject } from '../sim/map-object';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
@@ -7,9 +7,6 @@ import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
 import { centreOf } from './rally-point';
 import type { RealmSnapshot } from './realm-snapshot';
-
-/** Kinds an attack passes over while any other enemy building stands near. */
-const CASTLE_PIECES: readonly ObjectKind[] = Object.freeze([ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Stairs]);
 
 /** Kinds that guard a gathering building: an enemy one within `AI_CONFIG.exposedRadius` tiles makes it not exposed. */
 const GUARDS: readonly ObjectKind[] = Object.freeze([ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower]);
@@ -39,39 +36,29 @@ function exposedGatherer(world: World, snapshot: RealmSnapshot, centre: TileCoor
   return best;
 }
 
-/**
- * The id of the building a group centred on `centre` attacks. With `raidsEconomy`, first the nearest exposed enemy
- * gathering building (see `AI_CONFIG.exposedRadius`; lowest id on a tie). Else the standing enemy building nearest it
- * within `AI_CONFIG.castleSkipRadius` tiles, walls, gates and stairs only when nothing else is within that radius
- * (lowest id on a tie); else the enemy Keep; null when there is none.
- */
+/** Prefer exposed gatherers on raids, then the nearest economic building. Break ties by ascending id. */
 export function attackTarget(
   world: World,
   snapshot: RealmSnapshot,
   centre: TileCoord,
   raidsEconomy: boolean,
 ): number | null {
-  if (raidsEconomy) {
-    const raid = exposedGatherer(world, snapshot, centre);
-    if (raid !== null) return raid.id;
-  }
-  const limit = AI_CONFIG.castleSkipRadius * AI_CONFIG.castleSkipRadius;
-  let other: MapObject | null = null;
-  let otherDistance = 0;
-  let piece: MapObject | null = null;
-  let pieceDistance = 0;
+  const keep = snapshot.enemyKeep?.id ?? null;
+  if (!raidsEconomy && keep !== null) return keep;
+  const exposed = exposedGatherer(world, snapshot, centre);
+  if (exposed) return exposed.id;
+  let best = keep;
+  let nearest = Infinity;
   for (const building of snapshot.enemyBuildings) {
+    const { kind } = building;
+    if (!OBJECT_KINDS[kind].production && kind !== ObjectKind.Hovel &&
+        kind !== ObjectKind.Stockpile && kind !== ObjectKind.Granary) continue;
     if (world.buildingHitPoints(building.id) === null) continue;
     const at = centreOf(building);
     const distance = (at.tx - centre.tx) ** 2 + (at.ty - centre.ty) ** 2;
-    if (distance > limit) continue;
-    if (CASTLE_PIECES.includes(building.kind)) {
-      if (piece === null || distance < pieceDistance) [piece, pieceDistance] = [building, distance];
-    } else if (other === null || distance < otherDistance) {
-      [other, otherDistance] = [building, distance];
-    }
+    if (distance < nearest) [best, nearest] = [building.id, distance];
   }
-  return (other ?? piece ?? snapshot.enemyKeep)?.id ?? null;
+  return best;
 }
 
 /** True when the building `id` still stands, can be attacked and belongs to an enemy in `snapshot`. */

@@ -5,6 +5,9 @@ import { plural } from '../plural';
 const RAIDERS = { one: 'najeźdźca', few: 'najeźdźcy', many: 'najeźdźców' };
 
 export const hud: Messages['hud'] = {
+  objective: 'Zniszcz wszystkie wrogie twierdze, aby wygrać.',
+  attackOrder: (target) => `Atak · ${target} wroga`,
+  moveOrder: (x, y) => `Ruch do (${x}, ${y})`,
   newMap: 'Nowa mapa',
   clock: (day, time) => `Dzień ${day} · ${time}`,
   paused: 'Pauza',

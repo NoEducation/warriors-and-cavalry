@@ -42,13 +42,13 @@ export function buildingInfoLines(view: BuildingInfoView): TextPick[] {
     lines.push((m) => m.panel.stores(stored.map((k) => `${info.storage[k]} ${m.build.amounts[k]}`).join(', ')));
   }
   if (view.kind === ObjectKind.Keep) {
-    const { soldiers, workplaces } = KEEP_CONFIG.upgraded;
+    const { soldiers, buildings } = KEEP_CONFIG.upgraded;
     const kinds = [ObjectKind.WoodcutterHut, ObjectKind.Quarry, ObjectKind.IronMine] as const;
     lines.push((m) => view.upgraded ? m.panel.upgraded : m.panel.upgradeBenefits);
     lines.push((m) => m.panel.soldiers(view.upgraded ? String(soldiers) : view.soldiers.room + ' → ' + soldiers));
     for (const kind of kinds) {
-      const current = view.upgraded ? '' : KEEP_CONFIG.base.workplaces[kind] + ' → ';
-      lines.push((m) => m.names.objects[kind] + ' · ' + current + workplaces[kind]);
+      const current = view.upgraded ? '' : KEEP_CONFIG.base.buildings[kind] + ' → ';
+      lines.push((m) => m.names.objects[kind] + ' · ' + current + buildings[kind]);
     }
   }
   return lines;

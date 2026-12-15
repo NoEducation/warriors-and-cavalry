@@ -46,16 +46,6 @@ interface Producer {
 }
 
 export class Production {
-  /** Whether this realm already has every workplace allowed for this kind. */
-  public atLimit(kind: ObjectKind, limit: number | undefined): boolean {
-    if (limit === undefined) return false;
-    let count = 0;
-    for (const { object } of this.producers.values()) {
-      if (object.kind === kind && ++count >= limit) return true;
-    }
-    return false;
-  }
-
   /** Producers by object id; ids only increase, so insertion order is ascending id order. */
   private readonly producers = new Map<number, Producer>();
 

@@ -107,7 +107,7 @@ export class ComputerBrain {
     economy: EconomyView,
     population: PopulationSummary,
   ): BuildRequest[] {
-    const out = this.army.buildRequests(snapshot, this.profile).filter(
+    const out = this.army.buildRequests(snapshot, this.war.armyProfile(this.profile, snapshot.keep?.upgraded)).filter(
       (request) =>
         !this.drops.droppedKinds.has(request.kind) &&
         !this.held(request.kind, snapshot) &&
@@ -130,7 +130,7 @@ export class ComputerBrain {
 
   /** The army's `trainUnit` commands (none when `placed`), the tower watch's posts and the home area's defence. */
   private armyCommands(world: World, snapshot: RealmSnapshot, economy: EconomyView, placed: boolean): WorldCommand[] {
-    const out: WorldCommand[] = placed ? [] : [...this.army.train(world, snapshot, economy, this.profile)];
+    const out: WorldCommand[] = placed ? [] : [...this.army.train(world, snapshot, economy, this.war.armyProfile(this.profile, snapshot.keep?.upgraded))];
     const area = world.homeAreas.find((home) => home.slot === this.slot);
     out.push(...this.towers.commands(snapshot, this.profile, this.war.group));
     const posted = this.towers.posted;

@@ -1,4 +1,4 @@
-// Independent training queues for each player’s Barracks.
+// Independent training queues for each player's barracks and siege workshops.
 import { COMBAT_CONFIG } from './combat-config';
 import type { MapObject } from './map-object';
 import { ObjectKind } from './object-kind';
@@ -64,7 +64,7 @@ export class Training {
 
   /** Call for every object added to the world: a Barracks gets an empty queue. */
   public buildingAdded(object: MapObject): void {
-    if (object.kind !== ObjectKind.Barracks) return;
+    if (object.kind !== ObjectKind.Barracks && object.kind !== ObjectKind.SiegeWorkshop) return;
     const owner = object.owner ?? 0;
     this.queues.set(object.id, { barracks: object, owner, entries: [], nextId: 1, progress: 0 });
   }

@@ -1,3 +1,4 @@
+import { BUILDING_LIMITS, type BuildingLimits } from '../sim/building-limits';
 // HTML build bar: category tabs (with Demolish at their end) above a tray with the open category's buttons.
 // Shows the active tool, opening its category, and dims what cannot be paid.
 import { BUILD_CATEGORIES, BUILD_TOOLS, type BuildCategory, type BuildTool, categoryOf, sameTool } from './build-tool';
@@ -10,6 +11,7 @@ import { toolAllowed } from './tool-allowed';
 import type { TextScope } from '../i18n/text-scope';
 
 export class BuildBar {
+  private limits = BUILDING_LIMITS;
   private readonly buttons: BuildButton[] = [];
   private readonly tabs = new Map<BuildCategory, HTMLButtonElement>();
   private active: BuildTool = null;
@@ -61,6 +63,13 @@ export class BuildBar {
     for (const button of this.buttons) button.setActive(sameTool(tool, button.entry.tool));
     const category = categoryOf(tool);
     if (category !== null) this.openCategory(category);
+  }
+
+  /** Refresh tooltips on an upgrade, keep loss or a change of world. */
+  public setLimits(limits: BuildingLimits): void {
+    if (this.limits === limits) return;
+    this.limits = limits;
+    for (const button of this.buttons) button.setLimit(limits);
   }
 
   /**

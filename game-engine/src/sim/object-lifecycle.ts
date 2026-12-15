@@ -45,7 +45,10 @@ export class ObjectLifecycle implements WallSite {
     const matchFailure = match.placeFailure(kind, slot);
     if (matchFailure) return { ok: false, reason: matchFailure };
     const realm = this.parts.realms.of(slot);
-    if (realm?.production.atLimit(kind, realm.limits.workplaces[kind])) return { ok: false, reason: 'GathererLimit' };
+    const limit = realm?.limits.buildings[kind];
+    if (limit !== undefined && (realm?.counts.get(kind) ?? 0) >= limit) {
+      return { ok: false, reason: 'BuildingLimit' };
+    }
     const isFree = (footprint: Footprint): boolean => index.isFree(footprint);
     const kindAt = (x: number, y: number): ObjectKind | undefined => index.objectAt(x, y)?.kind;
     return checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint, slot));

@@ -1,3 +1,4 @@
+import { warWorld } from './match-world';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OpeningView } from '../src/sim/opening';
 import { Translator } from '../src/i18n/translator';
@@ -75,11 +76,24 @@ describe('BuildBar during the opening', () => {
     expect(button('Granary').disabled).toBe(false);
   });
 
+  it('refreshes limits across upgrades, language changes and fresh worlds', () => {
+    const world = warWorld();
+    const translator = new Translator('en');
+    const bar = new BuildBar(new FakeElement() as unknown as HTMLElement, translator.scope(), () => {});
+    const base = world.buildingLimits;
+    world.apply({ type: 'upgradeKeep', objectId: world.objectAt(22, 22)!.id });
+    bar.setLimits(world.buildingLimits);
+    translator.setLanguage('pl');
+    expect(button('Chata drwala').title).toMatch(/Limit 14$/);
+    bar.setLimits(base);
+    expect(button('Chata drwala').title).toMatch(/Limit 10$/);
+  });
+
   it('names its buttons in Polish once the language changes', () => {
     const translator = new Translator('en');
     new BuildBar(new FakeElement() as unknown as HTMLElement, translator.scope(), () => {});
     translator.setLanguage('pl');
-    expect(button('Twierdza').title).toBe('Twierdza (1): 50 drewna, 40 kamienia');
+    expect(button('Twierdza').title).toBe('Twierdza (1): 50 drewna, 40 kamienia · Limit 1');
     expect(button('Chata drwala').title).toMatch(/^Chata drwala \(3\): \d+ drewna/);
     expect(made.some((e) => e.textContent === 'Zamek')).toBe(true);
     expect(made.some((e) => e.dataFree === 'za darmo')).toBe(true);
