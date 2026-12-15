@@ -6,13 +6,13 @@
 
 #hud {
   position: absolute;
-  top: 43px;
+  top: 36px;
   left: 50%;
   translate: -50% 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 3px 12px;
+  padding: 2px 9px;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -476,7 +476,7 @@ body.in-menu {
 /* The opening stage's panel: top centre below the resource bar, what to raise and the time left. */
 .opening-panel {
   position: absolute;
-  top: 84px;
+  top: 70px;
   left: 50%;
   transform: translateX(-50%);
   min-width: 240px;
@@ -496,7 +496,7 @@ body.in-menu {
 .opening-panel ul {
   display: flex;
   justify-content: center;
-  gap: 18px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -643,7 +643,7 @@ body.in-menu .opening-panel {
 /* "3 raiders approach from the north-east!": above the build bar, with an arrow toward them; clicks pass through. */
 .raid-warning {
   position: absolute;
-  bottom: calc(var(--tray-height) + 72px);
+  bottom: calc(var(--tray-height) + 58px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -698,8 +698,8 @@ body.in-menu .opening-panel {
    canvas, its padding and border), clicks pass through. */
 .online-badge {
   position: absolute;
-  top: 44px;
-  right: 224px;
+  top: 40px;
+  right: 174px;
   padding: 3px 10px;
   font-size: 13px;
   border-radius: 4px;
