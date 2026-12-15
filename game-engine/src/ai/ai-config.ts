@@ -77,7 +77,9 @@ export const AI_CONFIG: Readonly<{
   flankDistance: number;
   /** Ticks after an attack started when both halves strike even if not every member reached its point. */
   flankWaitTicks: number;
-  /** Fewest trees a new Woodcutter hut wants within its woodcutter's tree radius. */
+  /** Prefer hut sites with a grove this close to shorten trips. */
+  hutGroveRadius: number;
+  /** Fewest nearby trees for a preferred hut site. */
   hutMinTrees: number;
   /** A resource at this share (tenths) of capacity asks for storage (up to the profile's `storage` caps). */
   storageFullTenths: number;
@@ -183,6 +185,7 @@ export const AI_CONFIG: Readonly<{
   flankDistance: 12,
   flankWaitTicks: 1200,
   storageFullTenths: 9,
+  hutGroveRadius: 8,
   hutMinTrees: 10,
   wallMargins: Object.freeze([2, 3, 4, 5, 6]),
   wallAttempts: 2,

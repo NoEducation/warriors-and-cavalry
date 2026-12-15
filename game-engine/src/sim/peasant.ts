@@ -69,8 +69,8 @@ export class Peasant implements PeasantView, Walker {
     this._state = 'working';
   }
 
-  /** -> toTree: a woodcutter heads for the tree `treeId`, which it has claimed. */
-  public headToTree(treeId: number): void {
+  /** -> toTree: a woodcutter searches (null) or heads for the tree it has claimed. */
+  public headToTree(treeId: number | null): void {
     this._treeId = treeId;
     this._state = 'toTree';
   }

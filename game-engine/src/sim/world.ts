@@ -74,9 +74,8 @@ export class World {
     this.raidLevelOfMatch = setup?.raidStrength ?? 'medium';
     this.index = new ObjectIndex(map);
     const { players, homeSlot } = this.match;
-    const isTreeAt = (tx: number, ty: number): boolean => this.objectAt(tx, ty)?.kind === ObjectKind.Tree;
     const otherStart = setup?.startAmounts ?? ECONOMY_CONFIG.startAmounts;
-    this.realms = new Realms(this, map, players, homeSlot, economyState, otherStart, isTreeAt);
+    this.realms = new Realms(this, players, homeSlot, economyState, otherStart);
     const { index, structures, realms, stumps, listeners, match } = this;
     const destroy = (object: MapObject): void => this.lifecycle.remove(object);
     this.army = new Army(

@@ -1,5 +1,4 @@
-// The woodcutter's part of a trip: picking the nearest free tree in reach of its hut (started trees first), walking
-// there and chopping.
+// A woodcutter finishes started trees nearby, then looks farther afield as the grove runs out.
 import type { MapObject } from './map-object';
 import { OBJECT_KINDS, ObjectKind } from './object-kind';
 import { PATH_CONFIG } from './path-config';
@@ -8,11 +7,11 @@ import type { StepWalker } from './step-walker';
 import { type PathTarget, targetAtWalkEnd, targetTiles } from './path-targets';
 import type { PopulationHost } from './population-host';
 import type { TreeClaims } from './tree-claims';
-
-/** What picking a tree came to: heading for one, none free in reach, or free ones none of which it can reach. */
-type PickResult = 'heading' | 'none' | 'unreachable';
+import { findFreeTree } from './tree-search';
 
 export class WoodcutterTrips {
+  private readonly searches = new Map<number, ReturnType<typeof findFreeTree>>();
+
   /** Woodcutters of `world`, walked by `walker`, claiming trees in `claims` (shared with every other slot's woodcutters). */
   public constructor(
     private readonly world: PopulationHost,
@@ -22,8 +21,7 @@ export class WoodcutterTrips {
 
   /** True when `p` works at a building that needs trees (a woodcutter's hut). */
   public isWoodcutter(p: Peasant): boolean {
-    const workplace = this.world.objectById(p.workplaceId);
-    return workplace !== undefined && OBJECT_KINDS[workplace.kind].production?.treeRadius != null;
+    return this.world.objectById(p.workplaceId)?.kind === ObjectKind.WoodcutterHut;
   }
 
   /** `p` has reached its workplace: starts working there, or (a woodcutter) heads for the nearest free tree in reach. */
@@ -40,26 +38,42 @@ export class WoodcutterTrips {
     if (p.waitTicks > 0 && (p.state === 'toTree' || p.state === 'working')) {
       if (p.countDownWait()) this.lookForTree(p);
     } else if (p.state === 'toTree') {
-      this.tickToTree(p);
+      if (p.treeId === null) this.searchFarther(p);
+      else this.tickToTree(p);
     }
   }
 
-  /**
-   * True when `p` is a woodcutter waiting for a way to the free trees in reach of its hut, all of which it cannot
-   * reach now.
-   */
+  /** True while free trees exist but none can be reached. */
   public isCutOff(p: Peasant): boolean {
     return p.state === 'toTree' && p.waitTicks > 0;
   }
 
-  /**
-   * Heads `p` for the nearest free tree in reach of its hut. With none free it waits where it is (`noTrees`); with
-   * free ones it cannot reach it waits too (`isCutOff`); either way it looks again after the wait.
-   */
+  /** Try nearby trees first. If none are accessible, begin a map-wide search on the next tick. */
   private lookForTree(p: Peasant): void {
-    const result = this.pickTree(p);
-    if (result === 'none') p.waitAtWork();
-    else if (result === 'unreachable') p.waitForTree();
+    this.release(p);
+    const nearby = this.candidates(p.workplaceId);
+    const started = nearby.filter((tree) => this.world.treeChopsTaken(tree.id) > 0);
+    if (this.headFor(p, started) || (started.length < nearby.length && this.headFor(p, nearby))) return;
+    for (const object of this.world.objects()) {
+      if (!this.isFreeTree(object)) continue;
+      this.searches.set(p.id, findFreeTree(this.world, this.claims, p));
+      p.headToTree(null);
+      return;
+    }
+    p.waitAtWork();
+  }
+
+  /** Resume a distant search. Check the actual route before claiming, since buildings may have changed. */
+  private searchFarther(p: Peasant): void {
+    const result = this.searches.get(p.id)!.next();
+    if (!result.done) return;
+    this.searches.delete(p.id);
+    const id = result.value;
+    const { width, height } = this.world.map;
+    if (id !== null && this.walker.walkTo(p, this.world.accessTiles(id), width * height)) {
+      this.claims.claim(id, p.id);
+      p.headToTree(id);
+    } else p.waitForTree();
   }
 
   /**
@@ -70,7 +84,7 @@ export class WoodcutterTrips {
     const tree = p.treeId === null ? undefined : this.world.objectById(p.treeId);
     if (tree?.kind !== ObjectKind.Tree || this.walker.isNextStepBlocked(p)) {
       this.lookForTree(p);
-      if (p.state !== 'toTree' || p.waitTicks > 0) return;
+      if (p.treeId === null) return;
     }
     this.walker.tick(p);
     if (p.stepTicks > 0 || p.pathIndex < p.path.length) return;
@@ -80,40 +94,26 @@ export class WoodcutterTrips {
 
   /** Frees the tree `p` has claimed, if any. Call before it is removed or picks up its wood. */
   public release(p: Peasant): void {
+    this.searches.delete(p.id);
     if (p.treeId === null) return;
     this.claims.release(p.treeId);
     p.dropTree();
   }
 
-  /**
-   * Releases `p`'s tree, then searches toward the free started trees in reach (so trees get finished), and when none
-   * can be reached toward every free tree in reach; each search bounded by `treeSearchMaxExpanded`. Claims the tree
-   * the path ends next to.
-   */
-  private pickTree(p: Peasant): PickResult {
-    this.release(p);
-    const candidates = this.candidates(p.workplaceId);
-    if (candidates.length === 0) return 'none';
-    const started = candidates.filter((c) => this.world.treeChopsTaken(c.id) > 0);
-    const tree = (started.length > 0 ? this.headFor(p, started) : null) ?? this.headFor(p, candidates);
-    if (!tree) return 'unreachable';
+  /** Claim the tree next to the end of the shortest local walk. */
+  private headFor(p: Peasant, trees: readonly PathTarget[]): boolean {
+    if (!trees.length || !this.walker.walkTo(p, targetTiles(trees), PATH_CONFIG.treeSearchMaxExpanded)) return false;
+    const tree = targetAtWalkEnd(p, trees)!;
     this.claims.claim(tree.id, p.id);
     p.headToTree(tree.id);
-    return 'heading';
+    return true;
   }
 
-  /** Sets `p` walking to the nearest reachable tree of `trees` and returns it; null when none can be reached. */
-  private headFor(p: Peasant, trees: readonly PathTarget[]): PathTarget | null {
-    if (!this.walker.walkTo(p, targetTiles(trees), PATH_CONFIG.treeSearchMaxExpanded)) return null;
-    return targetAtWalkEnd(p, trees) ?? null;
-  }
-
-  /** The unclaimed trees within the tree radius of hut `hutId` (Chebyshev from its footprint), row by row. */
+  /** Nearby trees in row order for the fast local search. */
   private candidates(hutId: number): PathTarget[] {
-    const hut = this.world.objectById(hutId);
-    const info = hut ? OBJECT_KINDS[hut.kind] : undefined;
-    const r = info?.production?.treeRadius;
-    if (!hut || !info || r == null) return [];
+    const hut = this.world.objectById(hutId)!;
+    const info = OBJECT_KINDS[hut.kind];
+    const r = PATH_CONFIG.localTreeRadius;
     const { map } = this.world;
     const found: PathTarget[] = [];
     for (let ty = Math.max(0, hut.ty - r); ty <= Math.min(map.height - 1, hut.ty + info.height - 1 + r); ty++) {

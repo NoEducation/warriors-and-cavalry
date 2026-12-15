@@ -1,6 +1,5 @@
 // Every playing slot's realm, in slot order, and the per-realm steps the world runs over all of them.
 import { Economy } from './economy';
-import type { GameMap } from './game-map';
 import { IdCounter } from './id-counter';
 import type { MapObject } from './map-object';
 import type { PeasantView } from './peasant-view';
@@ -16,21 +15,19 @@ export class Realms {
   private readonly ids: IdCounter;
 
   /**
-   * One realm per slot of `players` in `world` on `map`: the home slot holds `homeEconomy`, every other slot a new
-   * economy starting with `otherStart`. `isTreeAt` says whether a tree stands on a tile. One peasant id counter and
+   * One realm per slot of `players` in `world`: the home slot holds `homeEconomy`, every other slot a new
+   * economy starting with `otherStart`. One peasant id counter and
    * one set of tree claims are shared by all realms. Create once per world.
    */
   public constructor(
     world: PopulationHost,
-    map: GameMap,
     players: readonly number[],
     homeSlot: number,
     homeEconomy: Economy,
     otherStart: ResourceAmounts,
-    isTreeAt: (tx: number, ty: number) => boolean,
   ) {
     this.ids = new IdCounter();
-    const shared = { world, map, isTreeAt, ids: this.ids, claims: new TreeClaims() };
+    const shared = { world, ids: this.ids, claims: new TreeClaims() };
     const slots = [...players].sort((a, b) => a - b);
     this.realms = slots.map((slot) => new Realm(slot, slot === homeSlot ? homeEconomy : new Economy(otherStart), shared));
   }

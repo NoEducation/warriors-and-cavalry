@@ -103,7 +103,6 @@ describe('the computer army', () => {
     const barracks = [...world.objects()].find((o) => o.owner === 1 && o.kind === ObjectKind.Barracks)!;
     expect(world.apply({ type: 'demolish', objectId: barracks.id }, 1).ok).toBe(true);
     expect(owned(world, ObjectKind.Barracks)).toBe(1);
-    // Its first opening hut runs out of trees meanwhile and is replaced first (the opening list comes first).
     runWithComputers(world, inbox, [player], 1500);
     expect(owned(world, ObjectKind.Barracks)).toBe(2);
   });

@@ -32,7 +32,7 @@ export const hud = {
   outcome: { victory: 'Victory! The rival keep has fallen', draw: 'Draw: no castle stands', defeat: 'Defeat' },
   production: {
     working: 'working',
-    noTrees: 'no trees nearby',
+    noTrees: 'no free trees',
     noInput: 'needs iron',
     workerFetching: 'fetching iron',
     storageFull: 'storage full',

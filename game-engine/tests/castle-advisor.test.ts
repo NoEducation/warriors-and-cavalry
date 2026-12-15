@@ -10,7 +10,7 @@ import { TreeTally } from '../src/ai/tree-tally';
 import { WallRing } from '../src/ai/wall-ring';
 import { Footprint } from '../src/sim/footprint';
 import type { MapObject } from '../src/sim/map-object';
-import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
+import { ObjectKind } from '../src/sim/object-kind';
 import type { TileCoord } from '../src/sim/tile-coord';
 import { UnitKind } from '../src/sim/unit-kind';
 import type { World } from '../src/sim/world';
@@ -70,9 +70,9 @@ class CastleMind {
   }
 }
 
-/** True when a Woodcutter hut at (tx, ty) reaches tile `t` (the woodcutters' tree radius from its footprint). */
+/** True when a Woodcutter hut at (tx, ty) reaches tile `t` (the preferred grove distance from its footprint). */
 function reaches(tx: number, ty: number, t: TileCoord): boolean {
-  const r = TreeTally.reach(tx, ty, 2, 2, OBJECT_KINDS[ObjectKind.WoodcutterHut].production!.treeRadius!);
+  const r = TreeTally.reach(tx, ty, 2, 2, AI_CONFIG.hutGroveRadius);
   return t.tx >= r.x0 && t.tx <= r.x1 && t.ty >= r.y0 && t.ty <= r.y1;
 }
 

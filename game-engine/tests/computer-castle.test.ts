@@ -183,7 +183,7 @@ describe('the Hard computer castle', () => {
 /** The tick of the long peaceful game's end, and the stretch before it in which income must still come in. */
 const LONG_GAME = { end: 18000, lastStretch: 3000 } as const;
 
-// The forest world: on the default one the few trees run out and huts fall with or without walls (same numbers).
+// The forest world supplies enough wood for sustained expansion with or without walls.
 describe('the Hard computer castle after a long peaceful game', () => {
   const world = aiWorld({ forest: true });
   const inbox = new LocalInbox();

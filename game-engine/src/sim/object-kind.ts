@@ -30,8 +30,6 @@ export interface ProductionInfo {
   readonly resource: ResourceKind;
   readonly cycleTicks: number;
   readonly yield: number;
-  /** Works only while a tree stands within this many tiles of the footprint; null when trees do not matter. */
-  readonly treeRadius: number | null;
   /** What its worker must fetch from storage before each cycle; absent when it makes something from nothing. */
   readonly input?: Load;
 }
@@ -118,7 +116,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     buildable: true,
     cost: resources(20, 0, 0),
     gathering: true,
-    production: { resource: ResourceKind.Wood, cycleTicks: 100, yield: 4, treeRadius: 8 },
+    production: { resource: ResourceKind.Wood, cycleTicks: 100, yield: 4 },
   },
   [ObjectKind.Stockpile]: {
     ...PLAIN,
@@ -147,7 +145,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     cost: resources(30, 0, 0),
     ground: TileType.Quarry,
     gathering: true,
-    production: { resource: ResourceKind.Stone, cycleTicks: 150, yield: 16, treeRadius: null },
+    production: { resource: ResourceKind.Stone, cycleTicks: 150, yield: 16 },
   },
   [ObjectKind.WheatFarm]: {
     ...PLAIN,
@@ -158,7 +156,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     cost: resources(20, 0, 0),
     grassOnly: true,
     gathering: true,
-    production: { resource: ResourceKind.Food, cycleTicks: 200, yield: 3, treeRadius: null },
+    production: { resource: ResourceKind.Food, cycleTicks: 200, yield: 3 },
   },
   [ObjectKind.Wall]: { ...CASTLE, hitPoints: 150, width: 1, height: 1, cost: resources(0, 2, 0) },
   [ObjectKind.Gate]: { ...CASTLE, hitPoints: 200, width: 1, height: 1, cost: resources(0, 6, 0) },
@@ -182,7 +180,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     cost: resources(30, 0, 0),
     ground: TileType.IronOre,
     gathering: true,
-    production: { resource: ResourceKind.Iron, cycleTicks: 200, yield: 4, treeRadius: null },
+    production: { resource: ResourceKind.Iron, cycleTicks: 200, yield: 4 },
   },
   [ObjectKind.Blacksmith]: {
     ...PLAIN,
@@ -192,7 +190,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     buildable: true,
     cost: resources(40, 10, 0),
     grassOnly: true,
-    production: { resource: ResourceKind.Swords, cycleTicks: 300, yield: 1, treeRadius: null, input: { resource: ResourceKind.Iron, amount: 2 } },
+    production: { resource: ResourceKind.Swords, cycleTicks: 300, yield: 1, input: { resource: ResourceKind.Iron, amount: 2 } },
   },
   [ObjectKind.Armourer]: {
     ...PLAIN,
@@ -202,7 +200,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     buildable: true,
     cost: resources(40, 10, 0),
     grassOnly: true,
-    production: { resource: ResourceKind.Armour, cycleTicks: 400, yield: 1, treeRadius: null, input: { resource: ResourceKind.Iron, amount: 3 } },
+    production: { resource: ResourceKind.Armour, cycleTicks: 400, yield: 1, input: { resource: ResourceKind.Iron, amount: 3 } },
   },
   [ObjectKind.Stairs]: { ...CASTLE, hitPoints: 60, width: 1, height: 1, cost: resources(0, 3, 0), needsWall: true },
 });

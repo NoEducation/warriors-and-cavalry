@@ -17,14 +17,10 @@ function flatMap(): GameMap {
   return new GameMap(SIZE, SIZE, 1, new Float32Array((SIZE + 1) * (SIZE + 1)), tiles);
 }
 
-/** A Production on a flat map whose trees stand on the tiles in `trees` ("tx,ty"). */
-function production(trees: Set<string>, economy = new Economy(resources(80, 40, 50))): Production {
-  return new Production(flatMap(), economy, (tx, ty) => trees.has(`${tx},${ty}`));
-}
-
 /** A Woodcutter's hut at (20, 20) (covering 20..21) with a tree at `tree`, worked on `economy`. */
 function hutProduction(tree: [number, number] | null, economy?: Economy): { production: Production; hut: MapObject } {
-  const p = production(new Set(tree ? [`${tree[0]},${tree[1]}`] : []), economy);
+  const p = new Production(economy ?? new Economy(resources(80, 40, 50)));
+  if (tree) p.added({ id: 2, kind: ObjectKind.Tree, tx: tree[0], ty: tree[1] });
   const hut: MapObject = { id: 1, kind: ObjectKind.WoodcutterHut, tx: 20, ty: 20 };
   p.added(hut);
   return { production: p, hut };
@@ -54,39 +50,29 @@ describe('Production', () => {
     expect(economy.amount(WOOD)).toBe(80);
   });
 
-  it('needs a tree within 8 tiles of the footprint, counted per axis', () => {
-    for (const tree of [[29, 20], [20, 29], [29, 29], [12, 12]] as [number, number][]) {
-      const { production: p, hut } = hutProduction(tree);
-      expect(p.state(hut.id)?.status, `tree at ${tree}`).toBe('working');
-    }
-    for (const tree of [[30, 20], [21, 30], [11, 21], [30, 30]] as [number, number][]) {
-      const { production: p, hut } = hutProduction(tree);
-      expect(run(p, 500), `tree at ${tree}`).toEqual([]);
-      expect(p.state(hut.id), `tree at ${tree}`).toEqual({ status: 'noTrees', progress: 0, cycleTicks: 100 });
-    }
+  it('produces wood when the only tree is at the far edge of the map', () => {
+    const { production: p, hut } = hutProduction([63, 63]);
+    expect(run(p, 100)).toEqual([{ buildingId: hut.id, resource: WOOD, amount: 4 }]);
   });
 
-  it('starts working when a tree is added nearby', () => {
-    const trees = new Set<string>();
-    const p = production(trees);
+  it('starts working when a tree is added', () => {
+    const p = new Production(new Economy(resources(80, 40, 50)));
     const hut: MapObject = { id: 1, kind: ObjectKind.WoodcutterHut, tx: 20, ty: 20 };
     p.added(hut);
     expect(p.state(hut.id)?.status).toBe('noTrees');
-    trees.add('25,25');
     p.added({ id: 2, kind: ObjectKind.Tree, tx: 25, ty: 25 });
     expect(p.state(hut.id)?.status).toBe('working');
   });
 
-  it('rechecks the trees when a nearby tree is removed', () => {
-    const trees = new Set(['24,20', '40,40']);
-    const p = production(trees, new Economy(NO_RESOURCES)); // wood below capacity, so only the trees decide
+  it('stops only when the last standing tree is removed', () => {
+    const p = new Production(new Economy(NO_RESOURCES));
+    p.added({ id: 2, kind: ObjectKind.Tree, tx: 24, ty: 20 });
+    p.added({ id: 3, kind: ObjectKind.Tree, tx: 40, ty: 40 });
     const hut: MapObject = { id: 1, kind: ObjectKind.WoodcutterHut, tx: 20, ty: 20 };
     p.added(hut);
     expect(p.state(hut.id)?.status).toBe('working');
-    trees.delete('40,40');
     p.removed({ id: 3, kind: ObjectKind.Tree, tx: 40, ty: 40 });
     expect(p.state(hut.id)?.status).toBe('working');
-    trees.delete('24,20');
     p.removed({ id: 2, kind: ObjectKind.Tree, tx: 24, ty: 20 });
     expect(p.state(hut.id)?.status).toBe('noTrees');
     p.tick(ALWAYS);
@@ -94,7 +80,7 @@ describe('Production', () => {
   });
 
   it('runs a Quarry and a Wheat farm on their own cycles', () => {
-    const p = production(new Set());
+    const p = new Production(new Economy(resources(80, 40, 50)));
     const quarry: MapObject = { id: 1, kind: ObjectKind.Quarry, tx: 20, ty: 20 };
     const farm: MapObject = { id: 2, kind: ObjectKind.WheatFarm, tx: 40, ty: 40 };
     p.added(quarry);
@@ -108,7 +94,7 @@ describe('Production', () => {
   });
 
   it('runs an Iron mine slower than a Quarry: 4 iron every 200 ticks', () => {
-    const p = production(new Set());
+    const p = new Production(new Economy(resources(80, 40, 50)));
     const mine: MapObject = { id: 1, kind: ObjectKind.IronMine, tx: 20, ty: 20 };
     p.added(mine);
     expect(run(p, 199)).toEqual([]);
@@ -134,8 +120,8 @@ describe('Production', () => {
   });
 
   it('advances only the buildings whose worker is present, each on its own schedule', () => {
-    const trees = new Set(['24,20']);
-    const p = production(trees);
+    const p = new Production(new Economy(resources(80, 40, 50)));
+    p.added({ id: 3, kind: ObjectKind.Tree, tx: 24, ty: 20 });
     const a: MapObject = { id: 1, kind: ObjectKind.WoodcutterHut, tx: 20, ty: 20 };
     const b: MapObject = { id: 2, kind: ObjectKind.WoodcutterHut, tx: 26, ty: 20 };
     p.added(a);
@@ -179,7 +165,7 @@ describe('Production with an input', () => {
 
   /** A Blacksmith at (30, 30) worked on `economy`. */
   function smithy(economy = new Economy(resources(80, 40, 50, 10))): { production: Production; smith: MapObject } {
-    const p = production(new Set(), economy);
+    const p = new Production(economy);
     const smith: MapObject = { id: 7, kind: ObjectKind.Blacksmith, tx: 30, ty: 30 };
     p.added(smith);
     return { production: p, smith };
@@ -190,14 +176,12 @@ describe('Production with an input', () => {
       resource: ResourceKind.Swords,
       cycleTicks: 300,
       yield: 1,
-      treeRadius: null,
       input: IRON_IN,
     });
     expect(OBJECT_KINDS[ObjectKind.Armourer].production).toEqual({
       resource: ResourceKind.Armour,
       cycleTicks: 400,
       yield: 1,
-      treeRadius: null,
       input: { resource: ResourceKind.Iron, amount: 3 },
     });
   });

@@ -33,7 +33,7 @@ export const hud: Messages['hud'] = {
   outcome: { victory: 'Zwycięstwo! Twierdza rywala upadła', draw: 'Remis: nie stoi żaden zamek', defeat: 'Porażka' },
   production: {
     working: 'pracuje',
-    noTrees: 'brak drzew w pobliżu',
+    noTrees: 'brak wolnych drzew',
     noInput: 'brak żelaza',
     workerFetching: 'przynosi żelazo',
     storageFull: 'skład pełny',
