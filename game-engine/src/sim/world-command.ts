@@ -84,6 +84,7 @@ export interface CommandFailure {
     | 'NotDemolishable'
     | 'KeepDuringOpening'
     | 'UnknownCommand'
+    | 'StructuresOnly'
     | 'NotABarracks'
     | 'RecruitGone'
     | 'QueueFull'

@@ -1,6 +1,7 @@
 // The simulation state: a map, the objects standing on it and the camp's economy, changed only through commands.
 import type { AnimalKind } from './animal-kind';
 import type { AnimalView } from './animal-view';
+import type { FlyingRock } from './battlefield';
 import { Army, type SoldierSummary } from './army';
 import { Economy, ECONOMY_CONFIG, type EconomyView } from './economy';
 import type { GameMap } from './game-map';
@@ -180,6 +181,11 @@ export class World {
   /** All soldiers and raiders in ascending id order. */
   public units(): Iterable<UnitView> {
     return this.army.units();
+  }
+
+  /** Catapult stones still in flight. */
+  public get rocks(): readonly FlyingRock[] {
+    return this.army.rocks;
   }
 
   /** The unit `id`, or undefined when there is none. */

@@ -13,6 +13,9 @@ export function feedArmy(hash: number, world: World): number {
     const hp = world.buildingHitPoints(object.id);
     if (hp && hp.current < hp.max) hash = feedInt32(feedInt32(hash, object.id), hp.current);
   }
+  for (const rock of world.rocks) {
+    for (const value of [rock.launch, rock.targetId, rock.owner, rock.unitId]) hash = feedInt32(hash, value);
+  }
   for (const unit of world.units()) hash = feedUnit(hash, unit);
   for (const [id, queue] of world.trainingQueues()) {
     hash = feedInt32(feedInt32(hash, id), queue.entries.length);

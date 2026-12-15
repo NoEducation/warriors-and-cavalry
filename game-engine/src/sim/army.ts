@@ -3,7 +3,7 @@ import { firstAccessTile } from './access-order';
 import { livingUnitsOf } from './living-units-of';
 import type { ArmyHost } from './army-host';
 import { ArmyOrders } from './army-orders';
-import { Battlefield } from './battlefield';
+import { Battlefield, type FlyingRock } from './battlefield';
 import { Breach } from './breach';
 import type { MapObject } from './map-object';
 import { OBJECT_KINDS, ObjectKind } from './object-kind';
@@ -17,7 +17,7 @@ import { StepWalker } from './step-walker';
 import { Training, type TrainingQueueView } from './training';
 import { Unit } from './unit';
 import { type Owner, RAIDERS } from './owner';
-import { UnitKind, UNIT_KINDS } from './unit-kind';
+import { trainedAt, UnitKind, UNIT_KINDS } from './unit-kind';
 import type { UnitView } from './unit-view';
 import { UnitWalks } from './unit-walks';
 import type { CommandFailure, OrderCommand, OrderSuccess, TrainingCommand, TrainUnitSuccess } from './world-command';
@@ -32,6 +32,13 @@ export class Army {
   /** Units by id; ids only increase, so insertion order is ascending id order. */
   private readonly byId = new Map<number, Unit>();
   private readonly training = new Training();
+  private readonly field: Battlefield;
+
+  /** Projectiles still in flight. */
+  public get rocks(): readonly FlyingRock[] {
+    return this.field.rocks;
+  }
+
   private readonly orders: ArmyOrders;
   private readonly soldierBrain: SoldierBrain;
   private readonly raiderBrain: RaiderBrain;
@@ -52,6 +59,7 @@ export class Army {
     this.raids = new RaidSchedule(raidStrength);
     const walker = new StepWalker(world.map.width, world.map.height, (tx, ty) => world.walkClass(tx, ty));
     const field = new Battlefield(world, this.byId, (id, amount) => this.wreck(id, amount));
+    this.field = field;
     const walks = new UnitWalks(world, walker, field);
     this.orders = new ArmyOrders(world, this.byId);
     const breach = new Breach(world, walker);
@@ -134,7 +142,8 @@ export class Army {
   public train(command: TrainingCommand, slot: Owner): TrainUnitSuccess | CommandFailure {
     const { barracksId } = command;
     const { training } = this;
-    if (!this.world.objectById(barracksId)) return { ok: false, reason: 'UnknownObject' };
+    const building = this.world.objectById(barracksId);
+    if (!building) return { ok: false, reason: 'UnknownObject' };
     if (!training.isBarracks(barracksId)) return { ok: false, reason: 'NotABarracks' };
     if (training.ownerOf(barracksId) !== slot) return { ok: false, reason: 'NotYours' };
     if (command.type === 'cancelTraining') {
@@ -145,6 +154,7 @@ export class Army {
       return { ok: true, queued: training.queue(barracksId)!.entries.length };
     }
     const { unitKind } = command;
+    if (trainedAt(unitKind) !== building.kind) return { ok: false, reason: 'NotABarracks' };
     if (!training.hasQueueRoom(barracksId)) return { ok: false, reason: 'QueueFull' };
     const soldiers = livingUnitsOf(this.byId.values(), slot) + training.queuedOf(slot);
     if (soldiers >= training.roomOf(slot)) return { ok: false, reason: 'NoSoldierRoom' };
@@ -168,6 +178,7 @@ export class Army {
    * then the dead are removed.
    */
   public tick(): void {
+    this.field.landRocks();
     this.training.tick((barracks, kind, owner) => this.stepOut(barracks, kind, owner));
     const wave = this.raids.tick();
     if (wave > 0) this.sendWave(wave);
