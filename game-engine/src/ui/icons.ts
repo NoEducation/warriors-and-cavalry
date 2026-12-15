@@ -52,12 +52,10 @@ export type IconName =
 
 /** Each icon's inner SVG markup on a `0 0 16 16` view box. */
 export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
-  wood: log(2) + log(9),
-  stone:
-    rect(4, 3, 7, 5, C.stoneLight) +
-    rect(2, 7, 7, 6, C.stone) +
-    rect(8, 8, 6, 5, C.stoneDark) +
-    rect(2, 12, 12, 1, C.dark),
+  wood: '<g transform="rotate(-22 8 8)">' + log(3) + log(9) + '</g>',
+  stone: path('M1 5L7 1 15 4 9 8Z', '#eee2cf') +
+    path('M1 5L9 8V15L1 12Z', '#b6a48e') + path('M9 8L15 4V11L9 15Z', '#837567') +
+    line(2, 6, 8, 8, .6, C.stoneLight),
   food: SHEAF,
   iron:
     path('M2 13 L4 9 L14 9 L12 13 Z', C.ore) +
@@ -83,12 +81,9 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
     rect(6, 10, 4, 5, C.woodDark) +
     rect(7, 1, 1, 5, C.dark) +
     path('M8 1 L12 2.5 L8 4 Z', C.red),
-  industry: rect(2, 11, 9, 4, C.wood) + `<ellipse cx="11" cy="13" rx="2" ry="2" fill="${C.ring}"/>` + HAMMER,
-  farmTab:
-    path('M3 13 Q2 4 11 3 Q5 6 5 13 Z', C.iron) +
-    line(4, 13, 6, 15, 2.5, C.wood) +
-    rect(10, 7, 1, 8, C.wheatDark) +
-    `<ellipse cx="10.5" cy="6" rx="1.5" ry="2.5" fill="${C.wheat}"/>`,
+  industry: path('M0 4H7V3H16V7L11 8 10 11 14 13V15H3V13L7 11 6 8Q1 8 0 4Z', C.gold) +
+    rect(7, 3, 9, 1.5, C.ring) + rect(4, 13, 9, 1, C.woodDark),
+  farmTab: '<g transform="rotate(32 8 8)">' + SHEAF + '</g>',
   town:
     path('M1 8 L8 2 L15 8 Z', C.roof) +
     rect(3, 8, 10, 7, C.ring) +

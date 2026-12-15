@@ -145,7 +145,7 @@ export class Game {
    */
   public start(): void {
     this.onResize();
-    if (DEV_AIDS) this.exposeDebugHandles();
+    this.exposeDebugHandles();
     Effect.runFork(this.live());
     requestAnimationFrame(this.onFrame);
   }
@@ -234,6 +234,7 @@ export class Game {
   }
 
   private exposeDebugHandles(): void {
+    if (!DEV_AIDS) return;
     const game = this;
     window.__debug = {
       admin: (visible = true) => this.hud.showDiagnostics(visible),

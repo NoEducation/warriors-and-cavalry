@@ -59,9 +59,13 @@ export class BuildBar {
    */
   public setActive(tool: BuildTool): void {
     this.active = tool;
-    for (const button of this.buttons) button.setActive(sameTool(tool, button.entry.tool));
     const category = categoryOf(tool);
     if (category !== null) this.openCategory(category);
+    for (const button of this.buttons) {
+      const selected = sameTool(tool, button.entry.tool);
+      button.setActive(selected);
+      if (selected) button.element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
 
   /**

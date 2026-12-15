@@ -1,0 +1,146 @@
+:root { --tray-height: clamp(158px, 21vh, 194px); }
+
+#buildbar {
+  --plate-size: 27px;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  box-sizing: border-box;
+  width: min(1050px, 98vw);
+  height: var(--tray-height);
+  padding: 8px 18px 10px;
+  display: grid;
+  grid-template-rows: 34px 1fr;
+  gap: 7px;
+}
+#buildbar .tabs, #buildbar .tray {
+  display: flex;
+  gap: 5px;
+  min-height: 0;
+  min-width: 0;
+}
+#buildbar .tabs { align-items: stretch; }
+#buildbar .tabs > .icon {
+  width: 52px;
+  height: 52px;
+  align-self: center;
+  filter: drop-shadow(0 3px 3px var(--black));
+}
+#buildbar .tabs::after {
+  content: '';
+  flex: .8;
+  background: var(--vine) center / contain no-repeat;
+}
+#buildbar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--parchment);
+  font-weight: bold;
+  border-color: var(--bronze);
+  background: var(--carved);
+  box-shadow: var(--bevel);
+}
+#buildbar button[hidden] { display: none; }
+#buildbar .tabs button {
+  flex: 1;
+  gap: 7px;
+  font-size: clamp(14px, 1.4vw, 19px);
+}
+#buildbar .tabs button .icon { width: 22px; height: 22px; }
+#buildbar .tab .icon { filter: sepia(1) saturate(2) brightness(1.25) drop-shadow(0 2px var(--black)); }
+#buildbar .tabs .demolish { order: 1; flex: 1.15; }
+#buildbar .tray {
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bronze) var(--oak-darkest);
+  padding: 3px;
+  background: var(--oak-darkest);
+  outline: 1px solid var(--bronze);
+}
+#buildbar .tray .tool {
+  position: relative;
+  flex: 1 0 94px;
+  max-width: 174px;
+  flex-direction: column;
+  padding: 3px 2px 6px;
+  gap: 2px;
+  font-size: clamp(13px, 1.18vw, 17px);
+  line-height: 1;
+}
+#buildbar .tray .tool > .icon {
+  width: 100%;
+  transform: scale(1.09);
+  flex: 1;
+  min-height: 0;
+  filter: drop-shadow(0 3px 2px var(--black));
+}
+#buildbar .key {
+  font-size: 13px;
+  line-height: 17px;
+  min-width: 17px;
+  border-radius: 3px;
+  border: 1px solid var(--gold-veil);
+  box-shadow: var(--bevel);
+  background: var(--oak-darkest);
+}
+#buildbar .tray .key { position: absolute; top: 5px; left: 5px; }
+#buildbar .cost, #buildbar .cost span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+#buildbar .cost {
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+}
+#buildbar .tool.unaffordable:not(.suggested) > :not(.cost) { opacity: .63; }
+#buildbar .tool.unaffordable .cost { color: var(--danger); }
+#buildbar button:hover:not(:disabled, .open), #buildbar .tool.active {
+  border-color: var(--gold);
+  background: var(--amber);
+}
+#buildbar .tab.open, #buildbar .demolish.active {
+  background: var(--velvet);
+  border-color: var(--gold);
+}
+#buildbar .tool.active {
+  box-shadow: var(--bevel), inset 0 0 0 3px var(--gold-sheen), 0 0 0 1px var(--gold);
+}
+#buildbar .tray .active::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  width: 16px;
+  height: 11px;
+  background: linear-gradient(120deg, var(--parchment), var(--gold), var(--bronze));
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+#buildbar .tool.suggested:not(.active) { border-color: var(--gold); }
+@media (max-width: 900px) {
+  #buildbar { padding-inline: 9px; --plate-size: 15px; }
+  #buildbar .tabs::after { display: none; }
+  #buildbar .tabs button { gap: 3px; padding: 2px; }
+  #buildbar .tray .tool { flex-basis: 84px; }
+  #buildbar .cost { gap: 4px; font-size: 12px; }
+  #buildbar .cost .icon { width: 13px; height: 13px; }
+}
+@media (max-width: 640px) {
+  #buildbar .tab .label, #buildbar .demolish .name, #buildbar .tabs > .icon { display: none; }
+}
+@media (max-width: 700px) {
+  #buildbar .tray { gap: 3px; }
+  #buildbar .tray .tool { flex-basis: 65px; font-size: 12px; }
+  #buildbar .cost, #buildbar .cost span { gap: 1px; }
+  #buildbar .tray .key { left: 2px; top: 2px; min-width: 13px; font-size: 11px; }
+}
+@media (max-height: 650px) {
+  :root { --tray-height: 142px; }
+  #buildbar { grid-template-rows: 28px 1fr; }
+}

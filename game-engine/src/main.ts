@@ -2,6 +2,9 @@
 // services: the world loader (with its world-generation worker), the hub connection and the match link live as long
 // as the page.
 import './ui/ui.css';
+import './ui/materials.css';
+import './ui/build-bar.css';
+import { installMetalwork } from './ui/metalwork';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import { GameAudio } from './game/game-audio';
@@ -25,6 +28,7 @@ function showError(message: string): void {
 
 /** The page elements the launcher needs; throws when index.html lacks one. */
 function findElements(audio: GameAudio): LauncherElements {
+  installMetalwork(document.documentElement);
   const canvas = document.getElementById('game');
   const hudRoot = document.getElementById('hud');
   const resourceRoot = document.getElementById('resources');

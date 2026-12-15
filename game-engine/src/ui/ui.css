@@ -6,7 +6,7 @@
 
 #hud {
   position: absolute;
-  top: 42px;
+  top: 43px;
   left: 50%;
   translate: -50% 0;
   display: flex;
@@ -99,168 +99,14 @@
   border-color: var(--gold);
 }
 
-/* Bottom: the build bar, category tabs above the open category's tray. */
-#buildbar {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  padding: 6px 8px 8px;
-  border-bottom: none;
-  border-radius: 8px 8px 0 0;
-}
-#buildbar .tabs {
-  display: flex;
-  gap: 3px;
-}
-#buildbar .tab {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 12px 5px;
-  font-size: 14px;
-  letter-spacing: 0.03em;
-  color: var(--parchment-dim);
-  background: linear-gradient(180deg, var(--oak-dark), var(--oak-darkest));
-  border: 1px solid var(--bronze);
-  border-bottom: none;
-  border-radius: 6px 6px 0 0;
-}
-#buildbar .tab:hover {
-  color: var(--parchment);
-}
-#buildbar .tab.open {
-  color: var(--gold);
-  background: var(--oak-light);
-  position: relative;
-  top: 1px;
-}
-#buildbar .tabs .demolish {
-  margin-left: auto;
-}
-#buildbar .tray {
-  display: flex;
-  gap: 4px;
-  min-height: 74px;
-  padding: 6px;
-  background: var(--oak-light);
-  border: 1px solid var(--bronze);
-  box-shadow: inset 0 2px 6px var(--shadow-45);
-}
-
-/* A tool button: an inset wooden plaque with its icon, name, key badge and cost. */
-#buildbar .tool {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 72px;
-  padding: 4px 6px;
-  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bottom));
-  border: 1px solid var(--oak-dark);
-  border-radius: 4px;
-  box-shadow:
-    inset 0 1px 0 var(--plaque-sheen),
-    0 1px 2px var(--shadow-60);
-  white-space: nowrap;
-}
-#buildbar .tool[hidden] {
-  display: none;
-}
-#buildbar .tool:hover {
-  border-color: var(--bronze);
-}
-#buildbar .tool .icon {
-  width: 28px;
-  height: 28px;
-}
-#buildbar .tool .name {
-  font-size: 13px;
-}
-#buildbar .tool .key {
-  position: absolute;
-  top: 2px;
-  left: 3px;
-  min-width: 11px;
-  font-size: 10px;
-  line-height: 12px;
-  color: var(--oak-dark);
-  background: var(--parchment-dim);
-  border-radius: 2px;
-  text-shadow: none;
-}
-#buildbar .tool .cost {
-  display: flex;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--parchment-dim);
-}
-#buildbar .tool .cost span {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-}
-#buildbar .tool .cost .icon {
-  width: 11px;
-  height: 11px;
-}
-#buildbar .tool.unaffordable > :not(.cost) {
-  opacity: 0.45;
-}
-#buildbar .tool.unaffordable .cost {
-  color: var(--danger);
-}
-#buildbar .tool.active {
-  border-color: var(--gold);
-  background: linear-gradient(180deg, var(--plaque-active-top), var(--plaque-active-bottom));
-  box-shadow:
-    0 0 0 1px var(--gold),
-    0 0 10px var(--gold-glow);
-}
-/* Demolish sits in the tab strip as a compact plaque. */
-#buildbar .tabs .tool {
-  flex-direction: row;
-  min-width: 0;
-  padding: 3px 10px 3px 18px;
-  margin-bottom: 3px;
-}
-#buildbar .tabs .tool .icon {
-  width: 16px;
-  height: 16px;
-}
-
-/* Narrow windows: smaller plaques and tabs. */
 @media (max-width: 900px) {
-  #buildbar .tab {
-    padding: 3px 7px 4px;
-    font-size: 12px;
-  }
-  #buildbar .tool {
-    min-width: 58px;
-  }
-  #buildbar .tool .icon {
-    width: 22px;
-    height: 22px;
-  }
-  #buildbar .tray {
-    min-height: 64px;
-  }
   #resources .slot {
     font-size: 14px;
     padding: 2px 6px;
   }
 }
-/* Down to a 530 px window: tab labels give way to their icons. */
+
 @media (max-width: 640px) {
-  #buildbar .tab .label {
-    display: none;
-  }
-  #buildbar .tool .name {
-    font-size: 11px;
-  }
   #resources .slot {
     font-size: 12px;
   }
@@ -287,7 +133,7 @@
 .building-panel {
   position: absolute;
   right: 12px;
-  bottom: 140px;
+  bottom: calc(var(--tray-height) + 10px);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -607,7 +453,7 @@ body.in-menu {
 
 /* Build bar tools the opening does not allow yet: dimmed and not clickable. */
 #buildbar .tool.locked {
-  opacity: 0.35;
+  opacity: 0.58;
   cursor: not-allowed;
 }
 /* During the opening, the buildings still to place glow gold. */
@@ -685,7 +531,7 @@ body.in-menu .opening-panel {
 .selection-summary {
   position: absolute;
   right: 12px;
-  bottom: 12px;
+  bottom: calc(var(--tray-height) + 10px);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -714,7 +560,7 @@ body.in-menu .opening-panel {
 /* Which way the chosen Gate, Stairs or Tower will face: centred just above the build bar. */
 .facing-panel {
   position: absolute;
-  bottom: 140px;
+  bottom: calc(var(--tray-height) + 10px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -797,7 +643,7 @@ body.in-menu .opening-panel {
 /* "3 raiders approach from the north-east!": above the build bar, with an arrow toward them; clicks pass through. */
 .raid-warning {
   position: absolute;
-  bottom: 190px;
+  bottom: calc(var(--tray-height) + 72px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -852,7 +698,7 @@ body.in-menu .opening-panel {
    canvas, its padding and border), clicks pass through. */
 .online-badge {
   position: absolute;
-  top: 8px;
+  top: 44px;
   right: 224px;
   padding: 3px 10px;
   font-size: 13px;
