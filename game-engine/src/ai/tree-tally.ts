@@ -17,7 +17,7 @@ export class TreeTally {
   private readonly width: number;
   private readonly height: number;
 
-  /** The tiles a woodcutter fells trees in for a `width` by `height` hut at (tx, ty): the footprint plus `radius`. */
+  /** The grove around a `width` by `height` hut at (tx, ty), its footprint plus `radius`. */
   public static reach(tx: number, ty: number, width: number, height: number, radius: number): TileRect {
     return { x0: tx - radius, y0: ty - radius, x1: tx + width - 1 + radius, y1: ty + height - 1 + radius };
   }

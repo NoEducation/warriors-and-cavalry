@@ -7,7 +7,7 @@ import { ObjectKind } from '../src/sim/object-kind';
 import { ResourceKind } from '../src/sim/resource-kind';
 import type { World } from '../src/sim/world';
 import { aiWorld, runWithComputers } from './ai-world';
-import { openSlot } from './match-world';
+import { matchWorld, openSlot, openSlotZero, warSetup } from './match-world';
 
 /** How many buildings of `kind` slot 1 owns. */
 function owned(world: World, kind: ObjectKind): number {
@@ -20,6 +20,19 @@ function medium(): { player: ComputerPlayer; inbox: LocalInbox } {
 }
 
 describe('the computer economy', () => {
+  it('on Hard uses a remote forest and keeps expanding without mineral deposits', () => {
+    const world = openSlotZero(matchWorld(warSetup()));
+    for (let ty = 80; ty < 100; ty++) world.spawn(ObjectKind.Tree, 50, ty);
+    const player = new ComputerPlayer(1, peaceful('hard'), 7);
+    runWithComputers(world, new LocalInbox(), [player], 9000);
+    expect(owned(world, ObjectKind.WoodcutterHut)).toBeGreaterThanOrEqual(3);
+    expect(owned(world, ObjectKind.WheatFarm)).toBeGreaterThanOrEqual(2);
+    expect(owned(world, ObjectKind.Barracks)).toBeGreaterThan(0);
+    expect(owned(world, ObjectKind.IronMine)).toBe(0);
+    expect(owned(world, ObjectKind.Blacksmith)).toBe(0);
+    expect(owned(world, ObjectKind.Armourer)).toBe(0);
+  }, 30_000);
+
   it('ends its opening well before the opening time runs out', () => {
     const world = aiWorld();
     const { player, inbox } = medium();
@@ -51,7 +64,7 @@ describe('the computer economy', () => {
     expect(huts.some((o) => o.id > hut.id)).toBe(true);
   });
 
-  it('demolishes a woodcutter hut with no tree in its reach and builds one by the trees', () => {
+  it('keeps a working woodcutter hut when the trees are far away', () => {
     const world = aiWorld();
     const { player, inbox } = medium();
     openSlot(world, 1);
@@ -59,7 +72,7 @@ describe('the computer economy', () => {
     expect(placed.ok ? 'ok' : placed.reason).toBe('ok');
     const hutId = placed.ok ? placed.object.id : -1;
     runWithComputers(world, inbox, [player], 600);
-    expect(world.objectById(hutId)).toBeUndefined();
+    expect(world.objectById(hutId)?.kind).toBe(ObjectKind.WoodcutterHut);
     expect(owned(world, ObjectKind.WoodcutterHut)).toBeGreaterThanOrEqual(2);
   });
 
@@ -169,17 +182,19 @@ describe('the computer rebuilding at the pace of its level', () => {
   });
 
   it('on hard places a demolished woodcutter hut again within 100 ticks', () => {
-    const world = aiWorld();
+    const world = aiWorld({ forest: true });
     const player = new ComputerPlayer(1, peaceful('hard'), 7);
     const inbox = new LocalInbox();
-    runWithComputers(world, inbox, [player], 3000);
-    // Hard spends its wood on Barracks as it comes; wait until it has no more huts than its opening asks for and could
-    // pay for one, so the lost hut is its opening's step again and only the delay is tested, not the price.
-    const opening = AI_CONFIG.levels.hard.opening.filter((kind) => kind === ObjectKind.WoodcutterHut).length;
-    while (owned(world, ObjectKind.WoodcutterHut) > opening || world.economyOf(1)!.amount(ResourceKind.Wood) < 20) {
-      expect(world.tickCount).toBeLessThan(9000);
-      runWithComputers(world, inbox, [player], 10);
+    // Let the brain see the minimum, then collect enough wood to replace a lost hut without expanding first.
+    openSlot(world, 1);
+    for (const tx of [94, 97, 100]) {
+      expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.WoodcutterHut, tx, ty: 107 }, 1).ok).toBe(true);
     }
+    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 102, ty: 107 }, 1).ok).toBe(true);
+    runWithComputers(world, inbox, [player], 2);
+    expect(owned(world, ObjectKind.WoodcutterHut)).toBe(3);
+    for (let i = 0; i < 1000 && world.economyOf(1)!.amount(ResourceKind.Wood) < 20; i++) world.tick();
+    expect(world.economyOf(1)!.amount(ResourceKind.Wood)).toBeGreaterThanOrEqual(20);
     const mark = demolishHut(world);
     runWithComputers(world, inbox, [player], 100);
     expect(newer(world, ObjectKind.WoodcutterHut, mark).length).toBeGreaterThan(0);

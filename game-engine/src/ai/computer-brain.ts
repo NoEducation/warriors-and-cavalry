@@ -52,8 +52,7 @@ export class ComputerBrain {
    * when none can, and names its next piece after the placements.
    * Then come the army's `trainUnit` commands (only on a think that placed no building or castle piece, so training
    * never spends what a building was paid with), the tower watch's posting of Archers on own Towers, the home defence
-   * (sparing the attack group and the posted Archers) and, last, the war planner's commands. Woodcutter huts with no
-   * tree left in reach are demolished first.
+   * (sparing the attack group and the posted Archers) and, last, the war planner's commands.
    */
   public think(world: World): readonly WorldCommand[] {
     const economy = world.economyOf(this.slot);
@@ -77,8 +76,7 @@ export class ComputerBrain {
     // Finish the economic opening before sending workers on longer trips through a single gate.
     const castle = step !== null ? [] : this.castle.commands(world, snapshot, economy, this.profile, world.tickCount);
     const army = this.armyCommands(world, snapshot, economy, commands.length + castle.length > 0);
-    const dry = this.economy.dryHuts(world, snapshot);
-    return [...dry, ...commands, ...castle, ...army, ...this.war.plan(world, snapshot, this.profile)];
+    return [...commands, ...castle, ...army, ...this.war.plan(world, snapshot, this.profile)];
   }
 
   /**

@@ -11,7 +11,7 @@ import type { WallRing } from './wall-ring';
 
 /**
  * Where the search for one kind stands: the ring being walked, the step in it, whether all rings are done, and, for
- * Woodcutter huts, the placeable tile with the most trees (fewer than `hutMinTrees`, at least 1) passed so far.
+ * Woodcutter huts, the placeable tile with the most nearby trees passed so far.
  */
 interface Search {
   ring: number;
@@ -40,7 +40,7 @@ export class SiteFinder {
    * shared by all kinds) or the current `share` of them ran out, or every ring up to the search radius was tried
    * (then `exhausted(kind)` is true). A site touching the planned wall ring (see `newThink`) is never offered. A
    * Woodcutter hut search that met no tile with `hutMinTrees` trees ends on the placeable tile with the most trees it
-   * passed (at least 1). The returned tile is consumed: later searches for `kind` skip it until `reset(kind)`, so call
+   * passed, even zero if a forest stands farther away. The returned tile is consumed, so call
    * this only when about to place, and call `reset(kind)` after a placement.
    */
   public find(world: World, kind: ObjectKind, snapshot: RealmSnapshot): TileCoord | null {
@@ -76,6 +76,7 @@ export class SiteFinder {
     }
     const sparse = search.sparse;
     search.sparse = null;
+    if (sparse && search.sparseTrees === 0 && !this.trees.anywhere(world)) return null;
     return sparse !== null && world.canPlace(kind, sparse.tx, sparse.ty, this.slot).ok ? sparse : null;
   }
 
@@ -134,7 +135,7 @@ export class SiteFinder {
   private searchFor(kind: ObjectKind): Search {
     let search = this.searches.get(kind);
     if (search === undefined) {
-      search = { ring: 0, step: 0, done: false, sparse: null, sparseTrees: 0 };
+      search = { ring: 0, step: 0, done: false, sparse: null, sparseTrees: -1 };
       this.searches.set(kind, search);
     }
     return search;

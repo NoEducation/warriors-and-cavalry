@@ -108,7 +108,10 @@ export class BuildInput {
     const { code, repeat, ctrlKey, metaKey, altKey, shiftKey } = e as KeyboardEvent;
     if (repeat || ctrlKey || metaKey || altKey) return;
     if (code === 'KeyR') this.turn(shiftKey ? -1 : 1);
-    if (code === 'Escape' && !this.builder.cancelWallDrag()) this.select(null);
+    if (code === 'Escape' && this.builder.tool !== null) {
+      e.preventDefault();
+      if (!this.builder.cancelWallDrag()) this.select(null);
+    }
     const entry = BUILD_TOOLS.find((t) => t.key === code);
     if (entry) this.select(entry.tool);
   };

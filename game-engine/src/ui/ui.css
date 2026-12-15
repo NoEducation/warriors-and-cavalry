@@ -503,6 +503,44 @@ body.in-menu {
   background: linear-gradient(180deg, var(--plaque-active-top), var(--plaque-active-bottom));
 }
 
+/* The in-game dialog shares the lobby's plaques and sits above all game controls. */
+.game-menu:not([open]) {
+  display: none;
+}
+.game-menu::backdrop {
+  background: var(--shadow-60);
+  backdrop-filter: blur(3px);
+}
+.game-menu {
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(360px, 90vw);
+  max-height: 92vh;
+  padding: 24px clamp(16px, 5vw, 36px) 30px;
+  outline: 1px solid var(--gold-sheen);
+  outline-offset: 3px;
+  text-align: center;
+}
+.game-menu .icon {
+  width: 40px;
+  height: 40px;
+}
+.game-menu h2 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: normal;
+  color: var(--gold);
+}
+.game-menu button {
+  width: 100%;
+  min-height: 42px;
+  font-size: 17px;
+}
+.game-menu button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .loading-panel {
   min-width: 260px;
   padding: 22px 30px;

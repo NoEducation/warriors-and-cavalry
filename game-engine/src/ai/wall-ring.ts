@@ -81,6 +81,18 @@ export class WallRing {
     return this.side === 'north' || this.side === 'south' ? 'north' : 'east';
   }
 
+  /** Tiles just inside the walls, for stairs up to the wall walk. */
+  public *insideEdge(): Iterable<TileCoord> {
+    for (let tx = this.x0 + 1; tx < this.x1; tx++) {
+      yield { tx, ty: this.y0 + 1 };
+      yield { tx, ty: this.y1 - 1 };
+    }
+    for (let ty = this.y0 + 2; ty < this.y1 - 1; ty++) {
+      yield { tx: this.x0 + 1, ty };
+      yield { tx: this.x1 - 1, ty };
+    }
+  }
+
   /** The perimeter tiles, clockwise from the north-west corner. */
   public tiles(): TileCoord[] {
     const out: TileCoord[] = [];

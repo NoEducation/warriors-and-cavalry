@@ -116,6 +116,9 @@ export class SelectionInput {
 
   private readonly onKeyDown = (e: Event): void => {
     if ((e as KeyboardEvent).code !== 'Escape') return;
+    if (this.targets.selection.isEmpty && !this.targets.buildings.isOpen && !this.boxStart) return;
+    e.preventDefault();
+    this.endBox();
     this.targets.selection.clear();
     this.targets.buildings.close();
   };

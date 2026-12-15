@@ -55,7 +55,7 @@ export class WorkerTrips {
 
   /**
    * True when `p` waits after a failed search for a way that exists but is blocked: to its workplace, to a storage
-   * place for its load (one stands), or (a woodcutter) to the free trees in reach of its hut.
+   * place for its load (one stands), or (a woodcutter) to the remaining free trees.
    */
   public isStranded(p: Peasant): boolean {
     if (p.waitTicks === 0) return false;
@@ -156,7 +156,10 @@ export class WorkerTrips {
   private planDelivery(p: Peasant): void {
     const candidates = p.load ? this.stores.candidatesFor(p.load.resource) : [];
     p.setTarget(null);
-    if (this.walker.walkTo(p, targetTiles(candidates))) p.setTarget(targetAtWalkEnd(p, candidates)?.id ?? null);
+    // A woodcutter can now be anywhere on the map, including on the far side of a long detour.
+    const { width, height } = this.world.map;
+    const limit = this.woodcutters.isWoodcutter(p) ? width * height : undefined;
+    if (this.walker.walkTo(p, targetTiles(candidates), limit)) p.setTarget(targetAtWalkEnd(p, candidates)?.id ?? null);
     else p.waitToRetry();
   }
 

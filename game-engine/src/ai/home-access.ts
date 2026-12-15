@@ -39,6 +39,13 @@ export function keepsHomeOpen(
   for (const site of sites) {
     if (![...site.edgeNeighbours()].some(after.reaches)) return false;
   }
+  // An open door on the other side of a farm cannot help a carrier trapped between buildings.
+  for (const worker of world.peasants()) {
+    // A worker crossing a reserved wall line can still leave it before the wall goes up.
+    if (worker.owner !== snapshot.slot || ring?.holds(worker.nextTx, worker.nextTy)) continue;
+    const tile = { tx: worker.nextTx, ty: worker.nextTy };
+    if (!after.reaches(tile) && before().reaches(tile)) return false;
+  }
   for (const building of snapshot.buildings) {
     if (!DOORS.includes(building.kind) && !OBJECT_KINDS[building.kind].production) continue;
     const tiles = world.accessTiles(building.id);

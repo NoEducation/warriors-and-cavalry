@@ -1,6 +1,5 @@
 // Production buildings: per-building cycle progress, whether each can work, and the batches finished every tick.
 import type { Economy } from './economy';
-import type { GameMap } from './game-map';
 import type { MapObject } from './map-object';
 import { OBJECT_KINDS, ObjectKind, type ProductionInfo } from './object-kind';
 import type { Load } from './peasant-view';
@@ -41,11 +40,7 @@ export interface ProductionState {
 interface Producer {
   readonly object: MapObject;
   readonly info: ProductionInfo;
-  readonly width: number;
-  readonly height: number;
   progress: number;
-  /** Cached tree check for buildings that need trees; null when it must be recomputed. */
-  treesNearby: boolean | null;
   /** True while it holds the input of its next cycle (buildings without an input never do). */
   holds: boolean;
 }
@@ -72,35 +67,22 @@ export class Production {
   /** Producers by object id; ids only increase, so insertion order is ascending id order. */
   private readonly producers = new Map<number, Producer>();
 
-  /** Works on `economy`; `isTreeAt` says whether a tree stands on an in-bounds tile of `map`. */
-  public constructor(
-    private readonly map: GameMap,
-    private readonly economy: Economy,
-    private readonly isTreeAt: (tx: number, ty: number) => boolean,
-  ) {}
+  private trees = 0;
 
-  /** Call for every object added to the world: starts a producer at progress 0, or updates the tree checks. */
+  /** Tracks production for one realm. Every realm receives the same tree additions and removals. */
+  public constructor(private readonly economy: Economy) {}
+
+  /** Register a producer or a standing tree when it enters the world. */
   public added(object: MapObject): void {
-    if (object.kind === ObjectKind.Tree) {
-      for (const p of this.producers.values()) {
-        if (p.treesNearby === false && this.inTreeRange(p, object)) p.treesNearby = true;
-      }
-      return;
-    }
-    const { production, width, height } = OBJECT_KINDS[object.kind];
-    if (!production) return;
-    this.producers.set(object.id, { object, info: production, width, height, progress: 0, treesNearby: null, holds: false });
+    if (object.kind === ObjectKind.Tree) this.trees++;
+    const info = OBJECT_KINDS[object.kind].production;
+    if (info) this.producers.set(object.id, { object, info, progress: 0, holds: false });
   }
 
-  /** Call for every object removed from the world: forgets a producer, or invalidates tree checks near a tree. */
+  /** Forget a removed producer or felled tree. */
   public removed(object: MapObject): void {
-    if (object.kind !== ObjectKind.Tree) {
-      this.producers.delete(object.id);
-      return;
-    }
-    for (const p of this.producers.values()) {
-      if (p.treesNearby === true && this.inTreeRange(p, object)) p.treesNearby = null;
-    }
+    if (object.kind === ObjectKind.Tree) this.trees--;
+    else this.producers.delete(object.id);
   }
 
   /**
@@ -164,7 +146,7 @@ export class Production {
   }
 
   private status(p: Producer): ProductionStatus {
-    if (p.info.treeRadius !== null && !this.hasTreesNearby(p)) return 'noTrees';
+    if (p.object.kind === ObjectKind.WoodcutterHut && this.trees === 0) return 'noTrees';
     if (this.isFull(p)) return 'storageFull';
     if (p.info.input && !p.holds) return 'noInput';
     return 'working';
@@ -173,33 +155,5 @@ export class Production {
   private isFull(p: Producer): boolean {
     const { resource } = p.info;
     return this.economy.amount(resource) >= this.economy.capacity(resource);
-  }
-
-  private hasTreesNearby(p: Producer): boolean {
-    if (p.treesNearby === null) p.treesNearby = this.scanForTrees(p);
-    return p.treesNearby;
-  }
-
-  /** Looks at every in-bounds tile within the producer's tree radius of its footprint. */
-  private scanForTrees(p: Producer): boolean {
-    const r = p.info.treeRadius ?? 0;
-    const { tx, ty } = p.object;
-    const x0 = Math.max(0, tx - r);
-    const y0 = Math.max(0, ty - r);
-    const x1 = Math.min(this.map.width - 1, tx + p.width - 1 + r);
-    const y1 = Math.min(this.map.height - 1, ty + p.height - 1 + r);
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) if (this.isTreeAt(x, y)) return true;
-    }
-    return false;
-  }
-
-  /** True when `tree` stands within the producer's tree radius (Chebyshev distance from the footprint). */
-  private inTreeRange(p: Producer, tree: MapObject): boolean {
-    if (p.info.treeRadius === null) return false;
-    const { tx, ty } = p.object;
-    const dx = Math.max(tx - tree.tx, 0, tree.tx - (tx + p.width - 1));
-    const dy = Math.max(ty - tree.ty, 0, tree.ty - (ty + p.height - 1));
-    return Math.max(dx, dy) <= p.info.treeRadius;
   }
 }

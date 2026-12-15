@@ -49,6 +49,28 @@ const wood = (world: World): number => world.economy.amount(ResourceKind.Wood);
 const isEdgeNeighbour = (p: PeasantView, tree: MapObject): boolean => Math.abs(p.tx - tree.tx) + Math.abs(p.ty - tree.ty) === 1;
 
 describe('Woodcutters', () => {
+  it('deliver wood from the far corner of a full map even when a nearer tree is inaccessible', () => {
+    const size = 512;
+    const tiles = new Uint8Array(size * size).fill(TileType.Grass);
+    const map = new GameMap(size, size, 1, new Float32Array((size + 1) ** 2), tiles);
+    const world = new World(map, new Economy(resources(100, 80, 5)), {
+      players: [0], homeSlot: 0, raids: false, openingTicks: 1800,
+      homeAreas: [{ slot: 0, cx: 12, cy: 12, radius: 24 }],
+    });
+    place(world, ObjectKind.Keep, 2, 2);
+    place(world, ObjectKind.Granary, 2, 10);
+    place(world, ObjectKind.Stockpile, 6, 10);
+    place(world, ObjectKind.WoodcutterHut, 8, 6);
+    const near = world.spawn(ObjectKind.Tree, 12, 6);
+    for (const [tx, ty] of [[11, 6], [13, 6], [12, 5], [12, 7]]) place(world, ObjectKind.Wall, tx, ty);
+    const far = world.spawn(ObjectKind.Tree, 511, 511);
+    const before = wood(world);
+    tickUntil(world, () => wood(world) > before, 8000);
+    expect(wood(world)).toBe(before + 4);
+    expect(world.treeChopsTaken(near.id)).toBe(0);
+    expect(world.treeChopsTaken(far.id)).toBe(1);
+  });
+
   it('walk to a tree, chop a round of wood from it, carry the wood to storage and go back to the hut', () => {
     const { world, trees, huts } = camp([[24, 7]]);
     const [tree] = trees;

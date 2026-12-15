@@ -15,7 +15,7 @@ describe('productionStatusText', () => {
   it('names every production status', () => {
     const expected: Record<ProductionStatus, string> = {
       working: 'working',
-      noTrees: 'no trees nearby',
+      noTrees: 'no free trees',
       noInput: 'needs iron',
       workerFetching: 'fetching iron',
       storageFull: 'storage full',
