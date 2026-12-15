@@ -76,7 +76,7 @@ export class ArmyAdvisor {
     const spent = RESOURCE_KINDS.map(() => 0);
     const wood = ResourceKind.Wood;
     const hutReserve = woodReserve(snapshot, profile);
-    const expanding = queues.length < profile.barracks && (!this.lostBarracks || profile.rebuildsBarracks);
+    const expanding = queues.length === 1 && profile.barracks > 1 && (!this.lostBarracks || profile.rebuildsBarracks);
     const commands: WorldCommand[] = [];
     while (spearmen + archers < cap) {
       const at = this.shortestQueue(queues);
