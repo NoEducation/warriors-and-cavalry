@@ -140,7 +140,8 @@ describe('BuildingPanel', () => {
     expect(health.className).toBe('gauge critical');
     expect(health.style.getPropertyValue('--fill')).toBe('20%');
     expect(health.textContent).toBe('Health 20/100');
-    panel.update({ ...view, info: { ...view.info, kind: ObjectKind.Barracks, hitPoints: null } });
+    panel.update({ ...view, info: { ...view.info, kind: ObjectKind.Granary, hitPoints: null } });
+    expect(info.children[0]).toBe(health);
     expect(health.className).toBe('');
     expect(health.style.getPropertyValue('--fill')).toBe('');
   });
