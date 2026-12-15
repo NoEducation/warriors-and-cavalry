@@ -1,38 +1,60 @@
-// The soldier kinds' icons on the 16 by 16 grid: a spearman with helmet, shield and spear, an archer with hood and bow,
-// a knight in plate with sword and heater shield.
+// Busts in heraldic colours on the same grid as the resource reliefs.
 import { C, line, path, rect } from './icon-shapes';
+import { disc, relief } from './goods-icons';
 
-/** A helmeted spearman in blue with a round shield and a spear held upright. */
-export const SPEARMAN =
-  path('M5 5 Q8 0 11 5 Z', C.iron) +
-  rect(4.5, 4.5, 7, 1, C.stoneDark) +
-  `<circle cx="8" cy="6.5" r="2" fill="${C.skin}"/>` +
-  path('M4.5 15 L5.5 9 L10.5 9 L11.5 15 Z', C.blue) +
-  line(13, 15, 13, 2, 1, C.wood) +
-  path('M12 3 L13 0 L14 3 Z', C.iron) +
-  `<circle cx="5" cy="11.5" r="2.6" fill="${C.red}"/>` +
-  `<circle cx="5" cy="11.5" r="0.9" fill="${C.iron}"/>`;
+const face = path('M13 14H33L31 26 24 32 16 28Z', '#b56837') +
+  path('M15 14H24V22L27 23 24 25 24 30 18 27Z', '#f2b575') +
+  rect(17, 18, 5, 2, C.dark) + rect(26, 18, 4, 2, C.dark) +
+  path('M15 23L23 27 32 23 29 31 23 35 17 31Z', '#5b301f');
+const helm = path('M9 19Q10 4 23 4T37 19L32 29 30 17 15 17 14 29Z', '#69758a') +
+  path('M11 16Q13 5 23 5L22 16Z', '#dce4e7') +
+  path('M16 13Q17 8 21 7L20 13Z', '#fff9e6') + rect(6, 14, 34, 3, '#bac6d0') +
+  rect(21, 4, 4, 18, C.gold) + disc(23, 15, 2, '#fff0a7');
 
-/** A hooded archer in green drawing a bow, the arrow nocked. */
-export const ARCHER =
-  path('M5 7 Q5 2 8 2 Q11 2 11 7 Z', C.green) +
-  `<circle cx="8" cy="6" r="1.8" fill="${C.skin}"/>` +
-  path('M4.5 15 L5.5 9 L10.5 9 L11.5 15 Z', C.green) +
-  rect(5.5, 11, 5, 1, C.woodDark) +
-  `<path d="M12 2 Q16 8.5 12 15" fill="none" stroke="${C.wood}" stroke-width="1.2"/>` +
-  line(12, 2, 12, 15, 0.5, C.ring) +
-  line(6, 8.5, 14.5, 8.5, 0.7, C.woodDark) +
-  path('M14 7.5 L16 8.5 L14 9.5 Z', C.iron);
+function cloak(light: string, dark: string): string {
+  return path('M2 45L5 33 17 26H30L42 33 46 45Z', dark) +
+    path('M2 45L5 33 17 26 24 36 13 32 9 44Z M30 27L42 33 31 32 24 37Z', light) +
+    line(11, 33, 30, 45, 4, C.woodDark) + disc(18, 37, 3, C.gold) + disc(18, 37, 1, C.parchment);
+}
 
-/** A knight in plate with a closed helm, a red surcoat stripe, a sword held up and a heater shield. */
-export const KNIGHT =
-  path('M5 7 L5 3 Q8 1 11 3 L11 7 Z', C.iron) +
-  rect(5.5, 4.5, 5, 0.8, C.dark) +
-  path('M4.5 15 L5 8 L11 8 L11.5 15 Z', C.iron) +
-  rect(7.2, 8, 1.6, 7, C.red) +
-  line(13, 14, 13, 3, 1, C.stoneLight) +
-  rect(11.5, 12, 3, 1, C.gold) +
-  rect(12.5, 13, 1, 2, C.woodDark) +
-  path('M2 9 L7 9 L7 12 Q4.5 15.5 2 12 Z', C.blue) +
-  rect(4, 9, 1, 5, C.gold);
+const guard = cloak('#577fbe', '#243b6b') + face + helm;
+const shield = disc(12, 35, 12, '#ffc964') + disc(12, 35, 10, '#97241a') +
+  path('M12 25V45Q3 45 2 35Q3 25 12 25', '#d0442c') + disc(12, 35, 5, '#713622') +
+  disc(12, 35, 3.5, '#cdd5e0') + disc(11, 34, 1.5, '#fff8d5');
 
+function wheel(x: number): string {
+  return disc(x, 38, 9, C.ring) + disc(x, 38, 7, C.dark) +
+    [0, 60, 120].map(a => `<g transform="rotate(${a} ${x} 38)">` + line(x, 31, x, 45, 2, C.wood) + '</g>').join('') +
+    disc(x, 38, 3, C.iron);
+}
+
+const cart = rect(3, 32, 42, 6, C.wood) + rect(3, 32, 42, 2, C.ring) + wheel(12) + wheel(36);
+
+export const PORTRAITS = {
+  peasant: relief(cloak('#dea755', '#764122') + face +
+    path('M7 15L13 5 29 3 39 15Z', '#ce8d30') + rect(10, 11, 26, 4, '#8a3c18') +
+    path('M0 15L24 13 47 15 43 18H4Z', '#ffdb82')),
+  soldier: relief(guard),
+  spearman: relief(guard + shield + line(42, 45, 42, 8, 3, C.ring) +
+    path('M42 0L47 12 42 15 37 12Z', '#f5f0d9') + path('M42 0L47 12 42 15Z', '#8494ae')),
+  archer: relief(cloak('#8fbb57', '#31532e') +
+    path('M7 29L10 11 22 2 30 5 37 16 35 29 26 34Z', '#728d3c') +
+    path('M10 28L14 15 24 9 33 17 35 29 26 34Z', '#21351c') + face +
+    path('M10 18L15 10 24 6 34 15 23 13Z', '#adbf55') +
+    '<path d="M37 3Q54 24 37 46" fill="none" stroke="#f8c46d" stroke-width="3"/>' +
+    line(37, 3, 37, 46, 1, C.parchment)),
+  knight: relief(cloak('#ccd6db', '#596779') +
+    path('M24 13Q14 -4 5 12Q8 -4 26 2L30 12Z', '#ef402c') +
+    path('M10 13L23 7 37 13 34 30 24 36 13 30Z', '#8291a3') +
+    path('M10 13L23 7 24 36 13 30Z', '#e4e6df') +
+    path('M11 16L24 19 36 16V21L24 24 11 21Z', '#141619') +
+    line(24, 9, 24, 35, 3, C.gold) + [16, 20, 28, 32].map(x => rect(x, 25, 2, 5, C.ore)).join('') +
+    path('M6 32L18 36 24 46H14Z M42 32L30 36 24 46H34Z', '#b52b22')),
+  catapult: relief(line(9, 33, 24, 13, 6, C.wood) + line(38, 34, 24, 13, 5, C.ring) +
+    line(5, 7, 37, 32, 6, C.wood) + line(6, 5, 38, 30, 2, C.ring) +
+    disc(9, 8, 7, C.stoneLight) + path('M0 5L18 13 14 17 3 12Z', C.woodDark) + disc(24, 20, 4, C.iron) + cart),
+  ram: relief(rect(7, 13, 5, 20, C.wood) + rect(31, 13, 5, 20, C.wood) +
+    path('M1 18L8 6H35L43 18Z', '#b74b26') + rect(1, 16, 42, 3, C.ring) +
+    [10, 18, 26, 34].map(x => line(x, 7, x + 3, 16, 2, '#ed9864')).join('') +
+    rect(2, 22, 43, 8, C.ring) + rect(39, 20, 9, 12, C.iron) + cart),
+};

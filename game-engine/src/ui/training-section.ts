@@ -6,8 +6,9 @@ import type { EconomyView } from '../sim/economy';
 import type { TrainingEntry, TrainingQueueView } from '../sim/training';
 import { ObjectKind } from '../sim/object-kind';
 import { trainedAt, UNIT_KIND_LIST, UnitKind, UNIT_KINDS } from '../sim/unit-kind';
-import { iconSvg, UNIT_ICONS } from './icons';
-import { soldierCountText, trainButtonText } from './raid-text';
+import { showGauge } from './building-gauge';
+import { iconSvg, RESOURCE_ICONS, UNIT_ICONS } from './icons';
+import { COST_ORDER, soldierCountText, trainButtonText } from './raid-text';
 import type { TextScope } from '../i18n/text-scope';
 
 /** What the training section shows of its Barracks. */
@@ -43,7 +44,17 @@ export class TrainingSection {
       button.type = 'button';
       button.className = 'train';
       button.innerHTML = `<span class="portrait">${iconSvg(UNIT_ICONS[kind])}</span>`;
-      texts.bind(button.appendChild(document.createElement('span')), trainButtonText(kind));
+      texts.bindAttribute(button, 'aria-label', trainButtonText(kind));
+      texts.bind(button.appendChild(document.createElement('strong')), (m) => m.names.units[kind]);
+      const costs = button.appendChild(document.createElement('span'));
+      costs.className = 'training-cost';
+      for (const resource of COST_ORDER) {
+        const amount = UNIT_KINDS[kind].cost[resource];
+        if (!amount) continue;
+        const price = costs.appendChild(document.createElement('span'));
+        price.innerHTML = iconSvg(RESOURCE_ICONS[resource]) + amount;
+        texts.bindAttribute(price, 'title', (m) => m.names.resources[resource]);
+      }
       button.addEventListener('click', () => {
         button.blur();
         onTrain(kind);
@@ -53,6 +64,7 @@ export class TrainingSection {
       this.buttons.set(kind, button);
     }
     this.queueLine = this.root.appendChild(document.createElement('div'));
+    this.queueLine.className = 'queue-status';
     this.progress = this.root.appendChild(document.createElement('progress'));
     this.progress.max = 100;
     texts.bindAttribute(this.progress, 'aria-label', (m) => m.panel.trainingProgress);
@@ -86,6 +98,7 @@ export class TrainingSection {
       const training = (workshop ? m.panel.assembling : m.panel.training)(m.names.units[front], percent);
       return waiting > 0 ? training + m.panel.waiting(waiting) : training;
     });
+    showGauge(this.soldierLine, { type: 'capacity', value: soldiers.count, max: soldiers.room });
     const count = soldierCountText(soldiers);
     this.texts.bind(this.soldierLine, (m) => m.panel.soldiers(count));
   }

@@ -24,42 +24,62 @@ export interface BuildingInfoView {
 }
 
 
+export interface BuildingLine {
+  readonly text: TextPick;
+  readonly gauge?: BuildingGauge;
+}
+
+export interface BuildingGauge {
+  readonly type: 'health' | 'work' | 'capacity';
+  readonly value: number;
+  readonly max: number;
+}
+
 /** The panel's lines for `view`, top to bottom; for an enemy building only its health. */
-export function buildingInfoLines(view: BuildingInfoView): TextPick[] {
+export function buildingInfoLines(view: BuildingInfoView): BuildingLine[] {
   const info = OBJECT_KINDS[view.kind];
-  const lines: TextPick[] = [];
+  const lines: BuildingLine[] = [];
   const { hitPoints, production, population } = view;
-  if (hitPoints) lines.push((m) => m.panel.health(hitPoints.current, hitPoints.max));
+  if (hitPoints) lines.push({
+    text: (m) => m.panel.health(hitPoints.current, hitPoints.max),
+    gauge: { type: 'health', value: hitPoints.current, max: hitPoints.max },
+  });
   if (view.enemy) return lines;
   if (info.production) {
     const { resource, yield: amount, cycleTicks } = info.production;
-    lines.push((m) => m.panel.makes(`${amount} ${m.build.amounts[resource]}`, cycleTicks / TICKS_PER_SECOND));
+    lines.push({ text: (m) => m.panel.makes(`${amount} ${m.build.amounts[resource]}`, cycleTicks / TICKS_PER_SECOND) });
   }
   if (production) lines.push(...productionLines(production));
-  if (info.housing > 0) lines.push((m) => m.panel.houses(info.housing, peasantCountText(population)));
+  if (info.housing > 0) lines.push({
+    text: (m) => m.panel.houses(info.housing, peasantCountText(population)),
+    gauge: { type: 'capacity', value: population.count, max: population.housing },
+  });
   const stored = RESOURCE_KINDS.filter((k) => info.storage[k] > 0);
   if (stored.length > 0) {
-    lines.push((m) => m.panel.stores(stored.map((k) => `${info.storage[k]} ${m.build.amounts[k]}`).join(', ')));
+    lines.push({ text: (m) => m.panel.stores(stored.map((k) => `${info.storage[k]} ${m.build.amounts[k]}`).join(', ')) });
   }
   if (view.kind === ObjectKind.Keep) {
     const { soldiers, buildings } = KEEP_CONFIG.upgraded;
     const kinds = [ObjectKind.WoodcutterHut, ObjectKind.Quarry, ObjectKind.IronMine] as const;
-    lines.push((m) => view.upgraded ? m.panel.upgraded : m.panel.upgradeBenefits);
-    lines.push((m) => m.panel.soldiers(view.upgraded ? String(soldiers) : view.soldiers.room + ' → ' + soldiers));
+    lines.push({ text: (m) => view.upgraded ? m.panel.upgraded : m.panel.upgradeBenefits });
+    lines.push({ text: (m) => m.panel.soldiers(view.upgraded ? String(soldiers) : view.soldiers.room + ' → ' + soldiers) });
     for (const kind of kinds) {
       const current = view.upgraded ? '' : KEEP_CONFIG.base.buildings[kind] + ' → ';
-      lines.push((m) => m.names.objects[kind] + ' · ' + current + buildings[kind]);
+      lines.push({ text: (m) => m.names.objects[kind] + ' · ' + current + buildings[kind] });
     }
   }
   return lines;
 }
 
 /** `Worker: working · 40%`, plus a hint while the building has no worker. */
-function productionLines(state: ProductionState): TextPick[] {
+function productionLines(state: ProductionState): BuildingLine[] {
   const progress = state.status === 'working' ? Math.floor((100 * state.progress) / state.cycleTicks) : null;
   const status = productionStatusText(state.status);
-  const lines: TextPick[] = [(m) => m.panel.worker(status(m), progress)];
-  if (state.status === 'noWorker') lines.push((m) => m.panel.noWorker);
-  if (state.status === 'workerCannotReach') lines.push((m) => m.panel.workerCannotReach);
+  const lines: BuildingLine[] = [{
+    text: (m) => m.panel.worker(status(m), progress),
+    gauge: progress === null ? undefined : { type: 'work', value: state.progress, max: state.cycleTicks },
+  }];
+  if (state.status === 'noWorker') lines.push({ text: (m) => m.panel.noWorker });
+  if (state.status === 'workerCannotReach') lines.push({ text: (m) => m.panel.workerCannotReach });
   return lines;
 }

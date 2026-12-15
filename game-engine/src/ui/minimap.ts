@@ -1,8 +1,9 @@
 // The minimap in the top-right corner: the ground, the buildings, soldiers and raiders, and where the camera looks;
 // + and − zoom in and out round the camera, and a click moves the camera there.
-import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import { drawMarks, drawView } from './minimap-marks';
+import { COMPASS_ROSE } from './minimap-compass';
 import type { World } from '../sim/world';
-import { markColor, MINIMAP_MARKS } from './minimap-colors';
+import { MINIMAP_MARKS } from './minimap-colors';
 import { type MinimapWindow, minimapWindow, nextZoom } from './minimap-math';
 import { MinimapTerrain } from './minimap-terrain';
 import type { TextPick } from '../i18n/messages';
@@ -19,13 +20,14 @@ export interface MinimapCamera {
   readonly span: number;
 }
 
-/** Side of the minimap, in CSS pixels. */
-const SIZE = 192;
+/** Internal resolution, independent of the compact CSS size. */
+const SIZE = 292;
 
 export class Minimap {
   private readonly canvas: HTMLCanvasElement;
   private readonly context: CanvasRenderingContext2D | null;
   private readonly zoomLabel: HTMLSpanElement;
+  private readonly compass: HTMLSpanElement;
   private terrain: MinimapTerrain | null = null;
   private zoom = 1;
   /** The part of the map drawn last; a click is read against it. */
@@ -42,6 +44,7 @@ export class Minimap {
     this.canvas = root.appendChild(document.createElement('canvas'));
     this.canvas.width = SIZE * Math.max(1, Math.round(window.devicePixelRatio || 1));
     this.canvas.height = this.canvas.width;
+    texts.bindAttribute(this.canvas, 'title', (m) => m.build.minimap.hint);
     this.context = this.canvas.getContext('2d');
     this.canvas.addEventListener('click', (e) => {
       const box = this.canvas.getBoundingClientRect();
@@ -55,6 +58,10 @@ export class Minimap {
     const bar = root.appendChild(document.createElement('div'));
     bar.className = 'zoom';
     this.addButton(bar, '−', (m) => m.build.minimap.zoomOut, () => this.zoomBy(-1));
+    this.compass = bar.appendChild(document.createElement('span'));
+    this.compass.className = 'rose';
+    texts.bindAttribute(this.compass, 'title', (m) => m.build.minimap.hint);
+    this.compass.innerHTML = COMPASS_ROSE;
     this.zoomLabel = bar.appendChild(document.createElement('span'));
     this.addButton(bar, '+', (m) => m.build.minimap.zoomIn, () => this.zoomBy(1));
     this.zoomLabel.textContent = '1×';
@@ -62,7 +69,8 @@ export class Minimap {
 
   /** Paints the ground of `world`'s map once. Call when a map is shown, before the next `draw`. */
   public showWorld(world: World): void {
-    this.terrain = new MinimapTerrain(world.map);
+    this.terrain?.dispose();
+    this.terrain = new MinimapTerrain(world);
   }
 
   /** Draws the ground, the player's home area, buildings, soldiers, raiders and the camera's view. A few times a second. */
@@ -75,48 +83,16 @@ export class Minimap {
     const scale = this.canvas.width / size;
     context.fillStyle = MINIMAP_MARKS.background;
     context.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    context.imageSmoothingEnabled = false;
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
     context.drawImage(this.terrain.image, x0, y0, size, size, 0, 0, this.canvas.width, this.canvas.height);
     context.save();
     context.scale(scale, scale);
     context.translate(-x0, -y0);
-    this.drawMarks(context, world, scale);
-    this.drawView(context, camera, scale);
-    context.restore();
-  }
-
-  /** The home area ring, the buildings, and a dot per soldier and raider. */
-  private drawMarks(context: CanvasRenderingContext2D, world: World, scale: number): void {
-    const own = world.homeAreas.find((area) => area.slot === world.homeSlot);
-    if (own) {
-      context.strokeStyle = MINIMAP_MARKS.homeArea;
-      context.lineWidth = 1.5 / scale;
-      context.beginPath();
-      context.arc(own.cx + 0.5, own.cy + 0.5, own.radius, 0, Math.PI * 2);
-      context.stroke();
-    }
-    const war = world.isWar;
-    for (const object of world.objects()) {
-      const info = OBJECT_KINDS[object.kind];
-      if (!info.buildable || object.kind === ObjectKind.Tree) continue;
-      context.fillStyle = markColor(object.owner, war, MINIMAP_MARKS.building);
-      context.fillRect(object.tx, object.ty, Math.max(info.width, 2 / scale), Math.max(info.height, 2 / scale));
-    }
-    const dot = Math.max(1.2, 3.5 / scale);
-    for (const unit of world.units()) {
-      context.fillStyle = markColor(unit.owner, war, MINIMAP_MARKS.soldier);
-      context.fillRect(unit.tx + 0.5 - dot / 2, unit.ty + 0.5 - dot / 2, dot, dot);
-    }
-  }
-
-  /** A frame round what the camera looks at, turned with it. */
-  private drawView(context: CanvasRenderingContext2D, camera: MinimapCamera, scale: number): void {
-    context.save();
-    context.translate(camera.x, camera.z);
-    context.rotate(-camera.heading);
-    context.strokeStyle = MINIMAP_MARKS.view;
-    context.lineWidth = 1.5 / scale;
-    context.strokeRect(-camera.span / 2, -camera.span * 0.35, camera.span, camera.span * 0.7);
+    const pixel = size / (this.canvas.clientWidth || 146);
+    drawMarks(context, world, pixel);
+    drawView(context, camera, pixel, size);
+    this.compass.style.setProperty('--bearing', `${-camera.heading}rad`);
     context.restore();
   }
 
@@ -130,6 +106,7 @@ export class Minimap {
     button.type = 'button';
     button.textContent = text;
     this.texts.bindAttribute(button, 'title', title);
+    this.texts.bindAttribute(button, 'aria-label', title);
     button.addEventListener('click', () => {
       button.blur();
       onClick();

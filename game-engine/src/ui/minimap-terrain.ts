@@ -1,44 +1,71 @@
-// The minimap's picture of the ground: one pixel per tile, coloured by tile type and shaded by height. Made once per map.
+// A cached relief map with one pixel per tile. Only changed forest tiles need repainting.
 import type { GameMap } from '../sim/game-map';
-import { MINIMAP_TERRAIN } from './minimap-colors';
+import { ObjectKind } from '../sim/object-kind';
+import { TileType } from '../sim/tiles';
+import type { World } from '../sim/world';
+import { MINIMAP_MARKS, MINIMAP_TERRAIN } from './minimap-colors';
 
-/** How much the highest ground is lightened and the lowest darkened. */
-const RELIEF = 0.35;
+/** Paint elevation and north-west light into the base chart, leaving tree cover for the live layer. */
+export function paintRelief(map: GameMap, pixels: Uint8ClampedArray): void {
+  const { width, height, heights, tiles } = map;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const index = y * width + x;
+      const tile = tiles[index] as TileType;
+      const elevation = map.tileHeight(x, y);
+      const corner = y * (width + 1) + x;
+      const slope = heights[corner + width + 2] - heights[corner];
+      const light = Math.max(-.36, Math.min(.36, slope * .38));
+      const [r, g, b] = MINIMAP_TERRAIN[tile];
+      const i = index * 4;
+      if (tile === TileType.Water) {
+        const depth = Math.max(0, Math.min(1, -elevation / 6));
+        const shoal = Math.max(0, 1 - depth * 5);
+        pixels[i] = r - depth * 21 + shoal * 54;
+        pixels[i + 1] = g - depth * 40 + shoal * 61;
+        pixels[i + 2] = b - depth * 36 + shoal * 40;
+      } else {
+        const shade = .91 + Math.min(.2, elevation * .022) + light;
+        pixels[i] = r * shade;
+        pixels[i + 1] = g * shade;
+        pixels[i + 2] = b * shade;
+      }
+      pixels[i + 3] = 255;
+    }
+  }
+}
 
 export class MinimapTerrain {
-  /** The picture, `map.width` x `map.height` pixels; draw it scaled onto the minimap. */
-  public readonly image: HTMLCanvasElement;
+  public readonly image = document.createElement('canvas');
+  private readonly unsubscribe: () => void;
 
-  /** Paints `map`'s tiles. Call once when a map is shown. */
-  public constructor(map: GameMap) {
-    const { width, height } = map;
-    this.image = document.createElement('canvas');
+  /** Cache the land and sea once, then update the tree cover as the forest changes. */
+  public constructor(world: World) {
+    const { width, height } = world.map;
     this.image.width = width;
     this.image.height = height;
     const context = this.image.getContext('2d');
-    if (!context) return;
-    const pixels = context.createImageData(width, height);
-    let low = Infinity;
-    let high = -Infinity;
-    for (let ty = 0; ty < height; ty++) {
-      for (let tx = 0; tx < width; tx++) {
-        const h = map.tileHeight(tx, ty);
-        low = Math.min(low, h);
-        high = Math.max(high, h);
-      }
+    if (!context) {
+      this.unsubscribe = () => {};
+      return;
     }
-    const span = high > low ? high - low : 1;
-    for (let ty = 0; ty < height; ty++) {
-      for (let tx = 0; tx < width; tx++) {
-        const [r, g, b] = MINIMAP_TERRAIN[map.tiles[ty * width + tx] as keyof typeof MINIMAP_TERRAIN] ?? [0, 0, 0];
-        const shade = 1 + RELIEF * (((map.tileHeight(tx, ty) - low) / span) * 2 - 1);
-        const i = (ty * width + tx) * 4;
-        pixels.data[i] = r * shade;
-        pixels.data[i + 1] = g * shade;
-        pixels.data[i + 2] = b * shade;
-        pixels.data[i + 3] = 255;
-      }
+    const ground = context.createImageData(width, height);
+    paintRelief(world.map, ground.data);
+    context.putImageData(ground, 0, 0);
+    context.fillStyle = MINIMAP_MARKS.forest;
+    for (const object of world.objects()) {
+      if (object.kind === ObjectKind.Tree) context.fillRect(object.tx, object.ty, 1, 1);
     }
-    context.putImageData(pixels, 0, 0);
+    this.unsubscribe = world.onChange(({ type, object }) => {
+      if (object.kind !== ObjectKind.Tree) return;
+      const { tx, ty } = object;
+      if (type === 'removed') context.putImageData(ground, 0, 0, tx, ty, 1, 1);
+      if (type === 'added') context.fillRect(tx, ty, 1, 1);
+    });
+  }
+
+  /** Stop following changes before showing a replacement map. */
+  public dispose(): void {
+    this.unsubscribe();
   }
 }

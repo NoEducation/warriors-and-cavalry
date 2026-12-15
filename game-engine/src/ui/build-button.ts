@@ -27,6 +27,7 @@ export class BuildButton {
     this.element = button;
     button.type = 'button';
     button.className = 'tool';
+    button.setAttribute('aria-pressed', 'false');
     button.insertAdjacentHTML('beforeend', iconSvg(entry.icon));
     texts.bind(this.addSpan(button, 'name', ''), entry.label);
     this.addSpan(button, 'key', keyLabel(entry.key));
@@ -68,6 +69,7 @@ export class BuildButton {
   public setActive(active: boolean): void {
     if (active === this.active) return;
     this.active = active;
+    this.element.setAttribute('aria-pressed', String(active));
     this.element.classList.toggle('active', active);
   }
 

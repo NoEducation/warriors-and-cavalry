@@ -5,8 +5,6 @@ import type { EconomyView } from '../sim/economy';
 import type { PopulationSummary } from '../sim/population';
 import { RESOURCE_KINDS, type ResourceKind } from '../sim/resource-kind';
 import { type IconName, RESOURCE_ICONS, iconSvg } from './icons';
-import { soldierCountText } from './raid-text';
-import { peasantCountText } from './status-text';
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 
@@ -14,8 +12,8 @@ import type { TextScope } from '../i18n/text-scope';
 interface Slot {
   readonly element: HTMLSpanElement;
   readonly value: HTMLSpanElement;
-  text: string;
-  full: boolean;
+  amount: number;
+  capacity: number;
 }
 
 export class ResourceBar {
@@ -43,30 +41,32 @@ export class ResourceBar {
     for (const [kind, slot] of this.resources) {
       const amount = economy.amount(kind);
       const capacity = economy.capacity(kind);
-      this.show(slot, `${amount}/${capacity}`, amount >= capacity);
+      this.show(slot, amount, capacity);
     }
-    this.show(this.peasants, peasantCountText(population), false);
-    this.show(this.soldiers, soldierCountText(soldiers), false);
+    this.show(this.peasants, population.count, population.housing);
+    this.show(this.soldiers, soldiers.count, soldiers.room);
   }
 
   private addSlot(icon: IconName, title: TextPick): Slot {
     const element = this.root.appendChild(document.createElement('span'));
-    element.className = 'slot';
+    element.className = icon === 'peasant' || icon === 'soldier' ? 'slot people' : 'slot';
+    element.setAttribute('role', 'group');
+    this.texts.bindAttribute(element, 'aria-label', title);
     this.texts.bindAttribute(element, 'title', title);
     element.insertAdjacentHTML('beforeend', iconSvg(icon));
     const value = element.appendChild(document.createElement('span'));
-    return { element, value, text: '', full: false };
+    return { element, value, amount: -1, capacity: -1 };
   }
 
-  private show(slot: Slot, text: string, full: boolean): void {
-    if (text !== slot.text) {
-      slot.text = text;
-      slot.value.textContent = text;
-    }
-    if (full !== slot.full) {
-      slot.full = full;
-      slot.element.classList.toggle('full', full);
-    }
+  private show(slot: Slot, amount: number, capacity: number): void {
+    if (slot.amount === amount && slot.capacity === capacity) return;
+    slot.amount = amount;
+    slot.capacity = capacity;
+    slot.value.textContent = `${amount}/${capacity}`;
+    // Housing and army limits can drop below the current count after losing a building.
+    const ratio = capacity > 0 ? Math.min(1, amount / capacity) : 0;
+    slot.value.style.setProperty('--fill', `${Math.round(ratio * 1000) / 10}%`);
+    slot.element.classList.toggle('full', ratio === 1);
   }
 }
 

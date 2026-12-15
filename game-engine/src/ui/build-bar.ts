@@ -26,6 +26,7 @@ export class BuildBar {
   public constructor(root: HTMLElement, texts: TextScope, onSelect: (tool: BuildTool) => void) {
     const tabRow = root.appendChild(document.createElement('div'));
     tabRow.className = 'tabs';
+    tabRow.insertAdjacentHTML('beforeend', iconSvg('crest'));
     const tray = root.appendChild(document.createElement('div'));
     tray.className = 'tray';
     for (const category of BUILD_CATEGORIES) {
@@ -60,9 +61,13 @@ export class BuildBar {
    */
   public setActive(tool: BuildTool): void {
     this.active = tool;
-    for (const button of this.buttons) button.setActive(sameTool(tool, button.entry.tool));
     const category = categoryOf(tool);
     if (category !== null) this.openCategory(category);
+    for (const button of this.buttons) {
+      const selected = sameTool(tool, button.entry.tool);
+      button.setActive(selected);
+      if (selected) button.element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
 
   /** Refresh tooltips on an upgrade, keep loss or a change of world. */
@@ -110,7 +115,10 @@ export class BuildBar {
   private openCategory(category: BuildCategory): void {
     if (category === this.open) return;
     this.open = category;
-    for (const [id, tab] of this.tabs) tab.classList.toggle('open', id === category);
+    for (const [id, tab] of this.tabs) {
+      tab.classList.toggle('open', id === category);
+      tab.setAttribute('aria-pressed', String(id === category));
+    }
     for (const button of this.buttons) {
       if (button.entry.category !== undefined) button.element.hidden = button.entry.category !== category;
     }

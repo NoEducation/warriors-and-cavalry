@@ -37,6 +37,9 @@ class FakeElement extends EventTarget {
 
   public blur(): void {}
 
+  /** A keyboard selection can bring an off-screen tool into view. */
+  public scrollIntoView(_options: ScrollIntoViewOptions): void {}
+
   public setAttribute(): void {}
 }
 
@@ -108,7 +111,15 @@ describe('BuildInput wall drags', () => {
     vi.stubGlobal('document', { createElement: (): FakeElement => new FakeElement() });
   });
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('reveals just the selected wall tool when using its shortcut', () => {
+    const reveal = vi.spyOn(FakeElement.prototype, 'scrollIntoView');
+    setup();
+    expect(reveal).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+    expect(reveal.mock.contexts[0]).toMatchObject({ hidden: false, className: 'tool' });
   });
 
   it('builds the dragged line on release', () => {

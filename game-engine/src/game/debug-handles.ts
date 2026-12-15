@@ -8,6 +8,8 @@ import type { SimulationRunner } from './simulation-runner';
 
 /** Handles exposed on `window.__debug` in dev builds, for the browser console. */
 export interface DebugHandles {
+  /** Show the inspector with __debug.admin(), hide with __debug.admin(false). */
+  readonly admin: (visible?: boolean) => void;
   readonly renderer: THREE.WebGLRenderer;
   readonly game: Game;
   /** The world currently shown; changes when a new map is loaded. */

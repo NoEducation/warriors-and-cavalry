@@ -47,5 +47,9 @@ export const build: Messages['build'] = {
     autoTip: 'Ustaw tak, jak wskazują sąsiednie mury',
   },
   resourceBar: { workersTip: 'Pracownicy / limit pracowników', soldiersTip: 'Żołnierze / limit żołnierzy' },
-  minimap: { zoomOut: 'Oddal minimapę', zoomIn: 'Przybliż minimapę' },
+  minimap: {
+    hint: 'Kliknij, aby przesunąć kamerę. Użyj kółka myszy, aby zmienić skalę. Czerwona igła wskazuje kierunek patrzenia kamery.',
+    zoomOut: 'Oddal minimapę',
+    zoomIn: 'Przybliż minimapę',
+  },
 };

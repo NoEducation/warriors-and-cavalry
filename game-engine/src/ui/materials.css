@@ -1,0 +1,155 @@
+/* Shared finishes. Plates sit in the background so they never intercept a click. */
+:root {
+  --timber: var(--grain), linear-gradient(175deg, var(--oak-veil), var(--shadow-95) 70%, var(--oak-veil));
+  --carved: var(--grain), linear-gradient(var(--plaque-top), var(--plaque-bottom));
+  --amber: var(--grain), radial-gradient(ellipse at bottom, var(--plaque-active-top), var(--plaque-active-bottom));
+  --velvet: repeating-linear-gradient(45deg, var(--shadow-25) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at top, var(--banner-light), var(--banner));
+  --bevel: inset 0 1px var(--gold-sheen), inset 0 -2px var(--shadow-60),
+    inset 0 0 0 3px var(--shadow-45), 0 1px 2px var(--black);
+}
+
+.panel, .plaque, .sound-panel {
+  --plate-size: 13px;
+  background:
+    var(--plate-0) left top / var(--plate-size) var(--plate-size) no-repeat,
+    var(--plate-1) right top / var(--plate-size) var(--plate-size) no-repeat,
+    var(--plate-2) right bottom / var(--plate-size) var(--plate-size) no-repeat,
+    var(--plate-3) left bottom / var(--plate-size) var(--plate-size) no-repeat,
+    var(--timber);
+  border: 1px solid var(--bronze-faint);
+  border-radius: 8px;
+  backdrop-filter: blur(7px);
+  box-shadow: inset 0 0 0 2px var(--oak-darkest), inset 0 0 0 3px var(--gold-sheen),
+    inset 0 0 12px 4px var(--shadow-60), 0 2px 9px 3px var(--shadow-50), 0 5px 22px 6px var(--shadow-25);
+  text-shadow: 0 2px 2px var(--black);
+}
+/* Feather the map just outside the frame. Leave all text and icons sharp. */
+:is(#buildbar, #hud, #resources, .minimap, .opening-panel, .selection-summary, .facing-panel) {
+  backdrop-filter: none;
+  isolation: isolate;
+}
+:is(#buildbar, #hud, #resources, .minimap, .opening-panel, .selection-summary, .facing-panel)::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: 15px;
+  backdrop-filter: blur(5px);
+  padding: 10px;
+  mask-image: linear-gradient(var(--black), var(--black)), linear-gradient(to right, transparent, var(--black) 12px, var(--black) calc(100% - 12px), transparent),
+    linear-gradient(transparent, var(--black) 12px, var(--black) calc(100% - 12px), transparent);
+  mask-clip: content-box, border-box, border-box;
+  mask-composite: exclude, intersect;
+}
+.start-panel, .setup-panel, .menu-panel, .loading-panel, .opening-panel, .building-panel, .menu-chronicle {
+  --plate-size: 20px;
+  padding: 14px;
+}
+.opening-panel {
+  --plate-size: 15px;
+  padding: 6px 12px;
+}
+.opening-panel h2 { font-size: 15px; }
+.opening-panel .war-objective { font-size: 13px; }
+.opening-clock { font-size: 16px; }
+.menu-player, .sound-panel, .selection-summary, .facing-panel {
+  --plate-size: 13px;
+  padding: 7px 11px;
+}
+.menu-title .ornament::before, .setup-panel h2::after, .game-menu h2::after,
+.menu-panel h1::after, .loading-panel .title::after {
+  content: '';
+  display: block;
+  width: 90px;
+  height: 16px;
+  margin: 3px auto;
+  background: var(--vine) center / contain no-repeat;
+}
+.menu-title .ornament::before { margin-left: 0; }
+.start-panel, .setup-panel { width: 264px; gap: 7px; outline: none; }
+.start-panel .entry, .setup-panel .entry, .setup-panel .back { font-size: 15px; padding: 7px 10px; }
+.start-panel .entry.primary, .setup-panel .entry.primary { padding: 8px 10px; font-size: 16px; }
+.menu-panel, .loading-panel { gap: 8px; }
+.menu-panel h1 { font-size: 26px; }
+.game-menu { width: min(300px, 90vw); outline: none; }
+.menu-title .lead { font-weight: bold; }
+.menu-title .tail { letter-spacing: .07em; }
+:is(.panel, .plaque, .sound-panel) button:not(.close),
+.menu-player .language span {
+  border-radius: 3px;
+  border: 1px solid var(--bronze);
+  background: var(--carved);
+  box-shadow: var(--bevel);
+  text-shadow: 0 1px 2px var(--black);
+}
+:is(.panel, .plaque) button:not(:disabled, .close):hover {
+  background: var(--amber);
+  border-color: var(--gold);
+}
+:is(.panel, .plaque) button.primary,
+.setup-panel .levels button[aria-checked='true'],
+.menu-player .language input:checked + span {
+  background: var(--velvet);
+  border-color: var(--gold);
+  color: var(--parchment);
+}
+:is(.panel, .plaque) button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+:is(.panel, .plaque) button:not(:disabled):active { box-shadow: inset 0 2px 8px var(--black); }
+.plaque input:not([type='range'], [type='checkbox']), .menu-panel input, .lobby-panel .lobby-list,
+.lobby-panel .lobby-members, #resources .slot {
+  background: var(--oak-darkest);
+  box-shadow: inset 0 2px 5px var(--black), 0 1px var(--gold-faint);
+  border-radius: 2px;
+}
+.training progress, .sound-row input { accent-color: var(--gold); }
+.building-panel .title .portrait .icon { width: 37px; height: 37px; }
+.building-panel .title, .selection-summary .title, .lobby-header {
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--bronze);
+  color: var(--gold);
+}
+.building-panel, .lobby-panel, .setup-panel, .start-panel {
+  max-height: calc(100dvh - 60px);
+  overflow: auto;
+}
+.building-panel { max-height: calc(100dvh - var(--tray-height) - 70px); }
+#loading { z-index: 5; }
+#error:not([hidden]) { color: var(--parchment); background: var(--timber); font: 20px var(--serif); }
+@media (max-width: 1240px) {
+  .online-badge { top: 44px; right: auto; left: 8px; }
+}
+@media (max-width: 680px) {
+  .opening-panel { left: 8px; transform: none; max-width: calc(100vw - 210px); }
+  .opening-panel ul { gap: 7px; font-size: 13px; }
+  .online-badge { top: 212px; }
+  #hud { font-size: 12px; }
+  #hud .raid { white-space: normal; }
+  .menu-player .guest { display: none; }
+}
+@media (max-width: 510px) {
+  .menu-title { display: none; }
+  .menu-player { max-width: calc(100vw - 46px); }
+  .menu-player .who { display: none; }
+  .opening-panel { min-width: 0; }
+  .opening-panel ul { flex-wrap: wrap; }
+  .lobby-panel { min-width: 0; width: calc(100vw - 54px); }
+}
+@media (max-height: 640px), (max-width: 700px) {
+  .menu-title { top: 8px; left: 12px; }
+  .menu-title .lead { font-size: 26px; }
+  .menu-title .tail { font-size: 18px; }
+  .menu-title .ornament, .menu-chronicle { display: none; }
+  .menu-player { top: 6px; right: 6px; }
+  .start-panel, .setup-panel {
+    top: 86px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-height: calc(100dvh - 142px);
+    width: min(264px, 85vw);
+  }
+}
