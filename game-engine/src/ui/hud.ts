@@ -1,5 +1,3 @@
-// HTML overlay: game clock, raid line, seed, hovered tile, FPS, a message line and a "New map" button; and the
-// defeat banner across the screen. Every line is in the player's language and follows a change of it.
 import { type SoundChoice, SoundControl } from './sound-control';
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
@@ -24,6 +22,7 @@ export class Hud {
   private readonly clockLine: HTMLDivElement;
   private readonly raidLine: HTMLDivElement;
   private readonly banner: HTMLDivElement;
+  private readonly inspector = document.createElement('div');
   private readonly seedLine: HTMLDivElement;
   private readonly tileLine: HTMLDivElement;
   private readonly fpsLine: HTMLDivElement;
@@ -39,33 +38,43 @@ export class Hud {
   public constructor(
     private readonly root: HTMLElement,
     private readonly texts: TextScope,
-    onNewMap: () => void,
+    onNewMap: (() => void) | null,
     sound: SoundChoice,
   ) {
+    root.className = 'panel';
     this.clockLine = this.addLine();
     this.raidLine = this.addLine();
     this.raidLine.className = 'raid';
     this.banner = (root.parentElement ?? root).appendChild(document.createElement('div'));
     this.banner.className = 'defeat-banner';
     this.banner.hidden = true;
-    this.seedLine = this.addLine();
-    this.tileLine = this.addLine();
-    this.fpsLine = this.addLine();
     this.messageLine = this.addLine();
-
-    const button = root.appendChild(document.createElement('button'));
-    button.type = 'button';
-    texts.bind(button, (m) => m.hud.newMap);
-    button.addEventListener('click', () => {
-      // Drop focus so Space/Enter while moving the camera does not press the button again.
-      button.blur();
-      onNewMap();
-    });
-
+    this.messageLine.className = 'feedback panel';
+    this.messageLine.setAttribute('role', 'status');
+    this.inspector.className = 'diagnostics panel';
+    this.inspector.hidden = true;
+    this.seedLine = this.inspector.appendChild(document.createElement('div'));
+    this.tileLine = this.inspector.appendChild(document.createElement('div'));
+    this.fpsLine = this.inspector.appendChild(document.createElement('div'));
+    if (onNewMap) {
+      root.appendChild(this.inspector);
+      const button = this.inspector.appendChild(document.createElement('button'));
+      button.type = 'button';
+      texts.bind(button, (m) => m.hud.newMap);
+      button.addEventListener('click', () => {
+        button.blur();
+        onNewMap();
+      });
+    }
     root.appendChild(new SoundControl(sound, texts).element);
 
     texts.bind(this.tileLine, (m) => m.hud.tileNone);
     texts.bind(this.fpsLine, (m) => m.hud.fpsNone);
+  }
+
+  /** Toggle the inspector from the development console during a game. */
+  public showDiagnostics(visible: boolean): void {
+    this.inspector.hidden = !visible;
   }
 
   /**
@@ -105,6 +114,7 @@ export class Hud {
 
   /** Shows the hovered tile, or a dash for null. Cheap to call every frame. */
   public setTile(info: HudTileInfo | null): void {
+    if (this.inspector.hidden) return;
     if (!info) return this.texts.bind(this.tileLine, (m) => m.hud.tileNone);
     const height = info.height.toFixed(1);
     const { objectName, objectState } = info;

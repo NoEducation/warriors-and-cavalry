@@ -4,22 +4,42 @@
   --serif: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
 }
 
-/* The debug overlay keeps its plain look. */
 #hud {
   position: absolute;
+  top: 42px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#hud:empty, #hud .raid:empty, .feedback:empty { display: none; }
+#hud:has(.sound-panel:not([hidden])), #hud:has(.feedback:not(:empty)) { z-index: 2; }
+#hud .raid { color: var(--gold); }
+.diagnostics {
+  position: absolute;
+  left: calc(50% - 50vw + 8px);
   top: 0;
-  left: 0;
-  padding: 4px 8px;
-  font-family: monospace;
-  color: var(--white);
-  background: var(--shadow-50);
+  padding: 12px;
+  font: 13px monospace;
 }
-/* Below this width the longest tile line could reach the resource bar, so the HUD moves below it. */
-@media (max-width: 1400px) {
-  #hud {
-    top: 44px;
-  }
+.feedback {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 90vw;
+  white-space: normal;
+  padding: 8px 16px;
+  text-align: center;
+  pointer-events: none;
 }
+#hud .order-notice { color: var(--gold); font-weight: bold; }
 
 .panel {
   font-family: var(--serif);
@@ -610,7 +630,7 @@ body.in-menu {
 /* The opening stage's panel: top centre below the resource bar, what to raise and the time left. */
 .opening-panel {
   position: absolute;
-  top: 52px;
+  top: 84px;
   left: 50%;
   transform: translateX(-50%);
   min-width: 240px;
@@ -1229,10 +1249,7 @@ body.in-menu .online-badge {
   font-size: 12px;
   color: var(--parchment);
 }
-#hud .sound-panel {
-  left: 0;
-  right: auto;
-}
+
 .sound-panel[hidden] {
   display: none;
 }
@@ -1377,19 +1394,4 @@ body.in-menu .online-badge {
 .war-objective {
   margin-bottom: 8px;
   font-size: 16px;
-}
-
-#hud .order-notice {
-  position: fixed;
-  top: 54px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 7px 18px;
-  border: 1px solid var(--bronze);
-  border-radius: 6px;
-  background: var(--shadow-80);
-  color: var(--gold);
-  font: bold 18px var(--serif);
-  text-align: center;
-  pointer-events: none;
 }

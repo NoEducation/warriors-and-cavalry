@@ -106,7 +106,7 @@ export class Game {
     this.inbox = lockstep?.inbox ?? new LocalInbox();
     this.seats = new ComputerSeats(this.world, computerLevel, lockstep !== null);
     this.audio = elements.audio;
-    this.hud = new Hud(hudRoot, texts, () => this.onNewMap(), elements.audio.sound);
+    this.hud = new Hud(hudRoot, texts, DEV_AIDS ? () => this.onNewMap() : null, elements.audio.sound);
     if (lockstep) this.joinLockstep(lockstep);
     this.input = this.createInput(canvas, buildBarRoot);
     this.menu = new GameMenuInput(hudRoot.parentElement ?? document.body, this.runner, texts, exit);
@@ -236,6 +236,7 @@ export class Game {
   private exposeDebugHandles(): void {
     const game = this;
     window.__debug = {
+      admin: (visible = true) => this.hud.showDiagnostics(visible),
       renderer: this.pixelRenderer.webgl,
       game,
       runner: this.runner,
