@@ -22,7 +22,7 @@ import type { UnitView } from './unit-view';
 import { UnitWalks } from './unit-walks';
 import type { CommandFailure, OrderCommand, OrderSuccess, TrainingCommand, TrainUnitSuccess } from './world-command';
 
-/** Soldier totals for the UI: one slot's living soldiers, and the room its Barracks give. */
+/** Soldier totals for the UI: one slot's living soldiers, and the soldier limit. */
 export interface SoldierSummary {
   readonly count: number;
   readonly room: number;
@@ -84,10 +84,13 @@ export class Army {
     return this.nextId;
   }
 
-  /** `owner`'s living soldiers and the room its Barracks give. */
+  /** `owner`'s living soldiers and the soldier limit. */
   public soldiersOf(owner: Owner): SoldierSummary {
-    return { count: livingUnitsOf(this.byId.values(), owner), room: this.training.roomOf(owner) };
+    return { count: livingUnitsOf(this.byId.values(), owner), room: this.world.soldierLimit(owner) };
   }
+
+  /** Recruits across all queues of this owner. */
+  public queuedOf(owner: Owner): number { return this.training.queuedOf(owner); }
 
   /** The queue of Barracks `objectId`; null when it is not a standing Barracks. */
   public trainingQueue(objectId: number): TrainingQueueView | null {
@@ -157,7 +160,7 @@ export class Army {
     if (trainedAt(unitKind) !== building.kind) return { ok: false, reason: 'NotABarracks' };
     if (!training.hasQueueRoom(barracksId)) return { ok: false, reason: 'QueueFull' };
     const soldiers = livingUnitsOf(this.byId.values(), slot) + training.queuedOf(slot);
-    if (soldiers >= training.roomOf(slot)) return { ok: false, reason: 'NoSoldierRoom' };
+    if (soldiers >= this.world.soldierLimit(slot)) return { ok: false, reason: 'NoSoldierRoom' };
     if (!this.world.economyOf(slot)?.spend(UNIT_KINDS[unitKind].cost)) return { ok: false, reason: 'NotEnoughResources' };
     return { ok: true, queued: this.training.enqueue(barracksId, unitKind) };
   }

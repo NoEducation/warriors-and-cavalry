@@ -46,6 +46,6 @@ export const build: Messages['build'] = {
     auto: 'Auto',
     autoTip: 'Ustaw tak, jak wskazują sąsiednie mury',
   },
-  resourceBar: { workersTip: 'Pracownicy / limit pracowników', soldiersTip: 'Wojsko / miejsca w koszarach i warsztatach oblężniczych' },
+  resourceBar: { workersTip: 'Pracownicy / limit pracowników', soldiersTip: 'Żołnierze / limit żołnierzy' },
   minimap: { zoomOut: 'Oddal minimapę', zoomIn: 'Przybliż minimapę' },
 };

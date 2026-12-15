@@ -24,10 +24,10 @@ export interface StandGround {
 }
 
 /** The height of the walk a building of `kind` has on its tile (dx, dy) from its corner, above its floor; 0 for none. */
-export function walkLift(kind: ObjectKind, dx: number, dy: number): number {
+export function walkLift(kind: ObjectKind, dx: number, dy: number, upgraded = false): number {
   if (kind === ObjectKind.Wall) return STAND_HEIGHTS.wallWalk;
   if (kind === ObjectKind.Tower) return STAND_HEIGHTS.towerTop;
-  if (kind === ObjectKind.Keep) return dx <= 1 && dy <= 1 ? STAND_HEIGHTS.keepTowerRoof : STAND_HEIGHTS.keepHallRoof;
+  if (kind === ObjectKind.Keep) return upgraded && dx <= 1 && dy <= 1 ? STAND_HEIGHTS.keepTowerRoof : STAND_HEIGHTS.keepHallRoof;
   return 0;
 }
 
@@ -37,7 +37,7 @@ export function walkLift(kind: ObjectKind, dx: number, dy: number): number {
  */
 export function standHeight(ground: StandGround, tx: number, ty: number): number {
   const object = ground.objectAt(tx, ty);
-  const lift = object ? walkLift(object.kind, tx - object.tx, ty - object.ty) : 0;
+  const lift = object ? walkLift(object.kind, tx - object.tx, ty - object.ty, object.upgraded) : 0;
   if (!object || lift === 0) return ground.map.tileHeight(tx, ty);
   return floorOf(ground.map, object) + lift;
 }

@@ -1,7 +1,8 @@
 import { ObjectKind } from './object-kind';
 
 /** Standing buildings per owner. Castle defences have no placement cap. */
-export const BUILDING_LIMITS: Readonly<Partial<Record<ObjectKind, number>>> = Object.freeze({
+export type BuildingLimits = Readonly<Partial<Record<ObjectKind, number>>>;
+export const BUILDING_LIMITS: BuildingLimits = Object.freeze({
   [ObjectKind.Keep]: 1,
   [ObjectKind.Hovel]: 12,
   [ObjectKind.WoodcutterHut]: 10,

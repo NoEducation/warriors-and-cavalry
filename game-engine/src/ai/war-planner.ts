@@ -3,8 +3,8 @@ import type { TileCoord } from '../sim/tile-coord';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
-import { BUILDING_LIMITS } from '../sim/building-limits';
-import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import { KEEP_CONFIG } from '../sim/keep-config';
+import { ObjectKind } from '../sim/object-kind';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
 import { FlankPlan } from './flank-plan';
 import { type HomeAlarm, HomeWatch } from './home-watch';
@@ -22,12 +22,14 @@ export class WarPlanner {
   private growth = 0;
   private lastSize = 0;
 
-  /** Recruitment and Barracks goals for the next wave, bounded by the player's building cap. */
-  public armyProfile(base: LevelProfile): LevelProfile {
+  /** Recruitment and Barracks goals for the next wave, bounded by the keep's army and building limits. */
+  public armyProfile(base: LevelProfile, upgraded = false): LevelProfile {
     if (!this.growth) return base;
-    const room = OBJECT_KINDS[ObjectKind.Barracks].soldierRoom;
-    const wantedArmy = Math.min(base.wantedArmy + this.growth, BUILDING_LIMITS[ObjectKind.Barracks]! * room);
-    const barracks = Math.max(base.barracks, Math.floor((wantedArmy + room - 1) / room));
+    const limits = upgraded ? KEEP_CONFIG.upgraded : KEEP_CONFIG.base;
+    const wantedArmy = Math.min(base.wantedArmy + this.growth, limits.soldiers);
+    const perQueue = AI_CONFIG.troopsPerQueue;
+    const queues = Math.floor((wantedArmy + perQueue - 1) / perQueue);
+    const barracks = Math.min(limits.buildings[ObjectKind.Barracks]!, Math.max(base.barracks, queues));
     return { ...base, wantedArmy, barracks };
   }
 
@@ -87,7 +89,7 @@ export class WarPlanner {
     if (walkers.length > 0) commands.push({ type: 'orderMove', unitIds: walkers, tx: rally.tx, ty: rally.ty });
     const since = snapshot.tick - (this.lastAttackTick ?? profile.firstAttackTick);
     const strong = strengthOf(gathered) * 10 >= strengthOf(snapshot.enemyUnits) * profile.attackMarginTenths;
-    const capacity = this.armyProfile(profile).wantedArmy - profile.homeGuard - this.posted.size;
+    const capacity = this.armyProfile(profile, snapshot.keep?.upgraded).wantedArmy - profile.homeGuard - this.posted.size;
     const desired = Math.max(profile.attackMinSoldiers + this.growth, this.lastSize + AI_CONFIG.waveGrowth);
     const goal = Math.max(profile.attackMinSoldiers, Math.min(capacity, desired));
     const ready = snapshot.tick >= profile.firstAttackTick && gathered.length >= goal && strong;

@@ -57,8 +57,6 @@ export interface ObjectKindInfo {
   readonly gathering: boolean;
   /** Peasants this building houses while it stands. */
   readonly housing: number;
-  /** Soldiers the player may have (trained or queued) while it stands; see `World.soldiers`. */
-  readonly soldierRoom: number;
   /** Damage it takes before it falls; 0 when it cannot be attacked (trees, stumps). */
   readonly hitPoints: number;
   readonly production: ProductionInfo | null;
@@ -73,7 +71,6 @@ const PLAIN = {
   needsWall: false,
   gathering: false,
   housing: 0,
-  soldierRoom: 0,
   production: null,
 } as const;
 
@@ -164,7 +161,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
   [ObjectKind.Tower]: { ...CASTLE, hitPoints: 400, width: 2, height: 2, cost: resources(0, 20, 0) },
   [ObjectKind.Stump]: { ...PLAIN, hitPoints: 0, width: 1, height: 1, buildable: false, cost: NO_RESOURCES },
   [ObjectKind.SiegeWorkshop]: {
-    ...PLAIN, hitPoints: 200, width: 3, height: 3, buildable: true, cost: resources(40, 15, 0), soldierRoom: 4,
+    ...PLAIN, hitPoints: 200, width: 3, height: 3, buildable: true, cost: resources(40, 15, 0),
   },
   [ObjectKind.Barracks]: {
     ...PLAIN,
@@ -173,7 +170,6 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     height: 3,
     buildable: true,
     cost: resources(40, 10, 0),
-    soldierRoom: 8,
   },
   [ObjectKind.IronMine]: {
     ...PLAIN,

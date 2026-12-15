@@ -25,7 +25,7 @@ describe('standHeight', () => {
     world.spawn(ObjectKind.Keep, 8, 8);
     expect(standHeight(world, 2, 2)).toBeCloseTo(1 + STAND_HEIGHTS.wallWalk);
     expect(standHeight(world, 5, 5)).toBeCloseTo(1 + STAND_HEIGHTS.towerTop);
-    expect(standHeight(world, 9, 9)).toBeCloseTo(1 + STAND_HEIGHTS.keepTowerRoof);
+    expect(standHeight(world, 9, 9)).toBeCloseTo(1 + STAND_HEIGHTS.keepHallRoof);
     expect(standHeight(world, 11, 11)).toBeCloseTo(1 + STAND_HEIGHTS.keepHallRoof);
   });
 

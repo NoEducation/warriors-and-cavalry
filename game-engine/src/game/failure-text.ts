@@ -41,6 +41,7 @@ export function commandFailureText(world: World, command: WorldCommand, reason: 
       return cannotBuild(buildFailureText(world, ObjectKind.Wall, reason));
     case 'demolish':
       return cannotDemolish(demolishFailureText(reason));
+    case 'upgradeKeep':
     case 'cancelTraining':
       return (m) => m.failures.reasons[reason];
     case 'trainUnit':

@@ -16,6 +16,19 @@ it('builds siege engines only at a workshop and keeps soldiers at barracks', () 
   expect([...world.units()].map(u => u.kind)).toEqual([UnitKind.BatteringRam]);
 });
 
+it('shares the last army slot between the workshop and barracks', () => {
+  const world = combatWorld();
+  const shop = world.spawn(ObjectKind.SiegeWorkshop, 4, 4);
+  const barracks = world.spawn(ObjectKind.Barracks, 10, 4);
+  expect(world.soldiers.room).toBe(100);
+  for (let i = 0; i < 99; i++) world.spawnUnit(0, UnitKind.Spearman, 20, 20);
+  expect(world.apply({ type: 'trainUnit', barracksId: shop.id, unitKind: UnitKind.BatteringRam }).ok).toBe(true);
+  const recruit = { type: 'trainUnit', barracksId: barracks.id, unitKind: UnitKind.Spearman } as const;
+  expect(world.apply(recruit)).toEqual({ ok: false, reason: 'NoSoldierRoom' });
+  world.apply({ type: 'cancelTraining', barracksId: shop.id, entryId: 1 });
+  expect(world.apply(recruit).ok).toBe(true);
+});
+
 it('approaches to range and lobs a delayed stone over a wall', () => {
   const world = warWorld();
   const goal = world.objectAt(97, 92)!;

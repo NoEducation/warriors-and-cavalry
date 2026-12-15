@@ -1,9 +1,10 @@
 // The building panel's wiring: opening it for a clicked building, training from a Barracks' buttons, closing it when
 // the building is gone.
-import { OBJECT_KINDS } from '../sim/object-kind';
+import { KEEP_CONFIG } from '../sim/keep-config';
+import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import type { UnitKind } from '../sim/unit-kind';
-import type { TrainingCommand } from '../sim/world-command';
+import type { WorldCommand } from '../sim/world-command';
 import type { World } from '../sim/world';
 import { BuildingPanel } from '../ui/building-panel';
 import type { CommandSender } from './command-sender';
@@ -24,7 +25,9 @@ export class BuildingInput {
     private readonly send: CommandSender,
     texts: TextScope,
   ) {
-    this.panel = new BuildingPanel(parent, texts, (kind) => this.train(kind), (id) => this.cancel(id), () => this.close());
+    this.panel = new BuildingPanel(parent, texts, (kind) => this.train(kind), (id) => this.cancel(id), () => this.close(), () => {
+      if (this.buildingId !== null) this.submit({ type: 'upgradeKeep', objectId: this.buildingId });
+    });
   }
 
   /** True while the panel is open. */
@@ -58,13 +61,16 @@ export class BuildingInput {
     this.panel.update({
       info: {
         kind: object.kind,
+        upgraded: !!object.upgraded,
         hitPoints: world.buildingHitPoints(object.id),
         production: enemy ? null : world.productionState(object.id),
         population: world.population,
         soldiers: world.soldiers,
         enemy,
       },
-      training: queue ? { building: object.kind, queue, soldiers: world.soldiers, economy: world.economy } : null,
+      upgrade: !enemy && object.kind === ObjectKind.Keep && !object.upgraded
+        && (!world.opening || world.opening.phase === 'playing') ? world.economy.canAfford(KEEP_CONFIG.cost) : null,
+      training: queue ? { building: object.kind, queue, queued: world.queuedSoldiers, soldiers: world.soldiers, economy: world.economy } : null,
     });
   }
 
@@ -78,7 +84,7 @@ export class BuildingInput {
     this.submit({ type: 'cancelTraining', barracksId: this.buildingId, entryId });
   }
 
-  private submit(command: TrainingCommand): void {
+  private submit(command: WorldCommand): void {
     const world = this.currentWorld();
     const result = this.send(world, command);
     if (!result.ok) this.onMessage(commandFailureText(world, command, result.reason));

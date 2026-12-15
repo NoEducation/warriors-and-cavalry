@@ -40,7 +40,7 @@ export class BuildingLayer implements WorldLayer {
     this.changes.drain((change) => {
       if (change.type === 'added') this.add(world, change.object);
       else if (change.type === 'removed') this.remove(change.object);
-      else if (change.type === 'captured') {
+      else if (change.type === 'captured' || change.type === 'upgraded') {
         this.remove(change.object);
         this.add(world, change.object);
       }
@@ -62,8 +62,8 @@ export class BuildingLayer implements WorldLayer {
   private add(world: World, object: MapObject): void {
     const info = OBJECT_KINDS[object.kind];
     if (!info.buildable) return;
-    const mesh = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object));
-    if (world.isWar && isPlayerSlot(object.owner)) OwnerBanner.attach(mesh, object.owner, object.kind);
+    const mesh = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object), object.upgraded);
+    if (world.isWar && isPlayerSlot(object.owner)) OwnerBanner.attach(mesh, object.owner, object.kind, object.upgraded);
     const floor = floorHeight(world.map, object.kind, object.tx, object.ty);
     mesh.position.set(object.tx, floor, object.ty);
     // The earth bank is a child, so it moves and is disposed with the building.

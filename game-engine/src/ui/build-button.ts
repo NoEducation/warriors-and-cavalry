@@ -1,4 +1,4 @@
-import { BUILDING_LIMITS } from '../sim/building-limits';
+import { BUILDING_LIMITS, type BuildingLimits } from '../sim/building-limits';
 // One build bar button: the tool's icon, name, key badge and, for buildings, its cost with resource icons.
 import { type BuildToolEntry, keyLabel } from './build-tool';
 import { OBJECT_KINDS } from '../sim/object-kind';
@@ -20,10 +20,11 @@ export class BuildButton {
   public constructor(
     public readonly entry: BuildToolEntry,
     parent: HTMLElement,
-    texts: TextScope,
+    private readonly texts: TextScope,
     onClick: () => void,
   ) {
     const button = parent.appendChild(document.createElement('button'));
+    this.element = button;
     button.type = 'button';
     button.className = 'tool';
     button.insertAdjacentHTML('beforeend', iconSvg(entry.icon));
@@ -40,11 +41,7 @@ export class BuildButton {
         piece.insertAdjacentHTML('afterbegin', iconSvg(RESOURCE_ICONS[part.kind]));
       }
       if (costLine.childElementCount === 0) texts.bind(costLine, (m) => m.build.free);
-      const limit = BUILDING_LIMITS[kind];
-      texts.bindAttribute(button, 'title', (m) => {
-        const tip = m.build.buildTip(m.names.objects[kind], key, costText(m, cost));
-        return limit === undefined ? tip : `${tip} · ${m.build.limit(limit)}`;
-      });
+      this.setLimit(BUILDING_LIMITS);
     } else {
       texts.bindAttribute(button, 'title', (m) => m.build.toolTip(entry.label(m), key));
     }
@@ -53,7 +50,18 @@ export class BuildButton {
       button.blur();
       onClick();
     });
-    this.element = button;
+  }
+
+  /** Refresh the localized maximum when the keep changes tier. */
+  public setLimit(limits: BuildingLimits): void {
+    const { tool, key } = this.entry;
+    if (tool.type !== 'build') return;
+    const { kind } = tool;
+    const limit = limits[kind];
+    this.texts.bindAttribute(this.element, 'title', (m) => {
+      const tip = m.build.buildTip(m.names.objects[kind], keyLabel(key), costText(m, OBJECT_KINDS[kind].cost));
+      return limit === undefined ? tip : tip + ' · ' + m.build.limit(limit);
+    });
   }
 
   /** Shows the button as the selected tool or not. Touches the DOM only when the state changes. */

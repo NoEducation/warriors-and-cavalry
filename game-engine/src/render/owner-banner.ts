@@ -23,7 +23,7 @@ export class OwnerBanner {
    * coordinates, origin at its footprint's corner); nothing for a wall piece or stairs. It is a child of `mesh`, so it
    * is disposed with it.
    */
-  public static attach(mesh: THREE.Object3D, owner: Owner, kind: ObjectKind): void {
+  public static attach(mesh: THREE.Object3D, owner: Owner, kind: ObjectKind, upgraded = false): void {
     if (NO_BANNER.includes(kind)) return;
     const c = OWNER_BANNER_CONFIG;
     const top = new THREE.Box3().setFromObject(mesh).max.y - mesh.position.y;
@@ -41,7 +41,11 @@ export class OwnerBanner {
     );
     flag.position.set(c.flagWidth / 2, c.poleHeight - c.flagHeight / 2, 0);
     banner.add(pole, flag);
-    banner.position.set(width / 2, top, height / 2);
+    if (kind === ObjectKind.Keep) {
+      // Anchor the pole on a parapet instead of floating above the hall.
+      if (upgraded) banner.position.set(0.2, top - 0.4, 0.2);
+      else banner.position.set(0.55, top - 0.4, 0.5);
+    } else banner.position.set(width / 2, top, height / 2);
     mesh.add(banner);
   }
 }

@@ -47,6 +47,6 @@ export const build = {
     auto: 'Auto',
     autoTip: 'Face the way the walls beside it suggest',
   },
-  resourceBar: { workersTip: 'Workers / worker limit', soldiersTip: 'Army / capacity from barracks and workshops' },
+  resourceBar: { workersTip: 'Workers / worker limit', soldiersTip: 'Soldiers / soldier limit' },
   minimap: { zoomOut: 'Zoom the minimap out', zoomIn: 'Zoom the minimap in' },
 };
