@@ -55,6 +55,7 @@ describe('OBJECT_KINDS', () => {
       ['Iron mine', 2, 2, true],
       ['Blacksmith', 2, 2, true],
       ['Armourer', 2, 2, true],
+      ['Siege Workshop', 3, 3, true],
     ]);
   });
 
@@ -84,6 +85,7 @@ describe('OBJECT_KINDS', () => {
       [[30, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, ore, false, 0, { resource: iron, cycleTicks: 200, yield: 4 }],
       [[40, 10, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], true, null, false, 0, { resource: swords, cycleTicks: 300, yield: 1, input: { resource: iron, amount: 2 } }],
       [[40, 10, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], true, null, false, 0, { resource: armour, cycleTicks: 400, yield: 1, input: { resource: iron, amount: 3 } }],
+      [[40, 15, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, false, 0, null],
     ]);
   });
 });

@@ -106,7 +106,7 @@ export class SelectionInput {
       const target = this.targets.orderTile();
       if (this.toolAtRightPress || !target) return;
       const result = this.targets.selection.orderAt(world, target);
-      if (result && !result.ok) this.targets.onMessage((m) => m.failures.cannotOrder);
+      if (result && !result.ok) this.targets.onMessage((m) => result.reason === 'StructuresOnly' ? m.failures.reasons.StructuresOnly : m.failures.cannotOrder);
       return;
     }
     if (button !== LEFT_BUTTON || !this.noTool || !tile) return;

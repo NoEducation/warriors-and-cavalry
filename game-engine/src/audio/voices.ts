@@ -13,6 +13,8 @@ const SPOKEN_LINES: Partial<Record<Language, Readonly<Record<VoicedKind, Readonl
 const VOICED: Readonly<Record<UnitKind, VoicedKind>> = Object.freeze({
   [UnitKind.Spearman]: 'spearman',
   [UnitKind.Archer]: 'archer',
+  [UnitKind.Catapult]: 'spearman',
+  [UnitKind.BatteringRam]: 'spearman',
   [UnitKind.Knight]: 'spearman',
 });
 

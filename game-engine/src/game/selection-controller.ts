@@ -1,7 +1,7 @@
 // The player's selected soldiers: picking them by click or box, and turning a right-click into an order command.
 import { VoiceCue } from '../audio/sound-cue';
 import { isPlayerSlot } from '../sim/owner';
-import { UNIT_KIND_LIST, type UnitKind } from '../sim/unit-kind';
+import { isSiege, UNIT_KIND_LIST, type UnitKind } from '../sim/unit-kind';
 import type { SelectedCount } from '../ui/selection-summary';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
@@ -72,11 +72,17 @@ export class SelectionController {
   public orderAt(world: World, tile: TileCoord): SubmitResult | null {
     if (this.ids.size === 0) return null;
     const unitIds = this.selected;
-    const enemy = nearestEnemyUnit(world, tile, world.homeSlot);
-    if (enemy) return this.voiced(world, VoiceCue.Attack, this.send(world, { type: 'orderAttack', unitIds, targetUnitId: enemy.id }));
     const building = world.objectAt(tile.tx, tile.ty);
     const owner = building?.owner;
-    if (building && world.buildingHitPoints(building.id) !== null && isPlayerSlot(owner) && owner !== world.homeSlot) {
+    const structure = building && isPlayerSlot(owner) && owner !== world.homeSlot && world.buildingHitPoints(building.id) !== null;
+    // A defender on or beside a fortification must not intercept a siege order.
+    const siege = structure && unitIds.some(id => {
+      const unit = world.unitById(id);
+      return unit && isSiege(unit.kind);
+    });
+    const enemy = siege ? null : nearestEnemyUnit(world, tile, world.homeSlot);
+    if (enemy) return this.voiced(world, VoiceCue.Attack, this.send(world, { type: 'orderAttack', unitIds, targetUnitId: enemy.id }));
+    if (structure) {
       return this.voiced(world, VoiceCue.Attack, this.send(world, { type: 'orderAttack', unitIds, targetObjectId: building.id }));
     }
     return this.voiced(world, VoiceCue.Move, this.send(world, { type: 'orderMove', unitIds, tx: tile.tx, ty: tile.ty }));

@@ -125,6 +125,13 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     category: BuildCategory.Castle,
   },
   {
+    label: (m) => m.build.tools.siegeWorkshop,
+    icon: 'siegeWorkshop',
+    key: 'KeyJ',
+    tool: { type: 'build', kind: ObjectKind.SiegeWorkshop },
+    category: BuildCategory.Castle,
+  },
+  {
     label: (m) => m.build.tools.ironMine,
     icon: 'ironMine',
     key: 'KeyI',

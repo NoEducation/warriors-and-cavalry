@@ -2,6 +2,7 @@
 import type { FailureReason } from '../i18n/en/failures';
 import type { TextPick } from '../i18n/messages';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import { isSiege, UNIT_KINDS } from '../sim/unit-kind';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 
@@ -28,6 +29,11 @@ export function demolishFailureText(reason: FailureReason): TextPick {
  * it. Use for a command that failed when its turn was applied (online matches).
  */
 export function commandFailureText(world: World, command: WorldCommand, reason: FailureReason): TextPick {
+  if (reason === 'StructuresOnly') return m => m.failures.reasons.StructuresOnly;
+  if (command.type === 'trainUnit' && isSiege(command.unitKind) && reason === 'NotEnoughResources') {
+    const missing = world.economy.missing(UNIT_KINDS[command.unitKind].cost);
+    if (missing !== null) return m => m.failures.notEnough[missing];
+  }
   switch (command.type) {
     case 'placeBuilding':
       return cannotBuild(buildFailureText(world, command.kind, reason));

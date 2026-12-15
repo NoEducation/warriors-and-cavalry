@@ -1369,3 +1369,7 @@ body.in-menu .online-badge {
   font-size: 13px;
   color: var(--danger);
 }
+
+.building-panel .train[hidden] {
+  display: none;
+}
