@@ -7,7 +7,7 @@ import { ObjectKind } from '../src/sim/object-kind';
 import { ResourceKind } from '../src/sim/resource-kind';
 import type { World } from '../src/sim/world';
 import { aiWorld, runWithComputers } from './ai-world';
-import { openSlot } from './match-world';
+import { matchWorld, openSlot, openSlotZero, warSetup } from './match-world';
 
 /** How many buildings of `kind` slot 1 owns. */
 function owned(world: World, kind: ObjectKind): number {
@@ -20,6 +20,19 @@ function medium(): { player: ComputerPlayer; inbox: LocalInbox } {
 }
 
 describe('the computer economy', () => {
+  it('on Hard uses a remote forest and keeps expanding without mineral deposits', () => {
+    const world = openSlotZero(matchWorld(warSetup()));
+    for (let ty = 80; ty < 100; ty++) world.spawn(ObjectKind.Tree, 50, ty);
+    const player = new ComputerPlayer(1, peaceful('hard'), 7);
+    runWithComputers(world, new LocalInbox(), [player], 9000);
+    expect(owned(world, ObjectKind.WoodcutterHut)).toBeGreaterThanOrEqual(3);
+    expect(owned(world, ObjectKind.WheatFarm)).toBeGreaterThanOrEqual(2);
+    expect(owned(world, ObjectKind.Barracks)).toBeGreaterThan(0);
+    expect(owned(world, ObjectKind.IronMine)).toBe(0);
+    expect(owned(world, ObjectKind.Blacksmith)).toBe(0);
+    expect(owned(world, ObjectKind.Armourer)).toBe(0);
+  }, 30_000);
+
   it('ends its opening well before the opening time runs out', () => {
     const world = aiWorld();
     const { player, inbox } = medium();

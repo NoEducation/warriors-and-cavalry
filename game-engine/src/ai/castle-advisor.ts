@@ -91,6 +91,12 @@ export class CastleAdvisor {
       return this.anyValid(world, from, to, slot) ? this.waiting() : this.failed(tick);
     }
     this.failures = 0;
+    if (profile.stairs && !snapshot.counts.has(ObjectKind.Stairs) && economy.canAfford(OBJECT_KINDS[ObjectKind.Stairs].cost)) {
+      const kind = ObjectKind.Stairs;
+      for (const { tx, ty } of ring.insideEdge()) {
+        if (world.canPlace(kind, tx, ty, slot).ok) return [{ type: 'placeBuilding', kind, tx, ty }];
+      }
+    }
     return [];
   }
 

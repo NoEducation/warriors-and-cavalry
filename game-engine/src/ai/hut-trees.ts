@@ -15,6 +15,12 @@ export class HutTrees {
     this.tally = null;
   }
 
+  /** Check before accepting a site with no local grove. Workers can walk to distant trees. */
+  public anywhere(world: World): boolean {
+    for (const object of world.objects()) if (object.kind === ObjectKind.Tree) return true;
+    return false;
+  }
+
   /**
    * The trees near a `kind` building at `tile` when `kind` fells trees (a Woodcutter hut), else null. The
    * tally covers the search out to ring `maxRing` around `centre`; call only with tiles of that search.

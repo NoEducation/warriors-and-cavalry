@@ -217,8 +217,24 @@ describe('the Hard computer castle after a long peaceful game', () => {
     }
   });
 
+  it('builds every structure and delivers goods from the entire iron supply chain', () => {
+    for (const kind of Object.values(ObjectKind)) {
+      if (OBJECT_KINDS[kind].buildable) expect(owned(world, kind), `kind ${kind}`).toBeGreaterThan(0);
+    }
+    const economy = world.economyOf(1)!;
+    for (const kind of [ResourceKind.Iron, ResourceKind.Swords, ResourceKind.Armour]) {
+      expect(economy.amount(kind), `resource ${kind}`).toBeGreaterThan(0);
+    }
+  });
+
   it('its peasants keep bringing in wood or stone long after the ring stands', () => {
     expect(lateRises).toBeGreaterThan(0);
+  });
+
+  it('keeps workers connected to their workplaces and stores as the town fills up', () => {
+    for (const building of readRealm(world, 1).buildings) {
+      expect(world.productionState(building.id)?.status, `building ${building.id}`).not.toBe('workerCannotReach');
+    }
   });
 
   it('its Keep still has an access tile with a path out of the home area', () => {

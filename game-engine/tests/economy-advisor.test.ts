@@ -35,6 +35,17 @@ describe('EconomyAdvisor', () => {
   const profile = AI_CONFIG.levels.medium;
   const nearlyFull = new FixedEconomy([95, 10, 290, 0], [100, 250, 300, 50]); // wood and food at 9 tenths and more
 
+  it('on Hard keeps saving for an armourer while the blacksmith is using the iron', () => {
+    const counts = new Map(snapshot.counts);
+    counts.set(ObjectKind.WoodcutterHut, 4);
+    for (const kind of [ObjectKind.Quarry, ObjectKind.Barracks, ObjectKind.IronMine, ObjectKind.Blacksmith]) {
+      counts.set(kind, 1);
+    }
+    const economy = new FixedEconomy([25, 30, 50, 0], [250, 250, 300, 150]);
+    expect(new EconomyAdvisor().wants({ ...snapshot, counts }, economy, population, AI_CONFIG.levels.hard))
+      .toBe(ObjectKind.Armourer);
+  });
+
   it('asks for storage of the first nearly full resource', () => {
     expect(new EconomyAdvisor().wants(snapshot, nearlyFull, population, profile)).toBe(ObjectKind.Stockpile);
   });
