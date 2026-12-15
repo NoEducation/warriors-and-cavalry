@@ -22,6 +22,7 @@ export const ObjectKind = {
   IronMine: 15,
   Blacksmith: 16,
   Armourer: 17,
+  SiegeWorkshop: 18,
 } as const;
 export type ObjectKind = (typeof ObjectKind)[keyof typeof ObjectKind];
 
@@ -162,6 +163,9 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
   [ObjectKind.Gate]: { ...CASTLE, hitPoints: 200, width: 1, height: 1, cost: resources(0, 6, 0) },
   [ObjectKind.Tower]: { ...CASTLE, hitPoints: 400, width: 2, height: 2, cost: resources(0, 20, 0) },
   [ObjectKind.Stump]: { ...PLAIN, hitPoints: 0, width: 1, height: 1, buildable: false, cost: NO_RESOURCES },
+  [ObjectKind.SiegeWorkshop]: {
+    ...PLAIN, hitPoints: 200, width: 3, height: 3, buildable: true, cost: resources(40, 15, 0), soldierRoom: 4,
+  },
   [ObjectKind.Barracks]: {
     ...PLAIN,
     hitPoints: 200,

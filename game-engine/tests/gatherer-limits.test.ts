@@ -8,6 +8,7 @@ it.each([
   [ObjectKind.Stockpile, 5], // one already stands in the opening
   [ObjectKind.Granary, 5],
   [ObjectKind.Barracks, 4],
+  [ObjectKind.SiegeWorkshop, 4],
   [ObjectKind.Blacksmith, 4],
   [ObjectKind.Armourer, 4],
   [ObjectKind.WoodcutterHut, 10],

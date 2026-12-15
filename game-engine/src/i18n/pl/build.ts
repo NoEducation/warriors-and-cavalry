@@ -17,6 +17,7 @@ export const build: Messages['build'] = {
     gate: 'Brama',
     tower: 'Wieża',
     stairs: 'Schody',
+    siegeWorkshop: 'Warsztat oblężniczy',
     barracks: 'Koszary',
     ironMine: 'Kopalnia',
     blacksmith: 'Kuźnia',
@@ -45,6 +46,6 @@ export const build: Messages['build'] = {
     auto: 'Auto',
     autoTip: 'Ustaw tak, jak wskazują sąsiednie mury',
   },
-  resourceBar: { workersTip: 'Pracownicy / limit pracowników', soldiersTip: 'Żołnierze / miejsca w koszarach' },
+  resourceBar: { workersTip: 'Pracownicy / limit pracowników', soldiersTip: 'Wojsko / miejsca w koszarach i warsztatach oblężniczych' },
   minimap: { zoomOut: 'Oddal minimapę', zoomIn: 'Przybliż minimapę' },
 };

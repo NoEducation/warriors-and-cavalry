@@ -37,6 +37,9 @@ export type IconName =
   | 'spearman'
   | 'archer'
   | 'knight'
+  | 'siegeWorkshop'
+  | 'catapult'
+  | 'ram'
   | 'demolish'
   | 'play'
   | 'swords'
@@ -180,6 +183,12 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
   spearman: SPEARMAN,
   archer: ARCHER,
   knight: KNIGHT,
+  siegeWorkshop: rect(2, 6, 12, 8, C.wood) + path('M0 7L8 1L16 7Z', C.roof) +
+    rect(4, 8, 8, 6, C.dark) + rect(6, 9, 4, 5, C.ring) + rect(7, 10, 2, 3, C.woodDark),
+  catapult: path('M3 11L7 5L12 11Z', C.woodDark) + line(2, 2, 12, 11, 2, C.ring) +
+    rect(1, 1, 4, 3, C.stoneLight) + rect(1, 10, 14, 2, C.wood) + rect(2, 12, 3, 3, C.dark) + rect(11, 12, 3, 3, C.dark),
+  ram: path('M0 6L3 2H11L14 6Z', C.roof) + rect(2, 6, 2, 8, C.woodDark) + rect(10, 6, 2, 8, C.woodDark) +
+    rect(1, 8, 13, 3, C.ring) + rect(13, 7, 3, 5, C.iron),
   demolish: HAMMER + line(2, 2, 7, 7, 2, C.red) + line(7, 2, 2, 7, 2, C.red),
   play: PLAY,
   swords: SWORDS,
@@ -203,6 +212,8 @@ export const RESOURCE_ICONS: Readonly<Record<ResourceKind, IconName>> = Object.f
 export const UNIT_ICONS: Readonly<Record<UnitKind, IconName>> = Object.freeze({
   [UnitKind.Spearman]: 'spearman',
   [UnitKind.Archer]: 'archer',
+  [UnitKind.Catapult]: 'catapult',
+  [UnitKind.BatteringRam]: 'ram',
   [UnitKind.Knight]: 'knight',
 });
 

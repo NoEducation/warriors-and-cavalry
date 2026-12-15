@@ -4,13 +4,15 @@ import type { SoldierSummary } from '../sim/army';
 import { COMBAT_CONFIG } from '../sim/combat-config';
 import type { EconomyView } from '../sim/economy';
 import type { TrainingEntry, TrainingQueueView } from '../sim/training';
-import { UNIT_KIND_LIST, type UnitKind, UNIT_KINDS } from '../sim/unit-kind';
+import { ObjectKind } from '../sim/object-kind';
+import { trainedAt, UNIT_KIND_LIST, UnitKind, UNIT_KINDS } from '../sim/unit-kind';
 import { iconSvg, UNIT_ICONS } from './icons';
 import { soldierCountText, trainButtonText } from './raid-text';
 import type { TextScope } from '../i18n/text-scope';
 
 /** What the training section shows of its Barracks. */
 export interface TrainingView {
+  readonly building: ObjectKind;
   readonly queue: TrainingQueueView;
   readonly soldiers: SoldierSummary;
   readonly economy: EconomyView;
@@ -45,6 +47,8 @@ export class TrainingSection {
         button.blur();
         onTrain(kind);
       });
+      if (kind === UnitKind.Catapult) texts.bindAttribute(button, 'title', m => m.panel.catapultTip);
+      if (kind === UnitKind.BatteringRam) texts.bindAttribute(button, 'title', m => m.panel.ramTip);
       this.buttons.set(kind, button);
     }
     this.queueLine = this.root.appendChild(document.createElement('div'));
@@ -65,7 +69,11 @@ export class TrainingSection {
     if (!view) return;
     const { queue, soldiers, economy } = view;
     const full = queue.entries.length >= COMBAT_CONFIG.queueLimit || soldiers.count + queue.entries.length >= soldiers.room;
-    for (const [kind, button] of this.buttons) button.classList.toggle('unaffordable', full || !economy.canAfford(UNIT_KINDS[kind].cost));
+    const workshop = view.building === ObjectKind.SiegeWorkshop;
+    for (const [kind, button] of this.buttons) {
+      button.hidden = trainedAt(kind) !== view.building;
+      button.classList.toggle('unaffordable', full || !economy.canAfford(UNIT_KINDS[kind].cost));
+    }
     const front = queue.entries[0]?.kind;
     const percent = front === undefined ? 0 : Math.floor((100 * queue.progress) / UNIT_KINDS[front].trainTicks);
     this.progress.hidden = this.recruits.hidden = front === undefined;
@@ -73,7 +81,8 @@ export class TrainingSection {
     this.updateRecruits(queue);
     const waiting = queue.entries.length - 1;
     this.texts.bind(this.queueLine, (m) => {
-      const training = front === undefined ? m.panel.nobodyTraining : m.panel.training(m.names.units[front], percent);
+      if (front === undefined) return workshop ? m.panel.workshopIdle : m.panel.nobodyTraining;
+      const training = (workshop ? m.panel.assembling : m.panel.training)(m.names.units[front], percent);
       return waiting > 0 ? training + m.panel.waiting(waiting) : training;
     });
     const count = soldierCountText(soldiers);

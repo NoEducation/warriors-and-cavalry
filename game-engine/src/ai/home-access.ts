@@ -11,7 +11,7 @@ import type { World } from '../sim/world';
 import type { RealmSnapshot } from './realm-snapshot';
 import type { WallRing } from './wall-ring';
 
-const DOORS: readonly ObjectKind[] = [ObjectKind.Barracks, ObjectKind.Stockpile, ObjectKind.Granary];
+const DOORS: readonly ObjectKind[] = [ObjectKind.Barracks, ObjectKind.SiegeWorkshop, ObjectKind.Stockpile, ObjectKind.Granary];
 const STEPS: readonly (readonly [number, number])[] = [[0, -1], [-1, 0], [1, 0], [0, 1]];
 
 interface Routes {

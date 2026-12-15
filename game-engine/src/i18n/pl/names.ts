@@ -28,12 +28,15 @@ export const names: Messages['names'] = {
     [ObjectKind.Tower]: 'Wieża',
     [ObjectKind.Stump]: 'Pniak',
     [ObjectKind.Stairs]: 'Schody',
+    [ObjectKind.SiegeWorkshop]: 'Warsztat oblężniczy',
     [ObjectKind.Barracks]: 'Koszary',
     [ObjectKind.IronMine]: 'Kopalnia żelaza',
     [ObjectKind.Blacksmith]: 'Kuźnia',
     [ObjectKind.Armourer]: 'Płatnerz',
   },
-  units: { [UnitKind.Spearman]: 'Włócznik', [UnitKind.Archer]: 'Łucznik', [UnitKind.Knight]: 'Rycerz' },
+  units: {
+    [UnitKind.Catapult]: 'Katapulta', [UnitKind.BatteringRam]: 'Taran',
+    [UnitKind.Spearman]: 'Włócznik', [UnitKind.Archer]: 'Łucznik', [UnitKind.Knight]: 'Rycerz' },
   animals: { [AnimalKind.Deer]: 'Jeleń', [AnimalKind.Wolf]: 'Wilk' },
   resources: {
     [ResourceKind.Wood]: 'drewno',

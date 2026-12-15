@@ -157,6 +157,17 @@ describe('SelectionController', () => {
     expect(world.unitById(a)).toMatchObject({ order: 'attack', target: { type: 'building', id: granary.id } });
   });
 
+  it('targets a defended structure when the group includes siege engines', () => {
+    const world = warWorld();
+    const ram = world.spawnUnit(0, UnitKind.BatteringRam, 92, 92);
+    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.Tower, tx: 98, ty: 89 }, 1).ok).toBe(true);
+    world.spawnUnit(1, UnitKind.Archer, 98, 89);
+    const selection = new SelectionController(senderFor(new LocalInbox()));
+    selection.select(world, [ram.id], false);
+    selection.orderAt(world, { tx: 98, ty: 89 });
+    expect(ram.target).toEqual({ type: 'building', id: world.objectAt(98, 89)!.id });
+  });
+
   it('a right click on an own building moves there', () => {
     const world = warWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 40, 40).id;

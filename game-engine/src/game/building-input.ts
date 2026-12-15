@@ -64,7 +64,7 @@ export class BuildingInput {
         soldiers: world.soldiers,
         enemy,
       },
-      training: queue ? { queue, soldiers: world.soldiers, economy: world.economy } : null,
+      training: queue ? { building: object.kind, queue, soldiers: world.soldiers, economy: world.economy } : null,
     });
   }
 

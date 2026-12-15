@@ -6,6 +6,8 @@ export const COMBAT_CONFIG = Object.freeze({
   peasantHitPoints: 20,
   /** Soldiers one Barracks may have queued at once. */
   queueLimit: 5,
+  rockFlightTicks: 10,
+  arrowDamageToRam: 1,
   /** A unit chasing a moving target searches again at most once every this many ticks. */
   chaseReplanTicks: 10,
   /** Most tiles one chase search looks at; a unit or peasant farther off by foot counts as out of reach. */

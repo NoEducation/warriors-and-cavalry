@@ -31,12 +31,15 @@ export const names: Names = {
     [ObjectKind.Tower]: 'Tower',
     [ObjectKind.Stump]: 'Stump',
     [ObjectKind.Stairs]: 'Stairs',
+    [ObjectKind.SiegeWorkshop]: 'Siege Workshop',
     [ObjectKind.Barracks]: 'Barracks',
     [ObjectKind.IronMine]: 'Iron mine',
     [ObjectKind.Blacksmith]: 'Blacksmith',
     [ObjectKind.Armourer]: 'Armourer',
   },
-  units: { [UnitKind.Spearman]: 'Spearman', [UnitKind.Archer]: 'Archer', [UnitKind.Knight]: 'Knight' },
+  units: {
+    [UnitKind.Catapult]: 'Catapult', [UnitKind.BatteringRam]: 'Battering ram',
+    [UnitKind.Spearman]: 'Spearman', [UnitKind.Archer]: 'Archer', [UnitKind.Knight]: 'Knight' },
   animals: { [AnimalKind.Deer]: 'Deer', [AnimalKind.Wolf]: 'Wolf' },
   resources: {
     [ResourceKind.Wood]: 'wood',

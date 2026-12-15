@@ -2,7 +2,7 @@
 import type { TextPick } from '../i18n/messages';
 import { VoiceCue } from '../audio/sound-cue';
 import { isPlayerSlot } from '../sim/owner';
-import { UNIT_KIND_LIST, type UnitKind } from '../sim/unit-kind';
+import { isSiege, UNIT_KIND_LIST, type UnitKind } from '../sim/unit-kind';
 import type { SelectedCount } from '../ui/selection-summary';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
@@ -78,7 +78,12 @@ export class SelectionController {
     const building = world.objectAt(tx, ty);
     const owner = building?.owner;
     const direct = enemy && enemy.tx === tx && enemy.ty === ty;
-    if (!direct && building && isPlayerSlot(owner) && owner !== world.homeSlot && world.buildingHitPoints(building.id)) {
+    // Siege groups can target the structure even when a defender occupies the clicked tile.
+    const siege = direct && building && unitIds.some((id) => {
+      const unit = world.unitById(id);
+      return unit && isSiege(unit.kind);
+    });
+    if ((!direct || siege) && building && isPlayerSlot(owner) && owner !== world.homeSlot && world.buildingHitPoints(building.id)) {
       const result = this.send(world, { type: 'orderAttack', unitIds, targetObjectId: building.id });
       return this.voiced(world, VoiceCue.Attack, result, (m) => m.hud.attackOrder(m.names.objects[building.kind]));
     }

@@ -10,6 +10,7 @@ export const BUILDING_LIMITS: Readonly<Partial<Record<ObjectKind, number>>> = Ob
   [ObjectKind.Granary]: 6,
   [ObjectKind.Quarry]: 5,
   [ObjectKind.Barracks]: 4,
+  [ObjectKind.SiegeWorkshop]: 4,
   [ObjectKind.Blacksmith]: 4,
   [ObjectKind.Armourer]: 4,
   [ObjectKind.IronMine]: 3,

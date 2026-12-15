@@ -18,6 +18,7 @@ export const build = {
     gate: 'Gate',
     tower: 'Tower',
     stairs: 'Stairs',
+    siegeWorkshop: 'Siege Workshop',
     barracks: 'Barracks',
     ironMine: 'Iron mine',
     blacksmith: 'Blacksmith',
@@ -46,6 +47,6 @@ export const build = {
     auto: 'Auto',
     autoTip: 'Face the way the walls beside it suggest',
   },
-  resourceBar: { workersTip: 'Workers / worker limit', soldiersTip: 'Soldiers / room in the barracks' },
+  resourceBar: { workersTip: 'Workers / worker limit', soldiersTip: 'Army / capacity from barracks and workshops' },
   minimap: { zoomOut: 'Zoom the minimap out', zoomIn: 'Zoom the minimap in' },
 };

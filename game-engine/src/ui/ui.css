@@ -1370,6 +1370,10 @@ body.in-menu .online-badge {
   color: var(--danger);
 }
 
+.building-panel .train[hidden] {
+  display: none;
+}
+
 .war-objective {
   margin-bottom: 8px;
   font-size: 16px;

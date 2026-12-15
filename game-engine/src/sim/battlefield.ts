@@ -5,8 +5,8 @@ import { Footprint } from './footprint';
 import type { Owner } from './owner';
 import type { TileCoord } from './tile-coord';
 import type { Unit } from './unit';
-import { UnitKind, UNIT_KINDS } from './unit-kind';
-import type { UnitTarget } from './unit-view';
+import { isSiege, UnitKind, UNIT_KINDS } from './unit-kind';
+import type { StrikeAim, UnitTarget } from './unit-view';
 import { standHeight } from './stand-height';
 import { isTopLevel } from './walk-rules';
 import { clearShot, kindBlocksShot } from './line-of-fire';
@@ -45,7 +45,30 @@ export function maxReach(kind: UnitKind): number {
   return kind === UnitKind.Archer ? UNIT_KINDS[kind].reach + COMBAT_CONFIG.heightReachMax : UNIT_KINDS[kind].reach;
 }
 
+export interface FlyingRock {
+  readonly aim: StrikeAim;
+  readonly targetId: number;
+  readonly owner: Owner;
+  readonly launch: number;
+  readonly unitId: number;
+}
+
 export class Battlefield {
+  private readonly shots: FlyingRock[] = [];
+
+  /** In launch order, for rendering and checksums. */
+  public get rocks(): readonly FlyingRock[] {
+    return this.shots;
+  }
+
+  /** Resolve even a destroyed catapult's shots, before new strikes this tick. */
+  public landRocks(): void {
+    while (this.shots.length && this.shots[0].launch + COMBAT_CONFIG.rockFlightTicks <= this.tick) {
+      const { targetId, owner } = this.shots.shift()!;
+      if (this.ownerOf(targetId) === owner) this.damageBuilding(targetId, UNIT_KINDS[UnitKind.Catapult].damage);
+    }
+  }
+
   /** Fights in `world` between the units `units` (ascending id order). Create once per world. */
   public constructor(
     private readonly world: ArmyHost,
@@ -84,7 +107,7 @@ export class Battlefield {
 
   /** How far `unit` strikes at `place` standing on tile (tx, ty): more for an Archer the higher it is above it. */
   public reachAt(unit: Unit, tx: number, ty: number, place: TargetPlace): number {
-    if (place.building) return 1;
+    if (place.building && unit.kind !== UnitKind.Catapult) return 1;
     if (unit.kind !== UnitKind.Archer) return UNIT_KINDS[unit.kind].reach;
     const nx = Math.min(Math.max(tx, place.tx), place.tx + place.width - 1);
     const ny = Math.min(Math.max(ty, place.ty), place.ty + place.height - 1);
@@ -93,6 +116,7 @@ export class Battlefield {
 
   /** True when `unit` may strike something at `place`: melee soldiers only strike on their own level (wall top or ground). */
   public canStrike(unit: Unit, place: TargetPlace): boolean {
+    if (isSiege(unit.kind)) return !!place.building;
     return (unit.kind === UnitKind.Archer && !place.building) || place.onTop === this.isTop(unit.tx, unit.ty);
   }
 
@@ -127,6 +151,7 @@ export class Battlefield {
    * to units, then to the lowest id. Its ignored target is skipped.
    */
   public nearestEnemy(unit: Unit, peasants: boolean, range: number | 'reach' = UNIT_KINDS[unit.kind].sight): UnitTarget | null {
+    if (isSiege(unit.kind)) return null;
     const inReach = range === 'reach';
     let best: UnitTarget | null = null;
     let bestDistance = (inReach ? maxReach(unit.kind) : range) + 1;
@@ -147,15 +172,20 @@ export class Battlefield {
   /** `unit` strikes `target` now: the damage lands, and a building at 0 falls. */
   public strike(unit: Unit, target: UnitTarget, place: TargetPlace): void {
     const { damage } = UNIT_KINDS[unit.kind];
-    unit.strike(this.world.tickCount, unit.kind === UnitKind.Archer && target.type === 'building', {
+    const aim: StrikeAim = {
       fromTx: unit.tx, fromTy: unit.ty, tx: place.tx, ty: place.ty, width: place.width, height: place.height,
       unitId: target.type === 'unit' ? target.id : null,
-    });
+    };
+    unit.strike(this.tick, unit.kind === UnitKind.Archer && target.type === 'building', aim);
     if (target.type === 'unit') {
       const other = this.units.get(target.id);
-      if (other) other.hitPoints -= damage;
+      if (!other) return;
+      const resisted = other.kind === UnitKind.BatteringRam && unit.kind === UnitKind.Archer;
+      other.hitPoints -= resisted ? COMBAT_CONFIG.arrowDamageToRam : damage;
     } else if (target.type === 'peasant') {
       this.world.damagePeasant(target.id, damage);
+    } else if (unit.kind === UnitKind.Catapult) {
+      this.shots.push({ aim, targetId: target.id, owner: this.ownerOf(target.id)!, launch: this.tick, unitId: unit.id });
     } else {
       this.damageBuilding(target.id, damage);
     }

@@ -8,7 +8,7 @@ import type { TileCoord } from './tile-coord';
 import type { Unit } from './unit';
 import { type Owner, RAIDERS } from './owner';
 import { ownerWalkClass } from './owner-walk-class';
-import { UnitKind } from './unit-kind';
+import { isSiege, UnitKind } from './unit-kind';
 import type { UnitTarget } from './unit-view';
 import { type WalkClassOf, WalkMode } from './walk-rules';
 
@@ -51,6 +51,7 @@ export class UnitWalks {
   public plan(unit: Unit, goals: readonly TileCoord[], maxExpanded: number = PATH_CONFIG.maxExpanded): boolean {
     if (unit.owner === RAIDERS) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, this.raiderWalkClass);
     const classes = this.classesFor(unit);
+    if (isSiege(unit.kind)) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, classes);
     if (this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Climb, classes)) return true;
     return this.field.isTop(unit.nextTx, unit.nextTy) && this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Down, classes);
   }
@@ -103,7 +104,7 @@ export class UnitWalks {
    * only tiles on the target's own level, wall top or ground; for an Archer only tiles with a clear shot), row by row.
    */
   public reachTiles(unit: Unit, place: TargetPlace): TileCoord[] {
-    const reach = place.building ? 1 : maxReach(unit.kind);
+    const reach = place.building ? this.field.reachAt(unit, unit.tx, unit.ty, place) : maxReach(unit.kind);
     const melee = place.building || unit.kind !== UnitKind.Archer;
     const { width, height } = this.world.map;
     const tiles: TileCoord[] = [];
