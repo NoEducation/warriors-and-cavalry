@@ -26,6 +26,7 @@ import { Hud } from '../ui/hud';
 import { ResourceBar } from '../ui/resource-bar';
 import { DEV_AIDS } from './dev-aids';
 import { BackgroundClock } from './background-clock';
+import { backToStart } from './back-to-menu';
 import { FpsDisplay } from './fps-display';
 import { type GameAudio, hearingRadius } from './game-audio';
 import type { GameElements, WorldSource } from './game-elements';
@@ -37,6 +38,7 @@ import { listen } from './listen';
 import { advanceLockstep, lockstepDrawFraction } from './lockstep-frame';
 import { GAME_CONFIG } from './game-config';
 import { GameInput } from './game-input';
+import { GameMenuInput } from './game-menu-input';
 import { MapWidgets } from './map-widgets';
 import { randomSeed, writeSeedToUrl } from './seed';
 import { SimulationRunner } from './simulation-runner';
@@ -71,6 +73,7 @@ export class Game {
   private readonly hud: Hud;
   private readonly audio: GameAudio;
   private readonly input: GameInput;
+  private readonly menu: GameMenuInput;
   private readonly widgets: GameWidgets;
   /** The world currently shown. Game is its only owner and passes it to whoever needs it; `loadMap` replaces it. */
   private world: World;
@@ -95,6 +98,7 @@ export class Game {
     private readonly texts: TextScope,
     private readonly computerLevel: Level,
     private readonly lockstep: LockstepMatch | null = null,
+    exit: () => void = backToStart,
   ) {
     const { canvas, hudRoot, resourceRoot, buildBarRoot } = elements;
     this.pixelRenderer = elements.renderer.get();
@@ -105,6 +109,7 @@ export class Game {
     this.hud = new Hud(hudRoot, texts, () => this.onNewMap(), elements.audio.sound);
     if (lockstep) this.joinLockstep(lockstep);
     this.input = this.createInput(canvas, buildBarRoot);
+    this.menu = new GameMenuInput(hudRoot.parentElement ?? document.body, this.runner, texts, exit);
     this.widgets = this.createWidgets(resourceRoot, hudRoot.parentElement ?? hudRoot);
     // The hover outline and the ghosts stay in the scene across maps.
     this.worldView.scene.add(this.highlight.object, this.ghost.object, this.wallGhost.object, this.rings.object, this.reachRings.object, this.wallTarget.object);
@@ -129,6 +134,11 @@ export class Game {
     this.lockstep?.finish(this.world);
   }
 
+  /** Dismiss the game menu before the online result screen is shown. */
+  public closeMatchMenu(): void {
+    this.menu.stop();
+  }
+
   /**
    * Sizes the renderer, follows window resizes and starts the frame loop, and the background clock that keeps the
    * simulation running while the tab is hidden. Call once after construction.
@@ -142,7 +152,13 @@ export class Game {
 
   /** Follows window resizes and the page's visibility for as long as it runs: for the game's whole life. */
   private live(): Effect.Effect<never> {
-    const following = Effect.all([listen(window, 'resize', this.onResize), this.backgroundClock.follow()]);
+    const following = Effect.all([
+      listen(window, 'resize', this.onResize),
+      listen(window, 'keydown', (event) => {
+        if (!this.loading) this.menu.onKeyDown(event);
+      }),
+      this.backgroundClock.follow(),
+    ]);
     return Effect.scoped(Effect.andThen(following, Effect.never));
   }
 

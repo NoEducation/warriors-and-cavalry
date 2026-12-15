@@ -17,6 +17,15 @@ export class FakeElement extends EventTarget {
   public readonly children: FakeElement[] = [];
   public readonly classList = { add: (): void => {}, toggle: (): void => {} };
   public focused = false;
+  public open = false;
+
+  public showModal(): void {
+    this.open = true;
+  }
+
+  public close(): void {
+    this.open = false;
+  }
 
   /** Like a browser, a control that becomes disabled loses the keyboard focus. */
   public get disabled(): boolean {

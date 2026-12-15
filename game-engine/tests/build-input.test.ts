@@ -170,6 +170,14 @@ describe('BuildInput wall drags', () => {
     expect(s.world.objectCount).toBe(0);
   });
 
+  it('consumes Escape for the active tool and leaves the next press for the game menu', () => {
+    const s = setup();
+    const escape = (): boolean => s.keys.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code: 'Escape' }));
+    expect(escape()).toBe(false);
+    expect(s.builder.tool).toBeNull();
+    expect(escape()).toBe(true);
+  });
+
   it('cancels a drag on Escape and on a right press, keeping the Wall tool', () => {
     const s = setup();
     startDrag(s);

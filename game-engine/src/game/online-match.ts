@@ -90,7 +90,12 @@ export class OnlineMatch {
       self.beforeGame();
       document.body.classList.remove('in-menu');
       self.overlay.hide();
-      const game = new Game(self.elements, loaded, () => Effect.void, self.translator.scope(), 'medium', match);
+      const leave = (): void => {
+        // Notify the opponent explicitly. A lost connection must not keep the player in the match.
+        const quit = online.leave(start.matchId).pipe(Effect.timeout('3 seconds'), Effect.ignore);
+        Effect.runFork(Effect.andThen(quit, Effect.sync(backToMenu)));
+      };
+      const game = new Game(self.elements, loaded, () => Effect.void, self.translator.scope(), 'medium', match, leave);
       self.game = game;
       game.start();
       if (DEV_AIDS) {
@@ -142,6 +147,7 @@ export class OnlineMatch {
 
   /** Shows `text` with "Back to menu", and with `withLog` also "Download match log" (dev builds only). */
   private showOver(text: EndText, withLog = false): void {
+    this.game?.closeMatchMenu();
     this.overlay.show(text.title);
     this.overlay.showError(text.detail);
     this.overlay.setAction((m) => m.match.backToMenu, backToMenu);
