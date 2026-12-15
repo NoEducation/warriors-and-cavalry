@@ -17,6 +17,8 @@ const PlaceBuilding = Schema.Struct({
   facing: Schema.optional(Schema.Literals(FACINGS)),
 });
 
+const UpgradeKeep = Schema.Struct({ type: Schema.Literal('upgradeKeep'), objectId: Whole });
+
 const Demolish = Schema.Struct({ type: Schema.Literal('demolish'), objectId: Whole });
 
 const PlaceWallLine = Schema.Struct({
@@ -63,7 +65,7 @@ const OrderAttack = Schema.Union([
 ]);
 
 /** Every command that changes a World. */
-export const WorldCommandSchema = Schema.Union([PlaceBuilding, Demolish, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack]);
+export const WorldCommandSchema = Schema.Union([PlaceBuilding, UpgradeKeep, Demolish, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack]);
 
 /** A command and the player slot that issued it. */
 export const PlayerCommandSchema = Schema.Struct({ slot: Whole, command: WorldCommandSchema });

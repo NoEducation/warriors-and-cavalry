@@ -65,6 +65,8 @@ export const AI_CONFIG: Readonly<{
   rallyRadius: number;
   /** Additional soldiers sought after each launch. */
   waveGrowth: number;
+  /** Target army size per parallel training queue for planning construction. */
+  troopsPerQueue: number;
   /** A gathering building with an enemy Wall, Gate or Tower this near (max of |dx|, |dy|) is not exposed. */
   exposedRadius: number;
   /** Enemy soldiers this close (tiles) to the attack group count against it. */
@@ -178,6 +180,7 @@ export const AI_CONFIG: Readonly<{
   rallyDistance: 10,
   rallyRadius: 5,
   waveGrowth: 2,
+  troopsPerQueue: 8,
   exposedRadius: 6,
   scoutRadius: 14,
   keepAlarmRadius: 8,

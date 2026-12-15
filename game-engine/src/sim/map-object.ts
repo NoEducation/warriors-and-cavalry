@@ -14,4 +14,6 @@ export interface MapObject {
   readonly facing?: Facing;
   /** The player slot that owns it; set on buildable kinds only (trees, stumps and rocks have none). */
   readonly owner?: Owner;
+  /** Present only on a keep with its corner tower built. */
+  readonly upgraded?: true;
 }

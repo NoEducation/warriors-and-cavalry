@@ -13,6 +13,7 @@ import type { TextScope } from '../i18n/text-scope';
 
 /** What the training section shows of its Barracks. */
 export interface TrainingView {
+  readonly queued: number;
   readonly building: ObjectKind;
   readonly queue: TrainingQueueView;
   readonly soldiers: SoldierSummary;
@@ -80,7 +81,7 @@ export class TrainingSection {
     this.root.hidden = view === null;
     if (!view) return;
     const { queue, soldiers, economy } = view;
-    const full = queue.entries.length >= COMBAT_CONFIG.queueLimit || soldiers.count + queue.entries.length >= soldiers.room;
+    const full = queue.entries.length >= COMBAT_CONFIG.queueLimit || soldiers.count + view.queued >= soldiers.room;
     const workshop = view.building === ObjectKind.SiegeWorkshop;
     for (const [kind, button] of this.buttons) {
       button.hidden = trainedAt(kind) !== view.building;

@@ -3,7 +3,7 @@ import { COMBAT_CONFIG } from '../sim/combat-config';
 import type { EconomyView } from '../sim/economy';
 import { type HomeArea, tileInArea } from '../sim/home-area';
 import type { MapObject } from '../sim/map-object';
-import { ObjectKind } from '../sim/object-kind';
+import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import { RESOURCE_KINDS, ResourceKind } from '../sim/resource-kind';
 import { UnitKind, UNIT_KINDS } from '../sim/unit-kind';
 import type { UnitView } from '../sim/unit-view';
@@ -74,13 +74,18 @@ export class ArmyAdvisor {
     }
     const cap = Math.min(profile.wantedArmy, world.soldiersOf(snapshot.slot).room);
     const spent = RESOURCE_KINDS.map(() => 0);
-    const [wood, reserve] = [ResourceKind.Wood, woodReserve(snapshot, profile)];
+    const wood = ResourceKind.Wood;
+    const hutReserve = woodReserve(snapshot, profile);
+    const expanding = queues.length === 1 && profile.barracks > 1 && (!this.lostBarracks || profile.rebuildsBarracks);
     const commands: WorldCommand[] = [];
     while (spearmen + archers < cap) {
       const at = this.shortestQueue(queues);
       if (at === null) break;
       const kind = this.nextKind(spearmen, archers, profile.mix);
       const cost = UNIT_KINDS[kind].cost;
+      // Once a fighting force is ready, keep enough wood to expand parallel training.
+      const reserve = expanding && spearmen + archers >= profile.attackMinSoldiers
+        ? Math.max(hutReserve, OBJECT_KINDS[ObjectKind.Barracks].cost[wood]) : hutReserve;
       if (!RESOURCE_KINDS.every((r) => economy.amount(r) - spent[r]! >= cost[r] + (r === wood ? reserve : 0))) break;
       for (const r of RESOURCE_KINDS) spent[r]! += cost[r];
       if (kind === UnitKind.Spearman) spearmen++;

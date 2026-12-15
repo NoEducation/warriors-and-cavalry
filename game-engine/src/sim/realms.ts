@@ -80,6 +80,7 @@ export class Realms {
   public removed(object: MapObject): void {
     const owner = this.ownerOf(object);
     if (owner) {
+      if (object.upgraded) owner.upgradedKeeps.delete(object.id);
       owner.counts.set(object.kind, (owner.counts.get(object.kind) ?? 0) - 1);
       owner.production.removed(object);
       owner.population.buildingRemoved(object);

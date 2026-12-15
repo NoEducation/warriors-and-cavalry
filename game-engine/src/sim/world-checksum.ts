@@ -75,6 +75,7 @@ export function feedObject(hash: number, object: MapObject): number {
   hash = feedInt32(hash, object.tx);
   hash = feedInt32(hash, object.ty);
   hash = feedInt32(hash, object.facing === undefined ? -1 : FACINGS.indexOf(object.facing));
+  if (object.upgraded) hash = feedInt32(hash, 1);
   return feedInt32(hash, object.owner ?? -1);
 }
 

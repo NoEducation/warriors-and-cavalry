@@ -1,5 +1,7 @@
 // HTML panel of an opened building: its picture and name, a line each for health, work, housing and storage, and for
 // a Barracks the training buttons.
+import { KEEP_CONFIG } from '../sim/keep-config';
+import { ResourceKind } from '../sim/resource-kind';
 import type { ObjectKind } from '../sim/object-kind';
 import type { UnitKind } from '../sim/unit-kind';
 import { showGauge } from './building-gauge';
@@ -12,6 +14,8 @@ import type { TextScope } from '../i18n/text-scope';
 /** What the panel shows of its building; `training` is null for anything but a Barracks. */
 export interface BuildingPanelView {
   readonly info: BuildingInfoView;
+  /** Whether the upgrade is affordable, or null when unavailable. */
+  readonly upgrade: boolean | null;
   readonly training: TrainingView | null;
 }
 
@@ -20,6 +24,7 @@ export class BuildingPanel {
   private readonly portrait: HTMLSpanElement;
   private readonly name: HTMLSpanElement;
   private readonly lines: HTMLDivElement;
+  private readonly upgrade: HTMLButtonElement;
   private readonly training: TrainingSection;
   /** The kind whose picture and name the title shows; null before the first `show`. */
   private shownKind: ObjectKind | null = null;
@@ -34,6 +39,7 @@ export class BuildingPanel {
     onTrain: (kind: UnitKind) => void,
     onCancel: (entryId: number) => void,
     onClose: () => void,
+    onUpgrade: () => void,
   ) {
     this.root = parent.appendChild(document.createElement('div'));
     this.root.className = 'panel building-panel';
@@ -51,6 +57,13 @@ export class BuildingPanel {
     close.addEventListener('click', () => onClose());
     this.lines = this.root.appendChild(document.createElement('div'));
     this.lines.className = 'info';
+    this.upgrade = this.root.appendChild(document.createElement('button'));
+    this.upgrade.type = 'button';
+    this.upgrade.className = 'upgrade';
+    this.upgrade.hidden = true;
+    const { cost } = KEEP_CONFIG;
+    texts.bind(this.upgrade, (m) => m.panel.upgrade(cost[ResourceKind.Wood], cost[ResourceKind.Stone]));
+    this.upgrade.addEventListener('click', onUpgrade);
     this.training = new TrainingSection(this.root, texts, onTrain, onCancel);
   }
 
@@ -89,6 +102,8 @@ export class BuildingPanel {
       this.texts.bind(row, text);
       showGauge(row, gauge);
     });
+    this.upgrade.hidden = view.upgrade === null;
+    this.upgrade.disabled = !view.upgrade;
     this.training.update(view.training);
   }
 }

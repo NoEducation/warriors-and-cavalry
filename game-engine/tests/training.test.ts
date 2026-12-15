@@ -29,11 +29,11 @@ describe('Barracks training', () => {
     expect(cancel(3).ok).toBe(false);
   });
 
-  it('gives room for 8 soldiers per Barracks, and none without one', () => {
+  it('keeps the same cap with or without Barracks', () => {
     const world = combatWorld();
-    expect(world.soldiers).toEqual({ count: 0, room: 0 });
+    expect(world.soldiers).toEqual({ count: 0, room: 100 });
     place(world, ObjectKind.Barracks, 4, 4);
-    expect(world.soldiers).toEqual({ count: 0, room: 8 });
+    expect(world.soldiers).toEqual({ count: 0, room: 100 });
   });
 
   it('pays the cost and, after the training ticks, puts an idle Spearman on the first access tile', () => {
@@ -51,7 +51,7 @@ describe('Barracks training', () => {
     expect(units).toHaveLength(1);
     expect(units[0]).toMatchObject({ owner: 0, kind: UnitKind.Spearman, hitPoints: 60, order: 'idle', tx: 4, ty: 7 });
     expect(world.trainingQueue(barracks.id)).toMatchObject({ entries: [], progress: 0 });
-    expect(world.soldiers).toEqual({ count: 1, room: 8 });
+    expect(world.soldiers).toEqual({ count: 1, room: 100 });
     expect(world.population.count).toBe(0);
   });
 
@@ -73,6 +73,7 @@ describe('Barracks training', () => {
     const food = world.economy.amount(ResourceKind.Food);
     expect(train(world, barracks.id)).toEqual({ ok: false, reason: 'QueueFull' });
     run(world, 500);
+    for (let i = 0; i < 92; i++) world.spawnUnit(0, UnitKind.Spearman, 1, 1);
     for (let i = 0; i < 3; i++) expect(train(world, barracks.id).ok).toBe(true);
     expect(train(world, barracks.id)).toEqual({ ok: false, reason: 'NoSoldierRoom' });
     const hovel = place(world, ObjectKind.Hovel, 20, 20);
@@ -91,14 +92,14 @@ describe('Barracks training', () => {
     expect(world.trainingQueue(barracks.id)).toMatchObject({ entries: [], progress: 0 });
   });
 
-  it('drops the queue and the room when the Barracks is demolished; trained soldiers stay', () => {
+  it('drops only the queue when the Barracks is demolished; trained soldiers stay', () => {
     const world = combatWorld();
     const barracks = place(world, ObjectKind.Barracks, 4, 4);
     train(world, barracks.id);
     run(world, 100);
     train(world, barracks.id);
     world.apply({ type: 'demolish', objectId: barracks.id });
-    expect(world.soldiers).toEqual({ count: 1, room: 0 });
+    expect(world.soldiers).toEqual({ count: 1, room: 100 });
     expect(world.trainingQueue(barracks.id)).toBeNull();
     run(world, 200);
     expect([...world.units()]).toHaveLength(1);

@@ -1,3 +1,4 @@
+import { warWorld } from './match-world';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OpeningView } from '../src/sim/opening';
 import { Translator } from '../src/i18n/translator';
@@ -73,6 +74,19 @@ describe('BuildBar during the opening', () => {
     expect(button('Keep').disabled).toBe(true);
     expect(button('Hovel').disabled).toBe(true);
     expect(button('Granary').disabled).toBe(false);
+  });
+
+  it('refreshes limits across upgrades, language changes and fresh worlds', () => {
+    const world = warWorld();
+    const translator = new Translator('en');
+    const bar = new BuildBar(new FakeElement() as unknown as HTMLElement, translator.scope(), () => {});
+    const base = world.buildingLimits;
+    world.apply({ type: 'upgradeKeep', objectId: world.objectAt(22, 22)!.id });
+    bar.setLimits(world.buildingLimits);
+    translator.setLanguage('pl');
+    expect(button('Chata drwala').title).toMatch(/Limit 14$/);
+    bar.setLimits(base);
+    expect(button('Chata drwala').title).toMatch(/Limit 10$/);
   });
 
   it('names its buttons in Polish once the language changes', () => {

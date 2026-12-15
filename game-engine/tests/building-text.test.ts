@@ -12,7 +12,7 @@ const base: Omit<BuildingInfoView, 'kind'> = {
   hitPoints: null,
   production: null,
   population: { count: 3, housing: 8 },
-  soldiers: { count: 1, room: 5 },
+  soldiers: { count: 1, room: 100 },
   enemy: false,
 };
 
@@ -42,9 +42,10 @@ describe('buildingInfoLines', () => {
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Hovel })).toEqual(['Houses 4 · Peasants 3/8']);
   });
 
-  it('shows storage and soldier room', () => {
+  it('shows storage and previews the keep upgrade', () => {
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Stockpile })[0]).toMatch(/^Stores \d+ wood/);
-    expect(buildingInfoLines({ ...base, kind: ObjectKind.Barracks })).toContain('Room for 8 soldiers');
+    expect(buildingInfoLines({ ...base, kind: ObjectKind.Barracks })).toEqual([]);
+    expect(buildingInfoLines({ ...base, kind: ObjectKind.Keep })).toContain('Soldiers 100 → 150');
   });
 
   it('says it all in Polish too', () => {
@@ -60,6 +61,6 @@ describe('buildingInfoLines', () => {
       'Pracownik: brak pracownika',
       'Potrzebny chłop: zbuduj więcej chat',
     ]);
-    expect(linesOf({ ...base, kind: ObjectKind.Barracks }).map((line) => line.text(PL))).toContain('Miejsce dla 8 żołnierzy');
+    expect(linesOf({ ...base, kind: ObjectKind.Keep }).map((line) => line.text(PL))).toContain('Żołnierze 100 → 150');
   });
 });

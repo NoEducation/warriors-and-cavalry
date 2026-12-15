@@ -1,5 +1,6 @@
 import type { ObjectKind } from './object-kind';
 // One player slot's own part of the world: its stores, its production buildings and its workers.
+import { KEEP_CONFIG, type KeepLimits } from './keep-config';
 import type { Economy } from './economy';
 import type { IdCounter } from './id-counter';
 import { Population } from './population';
@@ -15,6 +16,13 @@ export interface RealmShared {
 }
 
 export class Realm {
+  public readonly upgradedKeeps = new Set<number>();
+
+  /** The highest standing keep determines the realm's limits. */
+  public get limits(): KeepLimits {
+    return this.upgradedKeeps.size ? KEEP_CONFIG.upgraded : KEEP_CONFIG.base;
+  }
+
   public readonly counts = new Map<ObjectKind, number>();
   public readonly production: Production;
   public readonly population: Population;

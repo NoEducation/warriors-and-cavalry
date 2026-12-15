@@ -25,7 +25,7 @@ export function raidLineText(raids: RaidView): RaidLine | null {
   return { text: (m) => m.hud.raidNext(clock), active: false };
 }
 
-/** `3/8`: living soldiers over the room the Barracks give; the resource bar's soldier slot. */
+/** `3/100`: living soldiers over the shared limit; the resource bar's soldier slot. */
 export function soldierCountText(soldiers: SoldierSummary): string {
   return `${soldiers.count}/${soldiers.room}`;
 }

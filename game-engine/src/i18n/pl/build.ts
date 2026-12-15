@@ -46,7 +46,7 @@ export const build: Messages['build'] = {
     auto: 'Auto',
     autoTip: 'Ustaw tak, jak wskazują sąsiednie mury',
   },
-  resourceBar: { workersTip: 'Pracownicy / limit pracowników', soldiersTip: 'Wojsko / miejsca w koszarach i warsztatach oblężniczych' },
+  resourceBar: { workersTip: 'Pracownicy / limit pracowników', soldiersTip: 'Żołnierze / limit żołnierzy' },
   minimap: {
     hint: 'Kliknij, aby przesunąć kamerę. Użyj kółka myszy, aby zmienić skalę. Czerwona igła wskazuje kierunek patrzenia kamery.',
     zoomOut: 'Oddal minimapę',

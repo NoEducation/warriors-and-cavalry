@@ -26,12 +26,11 @@ describe('building hit points', () => {
     for (const kind of Object.values(ObjectKind)) expect(OBJECT_KINDS[kind].hitPoints, EN.names.objects[kind]).toBe(expected[kind]);
   });
 
-  it('describes the Barracks: 3x3, 40 wood and 10 stone, room for 8 soldiers', () => {
+  it('describes the Barracks: 3x3, 40 wood and 10 stone', () => {
     const info = OBJECT_KINDS[ObjectKind.Barracks];
-    expect(info).toMatchObject({ width: 3, height: 3, buildable: true, soldierRoom: 8, housing: 0 });
+    expect(info).toMatchObject({ width: 3, height: 3, buildable: true, housing: 0 });
     expect(info.cost).toEqual(resources(40, 10, 0));
     expect(info.production).toBeNull();
-    expect(OBJECT_KINDS[ObjectKind.Keep].soldierRoom).toBe(0);
   });
 
   it('reports a placed building at full hit points, nothing for trees, and forgets demolished buildings', () => {

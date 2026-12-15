@@ -32,6 +32,8 @@ export class WorldArmyHost implements ArmyHost {
     return this.world.homeAreas.find((area) => area.slot === this.world.homeSlot) ?? null;
   }
 
+  /** Shared limit for living and queued soldiers. */
+  public soldierLimit(owner: Owner): number { return this.targets.realms.of(owner)?.limits.soldiers ?? 0; }
   /** Slot `owner`'s economy (from its realm); null for an owner that is not a playing slot. */
   public economyOf(owner: Owner): Economy | null { return this.targets.realms.of(owner)?.economy ?? null; }
   /** See `World.isWalkable`. */
