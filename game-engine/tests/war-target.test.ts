@@ -18,17 +18,17 @@ function pick(world: World, centre: TileCoord, raids: boolean): number | null {
   return attackTarget(world, readRealm(world, 1), centre, raids);
 }
 
-describe('attackTarget with raidsEconomy', () => {
+describe('attackTarget for assaults and raids', () => {
   const centre = { tx: 50, ty: 50 };
 
-  it('goes for the nearer exposed gatherer, while the default rule takes the nearby Hovel', () => {
+  it('goes for the nearer exposed gatherer, while a full army ignores the nearby Hovel', () => {
     const world = warWorld();
-    const hovel = place(world, ObjectKind.Hovel, 42, 42);
+    place(world, ObjectKind.Hovel, 42, 42);
     const hut = place(world, ObjectKind.WoodcutterHut, 60, 38);
     const farm = place(world, ObjectKind.WheatFarm, 35, 62);
     expect([hut, farm]).toContain(pick(world, centre, true));
     expect(pick(world, centre, true)).toBe(hut);
-    expect(pick(world, centre, false)).toBe(hovel);
+    expect(pick(world, centre, false)).toBe(readRealm(world, 1).enemyKeep!.id);
   });
 
   it('passes over a hut with an enemy Wall 3 tiles away for an unwalled farm', () => {
