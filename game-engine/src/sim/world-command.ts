@@ -15,7 +15,7 @@ export type PlacementFailure =
   | 'OutsideHomeArea'
   | 'InOtherHomeArea'
   | 'NotDuringOpening'
-  | 'GathererLimit'
+  | 'BuildingLimit'
   | 'AlreadyPlaced'
   | 'OneKeepOnly'
   | 'GameOver';

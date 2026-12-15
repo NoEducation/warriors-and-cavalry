@@ -1,3 +1,4 @@
+import type { ObjectKind } from './object-kind';
 // One player slot's own part of the world: its stores, its production buildings and its workers.
 import type { Economy } from './economy';
 import type { IdCounter } from './id-counter';
@@ -14,6 +15,7 @@ export interface RealmShared {
 }
 
 export class Realm {
+  public readonly counts = new Map<ObjectKind, number>();
   public readonly production: Production;
   public readonly population: Population;
 

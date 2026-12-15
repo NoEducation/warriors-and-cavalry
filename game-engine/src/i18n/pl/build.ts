@@ -34,6 +34,7 @@ export const build: Messages['build'] = {
   },
   free: 'za darmo',
   toolTip: (name, key) => `${name} (${key})`,
+  limit: (count: number): string => `Limit ${count}`,
   buildTip: (name, key, cost) => `${name} (${key}): ${cost}`,
   wallLine: (pieces) => `Mur: ${pieces} ${plural('pl', pieces, { one: 'odcinek', few: 'odcinki', many: 'odcinków' })}`,
   facing: {

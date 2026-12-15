@@ -45,25 +45,7 @@ interface Producer {
   holds: boolean;
 }
 
-/** One worker per producer. These limits belong to the base keep. */
-const KEEP_LIMITS: Readonly<Partial<Record<ObjectKind, number>>> = Object.freeze({
-  [ObjectKind.WoodcutterHut]: 10,
-  [ObjectKind.Quarry]: 5,
-  [ObjectKind.IronMine]: 3,
-});
-
 export class Production {
-  /** Whether this realm already has every workplace allowed for this kind. */
-  public atLimit(kind: ObjectKind): boolean {
-    const limit = KEEP_LIMITS[kind];
-    if (limit === undefined) return false;
-    let count = 0;
-    for (const { object } of this.producers.values()) {
-      if (object.kind === kind && ++count >= limit) return true;
-    }
-    return false;
-  }
-
   /** Producers by object id; ids only increase, so insertion order is ascending id order. */
   private readonly producers = new Map<number, Producer>();
 
