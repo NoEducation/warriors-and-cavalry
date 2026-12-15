@@ -71,7 +71,7 @@
   line-height: 1;
 }
 #buildbar .tray .tool > .icon {
-  width: 100%;
+  width: 86%;
   transform: scale(1.12);
   flex: 1;
   min-height: 0;

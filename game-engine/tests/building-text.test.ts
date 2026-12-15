@@ -5,7 +5,7 @@ import { buildingInfoLines as linesOf, type BuildingInfoView } from '../src/ui/b
 
 /** The panel's lines for `view` in English. */
 function buildingInfoLines(view: BuildingInfoView): string[] {
-  return linesOf(view).map((line) => line(EN));
+  return linesOf(view).map((line) => line.text(EN));
 }
 
 const base: Omit<BuildingInfoView, 'kind'> = {
@@ -53,13 +53,13 @@ describe('buildingInfoLines', () => {
       kind: ObjectKind.WoodcutterHut,
       hitPoints: { current: 40, max: 80 },
       production: { status: 'noWorker', progress: 0, cycleTicks: 100 },
-    }).map((line) => line(PL));
+    }).map((line) => line.text(PL));
     expect(lines).toEqual([
       'Wytrzymałość 40/80',
       'Wytwarza 4 drewna co 10 s',
       'Pracownik: brak pracownika',
       'Potrzebny chłop: zbuduj więcej chat',
     ]);
-    expect(linesOf({ ...base, kind: ObjectKind.Barracks }).map((line) => line(PL))).toContain('Miejsce dla 8 żołnierzy');
+    expect(linesOf({ ...base, kind: ObjectKind.Barracks }).map((line) => line.text(PL))).toContain('Miejsce dla 8 żołnierzy');
   });
 });

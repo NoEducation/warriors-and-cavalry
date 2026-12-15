@@ -133,6 +133,7 @@
 @media (max-width: 900px) {
   .minimap canvas { width: 108px; height: 108px; }
   #resources { max-width: 93vw; overflow-x: auto; scrollbar-width: thin; }
+  #resources::before { display: none; }
   #resources .slot { gap: 2px; padding-inline: 2px; }
   #resources .slot .icon { width: 16px; height: 16px; }
 }

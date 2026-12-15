@@ -34,6 +34,13 @@ class FakeElement {
     this.parent = null;
   }
 
+  private readonly properties = new Map<string, string>();
+  public readonly style = {
+    setProperty: (key: string, value: string): void => { this.properties.set(key, value); },
+    getPropertyValue: (key: string): string => this.properties.get(key) ?? '',
+    removeProperty: (key: string): void => { this.properties.delete(key); },
+  };
+
   public value = 0;
   public click: () => void = () => {};
 
@@ -99,6 +106,24 @@ describe('BuildingPanel', () => {
     expect(progress.hidden).toBe(true);
     expect(recruits.hidden).toBe(true);
     expect(world.trainingQueue(first.id)?.entries).toHaveLength(1);
+  });
+
+  it('updates health and housing tracks, then clears the track when a row becomes plain text', () => {
+    const parent = new FakeElement();
+    const panel = new BuildingPanel(parent as unknown as HTMLElement, new Translator('en').scope(), () => {}, () => {}, () => {});
+    const view = hovel(false);
+    const info = parent.children[0]!.children[1]!;
+    panel.update(view);
+    const [health, housing] = info.children;
+    expect(health.style.getPropertyValue('--fill')).toBe('100%');
+    expect(housing.style.getPropertyValue('--fill')).toBe('37.5%');
+    panel.update({ ...view, info: { ...view.info, hitPoints: { current: 20, max: 100 } } });
+    expect(health.className).toBe('gauge critical');
+    expect(health.style.getPropertyValue('--fill')).toBe('20%');
+    expect(health.textContent).toBe('Health 20/100');
+    panel.update({ ...view, info: { ...view.info, kind: ObjectKind.Barracks, hitPoints: null } });
+    expect(health.className).toBe('');
+    expect(health.style.getPropertyValue('--fill')).toBe('');
   });
 
   it('forgets an info line it takes away, so a language change does not rewrite it', () => {

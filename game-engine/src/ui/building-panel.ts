@@ -1,7 +1,8 @@
 // HTML panel of an opened building: its picture and name, a line each for health, work, housing and storage, and for
 // a Barracks the training buttons.
-import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
+import type { ObjectKind } from '../sim/object-kind';
 import type { UnitKind } from '../sim/unit-kind';
+import { showGauge } from './building-gauge';
 import { BUILD_TOOLS } from './build-tool';
 import { type BuildingInfoView, buildingInfoLines } from './building-text';
 import { iconSvg } from './icons';
@@ -83,7 +84,11 @@ export class BuildingPanel {
       last.remove();
     }
     while (this.lines.children.length < lines.length) this.lines.appendChild(document.createElement('div'));
-    lines.forEach((text, i) => this.texts.bind(this.lines.children[i] as HTMLElement, text));
+    lines.forEach(({ text, gauge }, i) => {
+      const row = this.lines.children[i] as HTMLElement;
+      this.texts.bind(row, text);
+      showGauge(row, gauge);
+    });
     this.training.update(view.training);
   }
 }
