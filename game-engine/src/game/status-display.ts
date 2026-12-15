@@ -3,7 +3,7 @@ import { gameTimeAt } from '../sim/game-time';
 import type { World } from '../sim/world';
 import type { Hud } from '../ui/hud';
 import type { TextPick } from '../i18n/messages';
-import { raidLineText } from '../ui/raid-text';
+import { type RaidLine, raidLineText } from '../ui/raid-text';
 import type { OpeningPanel } from '../ui/opening-panel';
 import { outcomeBanner } from '../ui/outcome-text';
 import type { ResourceBar } from '../ui/resource-bar';
@@ -36,11 +36,12 @@ export class StatusDisplay {
     this.buildInput.showAffordable(world.economy);
     this.buildInput.showFacing();
     const { raids, opening } = world;
-    this.openingPanel.update(opening);
+    this.openingPanel.update(opening, world.isWar);
     this.buildInput.showOpening(opening);
     if (world.isWar) {
       const outcome = outcomeBanner(world.outcome, world.homeSlot);
-      return this.hud.setRaid(raidLineText(raids), outcome?.text ?? null, outcome?.kind);
+      const objective: RaidLine | null = outcome || opening?.phase === 'opening' ? null : { text: (m) => m.hud.objective, active: false };
+      return this.hud.setRaid(objective, outcome?.text ?? null, outcome?.kind);
     }
     const banner: TextPick | null =
       opening?.phase === 'lost' ? (m) => m.hud.opening.lost : raids.keepFallen ? (m) => m.hud.keepFallen : null;

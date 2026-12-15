@@ -1,3 +1,4 @@
+import { BUILDING_LIMITS } from '../sim/building-limits';
 // One build bar button: the tool's icon, name, key badge and, for buildings, its cost with resource icons.
 import { type BuildToolEntry, keyLabel } from './build-tool';
 import { OBJECT_KINDS } from '../sim/object-kind';
@@ -39,7 +40,11 @@ export class BuildButton {
         piece.insertAdjacentHTML('afterbegin', iconSvg(RESOURCE_ICONS[part.kind]));
       }
       if (costLine.childElementCount === 0) texts.bind(costLine, (m) => m.build.free);
-      texts.bindAttribute(button, 'title', (m) => m.build.buildTip(m.names.objects[kind], key, costText(m, cost)));
+      const limit = BUILDING_LIMITS[kind];
+      texts.bindAttribute(button, 'title', (m) => {
+        const tip = m.build.buildTip(m.names.objects[kind], key, costText(m, cost));
+        return limit === undefined ? tip : `${tip} · ${m.build.limit(limit)}`;
+      });
     } else {
       texts.bindAttribute(button, 'title', (m) => m.build.toolTip(entry.label(m), key));
     }

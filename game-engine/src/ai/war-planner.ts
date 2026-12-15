@@ -3,7 +3,9 @@ import type { TileCoord } from '../sim/tile-coord';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
-import type { LevelProfile } from './ai-config';
+import { BUILDING_LIMITS } from '../sim/building-limits';
+import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import { AI_CONFIG, type LevelProfile } from './ai-config';
 import { FlankPlan } from './flank-plan';
 import { type HomeAlarm, HomeWatch } from './home-watch';
 import { nearPoint, needsRally, rallyPoint } from './rally-point';
@@ -17,6 +19,18 @@ type WarPhase = 'gathering' | 'attacking';
 
 /** Plans one slot's attacks; its state (phase, group, target, last attack tick) is plain data. */
 export class WarPlanner {
+  private growth = 0;
+  private lastSize = 0;
+
+  /** Recruitment and Barracks goals for the next wave, bounded by the player's building cap. */
+  public armyProfile(base: LevelProfile): LevelProfile {
+    if (!this.growth) return base;
+    const room = OBJECT_KINDS[ObjectKind.Barracks].soldierRoom;
+    const wantedArmy = Math.min(base.wantedArmy + this.growth, BUILDING_LIMITS[ObjectKind.Barracks]! * room);
+    const barracks = Math.max(base.barracks, Math.floor((wantedArmy + room - 1) / room));
+    return { ...base, wantedArmy, barracks };
+  }
+
   private phase: WarPhase = 'gathering';
   /** Soldiers of the attack group, ascending id. */
   private readonly members = new Set<number>();
@@ -73,12 +87,17 @@ export class WarPlanner {
     if (walkers.length > 0) commands.push({ type: 'orderMove', unitIds: walkers, tx: rally.tx, ty: rally.ty });
     const since = snapshot.tick - (this.lastAttackTick ?? profile.firstAttackTick);
     const strong = strengthOf(gathered) * 10 >= strengthOf(snapshot.enemyUnits) * profile.attackMarginTenths;
-    const ready = snapshot.tick >= profile.firstAttackTick && gathered.length >= profile.attackMinSoldiers && strong;
-    const fewest = Math.max(1, Math.floor(profile.attackMinSoldiers / 2));
+    const capacity = this.armyProfile(profile).wantedArmy - profile.homeGuard - this.posted.size;
+    const desired = Math.max(profile.attackMinSoldiers + this.growth, this.lastSize + AI_CONFIG.waveGrowth);
+    const goal = Math.max(profile.attackMinSoldiers, Math.min(capacity, desired));
+    const ready = snapshot.tick >= profile.firstAttackTick && gathered.length >= goal && strong;
+    const fewest = Math.max(1, Math.floor(goal / 2));
     const overdue = since >= profile.attackDeadlineTicks && gathered.length >= fewest;
     if (!ready && !overdue) return commands;
-    const target = attackTarget(world, snapshot, groupCentre(gathered), profile.raidsEconomy);
+    const target = attackTarget(world, snapshot, groupCentre(gathered), gathered.length < profile.attackMinSoldiers);
     if (target === null) return commands;
+    this.lastSize = gathered.length;
+    this.growth += AI_CONFIG.waveGrowth;
     this.phase = 'attacking';
     this.targetId = target;
     this.lastAttackTick = snapshot.tick;
@@ -87,7 +106,7 @@ export class WarPlanner {
     if (!profile.flanks || gathered.length < profile.attackMinSoldiers) {
       return [{ type: 'orderAttack', unitIds: gathered.map((s) => s.id), targetObjectId: target }];
     }
-    this.flank = new FlankPlan(snapshot.tick, profile.raidsEconomy);
+    this.flank = new FlankPlan(snapshot.tick, false);
     this.flank.split(gathered);
     return this.flank.commands(world, snapshot, snapshot.tick);
   }
@@ -106,6 +125,8 @@ export class WarPlanner {
       this.endAttack();
       return [{ type: 'orderAttack', unitIds, targetUnitId: alarm.intruder.id }];
     }
+    const raid = group.length < profile.attackMinSoldiers;
+    if (raid) this.flank = null;
     const flankCommands = this.flank?.commands(world, snapshot, snapshot.tick) ?? [];
     this.targetId = this.flank?.takeMainTarget() ?? this.targetId;
     const held = this.flank?.holding(world, snapshot);
@@ -120,7 +141,7 @@ export class WarPlanner {
       return [{ type: 'orderMove', unitIds, tx: rally.tx, ty: rally.ty }];
     }
     if (this.groupShrank || this.targetId === null || !targetStands(world, snapshot, this.targetId)) {
-      this.targetId = attackTarget(world, snapshot, centre, profile.raidsEconomy);
+      this.targetId = attackTarget(world, snapshot, centre, raid);
     }
     const target = this.targetId;
     if (target === null) return this.endAttack();

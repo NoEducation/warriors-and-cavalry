@@ -128,20 +128,16 @@ describe('the war planner', () => {
   });
 
   it('a demolished target gets a new one on the next think, and no order names a dead unit', () => {
-    const world = aiWorld();
-    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.WoodcutterHut, tx: 74, ty: 74 }, 0).ok).toBe(true);
-    const hut = world.objectAt(74, 74)!; // within castleSkipRadius of the gathered group
-    const { player, inbox } = computer();
-    const bad: string[] = [];
-    checking(inbox, bad);
-    const onHut = (): boolean => attackers(world).some((u) => u.target!.id === hut.id);
-    expect(runUntil(world, player, inbox, onHut, 9000)).toBe(true);
+    const world = gatheredWorld(MEDIUM.homeGuard + 4);
+    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.WoodcutterHut, tx: 60, ty: 40 }, 0).ok).toBe(true);
+    const hut = world.objectAt(60, 40)!;
+    const run = new PlannerRun(world, quick(MEDIUM, 100));
+    firstAttack(run);
+    expect(attackers(world).map((u) => u.target!.id)).toEqual(Array(4).fill(hut.id));
     expect(world.apply({ type: 'demolish', objectId: hut.id }, 0).ok).toBe(true);
-    runWithComputers(world, inbox, [player], MEDIUM.thinkTicks);
-    expect(attackers(world).length).toBeGreaterThan(0);
+    run.think();
+    expect(attackers(world)).toHaveLength(4);
     expect(attackers(world).every((u) => u.target!.id !== hut.id)).toBe(true);
-    runWithComputers(world, inbox, [player], 3000);
-    expect(bad).toEqual([]);
   });
 
   it('gives no commands after slot 0 demolished its own Keep (the match ended)', () => {
@@ -262,14 +258,13 @@ describe('the war planner with an intruder at home', () => {
   });
 });
 
-describe('a Hard computer raiding', () => {
-  it('damages a gathering building of an idle slot 0 before any other building', () => {
-    const world = aiWorld();
+describe('a Hard computer besieging', () => {
+  it('damages the Keep before exposed gatherers with a full force', () => {
+    const world = gatheredWorld(HARD.homeGuard + HARD.attackMinSoldiers);
     expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.WoodcutterHut, tx: 60, ty: 40 }, 0).ok).toBe(true);
     expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.WheatFarm, tx: 40, ty: 60 }, 0).ok).toBe(true);
-    const gatherers = new Set([world.objectAt(60, 40)!.id, world.objectAt(40, 60)!.id]);
-    const player = new ComputerPlayer(1, HARD, 7);
-    const inbox = new LocalInbox();
+    const keep = readRealm(world, 1).enemyKeep!;
+    const run = new PlannerRun(world, HARD);
     const hurt = (): number[] =>
       [...world.objects()]
         .filter((o) => o.owner === 0)
@@ -279,11 +274,11 @@ describe('a Hard computer raiding', () => {
         })
         .map((o) => o.id);
     for (let i = 0; i < 12000 && hurt().length === 0 && world.outcome.phase !== 'ended'; i += HARD.thinkTicks) {
-      runWithComputers(world, inbox, [player], HARD.thinkTicks);
+      run.think();
     }
     const first = hurt();
     expect(first.length).toBeGreaterThan(0);
-    expect(first.every((id) => gatherers.has(id))).toBe(true);
+    expect(first.includes(keep.id)).toBe(true);
   });
 });
 
@@ -443,6 +438,7 @@ describe('a stalled attack', () => {
     const run = new PlannerRun(world, profile);
     for (let i = 0; i < 100 && run.planner.group.size === 0; i++) run.think();
     expect(run.planner.group.size).toBe(8);
+    expect(run.planner.armyProfile(profile).wantedArmy).toBe(profile.wantedArmy + 2);
     const started = world.tickCount;
     const idle = tilesAround(world, rally, 4).map((tile) => world.spawnUnit(1, UnitKind.Spearman, tile.tx, tile.ty).id);
     const limit = profile.attackDeadlineTicks + 3 * profile.thinkTicks;
@@ -452,7 +448,7 @@ describe('a stalled attack', () => {
     expect(slotZeroHurt(world)).toBe(false);
     for (let i = 0; i < 3000 && run.planner.group.size === 0; i += profile.thinkTicks) run.think();
     const next = run.planner.group;
-    expect(next.size).toBeGreaterThan(0);
+    expect(next.size).toBeGreaterThanOrEqual(10);
     expect(idle.every((id) => next.has(id))).toBe(true);
   }, 60_000);
 

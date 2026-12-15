@@ -74,7 +74,9 @@ export class GameInput {
     const pointer = new Pointer(canvas);
     const { hud, highlight, ghost, wallGhost, rig, runner } = targets;
     const message = (text: TextPick): void => hud.showMessage(text, GAME_CONFIG.messageSeconds);
-    this.selection = new SelectionController(targets.send, targets.speak);
+    this.selection = new SelectionController(targets.send, targets.speak, (text) =>
+      hud.showMessage(text, GAME_CONFIG.messageSeconds, true),
+    );
     const builder = new BuildController(message, targets.send);
     const picker = new TilePicker();
     this.tileHover = new TileHover(pointer, picker, highlight, ghost, wallGhost, hud, builder);

@@ -1,4 +1,5 @@
 // The player's selected soldiers: picking them by click or box, and turning a right-click into an order command.
+import type { TextPick } from '../i18n/messages';
 import { VoiceCue } from '../audio/sound-cue';
 import { isPlayerSlot } from '../sim/owner';
 import { isSiege, UNIT_KIND_LIST, type UnitKind } from '../sim/unit-kind';
@@ -20,6 +21,7 @@ export class SelectionController {
   public constructor(
     private readonly send: CommandSender,
     private readonly speak: SoldierVoice = () => {},
+    private readonly confirmOrder: (text: TextPick) => void = () => {},
   ) {}
 
   /** The selected unit ids in ascending order. */
@@ -65,31 +67,38 @@ export class SelectionController {
   }
 
   /**
-   * A right click on `tile` with soldiers selected: an attack on the enemy unit (another slot's or a raider) on or
-   * next to it; else an attack on the enemy building standing on it; else a move there. Null, sending nothing, with
-   * no selection.
+   * Right-click priority is a direct unit hit, an enemy structure, a nearby enemy, then a move.
+   * Returns null without a selection.
    */
   public orderAt(world: World, tile: TileCoord): SubmitResult | null {
     if (this.ids.size === 0) return null;
     const unitIds = this.selected;
-    const building = world.objectAt(tile.tx, tile.ty);
+    const enemy = nearestEnemyUnit(world, tile, world.homeSlot);
+    const { tx, ty } = tile;
+    const building = world.objectAt(tx, ty);
     const owner = building?.owner;
-    const structure = building && isPlayerSlot(owner) && owner !== world.homeSlot && world.buildingHitPoints(building.id) !== null;
-    // A defender on or beside a fortification must not intercept a siege order.
-    const siege = structure && unitIds.some(id => {
+    const direct = enemy && enemy.tx === tx && enemy.ty === ty;
+    // Siege groups can target the structure even when a defender occupies the clicked tile.
+    const siege = direct && building && unitIds.some((id) => {
       const unit = world.unitById(id);
       return unit && isSiege(unit.kind);
     });
-    const enemy = siege ? null : nearestEnemyUnit(world, tile, world.homeSlot);
-    if (enemy) return this.voiced(world, VoiceCue.Attack, this.send(world, { type: 'orderAttack', unitIds, targetUnitId: enemy.id }));
-    if (structure) {
-      return this.voiced(world, VoiceCue.Attack, this.send(world, { type: 'orderAttack', unitIds, targetObjectId: building.id }));
+    if ((!direct || siege) && building && isPlayerSlot(owner) && owner !== world.homeSlot && world.buildingHitPoints(building.id)) {
+      const result = this.send(world, { type: 'orderAttack', unitIds, targetObjectId: building.id });
+      return this.voiced(world, VoiceCue.Attack, result, (m) => m.hud.attackOrder(m.names.objects[building.kind]));
     }
-    return this.voiced(world, VoiceCue.Move, this.send(world, { type: 'orderMove', unitIds, tx: tile.tx, ty: tile.ty }));
+    if (enemy) {
+      const kind = enemy.kind;
+      const result = this.send(world, { type: 'orderAttack', unitIds, targetUnitId: enemy.id });
+      return this.voiced(world, VoiceCue.Attack, result, (m) => m.hud.attackOrder(m.names.units[kind]));
+    }
+    const result = this.send(world, { type: 'orderMove', unitIds, tx, ty });
+    return this.voiced(world, VoiceCue.Move, result, (m) => m.hud.moveOrder(tx, ty));
   }
 
   /** Has the first selected soldier answer `cue` when the order `result` was taken; returns `result`. */
-  private voiced(world: World, cue: VoiceCue, result: SubmitResult): SubmitResult {
+  private voiced(world: World, cue: VoiceCue, result: SubmitResult, text: TextPick): SubmitResult {
+    if (result.ok) this.confirmOrder(text);
     const first = world.unitById(this.selected[0]);
     if (result.ok && first) this.speak(first.kind, cue);
     return result;
