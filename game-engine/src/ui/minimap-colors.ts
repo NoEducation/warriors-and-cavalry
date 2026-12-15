@@ -4,12 +4,12 @@ import { TileType } from '../sim/tiles';
 
 /** Terrain colour of each tile type, as [red, green, blue]. */
 export const MINIMAP_TERRAIN: Record<TileType, readonly [number, number, number]> = {
-  [TileType.Water]: [46, 84, 120],
-  [TileType.Sand]: [196, 178, 122],
-  [TileType.Grass]: [86, 128, 58],
-  [TileType.Rock]: [122, 116, 108],
-  [TileType.Quarry]: [214, 206, 188],
-  [TileType.IronOre]: [168, 74, 38],
+  [TileType.Water]: [45, 93, 109],
+  [TileType.Sand]: [234, 207, 142],
+  [TileType.Grass]: [148, 157, 85],
+  [TileType.Rock]: [156, 142, 121],
+  [TileType.Quarry]: [248, 234, 196],
+  [TileType.IronOre]: [191, 76, 33],
 };
 
 /** Colours of what the minimap draws over the terrain. */
@@ -17,9 +17,11 @@ export const MINIMAP_MARKS = {
   building: '#e8c46a',
   soldier: '#5aa0ff',
   raider: '#ff4a3a',
-  view: '#ffffff',
-  background: '#000000',
-  homeArea: 'rgba(232, 196, 106, 0.45)',
+  view: '#fff7d1',
+  ink: '#21170d',
+  forest: '#294f32',
+  background: '#162f3b',
+  homeArea: 'rgba(255, 215, 120, 0.85)',
   /** Each player slot's buildings and soldiers in a war match: blue, crimson, green, gold. */
   slots: Object.freeze(['#4a7ee0', '#e0404e', '#50b858', '#e8b840']),
 } as const;

@@ -48,5 +48,9 @@ export const build = {
     autoTip: 'Face the way the walls beside it suggest',
   },
   resourceBar: { workersTip: 'Workers / worker limit', soldiersTip: 'Army / capacity from barracks and workshops' },
-  minimap: { zoomOut: 'Zoom the minimap out', zoomIn: 'Zoom the minimap in' },
+  minimap: {
+    hint: 'Click to move the camera. Scroll to zoom. The red needle shows the camera direction.',
+    zoomOut: 'Zoom the minimap out',
+    zoomIn: 'Zoom the minimap in',
+  },
 };
