@@ -33,11 +33,14 @@ export const DICE =
     .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="${C.banner}"/>`)
     .join('');
 
-/** A heater shield in banner red with a gold rim and a gold chevron. */
+/** A crowned golden lion on a garnet heater shield. */
 export const CREST =
-  path('M2 1 L14 1 L14 7 Q14 13 8 15 Q2 13 2 7 Z', C.gold) +
-  path('M3.3 2.3 L12.7 2.3 L12.7 7 Q12.7 12 8 13.6 Q3.3 12 3.3 7 Z', C.banner) +
-  path('M4 9 L8 5.5 L12 9 L12 10.6 L8 7.1 L4 10.6 Z', C.gold);
+  path('M1 1L8 .2 15 1V7Q15 13 8 16Q1 13 1 7Z', '#9c6528') +
+  path('M1.5 1L8 .5 14.5 1V7Q14 13 8 15Q2 13 1.5 7Z', '#ffdb87') +
+  path('M2 1.6L8 1 14 1.6V7Q14 12 8 14.5Q2 12 2 7Z', '#52090e') +
+  path('M2 1.6L8 1V14.5Q2 12 2 7Z', '#81131a') +
+  path('M6 2L7 3 8 1.8 9 3 10 2 9 4H6Z M5 5L7 4H9L10 6 9 7 10 9 9 10 11 12H8L8.5 11 7 10 6 12H4L5 11 6 9 8 8 7 7 5 9 3 8 5 7 4 6 3 4 6 6 7 5.5Z', '#f7c456') +
+  '<path d="M9 9Q13 10 11 6Q10 4 13 3Q12 4 13 5" fill="none" stroke="#efae39" stroke-width=".8"/>';
 
 /** A speaker sending out two sound waves. */
 export const SPEAKER =
