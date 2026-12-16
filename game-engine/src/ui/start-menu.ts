@@ -65,7 +65,6 @@ export class StartMenu<T extends string> {
     this.serverStatus = document.createElement('div');
     this.serverStatus.className = 'server-status';
     root.appendChild(menuChronicle(this.serverStatus, texts));
-    this.setServerStatus((m) => m.menu.server.checking, 'checking');
     root.hidden = false;
     form.hidden = false;
     this.entries.focus(options.focused);
