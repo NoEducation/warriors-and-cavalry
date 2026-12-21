@@ -2,7 +2,7 @@
   "$schema": "https://opengame.io/schema/opengame.json",
   "title": "Warriors and Cavalry",
   "tagline": "auto",
-  "description": "Build a medieval settlement and keep your granaries stocked. Challenge a computer rival, hold off waves of raiders or build in peace on a map you can recreate from its seed.",
+  "description": "Build a medieval settlement and keep your granaries stocked. Challenge a computer rival, hold off waves of raiders or build in peace on a map you can recreate from its seed. You can also play Warriors and Cavalry at https://wojownicy.online/",
   "genre": "strategy",
   "kind": "game",
   "build": {
