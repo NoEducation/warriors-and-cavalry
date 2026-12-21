@@ -115,6 +115,14 @@ describe('StartMenu', () => {
     expect(panel('setup-panel')).toBeUndefined();
   });
 
+  it.each(['computer', 'raiders', 'peaceful'] as const)('opens %s by click when the host blocks form submission', (mode) => {
+    const { started } = menu(new Translator('en'), { online: false });
+    entry(mode).dispatchEvent(new Event('click'));
+    expect(panel('setup-panel')).toBeDefined();
+    press(EN.menu.setup.start);
+    expect(started).toEqual([[mode, { seed: 7, level: 'medium' }]]);
+  });
+
   it('computer opens its setup', () => {
     const { started, root } = menu(new Translator('en'));
     submit(entry('computer'));

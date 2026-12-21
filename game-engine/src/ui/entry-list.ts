@@ -24,8 +24,8 @@ export class EntryList<T extends string> {
   private readonly buttons = new Map<T, HTMLButtonElement>();
 
   /**
-   * Adds a button per entry to `form` and calls `onPick` with the entry chosen when the form is submitted: the one
-   * pressed, else `focused`, else the first enabled one. Words are bound with `texts`.
+   * Activates entries directly because embedded games can be sandboxed without form submission.
+   * A separate form submit still falls back to the focused or first enabled entry.
    */
   public constructor(
     form: HTMLFormElement,
@@ -34,7 +34,12 @@ export class EntryList<T extends string> {
     private readonly focused: T,
     onPick: (entry: MenuEntry<T>) => void,
   ) {
-    for (const entry of entries) form.appendChild(this.button(entry));
+    for (const entry of entries) {
+      const button = form.appendChild(this.button(entry));
+      button.addEventListener('click', () => {
+        if (!button.disabled) onPick(entry);
+      });
+    }
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const picked = this.pick((event as SubmitEvent).submitter ?? null);
@@ -67,7 +72,7 @@ export class EntryList<T extends string> {
 
   private button(entry: MenuEntry<T>): HTMLButtonElement {
     const button = document.createElement('button');
-    button.type = 'submit';
+    button.type = 'button';
     button.name = 'type';
     button.value = entry.value;
     button.className = entry.primary ? 'entry primary' : 'entry';
