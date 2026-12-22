@@ -98,7 +98,7 @@ export const UNIT_ICONS: Readonly<Record<UnitKind, IconName>> = Object.freeze({
   [UnitKind.Archer]: 'archer',
   [UnitKind.Catapult]: 'catapult',
   [UnitKind.BatteringRam]: 'ram',
-  [UnitKind.Knight]: 'knight',
+  [UnitKind.Berserker]: 'knight', [UnitKind.Knight]: 'knight',
 });
 
 /** The full `<svg>` markup of icon `name`, class `icon`, hidden from screen readers. Set as an element's innerHTML. */

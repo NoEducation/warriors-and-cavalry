@@ -2,7 +2,7 @@
 import type { TextPick } from '../i18n/messages';
 import type { SoldierSummary } from '../sim/army';
 import { TICKS_PER_SECOND } from '../sim/game-time';
-import type { RaidView } from '../sim/raid-schedule';
+import { waveEvent, type RaidView } from '../sim/raid-schedule';
 import { RESOURCE_KINDS, ResourceKind } from '../sim/resource-kind';
 import { type UnitKind, UNIT_KINDS } from '../sim/unit-kind';
 
@@ -18,10 +18,14 @@ export interface RaidLine {
 /** `Raid! 3 raiders` while raiders live, else `Raiders in 2:31` until the next wave; null while no Keep stands. */
 export function raidLineText(raids: RaidView): RaidLine | null {
   const alive = raids.raidersAlive;
-  if (alive > 0) return { text: (m) => m.hud.raidNow(alive), active: true };
+  if (alive > 0 && (raids.ticksToNextWave ?? Infinity) > 30 * TICKS_PER_SECOND) return { text: (m) => m.hud.raidNow(alive), active: true };
   if (raids.ticksToNextWave === null) return null;
   const seconds = Math.ceil(raids.ticksToNextWave / TICKS_PER_SECOND);
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  if (seconds <= 30) {
+    const n = raids.wave + 1;
+    return { text: (m) => m.hud.incoming(n, clock, waveEvent(n)), active: true };
+  }
   return { text: (m) => m.hud.raidNext(clock), active: false };
 }
 

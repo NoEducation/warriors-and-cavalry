@@ -9,7 +9,7 @@ import type { MapObject } from './map-object';
 import { OBJECT_KINDS, ObjectKind } from './object-kind';
 import { RAID_STRENGTHS, type RaidStrength } from './raid-strength';
 import { RESOURCE_KINDS } from './resource-kind';
-import { RaidSchedule, type RaidView, waveArchers, waveSize } from './raid-schedule';
+import { RaidSchedule, type RaidView, waveArchers, waveEvent, waveSize } from './raid-schedule';
 import { RaidSpawner } from './raid-spawner';
 import { RaiderBrain } from './raider-brain';
 import { SoldierBrain } from './soldier-brain';
@@ -157,7 +157,7 @@ export class Army {
       return { ok: true, queued: training.queue(barracksId)!.entries.length };
     }
     const { unitKind } = command;
-    if (trainedAt(unitKind) !== building.kind) return { ok: false, reason: 'NotABarracks' };
+    if (unitKind === UnitKind.Berserker || trainedAt(unitKind) !== building.kind) return { ok: false, reason: 'NotABarracks' };
     if (!training.hasQueueRoom(barracksId)) return { ok: false, reason: 'QueueFull' };
     const soldiers = livingUnitsOf(this.byId.values(), slot) + training.queuedOf(slot);
     if (soldiers >= this.world.soldierLimit(slot)) return { ok: false, reason: 'NoSoldierRoom' };
@@ -187,6 +187,11 @@ export class Army {
     if (wave > 0) this.sendWave(wave);
     for (const unit of this.byId.values()) {
       if (!unit.alive) continue;
+      // Negative wait ticks reserve the assembly phase before normal AI retries.
+      if (unit.owner === RAIDERS && unit.waitTicks < 0) {
+        unit.waitTicks++;
+        continue;
+      }
       unit.countDown();
       if (unit.owner !== RAIDERS) this.soldierBrain.tick(unit);
       else this.raiderBrain.tick(unit);
@@ -194,15 +199,28 @@ export class Army {
     this.removeDead();
   }
 
-  /** Wave `wave` appears on its spawn tile, Spearmen first, then Archers; skipped when the Keep has none. */
+  /** Deploy connected groups, falling back to one approach on constrained maps. */
   private sendWave(wave: number): void {
     const keep = this.keep();
     const tile = keep ? this.spawner.tileFor(keep, wave) : null;
-    if (!tile) return;
+    if (!tile || !keep) return;
     const strength = this.raids.strength;
     const archers = waveArchers(wave, strength);
     const size = waveSize(wave, strength);
-    for (let i = 0; i < size; i++) this.spawn(RAIDERS, i < size - archers ? UnitKind.Spearman : UnitKind.Archer, tile.tx, tile.ty);
+    const event = waveEvent(wave);
+    const flank = event === 'pincer' ? this.spawner.tileFor(keep, wave, tile) : null;
+    const fronts = flank ? [tile, flank] : [tile];
+    for (const [index, anchor] of fronts.entries()) {
+      const count = Math.floor((size + index) / fronts.length);
+      const bows = Math.floor((archers + index) / fronts.length);
+      const ranks = this.spawner.ranks(anchor, count);
+      for (let i = 0; i < count; i++) {
+        const pos = ranks[i % ranks.length];
+        const melee = event !== 'raid' || i % 3 === 0 ? UnitKind.Berserker : UnitKind.Spearman;
+        const unit = this.spawn(RAIDERS, i >= count - bows ? UnitKind.Archer : melee, pos.tx, pos.ty);
+        unit.waitTicks = -80 - Math.floor(i * 20 / count);
+      }
+    }
   }
 
   /** The lowest-id standing Keep, or null. */

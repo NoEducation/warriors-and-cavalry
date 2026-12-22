@@ -18,15 +18,15 @@ export interface RaidStrength {
 
 /** The raider strength of each level; medium is the original raids. */
 export const RAID_STRENGTHS: Readonly<Record<Level, RaidStrength>> = Object.freeze({
-  easy: Object.freeze({ firstWaveTicks: 4200, waveIntervalTicks: 2400, sizeTimes: 2, sizeOver: 3, sizePlus: 1, archersTimes: 1, archersOver: 3 }),
+  easy: Object.freeze({ firstWaveTicks: 4200, waveIntervalTicks: 2400, sizeTimes: 2, sizeOver: 1, sizePlus: 2, archersTimes: 1, archersOver: 3 }),
   medium: Object.freeze({
     firstWaveTicks: COMBAT_CONFIG.firstWaveTicks,
     waveIntervalTicks: COMBAT_CONFIG.waveIntervalTicks,
-    sizeTimes: 1,
+    sizeTimes: 3,
     sizeOver: 1,
-    sizePlus: 1,
+    sizePlus: 3,
     archersTimes: 1,
     archersOver: 2,
   }),
-  hard: Object.freeze({ firstWaveTicks: 2400, waveIntervalTicks: 1500, sizeTimes: 3, sizeOver: 2, sizePlus: 2, archersTimes: 2, archersOver: 3 }),
+  hard: Object.freeze({ firstWaveTicks: 2400, waveIntervalTicks: 1500, sizeTimes: 4, sizeOver: 1, sizePlus: 4, archersTimes: 2, archersOver: 3 }),
 });

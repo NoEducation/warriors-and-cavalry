@@ -18,6 +18,8 @@ export const hud: Messages['hud'] = {
   fpsNone: 'FPS: —',
   fps: (fps) => `FPS: ${fps}`,
   raidNow: (raiders) => `Najazd! ${raiders} ${plural('pl', raiders, RAIDERS)}`,
+  incoming: (n, clock, event) => `Fala ${n} · ${event === 'pincer' ? 'Dwie armie' : event === 'elite' ? 'Berserkerzy' : 'Atak'} za ${clock}`,
+  fronts: (a, b) => `Dwie armie! Atak ${a} i ${b}`,
   raidNext: (clock) => `Najeźdźcy za ${clock}`,
   raidWarning: (raiders, from) =>
     `${raiders} ${plural('pl', raiders, { one: 'najeźdźca nadciąga', few: 'najeźdźcy nadciągają', many: 'najeźdźców nadciąga' })} ${from}!`,

@@ -19,7 +19,7 @@ interface MapPoint {
 
 /** What the alert drives: `RaidWarning`. */
 export interface RaidWarningView {
-  show(from: CompassName, raiders: number): void;
+  show(from: CompassName, raiders: number, flank?: CompassName): void;
   pointAt(angleDeg: number): void;
   hide(): void;
 }
@@ -74,15 +74,17 @@ export class RaidAlert {
   /** Points the warning from the player's home toward the centre of `raiders`; nothing when there are none. */
   private warn(world: World, raiders: ReadonlyArray<{ readonly tx: number; readonly ty: number }>, now: number): void {
     if (raiders.length === 0) return;
-    const x = raiders.reduce((sum, unit) => sum + unit.tx, 0) / raiders.length;
-    const y = raiders.reduce((sum, unit) => sum + unit.ty, 0) / raiders.length;
     const home = this.home(world);
-    const dx = x - home.x;
-    const dy = y - home.y;
+    const dx = raiders[0].tx - home.x;
+    const dy = raiders[0].ty - home.y;
+    const second = raiders[Math.floor(raiders.length / 2)];
+    const flank = world.raids.wave % 10 === 0 &&
+      Math.max(Math.abs(second.tx - raiders[0].tx), Math.abs(second.ty - raiders[0].ty)) >= 8
+      ? compassName(second.tx - home.x, second.ty - home.y) : undefined;
     if (dx === 0 && dy === 0) return;
     this.direction = { dx, dy };
     this.hideAt = now + this.seconds * 1000;
-    this.warning.show(compassName(dx, dy), raiders.length);
+    this.warning.show(compassName(dx, dy), raiders.length, flank);
   }
 
   /** The player's home area centre, else the first Keep's centre, else the map centre, as a map position. */

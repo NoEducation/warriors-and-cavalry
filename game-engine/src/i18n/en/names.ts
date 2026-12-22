@@ -39,7 +39,7 @@ export const names: Names = {
   },
   units: {
     [UnitKind.Catapult]: 'Catapult', [UnitKind.BatteringRam]: 'Battering ram',
-    [UnitKind.Spearman]: 'Spearman', [UnitKind.Archer]: 'Archer', [UnitKind.Knight]: 'Knight' },
+    [UnitKind.Spearman]: 'Spearman', [UnitKind.Archer]: 'Archer', [UnitKind.Berserker]: 'Berserker', [UnitKind.Knight]: 'Knight' },
   animals: { [AnimalKind.Deer]: 'Deer', [AnimalKind.Wolf]: 'Wolf' },
   resources: {
     [ResourceKind.Wood]: 'wood',

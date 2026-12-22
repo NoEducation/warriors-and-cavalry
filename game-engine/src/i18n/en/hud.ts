@@ -16,6 +16,9 @@ export const hud = {
   fpsNone: 'FPS: —',
   fps: (fps: number): string => `FPS: ${fps}`,
   raidNow: (raiders: number): string => `Raid! ${raiders} ${plural('en', raiders, { one: 'raider', many: 'raiders' })}`,
+  incoming: (n: number, clock: string, event: 'raid' | 'elite' | 'pincer') =>
+    `Wave ${n} · ${event === 'pincer' ? 'Two armies' : event === 'elite' ? 'Berserkers' : 'Raiders'} in ${clock}`,
+  fronts: (a: string, b: string) => `Two armies! Attack ${a} and ${b}`,
   raidNext: (clock: string): string => `Raiders in ${clock}`,
   /** `from` is one of `compass`. */
   raidWarning: (raiders: number, from: string): string =>

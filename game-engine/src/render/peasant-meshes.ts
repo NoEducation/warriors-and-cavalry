@@ -17,6 +17,9 @@ const TINTED: readonly PeasantPart[] = [
 const PAIRED: readonly PeasantPart[] = [PeasantPart.Leg, PeasantPart.Arm];
 /** A soldier's gear, which peasants never carry. */
 const SOLDIER_GEAR: readonly PeasantPart[] = [
+  PeasantPart.Mane,
+  PeasantPart.Mantle,
+  PeasantPart.WarAxe,
   PeasantPart.Spear,
   PeasantPart.Bow,
   PeasantPart.Knife,
