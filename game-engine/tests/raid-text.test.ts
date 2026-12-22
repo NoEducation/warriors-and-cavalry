@@ -5,10 +5,16 @@ import { UnitKind } from '../src/sim/unit-kind';
 import { warWorld } from './match-world';
 
 describe('raid text', () => {
+  it('warns about the pincer even during the previous fight', () => {
+    const line = raidLineText({ wave: 9, ticksToNextWave: 300, keepFallen: false, raidersAlive: 2 });
+    expect(line?.active).toBe(true);
+    expect(line?.text(EN)).toBe('Wave 10 · Two armies in 0:30');
+  });
+
   it('counts down to the next wave in minutes and seconds', () => {
     const next = raidLineText({ wave: 0, ticksToNextWave: 1510, keepFallen: false, raidersAlive: 0 });
     expect([next?.text(EN), next?.text(PL), next?.active]).toEqual(['Raiders in 2:31', 'Najeźdźcy za 2:31', false]);
-    expect(raidLineText({ wave: 2, ticksToNextWave: 95, keepFallen: false, raidersAlive: 0 })?.text(EN)).toBe('Raiders in 0:10');
+    expect(raidLineText({ wave: 2, ticksToNextWave: 95, keepFallen: false, raidersAlive: 0 })?.text(EN)).toBe('Wave 3 · Raiders in 0:10');
   });
 
   it('names a raid in progress, and says nothing without a Keep', () => {

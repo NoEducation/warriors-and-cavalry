@@ -23,17 +23,17 @@ function raidersAfter(world: World, ticks: number): number {
 }
 
 describe('raid strength in a match world', () => {
-  it('a hard world sends 3 raiders exactly firstWaveTicks after the timer starts', () => {
+  it('a hard world sends 8 raiders exactly firstWaveTicks after the timer starts', () => {
     const world = raidWorld('hard');
     expect(world.raids.ticksToNextWave).toBe(RAID_STRENGTHS.hard.firstWaveTicks);
     expect(raidersAfter(world, RAID_STRENGTHS.hard.firstWaveTicks - 1)).toBe(0);
-    expect(raidersAfter(world, 1)).toBe(3);
+    expect(raidersAfter(world, 1)).toBe(8);
   });
 
-  it('a medium world sends 2 raiders at COMBAT_CONFIG.firstWaveTicks', () => {
+  it('a medium world sends 6 raiders at COMBAT_CONFIG.firstWaveTicks', () => {
     const world = raidWorld('medium');
     expect(world.raids.ticksToNextWave).toBe(COMBAT_CONFIG.firstWaveTicks);
     expect(raidersAfter(world, COMBAT_CONFIG.firstWaveTicks - 1)).toBe(0);
-    expect(raidersAfter(world, 1)).toBe(2);
+    expect(raidersAfter(world, 1)).toBe(6);
   });
 });

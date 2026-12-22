@@ -26,6 +26,7 @@ export { UNIT_RENDER_CONFIG, unitSpreadOffset };
 const PHASE_SEED = 0x50d1;
 const UP = new THREE.Vector3(0, 1, 0);
 const ACROSS = new THREE.Vector3(1, 0, 0);
+const BULK = new THREE.Vector3(1.48, 1.28, 1.38);
 const ONE = new THREE.Vector3(1, 1, 1);
 
 export class UnitLayer implements WorldLayer {
@@ -130,6 +131,7 @@ export class UnitLayer implements WorldLayer {
   /** Poses the rig on `this.body` and pushes every part of a unit of `kind` owned by `owner`. */
   private pushFigure(kind: UnitKind, owner: Owner, knife = false): void {
     const palette = playerPalette(owner);
+    if (kind === UnitKind.Berserker) this.body.scale(BULK);
     this.rig.pose(this.body, this.pose, this.parts);
     const m = this.meshes;
     m.push(PeasantPart.Leg, this.parts.leftLeg);
@@ -143,6 +145,11 @@ export class UnitLayer implements WorldLayer {
         m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(palette.hood));
         m.push(PeasantPart.Quiver, this.parts.torso);
         m.push(knife ? PeasantPart.Knife : PeasantPart.Bow, this.parts.tool);
+        break;
+      case UnitKind.Berserker:
+        m.push(PeasantPart.Mane, this.parts.head);
+        m.push(PeasantPart.Mantle, this.parts.torso);
+        m.push(PeasantPart.WarAxe, this.parts.tool);
         break;
       case UnitKind.Knight:
         m.push(PeasantPart.Plate, this.parts.torso);

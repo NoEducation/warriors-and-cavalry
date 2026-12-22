@@ -2,7 +2,7 @@
 import { ObjectKind } from './object-kind';
 import { type ResourceAmounts, resources } from './resource-kind';
 
-export const UnitKind = { Spearman: 1, Archer: 2, Knight: 3, Catapult: 4, BatteringRam: 5 } as const;
+export const UnitKind = { Spearman: 1, Archer: 2, Knight: 3, Catapult: 4, BatteringRam: 5, Berserker: 6 } as const;
 export type UnitKind = (typeof UnitKind)[keyof typeof UnitKind];
 
 /** Every unit kind, in display and checksum order. */
@@ -37,6 +37,9 @@ export interface UnitKindInfo {
 
 /** Frozen; tune by editing the source. */
 export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freeze({
+  [UnitKind.Berserker]: Object.freeze({
+    cost: resources(0, 0, 0), trainTicks: 0, hitPoints: 115, damage: 19, strikeTicks: 13, reach: 1, sight: 7,
+  }),
   [UnitKind.Catapult]: Object.freeze({
     cost: resources(35, 10, 0), trainTicks: 220, hitPoints: 50, damage: 90, strikeTicks: 40, reach: 18, sight: 0,
   }),

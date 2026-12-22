@@ -32,7 +32,7 @@ function ease(age: number, start: number, end: number): number {
 export function soldierPose(motion: SoldierMotion, out: Pose): void {
   const { kind, distance, time, phase, strikeAge, knife } = motion;
   const c = SOLDIER_POSE_CONFIG;
-  const heavy = kind === UnitKind.Knight;
+  const heavy = kind === UnitKind.Knight || kind === UnitKind.Berserker;
   const bow = kind === UnitKind.Archer && !knife;
   const marching = distance !== null;
   const cycle = 2 * Math.PI * (phase + (marching ? distance / (2 * c.strideTiles) : time / c.idleSeconds));

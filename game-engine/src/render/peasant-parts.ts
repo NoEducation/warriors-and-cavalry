@@ -28,6 +28,9 @@ export const PeasantPart = {
   HeaterShield: 23,
   Plate: 24,
   Knife: 25,
+  WarAxe: 26,
+  Mane: 27,
+  Mantle: 28,
 } as const;
 export type PeasantPart = (typeof PeasantPart)[keyof typeof PeasantPart];
 
@@ -139,6 +142,26 @@ export const PEASANT_PART_PIECES: Readonly<Record<PeasantPart, readonly (PartPie
   [PeasantPart.ArmourBundle]: [piece(0, -0.17, 0.22, 0.12, 0.14, 0.34, COLORS.iron, 0.8), piece(0, -0.1, 0.24, 0.02, 0.2, 0.26, COLORS.strap)],
   [PeasantPart.OreBundle]: [piece(0, -0.17, 0.18, 0.14, 0.12, 0.26, COLORS.ore, 0.8), piece(0, -0.1, 0.2, 0.02, 0.14, 0.26, COLORS.strap)],
   [PeasantPart.SackBundle]: [piece(0, -0.17, 0.22, 0.15, 0.1, 0.36, COLORS.sack, 0.7), piece(0, -0.17, 0.08, 0.06, 0.36, 0.4, COLORS.strap)],
+  [PeasantPart.Mane]: [
+    piece(0, 0, 0.091, 0.145, 0.145, 0.196, 0xbe5022, 0.78),
+    piece(0, 0.104, 0.068, 0.052, -0.132, -0.025, 0x942d10, 1.65),
+    piece(0, 0.093, 0.154, 0.078, -0.04, 0.045, 0xc6531b),
+    piece(0, 0.109, 0.086, 0.058, -0.096, -0.076, COLORS.guard),
+    ...[-1, 1].map((s) => piece(s * 0.046, 0.087, 0.022, 0.033, 0.05, 0.148, 0x109acf)),
+  ],
+  [PeasantPart.Mantle]: [
+    ...[-1, 1].flatMap((s) => [
+      piece(s * 0.142, 0, 0.17, 0.233, 0.195, 0.305, 0x604637, 0.79),
+      piece(s * 0.119, -0.01, 0.158, 0.21, 0.287, 0.347, 0x947960, 0.68),
+      piece(s * 0.128, 0.113, 0.047, 0.026, 0.224, 0.27, COLORS.guard),
+    ]),
+  ],
+  [PeasantPart.WarAxe]: [
+    piece(0, 0.135, 0.042, 0.705, HAND - 0.021, HAND + 0.021, 0x60351d),
+    piece(0, 0.398, 0.074, 0.094, HAND - 0.11, HAND + 0.11, COLORS.plateDark),
+    ...[-1, 1].map((s) => piece(0, 0.398, 0.054, s > 0 ? 0.09 : 0.235,
+      HAND + s * 0.126 - 0.06, HAND + s * 0.126 + 0.06, COLORS.blade, s > 0 ? 2.6 : 0.39)),
+  ],
   [PeasantPart.Axe]: [
     piece(0, 0.15, 0.03, 0.42, HAND - 0.015, HAND + 0.015, COLORS.handle),
     piece(0, 0.33, 0.025, 0.08, HAND - 0.02, HAND + 0.09, COLORS.blade),

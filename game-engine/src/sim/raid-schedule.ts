@@ -12,12 +12,16 @@ export interface RaidView {
   readonly raidersAlive: number;
 }
 
+export function waveEvent(n: number): 'pincer' | 'elite' | 'raid' {
+  return n % 10 === 0 ? 'pincer' : n % 5 === 0 ? 'elite' : 'raid';
+}
+
 /** Raiders in wave `n` (from 1) at `strength`. */
 export function waveSize(n: number, strength: RaidStrength = RAID_STRENGTHS.medium): number {
   return Math.floor((n * strength.sizeTimes) / strength.sizeOver) + strength.sizePlus;
 }
 
-/** Archers among wave `n`'s raiders at `strength`, never more than the wave's size; the rest are Spearmen. */
+/** Archers among wave `n`'s raiders at `strength`, never more than the wave's size; the rest are melee fighters. */
 export function waveArchers(n: number, strength: RaidStrength = RAID_STRENGTHS.medium): number {
   return Math.min(waveSize(n, strength), Math.floor((n * strength.archersTimes) / strength.archersOver));
 }

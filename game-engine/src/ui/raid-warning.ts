@@ -26,8 +26,8 @@ export class RaidWarning {
   }
 
   /** Shows the warning for `raiders` raiders coming from `from`; turn the arrow with `pointAt`. Call on a new wave. */
-  public show(from: CompassName, raiders: number): void {
-    this.texts.bind(this.text, (m) => m.hud.raidWarning(raiders, m.hud.compass[from]));
+  public show(from: CompassName, raiders: number, flank?: CompassName): void {
+    this.texts.bind(this.text, (m) => flank ? m.hud.fronts(m.hud.compass[from], m.hud.compass[flank]) : m.hud.raidWarning(raiders, m.hud.compass[from]));
     this.root.hidden = false;
   }
 

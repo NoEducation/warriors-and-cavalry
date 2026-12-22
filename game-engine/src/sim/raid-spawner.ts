@@ -29,27 +29,47 @@ export class RaidSpawner {
    * the Keep's centre (clamped into the map); the nearest raider ground tile outside the home area to that point ring by
    * ring, if raiders can get from it to the Keep; else the same for the next direction. Null when no direction has one.
    */
-  public tileFor(keep: MapObject, wave: number): TileCoord | null {
+  public tileFor(keep: MapObject, wave: number, opposite?: TileCoord): TileCoord | null {
     const { width, height } = OBJECT_KINDS[keep.kind];
     const area = this.world.homeArea;
     const cx = area ? area.cx : keep.tx + Math.floor(width / 2);
     const cy = area ? area.cy : keep.ty + Math.floor(height / 2);
     const distance = area ? area.radius + COMBAT_CONFIG.homeAreaSpawnMargin : COMBAT_CONFIG.spawnDistance;
-    const first = Math.floor(hash2(this.world.map.seed, wave, 0) * DIRECTIONS.length);
+    const sign = (value: number) => value < 0 ? -1 : value > 0 ? 1 : 0;
+    const first = opposite
+      ? DIRECTIONS.findIndex(([dx, dy]) => dx === sign(cx - opposite.tx) && dy === sign(cy - opposite.ty))
+      : Math.floor(hash2(this.world.map.seed, wave, 0) * DIRECTIONS.length);
     for (let i = 0; i < DIRECTIONS.length; i++) {
-      const [dx, dy] = DIRECTIONS[(first + i) % DIRECTIONS.length];
+      const [dx, dy] = DIRECTIONS[(Math.max(0, first) + (i % 2 ? (i + 1) / 2 : -i / 2) + 8) % DIRECTIONS.length];
       const x = this.clamp(cx + dx * distance, this.world.map.width);
       const y = this.clamp(cy + dy * distance, this.world.map.height);
       const tile = this.groundNear(x, y);
+      if (tile && opposite && Math.max(Math.abs(tile.tx - opposite.tx), Math.abs(tile.ty - opposite.ty)) < 8) continue;
       if (tile && this.breach.reaches(tile, keep)) return tile;
     }
     return null;
   }
 
-  /**
-   * The first raider ground tile outside the player's home area on the rings round (x, y), each ring row by row; null
-   * within `SEARCH_RINGS`.
-   */
+  /** Expand in connected ranks so every position has a path back to the checked anchor. */
+  public ranks(anchor: TileCoord, count: number): TileCoord[] {
+    const tiles = [anchor];
+    const seen = new Set([anchor.ty * this.world.map.width + anchor.tx]);
+    for (let i = 0; i < tiles.length && tiles.length < count; i++) {
+      for (let j = 0; j < 8; j += 2) {
+        const [dx, dy] = DIRECTIONS[j];
+        const tx = tiles[i].tx + dx;
+        const ty = tiles[i].ty + dy;
+        const key = ty * this.world.map.width + tx;
+        if (seen.has(key) || this.raiderClass(tx, ty) !== WalkClass.Ground) continue;
+        if (this.world.homeArea && tileInArea(this.world.homeArea, tx, ty)) continue;
+        seen.add(key);
+        tiles.push({ tx, ty });
+        if (tiles.length === count) break;
+      }
+    }
+    return tiles;
+  }
+
   private groundNear(x: number, y: number): TileCoord | null {
     for (let r = 0; r <= SEARCH_RINGS; r++) {
       for (let ty = y - r; ty <= y + r; ty++) {
