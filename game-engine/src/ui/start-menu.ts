@@ -40,7 +40,6 @@ export interface StartMenuOptions<T extends string> {
 }
 
 export class StartMenu<T extends string> {
-  private readonly form: HTMLFormElement;
   private readonly serverStatus: HTMLDivElement;
   private readonly entries: EntryList<T>;
   private readonly texts: TextScope;
@@ -58,8 +57,8 @@ export class StartMenu<T extends string> {
     this.seedText = String(options.initialSeed);
     this.level = options.initialLevel;
     root.appendChild(menuTitle(texts));
-    const form = (this.form = root.appendChild(document.createElement('form')));
-    form.className = 'start-panel plaque';
+    const form = root.appendChild(document.createElement('form'));
+    form.className = 'start-panel';
     this.entries = new EntryList(form, options.entries, texts, options.focused, (entry) => this.choose(entry));
     root.appendChild(menuPlayer(options.playerName, options.language, options.sound, texts));
     this.serverStatus = document.createElement('div');
@@ -108,13 +107,15 @@ export class StartMenu<T extends string> {
     this.options.onStart(entry.value, null);
   }
 
-  /** Hides the main panel and shows the setup screen of `entry`, with the seed text and level kept from before. */
+  /** Shows the setup screen of `entry`, with the seed text and level kept from before. */
   private openSetup(entry: MenuEntry<T>): void {
     const setup = entry.setup;
-    if (!setup || this.setup) return;
-    this.form.hidden = true;
+    if (!setup) return;
+    this.setup?.back();
+    this.entries.markCurrent(entry.value);
     const panel = new SetupPanel(this.root, {
       title: entry.label,
+      icon: entry.icon,
       levelLabel: setup.levelLabel,
       hints: setup.hints,
       level: this.level,
@@ -131,7 +132,7 @@ export class StartMenu<T extends string> {
         this.level = level;
         panel.remove();
         this.setup = null;
-        this.form.hidden = false;
+        this.entries.markCurrent(null);
         this.entries.focus(entry.value);
       },
     });

@@ -9,7 +9,7 @@
     inset 0 0 0 3px var(--shadow-45), 0 1px 2px var(--black);
 }
 
-.panel, .plaque, .sound-panel {
+.panel:where(:not(.menu-panel, .loading-panel)), #hud .sound-panel {
   --plate-size: 13px;
   background:
     var(--plate-0) left top / var(--plate-size) var(--plate-size) no-repeat,
@@ -43,7 +43,7 @@
   mask-clip: content-box, border-box, border-box;
   mask-composite: exclude, intersect;
 }
-.start-panel, .setup-panel, .menu-panel, .loading-panel, .opening-panel, .building-panel, .menu-chronicle {
+.opening-panel, .building-panel {
   --plate-size: 20px;
   padding: 14px;
 }
@@ -54,11 +54,11 @@
 .opening-panel h2 { font-size: 15px; }
 .opening-panel .war-objective { font-size: 13px; }
 .opening-clock { font-size: 16px; }
-.menu-player, .sound-panel, .selection-summary, .facing-panel {
+#hud .sound-panel, .selection-summary, .facing-panel {
   --plate-size: 13px;
   padding: 7px 11px;
 }
-.menu-title .ornament::before, .setup-panel h2::after, .game-menu h2::after,
+.menu-title .ornament::before, .game-menu h2::after,
 .menu-panel h1::after, .loading-panel .title::after {
   content: '';
   display: block;
@@ -68,40 +68,33 @@
   background: var(--vine) center / contain no-repeat;
 }
 .menu-title .ornament::before { margin-left: 0; }
-.start-panel, .setup-panel { width: 264px; gap: 7px; outline: none; }
-.start-panel .entry, .setup-panel .entry, .setup-panel .back { font-size: 15px; padding: 7px 10px; }
-.start-panel .entry.primary, .setup-panel .entry.primary { padding: 8px 10px; font-size: 16px; }
 .menu-panel, .loading-panel { gap: 8px; }
 .menu-panel h1 { font-size: 26px; }
 .game-menu { width: min(300px, 90vw); outline: none; }
 .menu-title .lead { font-weight: bold; }
 .menu-title .tail { letter-spacing: .07em; }
-:is(.panel, .plaque, .sound-panel) button:not(.close),
-.menu-player .language span {
+.panel:where(:not(.menu-panel, .loading-panel)) button:not(.close) {
   border-radius: 3px;
   border: 1px solid var(--bronze);
   background: var(--carved);
   box-shadow: var(--bevel);
   text-shadow: 0 1px 2px var(--black);
 }
-:is(.panel, .plaque) button:not(:disabled, .close):hover {
+.panel:where(:not(.menu-panel, .loading-panel)) button:not(:disabled, .close):hover {
   background: var(--amber);
   border-color: var(--gold);
 }
-:is(.panel, .plaque) button.primary,
-.setup-panel .levels button[aria-checked='true'],
-.menu-player .language input:checked + span {
+.panel:where(:not(.menu-panel, .loading-panel)) button.primary {
   background: var(--velvet);
   border-color: var(--gold);
   color: var(--parchment);
 }
-:is(.panel, .plaque) button:focus-visible {
+.panel:where(:not(.menu-panel, .loading-panel)) button:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
-:is(.panel, .plaque) button:not(:disabled):active { box-shadow: inset 0 2px 8px var(--black); }
-.plaque input:not([type='range'], [type='checkbox']), .menu-panel input, .lobby-panel .lobby-list,
-.lobby-panel .lobby-members, #resources .slot {
+.panel:where(:not(.menu-panel, .loading-panel)) button:not(:disabled):active { box-shadow: inset 0 2px 8px var(--black); }
+#resources .slot {
   background: var(--oak-darkest);
   box-shadow: inset 0 2px 5px var(--black), 0 1px var(--gold-faint);
   border-radius: 2px;
@@ -113,7 +106,7 @@
   border-bottom: 1px solid var(--bronze);
   color: var(--gold);
 }
-.building-panel, .lobby-panel, .setup-panel, .start-panel {
+.building-panel, .lobby-panel {
   max-height: calc(100dvh - 60px);
   overflow: auto;
 }
@@ -145,11 +138,4 @@
   .menu-title .tail { font-size: 18px; }
   .menu-title .ornament, .menu-chronicle { display: none; }
   .menu-player { top: 6px; right: 6px; }
-  .start-panel, .setup-panel {
-    top: 86px;
-    left: 50%;
-    transform: translateX(-50%);
-    max-height: calc(100dvh - 142px);
-    width: min(264px, 85vw);
-  }
 }

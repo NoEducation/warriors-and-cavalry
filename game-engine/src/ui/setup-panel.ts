@@ -2,7 +2,7 @@
 import type { Messages, TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 import type { Level } from '../sim/level';
-import { iconSvg } from './icons';
+import { iconSvg, type IconName } from './icons';
 import { LevelSwitch } from './level-switch';
 
 /** What the player chose: the map seed and the level. */
@@ -14,6 +14,7 @@ export interface SetupChoice {
 /** What the setup screen needs: its words, the starting level and seed text, how to read seeds, and what the buttons do. */
 export interface SetupPanelOptions {
   readonly title: TextPick;
+  readonly icon?: IconName;
   readonly levelLabel: TextPick;
   readonly hints: (m: Messages) => Record<Level, string>;
   readonly level: Level;
@@ -43,6 +44,7 @@ export class SetupPanel {
     const texts = options.texts;
     this.form = parent.appendChild(document.createElement('form'));
     this.form.className = 'setup-panel plaque';
+    texts.bindAttribute(this.form, 'aria-label', options.title);
     this.form.addEventListener('submit', (event) => {
       event.preventDefault();
       this.start();
@@ -50,7 +52,9 @@ export class SetupPanel {
     this.form.addEventListener('keydown', (event) => {
       if ((event as KeyboardEvent).key === 'Escape') this.back();
     });
-    texts.bind(this.form.appendChild(document.createElement('h2')), options.title);
+    const heading = this.form.appendChild(document.createElement('header'));
+    heading.innerHTML = iconSvg(options.icon ?? 'crest');
+    texts.bind(heading.appendChild(document.createElement('h2')), options.title);
     this.levels = new LevelSwitch(this.form, texts, options.levelLabel, options.hints, options.level);
     this.input = this.seedLine();
     this.hint = this.form.appendChild(document.createElement('div'));
@@ -92,6 +96,7 @@ export class SetupPanel {
     const texts = this.options.texts;
     const label = this.form.appendChild(document.createElement('label'));
     label.className = 'seed-line';
+    label.innerHTML = iconSvg('map');
     texts.bind(label.appendChild(document.createElement('span')), (m) => m.menu.mapSeed);
     const input = label.appendChild(document.createElement('input'));
     input.inputMode = 'numeric';
@@ -129,7 +134,8 @@ export class SetupPanel {
     this.options.onStart({ seed, level: this.levels.value });
   }
 
-  private back(): void {
+  /** Return the current edits when leaving settings or switching modes. */
+  public back(): void {
     if (this.done) return;
     this.done = true;
     this.options.onBack(this.input.value, this.levels.value);

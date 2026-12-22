@@ -300,7 +300,7 @@ body.in-menu {
   outline: 1px solid var(--gold);
 }
 .menu-panel input.invalid {
-  border-color: var(--danger);
+  outline: 2px solid var(--danger);
 }
 .menu-panel .server-status {
   margin-top: 8px;
@@ -316,23 +316,15 @@ body.in-menu {
   color: var(--danger);
 }
 .menu-panel button {
-  padding: 5px 14px;
+  padding: 9px 16px;
   font-size: 15px;
-  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bottom));
-  border: 1px solid var(--bronze);
-  border-radius: 4px;
-  box-shadow: inset 0 1px 0 var(--plaque-sheen);
-}
-.menu-panel button:hover,
-.menu-panel button:focus-visible {
-  border-color: var(--gold);
-  outline: none;
 }
 .menu-panel button.primary {
-  padding: 8px 34px;
-  font-size: 19px;
-  color: var(--gold);
-  background: linear-gradient(180deg, var(--plaque-active-top), var(--plaque-active-bottom));
+  padding: 10px 24px;
+  font-weight: 600;
+}
+.menu-panel input, .lobby-panel .lobby-list, .lobby-panel .lobby-members {
+  border-radius: 10px;
 }
 
 /* The in-game dialog shares the lobby's plaques and sits above all game controls. */
@@ -603,17 +595,8 @@ body.in-menu .opening-panel {
 
 /* The loader's one button: Back to menu when an online match is over. */
 .loading-panel button {
-  padding: 5px 14px;
+  padding: 9px 16px;
   font-size: 15px;
-  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bottom));
-  border: 1px solid var(--bronze);
-  border-radius: 4px;
-  box-shadow: inset 0 1px 0 var(--plaque-sheen);
-}
-.loading-panel button:hover,
-.loading-panel button:focus-visible {
-  border-color: var(--gold);
-  outline: none;
 }
 .loading-panel button[hidden] {
   display: none;
@@ -715,15 +698,10 @@ body.in-menu .online-badge {
   display: none;
 }
 
-/* The start screen: four zones over the showcase map, each a rounded plaque of dark oak with gold trim. */
+/* The start screen floats over the showcase map. */
 .plaque {
   font-family: var(--serif);
   color: var(--parchment);
-  background: var(--oak-veil);
-  border: 1.5px solid var(--gold);
-  border-radius: 12px;
-  box-shadow: 0 6px 18px var(--shadow-60);
-  text-shadow: 0 1px 0 var(--black);
 }
 .plaque .icon {
   width: 16px;
@@ -766,109 +744,55 @@ body.in-menu .online-badge {
 .start-panel {
   position: absolute;
   top: 50%;
-  left: 32px;
+  left: max(16px, 2vw);
   transform: translateY(-50%);
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px 8px;
-  width: 300px;
-  padding: 16px;
-  border-radius: 14px;
-  outline: 1px solid var(--gold-sheen);
-  outline-offset: 3px;
+  gap: clamp(8px, 1.3vh, 14px);
+  width: min(320px, 100vw - 32px);
 }
 .start-panel .entry {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  justify-content: center;
+  position: relative;
   gap: 10px;
-  padding: 9px 14px;
-  font: 17px var(--serif);
-  color: var(--parchment);
-  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bottom));
-  border: 1px solid var(--bronze);
-  border-radius: 10px;
-  box-shadow: inset 0 1px 0 var(--plaque-sheen);
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
+  min-height: clamp(44px, 6.5vh, 56px);
+  padding: 8px 32px 8px 12px;
+  font: 600 16px/1.2 'Segoe UI', sans-serif;
+  text-align: left;
 }
-.start-panel .entry.primary,
-.setup-panel .entry.primary {
-  padding: 11px 14px;
-  font-size: 19px;
-  color: var(--parchment);
-  background: linear-gradient(180deg, var(--banner-light), var(--banner));
-  border: 1.5px solid var(--gold);
-}
-.start-panel .entry:hover:not(:disabled),
-.start-panel .entry:focus-visible {
-  border-color: var(--gold);
-  background: linear-gradient(180deg, var(--plaque-active-top), var(--plaque-active-bottom));
-  outline: none;
-}
-.start-panel .entry.primary:hover:not(:disabled),
-.start-panel .entry.primary:focus-visible,
-.setup-panel .entry.primary:hover:not(:disabled),
-.setup-panel .entry.primary:focus-visible {
-  background: linear-gradient(180deg, var(--banner-light), var(--banner-light));
-  box-shadow: 0 0 0 3px var(--gold-faint);
+.start-panel .icon {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+  filter: drop-shadow(0 2px 2px var(--shadow-60));
 }
 .start-panel .entry:disabled {
-  opacity: 0.45;
+  color: var(--parchment-dim);
   cursor: not-allowed;
 }
-.start-panel .seed-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--parchment-dim);
+@media (max-height: 560px) {
+  .start-panel {
+    top: 124px;
+    bottom: 8px;
+    transform: none;
+    overflow-y: auto;
+    align-content: safe center;
+    padding: 6px;
+    box-sizing: border-box;
+  }
 }
-.start-panel .seed-line input {
-  width: 110px;
-  padding: 4px 8px;
-  font: 14px var(--serif);
-  font-variant-numeric: tabular-nums;
-  color: var(--parchment);
-  background: var(--oak-dark);
-  border: 1px solid var(--bronze);
-  border-radius: 8px;
-}
-.start-panel .seed-line input:focus-visible {
-  outline: 1px solid var(--gold);
-}
-.start-panel .seed-line input.invalid {
-  border-color: var(--danger);
-}
-.start-panel .dice {
-  align-self: end;
-  display: flex;
-  padding: 5px;
-  background: var(--oak-dark);
-  border: 1px solid var(--bronze);
-  border-radius: 8px;
-  cursor: pointer;
-}
-.start-panel .dice:hover,
-.start-panel .dice:focus-visible {
-  border-color: var(--gold);
-  outline: none;
-}
-.start-panel .hint:empty {
-  display: none;
-}
-.start-panel .hint {
-  grid-column: 1 / -1;
-  font-size: 13px;
-  color: var(--danger);
+@media (max-width: 640px) {
+  .menu-title { top: 12px; left: 16px; }
+  .menu-title .ornament { display: none; }
+  .menu-title .lead { font-size: 30px; }
+  .menu-title .tail { font-size: 18px; }
+  .menu-player.plaque { gap: 5px; padding: 5px; }
+  .menu-player .who { display: none; }
 }
 
 .menu-player {
   position: absolute;
+  z-index: 1;
   top: 20px;
   right: 24px;
   display: flex;
@@ -889,15 +813,13 @@ body.in-menu .online-badge {
   color: var(--parchment-dim);
 }
 .menu-player .language {
-  display: flex;
-  margin: 0 0 0 6px;
+  margin: 0;
   padding: 0;
-  border: 1px solid var(--bronze);
-  border-radius: 8px;
-  overflow: hidden;
+  border: none;
 }
 .menu-player .language .choices {
   display: flex;
+  gap: 4px;
 }
 .menu-player .language label {
   position: relative;
@@ -911,16 +833,12 @@ body.in-menu .online-badge {
 }
 .menu-player .language span {
   display: block;
-  padding: 3px 9px;
-  font-size: 12px;
-  color: var(--parchment-dim);
+  padding: 6px 10px;
+  font-size: 13px;
 }
-.menu-player .language input:checked + span {
-  color: var(--gold);
-  background: var(--plaque-active-bottom);
-}
-.menu-player .language input:focus-visible + span {
-  outline: 1px solid var(--gold);
+.menu-player .sound-button {
+  width: 32px;
+  height: 32px;
 }
 
 .menu-chronicle {
@@ -1040,116 +958,233 @@ body.in-menu .online-badge {
   accent-color: var(--gold);
 }
 
-/* The setup screen: the start panel's plaque look with a level choice, gold trim on the chosen level. */
-.setup-panel {
+/* The root centers the settings. Keep the active mode beside them when space permits. */
+#menu:has(.setup-panel) {
+  background: var(--shadow-45);
+}
+@media (min-width: 1101px) {
+  .start-panel { width: min(320px, 22vw); }
+}
+.start-panel .entry[aria-current='true'] {
+  border-color: var(--gold);
+  box-shadow: inset 4px 0 var(--gold), inset 0 0 26px var(--gold-sheen), 0 0 12px var(--gold-sheen);
+}
+.start-panel .entry[aria-current='true']::after {
+  content: '';
   position: absolute;
-  top: 50%;
-  left: 32px;
-  transform: translateY(-50%);
+  right: 13px;
+  width: 6px;
+  height: 12px;
+  border: solid var(--gold);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.setup-panel {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px 8px;
-  width: 300px;
-  padding: 16px;
-  border-radius: 14px;
-  outline: 1px solid var(--gold-sheen);
-  outline-offset: 3px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px 10px;
+  box-sizing: border-box;
+  width: min(660px, 48vw);
+  max-height: calc(100dvh - 180px);
+  overflow: auto;
+  padding: clamp(18px, 2.4vw, 36px);
+  --label-width: 32%;
+}
+.setup-panel header,
+.setup-panel .level-switch,
+.setup-panel .setup-actions {
+  grid-column: 1 / -1;
+}
+.setup-panel header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--glass-edge);
+}
+.setup-panel header .icon {
+  width: 42px;
+  height: 42px;
 }
 .setup-panel h2 {
-  grid-column: 1 / -1;
   margin: 0;
-  font: 20px var(--serif);
-  text-align: center;
-  color: var(--gold);
+  font: 600 clamp(22px, 2vw, 30px) var(--serif);
+  color: var(--parchment);
 }
 .setup-panel .level-switch {
-  grid-column: 1 / -1;
   display: grid;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--parchment-dim);
+  align-items: center;
+  grid-template-columns: var(--label-width) 1fr;
+  gap: 10px;
 }
 .setup-panel .levels {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
-.setup-panel .levels button,
-.setup-panel .back,
-.setup-panel .entry {
-  padding: 8px 6px;
-  font: 15px var(--serif);
-  color: var(--parchment);
-  background: linear-gradient(180deg, var(--plaque-top), var(--plaque-bottom));
-  border: 1px solid var(--bronze);
-  border-radius: 10px;
-  cursor: pointer;
+.setup-panel button {
+  padding: 10px 6px;
+  font: 600 15px 'Segoe UI', sans-serif;
 }
-.setup-panel .levels button[aria-checked='true'] {
-  border: 1.5px solid var(--gold);
-  background: linear-gradient(180deg, var(--banner-light), var(--banner));
-}
-.setup-panel .levels button:hover,
-.setup-panel .back:hover {
-  border-color: var(--gold);
-  background: linear-gradient(180deg, var(--plaque-active-top), var(--plaque-active-bottom));
-}
-.setup-panel .levels button:focus-visible,
-.setup-panel .back:focus-visible,
-.setup-panel .entry:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-.setup-panel .setup-actions {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px;
-}
-.setup-panel .back {
-  padding: 8px 14px;
-  font-size: 15px;
-  color: var(--parchment-dim);
-}
-.setup-panel .level-hint {
-  min-height: 2.6em;
-}
-.setup-panel .seed-line {
+.setup-panel .levels button, .setup-panel .setup-actions button {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--parchment-dim);
+  justify-content: center;
+  gap: 7px;
+}
+/* One to three stacked rank chevrons. */
+.setup-panel .levels button::before {
+  content: '';
+  width: 16px;
+  height: 8px;
+  background: var(--gold);
+  clip-path: polygon(0 50%, 50% 0, 100% 50%, 100% 100%, 50% 50%, 0 100%);
+}
+.setup-panel .levels [data-level='medium']::before {
+  height: 14px;
+  clip-path: polygon(0 29%, 50% 0, 100% 29%, 100% 57%, 50% 29%, 0 57%, 0 71%, 50% 43%, 100% 71%, 100% 100%, 50% 71%, 0 100%);
+}
+.setup-panel .levels [data-level='hard']::before {
+  height: 20px;
+  clip-path: polygon(0 20%, 50% 0, 100% 20%, 100% 40%, 50% 20%, 0 40%, 0 50%, 50% 30%, 100% 50%, 100% 70%, 50% 50%, 0 70%, 0 80%, 50% 60%, 100% 80%, 100% 100%, 50% 80%, 0 100%);
+}
+.setup-panel .setup-actions button::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  background: var(--parchment);
+  clip-path: polygon(15% 0, 100% 50%, 15% 100%);
+}
+.setup-panel .setup-actions .back::before {
+  clip-path: polygon(0 50%, 50% 0, 65% 15%, 40% 40%, 100% 40%, 100% 60%, 40% 60%, 65% 85%, 50% 100%);
+}
+.setup-panel .level-hint {
+  grid-column: 2;
+  min-height: 3em;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--parchment);
+}
+.setup-panel .seed-line {
+  display: grid;
+  /* Compensate for the 50px occupied by the dice and gap. */
+  grid-template-columns: 18px calc(var(--label-width) - 12px) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
 }
 .setup-panel .seed-line input {
-  width: 110px;
-  padding: 4px 8px;
-  font: 14px var(--serif);
+  min-width: 0;
+  padding: 9px 12px;
+  font: 16px 'Segoe UI', sans-serif;
   font-variant-numeric: tabular-nums;
-  color: var(--parchment);
-  background: var(--oak-dark);
-  border: 1px solid var(--bronze);
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .setup-panel .seed-line input:focus-visible {
-  outline: 1px solid var(--gold);
+  outline: 2px solid var(--gold);
 }
 .setup-panel .seed-line input.invalid {
-  border-color: var(--danger);
+  outline: 2px solid var(--danger);
 }
 .setup-panel .dice {
-  align-self: end;
-  display: flex;
-  padding: 5px;
-  background: var(--oak-dark);
-  border: 1px solid var(--bronze);
-  border-radius: 8px;
-  cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
 }
-.setup-panel .dice:hover,
-.setup-panel .dice:focus-visible {
-  border-color: var(--gold);
-  outline: none;
+.setup-panel .setup-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--glass-edge);
+}
+@media (max-width: 1100px), (max-height: 560px) {
+  #menu:has(.setup-panel) :is(.start-panel, .menu-chronicle) { display: none; }
+  .setup-panel { width: min(620px, 94vw); }
+}
+@media (max-height: 560px) {
+  #menu:has(.setup-panel) :is(.menu-title, .menu-player) { display: none; }
+  .setup-panel { max-height: 94dvh; }
+}
+@media (max-width: 560px) {
+  .setup-panel .level-switch { grid-template-columns: minmax(0, 1fr); }
+  .setup-panel .seed-line { grid-template-columns: 18px minmax(0, 1fr); }
+  .setup-panel .seed-line input { grid-column: 1 / -1; }
+  .setup-panel .level-hint { grid-column: 1; }
+  .setup-panel .dice { align-self: end; }
+  .setup-panel .levels button { flex-direction: column; font-size: 13px; padding-inline: 2px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .setup-panel { animation: open-settings 160ms ease-out; }
+}
+@keyframes open-settings {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+/* Shared glass for the menu screens, including loading and the pause dialog. */
+.menu-panel,
+.loading-panel,
+.menu-panel input,
+.lobby-panel .lobby-list,
+.lobby-panel .lobby-members,
+.menu-panel button,
+.loading-panel button,
+.plaque,
+.menu-player .sound-panel,
+.setup-panel .seed-line input,
+.start-panel .entry,
+.setup-panel button,
+.menu-player .sound-button,
+.menu-player .language span {
+  color: var(--white);
+  text-shadow: 0 2px 3px var(--shadow-60);
+  border: 1px solid var(--glass-edge);
+  border-top-color: var(--parchment);
+  backdrop-filter: blur(4px) saturate(110%);
+  background:
+    radial-gradient(ellipse 40% 4px at 60% 100%, var(--white), var(--glass-fire) 30%, transparent 95%),
+    radial-gradient(ellipse 55% 75% at 0% 0%, var(--glass-shine), transparent 80%),
+    linear-gradient(var(--plaque-sheen), transparent 35%, transparent 70%, var(--glass-amber)),
+    var(--glass-tint);
+  box-shadow:
+    inset 0 1px 2px var(--glass-edge),
+    inset 0 -3px 9px var(--glass-amber),
+    inset 0 0 16px var(--plaque-sheen),
+    0 3px 9px var(--shadow-25);
+}
+.menu-panel,
+.loading-panel,
+.plaque,
+.menu-player .sound-panel {
+  border-radius: 14px;
+  font-family: 'Segoe UI', sans-serif;
+}
+.menu-panel button,
+.loading-panel button,
+.start-panel .entry,
+.setup-panel button,
+.menu-player .sound-button,
+.menu-player .language span {
+  cursor: pointer;
+  border-radius: 10px;
+}
+.setup-panel button[aria-checked='true'],
+.menu-player .language input:checked + span,
+.menu-player .sound-button[aria-expanded='true'] {
+  outline: 1px solid var(--parchment);
+  outline-offset: -4px;
+  font-weight: bold;
+}
+:is(.start-panel, .setup-panel, .menu-player, .menu-panel, .loading-panel) button:enabled:hover,
+.menu-player .language label:hover span {
+  filter: brightness(1.25);
+  border-color: var(--parchment);
+}
+:is(.start-panel, .setup-panel, .menu-player, .menu-panel, .loading-panel) button:focus-visible,
+.menu-player .language input:focus-visible + span {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 .setup-panel .hint:empty {
   display: none;
