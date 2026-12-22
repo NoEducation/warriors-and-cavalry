@@ -105,6 +105,7 @@ export class MenuBackdrop {
         last = time;
         rig.rotateBy(this.reducedMotion ? 0 : orbitYawStep(dt, GAME_CONFIG.menuOrbitSeconds));
         rig.followGround((x, z) => groundHeightAt(world.map, x, z), dt);
+        view.look(rig.camera, rig.focusPoint, rig.viewDistance);
         view.update(world, 0);
         renderer.render(view.scene, rig.camera);
         frame = requestAnimationFrame(draw);

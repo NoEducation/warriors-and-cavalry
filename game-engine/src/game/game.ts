@@ -267,7 +267,7 @@ export class Game {
       this.end.frame(this.world, this.rig, time, this.texts,
         () => Effect.runFork(this.loadMap(this.world.map.seed)), this.exit, (won) => this.audio.finale(won));
       this.rig.followGround((x, z) => groundHeightAt(this.world.map, x, z), dt);
-      this.worldView.look(this.rig.focusPoint.x, this.rig.focusPoint.z, this.rig.viewDistance);
+      this.worldView.look(this.rig.camera, this.rig.focusPoint, this.rig.viewDistance);
       this.worldView.finale(this.world, this.end.seconds(time), this.end.centre);
       this.pixelRenderer.render(this.worldView.scene, this.rig.camera);
       requestAnimationFrame(this.onFrame);
@@ -278,7 +278,7 @@ export class Game {
     this.input.tileHover.update(this.rig.camera, this.world);
     this.input.wallTargetHover.update(this.rig.camera, this.world);
     const focus = this.rig.focusPoint;
-    this.worldView.look(focus.x, focus.z, this.rig.viewDistance);
+    this.worldView.look(this.rig.camera, focus, this.rig.viewDistance);
     this.worldView.update(this.world, this.drawFraction);
     this.audio.update(this.world, { ...focus, radius: hearingRadius(this.rig.viewDistance), heading: this.rig.heading });
     this.input.showSelection(this.world);

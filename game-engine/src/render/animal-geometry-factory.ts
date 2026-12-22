@@ -6,8 +6,8 @@ import { PeasantGeometryFactory } from './peasant-geometry-factory';
 export class AnimalGeometryFactory {
   private readonly shapes = new PeasantGeometryFactory();
 
-  /** Builds the geometry of `part` from its pieces, like a peasant part; the caller owns and disposes the result. */
-  public create(part: AnimalPart): THREE.BufferGeometry {
-    return this.shapes.merge(ANIMAL_PART_PIECES[part], `animal part ${part}`);
+  /** Builds the geometry of `part`, `light` or full, like a peasant part; the caller owns and disposes the result. */
+  public create(part: AnimalPart, light = false): THREE.BufferGeometry {
+    return this.shapes.merge(ANIMAL_PART_PIECES[part], `animal part ${part}`, light);
   }
 }

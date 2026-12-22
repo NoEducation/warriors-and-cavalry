@@ -8,6 +8,7 @@ import { BuildingMeshFactory } from './building-mesh-factory';
 import { DepositRocks } from './deposit-rocks';
 import { disposeObject } from './dispose-object';
 import { FarmCrops } from './farm-crops';
+import { FigureView } from './figure-view';
 import { GrassLayer } from './grass/grass-layer';
 import { HealthBars } from './health-bars';
 import { HomeAreaLayer } from './home-area-layer';
@@ -38,6 +39,7 @@ export class WorldView {
   private readonly effects = new KingdomFinale();
   private unitLayer: UnitLayer | null = null;
   private grass: GrassLayer | null = null;
+  private readonly figureView = new FigureView();
 
   /** Creates the scene with background, fog and lights; no world is shown until `showWorld`. */
   public constructor() {
@@ -75,19 +77,23 @@ export class WorldView {
       new ProductionLabels(world),
       new FarmCrops(world),
       new MillSails(world),
-      new PeasantLayer(),
-      new AnimalLayer(),
+      new PeasantLayer(this.figureView),
+      new AnimalLayer(this.figureView),
       new MountainMist(map),
       new BirdFlocks(world),
     );
-    this.unitLayer = new UnitLayer();
+    this.unitLayer = new UnitLayer(this.figureView);
     this.layers.push(this.unitLayer, new ArrowFlights(), new HealthBars(this.unitLayer), new VacancyMarkers());
     for (const layer of this.layers) this.scene.add(layer.object);
   }
 
-  /** Says where the camera looks (x, z) and from how far, so grass grows there. Call before `update` or `finale`. */
-  public look(x: number, z: number, distance: number): void {
-    this.grass?.look(x, z, distance);
+  /**
+   * Says that `camera` looks at `focus` from `distance` away: grass grows there, and only figures in view are drawn.
+   * Call before `update` or `finale` whenever the camera may have moved; before the first call every figure is drawn.
+   */
+  public look(camera: THREE.Camera, focus: { readonly x: number; readonly z: number }, distance: number): void {
+    this.figureView.aim(camera, distance);
+    this.grass?.look(focus.x, focus.z, distance);
   }
 
   /**

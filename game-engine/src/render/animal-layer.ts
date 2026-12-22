@@ -9,6 +9,7 @@ import { type AnimalJoints, AnimalPart, DEER_JOINTS, WOLF_JOINTS } from './anima
 import { AnimalMeshes } from './animal-meshes';
 import { ANIMAL_POSE_CONFIG, animalPose } from './animal-pose';
 import { FigureShadows } from './figure-shadows';
+import { FigureView } from './figure-view';
 import { PeasantTracks } from './peasant-tracks';
 import type { WorldLayer } from './world-layer';
 
@@ -47,6 +48,9 @@ export class AnimalLayer implements WorldLayer {
   private readonly step = new THREE.Matrix4();
   private readonly spin = new THREE.Matrix4();
 
+  /** Draws the figures `view` sees; without one, all of them in full detail. */
+  public constructor(private readonly view = new FigureView()) {}
+
   /**
    * Places every animal of `world` (reading it only) one tick behind the simulation, `tickFraction` of the way from
    * where it stood at the previous tick to where it stands at the last one: walking, grazing or sitting. Call once
@@ -57,7 +61,7 @@ export class AnimalLayer implements WorldLayer {
     let count = 0;
     for (const _ of world.animals()) count++;
     this.meshes.ensure(count);
-    this.meshes.begin();
+    this.meshes.begin(this.view.detailed);
     this.shadows.begin(count);
     const time = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
     for (const animal of world.animals()) this.draw(world, animal, tickFraction, time);
@@ -75,6 +79,7 @@ export class AnimalLayer implements WorldLayer {
 
   private draw(world: World, animal: AnimalView, tickFraction: number, time: number): void {
     const heading = this.tracks.place(world, animal, tickFraction, this.position);
+    if (!this.view.sees(this.position)) return;
     const pose = animalPose(
       animal.kind,
       this.tracks.isMoving(animal.id),

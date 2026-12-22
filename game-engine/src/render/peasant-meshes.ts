@@ -48,7 +48,10 @@ export const UNIT_PARTS: readonly PeasantPart[] = [
 const PART_NAMES = new Map<PeasantPart, string>(Object.entries(PeasantPart).map(([name, part]) => [part, name]));
 
 export class PeasantMeshes {
-  private readonly geometries = new Map<PeasantPart, THREE.BufferGeometry>();
+  private readonly full = new Map<PeasantPart, THREE.BufferGeometry>();
+  private readonly light = new Map<PeasantPart, THREE.BufferGeometry>();
+  /** The shapes in use: `full` or `light`. */
+  private geometries = this.full;
   private readonly meshes = new Map<PeasantPart, THREE.InstancedMesh>();
   private readonly counts = new Map<PeasantPart, number>();
   private readonly material = createFigureMaterial();
@@ -61,7 +64,10 @@ export class PeasantMeshes {
     private readonly parts: readonly PeasantPart[] = PEASANT_PARTS,
   ) {
     const factory = new PeasantGeometryFactory();
-    for (const part of parts) this.geometries.set(part, factory.create(part));
+    for (const part of parts) {
+      this.full.set(part, factory.create(part));
+      this.light.set(part, factory.create(part, true));
+    }
     this.createMeshes();
   }
 
@@ -73,8 +79,13 @@ export class PeasantMeshes {
     this.createMeshes();
   }
 
-  /** Starts a frame: every part is empty again. */
-  public begin(): void {
+  /** Starts a frame: every part is empty again, in its full shape or, unless `detailed`, its light one. */
+  public begin(detailed: boolean): void {
+    const shapes = detailed ? this.full : this.light;
+    if (shapes !== this.geometries) {
+      this.geometries = shapes;
+      for (const [part, mesh] of this.meshes) mesh.geometry = shapes.get(part)!;
+    }
     for (const part of this.parts) this.counts.set(part, 0);
   }
 
@@ -114,8 +125,10 @@ export class PeasantMeshes {
   /** Removes and frees every mesh, geometry and the material. Call once. */
   public dispose(): void {
     this.disposeMeshes();
-    for (const geometry of this.geometries.values()) geometry.dispose();
-    this.geometries.clear();
+    for (const shapes of [this.full, this.light]) {
+      for (const geometry of shapes.values()) geometry.dispose();
+      shapes.clear();
+    }
     this.material.dispose();
   }
 
@@ -130,7 +143,7 @@ export class PeasantMeshes {
       mesh.instanceColor?.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0;
       mesh.visible = false;
-      // Peasants move every frame, so bounds computed once would go stale; they are too cheap to cull.
+      // Peasants move every frame, so bounds computed once would go stale; the layer leaves out those out of view.
       mesh.frustumCulled = false;
       this.meshes.set(part, mesh);
       this.group.add(mesh);

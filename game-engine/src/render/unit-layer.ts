@@ -6,6 +6,7 @@ import { TICKS_PER_SECOND } from '../sim/game-time';
 import { hash2 } from '../sim/rng';
 import type { Owner } from '../sim/owner';
 import { FigureShadows } from './figure-shadows';
+import { FigureView } from './figure-view';
 import { SiegeLayer } from './siege-layer';
 import { isSiege, UnitKind } from '../sim/unit-kind';
 import type { UnitView } from '../sim/unit-view';
@@ -49,6 +50,9 @@ export class UnitLayer implements WorldLayer {
   private readonly corpses = new UnitCorpses();
   private readonly fall = new THREE.Quaternion();
 
+  /** Draws the figures `view` sees; without one, all of them in full detail. */
+  public constructor(private readonly view = new FigureView()) {}
+
   /**
    * Places every unit of `world` (reading it only) one tick behind the simulation, `tickFraction` of the way between
    * its last two tick positions, posed walking, striking or standing. Call once per frame, after ticking.
@@ -67,7 +71,7 @@ export class UnitLayer implements WorldLayer {
     }
     this.corpses.end(world.tickCount);
     this.meshes.ensure(count + this.corpses.bodies().length);
-    this.meshes.begin();
+    this.meshes.begin(this.view.detailed);
     this.shadows.begin(count);
     const time = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
     for (const body of this.corpses.bodies()) this.drawBody(body, world.tickCount + tickFraction);
@@ -113,6 +117,7 @@ export class UnitLayer implements WorldLayer {
       this.tracks.face(unit.id, heading);
     }
     if (isSiege(unit.kind)) return this.siege.draw(unit, this.position, heading, age);
+    if (!this.view.sees(this.position)) return;
     const knife = striking && unit.lastStrikeWithKnife;
     soldierPose({
       kind: unit.kind, distance: moving ? this.tracks.distance(unit.id, tickFraction) : null,
@@ -130,6 +135,7 @@ export class UnitLayer implements WorldLayer {
 
   /** Draws `body` lying on its back where it fell, sunk as far as it has at world time `time` (in ticks). */
   private drawBody(body: Fallen, time: number): void {
+    if (!this.view.sees(body.position)) return;
     peasantPose({ activity: 'idle', distance: 0, time: 0, phase: 0 }, this.pose);
     this.pose.leftYaw = this.pose.rightYaw = 0;
     this.position.copy(body.position);

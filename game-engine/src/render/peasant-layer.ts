@@ -5,6 +5,7 @@ import type { PeasantView } from '../sim/peasant-view';
 import { ResourceKind } from '../sim/resource-kind';
 import type { World } from '../sim/world';
 import { FigureShadows } from './figure-shadows';
+import { FigureView } from './figure-view';
 import { groundHeightAt } from './ground-height-at';
 import { PeasantMeshes } from './peasant-meshes';
 import { peasantLook, toolFor } from './peasant-look';
@@ -52,6 +53,9 @@ export class PeasantLayer implements WorldLayer {
   private readonly body = new THREE.Matrix4();
   private readonly tint = new THREE.Color();
 
+  /** Draws the figures `view` sees; without one, all of them in full detail. */
+  public constructor(private readonly view = new FigureView()) {}
+
   /**
    * Places every peasant of `world` (reading it only) one tick behind the simulation, `tickFraction` of the way from
    * where it stood at the previous tick to where it stands at the last one, posed for what it is doing: walking,
@@ -63,7 +67,7 @@ export class PeasantLayer implements WorldLayer {
     let count = 0;
     for (const _ of world.peasants()) count++;
     this.meshes.ensure(count);
-    this.meshes.begin();
+    this.meshes.begin(this.view.detailed);
     this.shadows.begin(count);
     const time = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
     for (const peasant of world.peasants()) this.draw(world, peasant, tickFraction, time);
@@ -110,6 +114,7 @@ export class PeasantLayer implements WorldLayer {
         peasantPose({ activity: 'walk', distance, time, phase: workPhase(peasant.id) }, this.pose);
       }
     }
+    if (!this.view.sees(this.position)) return;
     this.shadows.push(this.position, PEASANT_RENDER_CONFIG.shadowHeight);
     this.position.y += this.pose.bob;
     this.body.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);
