@@ -196,9 +196,9 @@ describe('Jobs and the supply chain', () => {
     world.tick();
     expect(peasant(world).workplaceId).toBe(far.id);
     expect(world.population.count).toBe(1);
-    ticks(world, 70);
-    expect(peasant(world, 2).workplaceId).toBe(near.id);
     expect(status(world, far.id)).toBe('workerOnTheWay');
+    ticks(world, 100);
+    expect(peasant(world, 2).workplaceId).toBe(near.id);
   });
 
   it('searches again when the next tile of its path is built over, and still reaches work', () => {

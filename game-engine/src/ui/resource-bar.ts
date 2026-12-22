@@ -1,6 +1,6 @@
 // HTML bar showing the camp's resources and people as icon slots: [log] 100/250 [stone] 40/250 [sheaf] 50/100
 // [peasant] 3/8 [soldier] 2/8.
-import type { Happiness } from '../sim/happiness';
+import type { HappinessView } from '../sim/happiness';
 import type { SoldierSummary } from '../sim/army';
 import type { EconomyView } from '../sim/economy';
 import type { PopulationSummary } from '../sim/population';
@@ -52,7 +52,7 @@ export class ResourceBar {
   private previous = 100;
 
   /** Refresh the worker forecast and announce casualty and wave changes. */
-  public showHappiness(h: Readonly<Happiness>): void {
+  public showHappiness(h: HappinessView): void {
     const m = this.texts.messages.hud.kingdom;
     const meter = this.meter ??= this.peasants.element.appendChild(document.createElement('small'));
     meter.className = 'happiness';

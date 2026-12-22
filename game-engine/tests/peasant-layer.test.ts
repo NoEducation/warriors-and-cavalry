@@ -208,15 +208,17 @@ describe('PeasantLayer', () => {
     expect(Object.isFrozen(PEASANT_RENDER_CONFIG)).toBe(true);
     const world = new World(flatMap(128));
     world.spawn(ObjectKind.Keep, 2, 2);
-    // 64 Hovels: housing for 4 + 256 workers, and a hut for each of them.
-    for (let i = 0; i < 64; i++) world.spawn(ObjectKind.Hovel, 10 + (i % 16) * 3, 10 + Math.floor(i / 16) * 3);
-    for (let i = 0; i < 260; i++) world.spawn(ObjectKind.WoodcutterHut, 2 + (i % 40) * 3, 30 + Math.floor(i / 40) * 3);
-    const layer = new PeasantLayer();
+    world.spawn(ObjectKind.WoodcutterHut, 30, 30);
     world.tick();
-    expect(world.population.count).toBeGreaterThan(PEASANT_RENDER_CONFIG.initialCapacity);
-    expect(() => layer.update(world, 0)).not.toThrow();
-    expect(bodies(layer).count).toBe(world.population.count);
-    expect(bodies(layer).instanceMatrix.count).toBeGreaterThanOrEqual(world.population.count);
+    const [worker] = world.peasants();
+    const crowd = Array.from({ length: 260 }, (_, index) => ({ ...worker, id: index + 1 }));
+    const scene = Object.create(world) as World;
+    scene.peasants = () => crowd;
+    const layer = new PeasantLayer();
+    expect(crowd.length).toBeGreaterThan(PEASANT_RENDER_CONFIG.initialCapacity);
+    expect(() => layer.update(scene, 0)).not.toThrow();
+    expect(bodies(layer).count).toBe(crowd.length);
+    expect(bodies(layer).instanceMatrix.count).toBeGreaterThanOrEqual(crowd.length);
     layer.dispose();
   });
 

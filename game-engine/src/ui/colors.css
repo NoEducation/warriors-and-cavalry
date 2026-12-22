@@ -2,6 +2,7 @@
    Translucent shades are mixed from the base colours, so changing a base colour changes its shades too.
    (Icon colours live in iconShapes.ts and scene colours in the render layer: they are drawn from code, not CSS.) */
 :root {
+  --royal: #122a50;
   --black: #000;
   --white: #fff;
 

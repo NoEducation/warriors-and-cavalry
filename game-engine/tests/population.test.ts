@@ -117,7 +117,7 @@ describe('World population: workers', () => {
 
   it('spawns no more workers than the housing, lowest building id first', () => {
     const { world, huts } = hutCamp(5);
-    world.tick();
+    for (let i = 0; i < 211; i++) world.tick();
     expect(world.population).toEqual({ count: 4, housing: 4 });
     expect(workplaces(world)).toEqual(huts.slice(0, 4).map((h) => h.id));
     expect(status(world, huts[4].id)).toBe('noWorker');
@@ -127,7 +127,7 @@ describe('World population: workers', () => {
 
   it('gives the waiting building its worker on the tick after a Hovel is placed', () => {
     const { world, huts } = hutCamp(5);
-    world.tick();
+    for (let i = 0; i < 281; i++) world.tick();
     place(world, ObjectKind.Hovel, 20, 2);
     expect(world.population).toEqual({ count: 4, housing: 8 });
     world.tick();
@@ -143,7 +143,7 @@ describe('World population: workers', () => {
     world.spawn(ObjectKind.Barracks, 16, 2);
     const farm = world.spawn(ObjectKind.WheatFarm, 2, 12);
     const hut = world.spawn(ObjectKind.WoodcutterHut, 8, 12);
-    world.tick();
+    for (let i = 0; i < 71; i++) world.tick();
     expect(workplaces(world)).toEqual([farm.id, hut.id]);
   });
 
@@ -181,7 +181,7 @@ describe('World population: a Keep built in', () => {
 describe('World population: deaths', () => {
   it('removes the worker of a demolished workplace at once', () => {
     const { world, huts } = hutCamp(2);
-    world.tick();
+    for (let i = 0; i < 71; i++) world.tick();
     world.apply({ type: 'demolish', objectId: huts[0].id });
     expect(world.population.count).toBe(1);
     expect(workplaces(world)).toEqual([huts[1].id]);
@@ -189,7 +189,7 @@ describe('World population: deaths', () => {
 
   it('gives the freed place to the next waiting building on the next tick', () => {
     const { world, huts } = hutCamp(6);
-    world.tick();
+    for (let i = 0; i < 281; i++) world.tick();
     expect(workplaces(world)).toEqual(huts.slice(0, 4).map((h) => h.id));
     world.apply({ type: 'demolish', objectId: huts[1].id });
     expect(world.population.count).toBe(3);
@@ -202,7 +202,7 @@ describe('World population: deaths', () => {
   it('kills the newest workers when a Hovel goes, and their buildings wait for room', () => {
     const { world, huts } = hutCamp(8);
     const hovel = world.spawn(ObjectKind.Hovel, 20, 2);
-    world.tick();
+    for (let i = 0; i < 491; i++) world.tick();
     expect(world.population).toEqual({ count: 8, housing: 8 });
     world.apply({ type: 'demolish', objectId: hovel.id });
     expect(world.population).toEqual({ count: 4, housing: 4 });
@@ -210,21 +210,21 @@ describe('World population: deaths', () => {
     ticks(world, 10);
     for (const hut of huts.slice(4)) expect(status(world, hut.id)).toBe('noWorker');
     place(world, ObjectKind.Hovel, 20, 2);
-    world.tick();
+    for (let i = 0; i < 280; i++) world.tick();
     expect(world.population.count).toBe(8);
   });
 
   it('kills nobody when the workers still fit after a Hovel goes', () => {
     const { world } = hutCamp(4);
     const hovel = world.spawn(ObjectKind.Hovel, 20, 2);
-    world.tick();
+    for (let i = 0; i < 211; i++) world.tick();
     world.apply({ type: 'demolish', objectId: hovel.id });
     expect(world.population).toEqual({ count: 4, housing: 4 });
   });
 
   it('kills every worker when the only Keep goes, and spawns nobody after', () => {
     const { world, keep } = hutCamp(2);
-    world.tick();
+    for (let i = 0; i < 71; i++) world.tick();
     world.apply({ type: 'demolish', objectId: keep.id });
     expect(world.population).toEqual({ count: 0, housing: 0 });
     ticks(world, 300);

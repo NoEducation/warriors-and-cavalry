@@ -7,7 +7,7 @@ import { Army, type SoldierSummary } from './army';
 import { Economy, ECONOMY_CONFIG, type EconomyView } from './economy';
 import type { GameMap } from './game-map';
 import type { MapObject } from './map-object';
-import type { Happiness } from './happiness';
+import type { HappinessView } from './happiness';
 import { OBJECT_KINDS, ObjectKind } from './object-kind';
 import type { HomeArea } from './home-area';
 import { Listeners } from './listeners';
@@ -326,7 +326,7 @@ export class World {
   }
 
   /** Home realm arrival clock for the HUD. */
-  public get happiness(): Readonly<Happiness> {
+  public get happiness(): HappinessView {
     return this.realms.of(this.homeSlot)!.population.happiness;
   }
 
@@ -381,6 +381,7 @@ export class World {
    * `kind` is reported as NotBuildable.
    */
   public canPlace(kind: ObjectKind, tx: number, ty: number, slot: number = this.homeSlot): PlacementCheck {
+    if (!this.isWar && this.army.keepFallen) return { ok: false, reason: 'GameOver' };
     return this.lifecycle.canPlace(kind, tx, ty, slot);
   }
 

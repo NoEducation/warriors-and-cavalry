@@ -75,14 +75,15 @@ describe('raid schedule', () => {
     ]);
   });
 
-  it('marks the Keep fallen when raiders wreck it, stops the timer, and starts over when a Keep is built again', () => {
+  it('marks the Keep fallen when raiders wreck it, stops the timer, and refuses every subsequent order', () => {
     const world = combatWorld(64);
     const keep = place(world, ObjectKind.Keep, 20, 20);
     for (let i = 0; i < 8; i++) world.spawnUnit(RAIDERS, UnitKind.Spearman, 30, 18 + i);
     runUntil(world, () => world.objectById(keep.id) === undefined, 2000);
     expect(world.raids).toMatchObject({ ticksToNextWave: null, keepFallen: true });
-    place(world, ObjectKind.Keep, 4, 40);
-    expect(world.raids).toMatchObject({ wave: 0, ticksToNextWave: 3000, keepFallen: false });
+    expect(world.finished).toBe(true);
+    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 4, ty: 40 })).toEqual({ ok: false, reason: 'GameOver' });
+    expect(world.apply({ type: 'orderMove', unitIds: [1], tx: 4, ty: 40 })).toEqual({ ok: false, reason: 'GameOver' });
   });
 
   it('does not count a demolished Keep as fallen', () => {

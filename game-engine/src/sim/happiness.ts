@@ -4,6 +4,9 @@ import { POPULATION_CONFIG as config } from './population-config';
 const FULL = 84000;
 const INTERVALS = [600, 400, 250, 150, 100, 70] as const;
 
+export type HappinessView = Readonly<Pick<Happiness,
+  'value' | 'remaining' | 'delay' | 'hungry' | 'deaths' | 'waiting' | 'unsafe' | 'interval'>>;
+
 export class Happiness {
   public value = 100;
   public deaths = 0;
