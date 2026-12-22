@@ -10,7 +10,7 @@ export type WalkClass = (typeof WalkClass)[keyof typeof WalkClass];
 
 /**
  * How a walk may use the wall walk: `Ground` trips may walk along it and down stairs but never climb up; `Climb` may
- * also go up stairs onto it..
+ * also go up stairs onto it.
  */
 export const WalkMode = { Ground: 0, Climb: 1 } as const;
 export type WalkMode = (typeof WalkMode)[keyof typeof WalkMode];

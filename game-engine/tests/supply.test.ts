@@ -195,6 +195,8 @@ describe('Jobs and the supply chain', () => {
     const near = place(world, ObjectKind.WoodcutterHut, 8, 14);
     world.tick();
     expect(peasant(world).workplaceId).toBe(far.id);
+    expect(world.population.count).toBe(1);
+    ticks(world, 70);
     expect(peasant(world, 2).workplaceId).toBe(near.id);
     expect(status(world, far.id)).toBe('workerOnTheWay');
   });

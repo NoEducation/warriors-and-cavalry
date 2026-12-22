@@ -65,8 +65,9 @@ describe('POPULATION_CONFIG', () => {
       climbStepTicks: 20,
       stumpTicks: 600,
       treeChops: 4,
-      fearTicksPerDeath: 150,
-      maxFearTicks: 1200,
+      recoveryDelay: 150,
+      recoveryTicks: 40,
+      hungerTicks: 50,
       fearRadius: 8,
     });
     expect(Object.isFrozen(POPULATION_CONFIG)).toBe(true);

@@ -1,5 +1,6 @@
 // HTML bar showing the camp's resources and people as icon slots: [log] 100/250 [stone] 40/250 [sheaf] 50/100
 // [peasant] 3/8 [soldier] 2/8.
+import type { Happiness } from '../sim/happiness';
 import type { SoldierSummary } from '../sim/army';
 import type { EconomyView } from '../sim/economy';
 import type { PopulationSummary } from '../sim/population';
@@ -45,6 +46,33 @@ export class ResourceBar {
     }
     this.show(this.peasants, population.count, population.housing);
     this.show(this.soldiers, soldiers.count, soldiers.room);
+  }
+
+  private meter?: HTMLElement;
+  private previous = 100;
+
+  /** Refresh the worker forecast and announce casualty and wave changes. */
+  public showHappiness(h: Readonly<Happiness>): void {
+    const m = this.texts.messages.hud.kingdom;
+    const meter = this.meter ??= this.peasants.element.appendChild(document.createElement('small'));
+    meter.className = 'happiness';
+    const tier = Math.floor(h.value / 20);
+    const seconds = Math.ceil(h.remaining / 10);
+    const next = h.unsafe ? m.danger : h.waiting ? m.next + ' · ' + seconds + 's' : '';
+    const recovery = h.hungry ? m.hunger : h.delay ? m.wait + ' ' + Math.ceil(h.delay / 10) + 's' : h.value < 100 ? m.heal : '';
+    const label = ['☹','☹','◔','◕','☺','☺'][tier] + ' ' + h.value + '%' +
+      (h.hungry ? ' ↓' : recovery && !h.delay ? ' ↑' : '') + (h.unsafe ? ' ⚠' : next ? ' · ' + seconds + 's' : '');
+    if (meter.textContent !== label) meter.textContent = label;
+    const hint = [m.mood + ' · ' + m.moods[tier], m.deaths + ' · ' + h.deaths, recovery, next,
+      !h.hungry && h.value < 100 ? m.full + ' ' + Math.ceil(h.delay / 10 + (100 - h.value) * 4) + 's' : ''].filter(Boolean).join('\n');
+    if (meter.title !== hint) meter.title = hint;
+    const change = h.value - this.previous;
+    this.previous = h.value;
+    if (Math.abs(change) < 3) return;
+    const note = document.body.appendChild(document.createElement('div'));
+    note.className = 'mood-change';
+    note.textContent = (change > 0 ? '+' : '') + change + '% ' + m.mood;
+    setTimeout(() => note.remove(), 2200);
   }
 
   private addSlot(icon: IconName, title: TextPick): Slot {

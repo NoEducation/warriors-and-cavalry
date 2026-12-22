@@ -33,6 +33,7 @@ export class StatusDisplay {
     this.updateClock(world.tickCount);
     // Not skipped with the clock: placing or demolishing changes the economy and housing without a tick, even paused.
     this.resourceBar.update(world.economy, world.population, world.soldiers);
+    this.resourceBar.showHappiness(world.happiness);
     this.buildInput.showAffordable(world);
     this.buildInput.showFacing();
     const { raids, opening } = world;

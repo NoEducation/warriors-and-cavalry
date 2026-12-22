@@ -41,8 +41,7 @@ export class StepWalker {
 
   /**
    * Gives `p` a walk toward the nearest of `goals` in `mode`, from the tile it stands on (or, mid-step, the tile it is
-   * stepping onto). A ground walk that cannot start from a wall top (its stairs are gone) is searched again in `Down`
-   * mode, so the peasant climbs down where it must. Returns false, and leaves it without a walk, when no goal is
+   * stepping onto). Returns false, and leaves it without a walk, when no goal is
    * reachable within `maxExpanded` tiles searched. `of` replaces the world's walk classes (raiders see gates as blocked).
    */
   public walkTo(

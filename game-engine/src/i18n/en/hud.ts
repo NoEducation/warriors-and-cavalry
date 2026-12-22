@@ -3,6 +3,37 @@ import type { ProductionStatus } from '../../sim/production';
 import { plural } from '../plural';
 
 export const hud = {
+  kingdom: {
+    "moods": [
+      "Devastated",
+      "Fearful",
+      "Unhappy",
+      "Content",
+      "Happy",
+      "Thriving"
+    ],
+    "mood": "Happiness",
+    "hunger": "No food · −1% / 5s",
+    "wait": "Recovery in",
+    "heal": "Recovery · +1% / 4s",
+    "danger": "Keep entrance unsafe",
+    "deaths": "Workers killed",
+    "full": "Full happiness in about",
+    "next": "Next worker",
+    "skip": "Skip",
+    "win": "The Kingdom Endures",
+    "loss": "The Fall of the Kingdom",
+    "restart": "Restart",
+    "menu": "Main menu",
+    "view": "View kingdom",
+    "results": "Results",
+    "stats": [
+      "Waves survived",
+      "Enemy losses",
+      "Casualties",
+      "Resources collected"
+    ]
+  },
   objective: 'Destroy every enemy Keep to win.',
   attackOrder: (target: string): string => `Attack · Enemy ${target}`,
   moveOrder: (x: number, y: number): string => `Move to (${x}, ${y})`,

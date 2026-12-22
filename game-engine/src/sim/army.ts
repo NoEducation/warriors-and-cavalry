@@ -170,6 +170,9 @@ export class Army {
     return this.orders.apply(command, slot);
   }
 
+  /** Terminal raid result without counting units. */
+  public get keepFallen(): boolean { return this.raids.keepFallen; }
+
   /** The raid timer, the Keep's fall and the raiders alive. */
   public get raidView(): RaidView {
     const { wave, ticksToNextWave, keepFallen } = this.raids;
@@ -247,9 +250,14 @@ export class Army {
     return true;
   }
 
+  public readonly losses = new Map<number, number>();
+
   /** Removes the units and peasants killed this tick, in ascending id order. */
   private removeDead(): void {
-    for (const unit of this.byId.values()) if (!unit.alive) this.byId.delete(unit.id);
+    for (const unit of this.byId.values()) if (!unit.alive) {
+      this.losses.set(unit.owner, (this.losses.get(unit.owner) ?? 0) + 1);
+      this.byId.delete(unit.id);
+    }
     this.world.removeDeadPeasants();
   }
 }
