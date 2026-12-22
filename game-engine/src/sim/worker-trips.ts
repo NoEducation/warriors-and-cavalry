@@ -1,5 +1,4 @@
-// A worker's trips: walking to work, carrying each batch to the nearest storage place, and walking back; a
-// woodcutter's walks to its trees are `WoodcutterTrips`' part.
+// Workers return gathered goods to their own workplace.
 import type { Economy } from './economy';
 import type { FetchTrips } from './fetch-trips';
 import type { Jobs } from './jobs';
@@ -7,19 +6,14 @@ import type { Peasant } from './peasant';
 import type { StepWalker } from './step-walker';
 import type { Load } from './peasant-view';
 import type { PopulationHost } from './population-host';
-import { targetAtWalkEnd, targetTiles } from './path-targets';
-import type { StoragePlaces } from './storage-places';
 import type { WoodcutterTrips } from './woodcutter-trips';
 
 export class WorkerTrips {
   /**
-   * Trips in `world` to the storage places `stores`, delivering into `economy`; `jobs` is told when a worker is
-   * dismissed, and `woodcutters` takes the woodcutters' walks to their trees. A carrier whose target storage place
-   * is removed re-targets on its next tick. `fetches` takes a smith's worker's walks for its building's input.
+   * Coordinates gathering, input collection and local delivery.
    */
   public constructor(
     private readonly world: PopulationHost,
-    private readonly stores: StoragePlaces,
     private readonly economy: Economy,
     private readonly jobs: Jobs,
     private readonly walker: StepWalker,
@@ -33,11 +27,15 @@ export class WorkerTrips {
   }
 
   /**
-   * Hands the working `p` its building's finished batch and sends it to the nearest storage place for it. Returns
+   * Credits on-site production immediately. Woodcutters must first return to their huts. Returns
    * the tree a chopping woodcutter has just felled (for the caller to remove), else null.
    */
   public carry(p: Peasant, load: Load): number | null {
     const felled = p.state === 'chopping' ? p.treeId : null;
+    if (felled === null) {
+      this.economy.deposit(p.workplaceId, load.resource, load.amount);
+      return null;
+    }
     this.woodcutters.release(p);
     p.pickUp(load);
     this.planDelivery(p);
@@ -53,15 +51,11 @@ export class WorkerTrips {
     this.jobs.release(p);
   }
 
-  /**
-   * True when `p` waits after a failed search for a way that exists but is blocked: to its workplace, to a storage
-   * place for its load (one stands), or (a woodcutter) to the remaining free trees.
-   */
+  /** True while waiting for a blocked route to work, an input or a tree. */
   public isStranded(p: Peasant): boolean {
     if (p.waitTicks === 0) return false;
     if (p.state === 'toWork' || p.state === 'toWorkBack') return true;
-    if (p.state === 'toFetch') return true;
-    if (p.state === 'toStore') return p.load !== null && this.stores.anyFor(p.load.resource);
+    if (p.state === 'toFetch' || p.state === 'toStore') return true;
     return this.woodcutters.isCutOff(p);
   }
 
@@ -101,7 +95,7 @@ export class WorkerTrips {
     if (p.waitTicks > 0) {
       if (!p.countDownWait()) return;
       if (!this.planWorkWalk(p)) return p.waitToRetry();
-    } else if (this.needsNewPath(p) && !this.planWorkWalk(p)) {
+    } else if (this.walker.isNextStepBlocked(p) && !this.planWorkWalk(p)) {
       return p.waitToRetry();
     }
     this.walker.tick(p);
@@ -118,7 +112,7 @@ export class WorkerTrips {
     if (p.waitTicks > 0) {
       if (!p.countDownWait()) return;
       this.planDelivery(p);
-    } else if (this.needsNewPath(p)) {
+    } else if (this.walker.isNextStepBlocked(p)) {
       this.planDelivery(p);
     }
     this.walker.tick(p);
@@ -130,13 +124,8 @@ export class WorkerTrips {
   /** Stores `p`'s load (what does not fit is lost) and sends it back to work, or has it wait when it cannot. */
   private deliverLoad(p: Peasant): void {
     const load = p.deliver();
-    if (load) this.economy.add(load.resource, load.amount);
-    if (!this.planWorkWalk(p)) p.waitToRetry();
-  }
-
-  /** True when `p`'s walk is no good any more: its delivery target is gone, or the next tile was built over. */
-  private needsNewPath(p: Peasant): boolean {
-    return (p.state === 'toStore' && !this.stores.has(p.targetId)) || this.walker.isNextStepBlocked(p);
+    if (load) this.economy.deposit(p.workplaceId, load.resource, load.amount);
+    this.woodcutters.arriveAtWork(p);
   }
 
   /** True when `p` stands at the end of its walk (no step under way, no tile left) and is not waiting to search. */
@@ -149,18 +138,12 @@ export class WorkerTrips {
     return this.walker.walkTo(p, this.world.accessTiles(p.workplaceId));
   }
 
-  /**
-   * One search toward every storage place for `p`'s load; the target is the one whose access tile the path ends on.
-   * With none in reach, `p` waits where it is and searches again later.
-   */
+  /** Return to any accessible entrance of the assigned workplace. */
   private planDelivery(p: Peasant): void {
-    const candidates = p.load ? this.stores.candidatesFor(p.load.resource) : [];
-    p.setTarget(null);
+    p.setTarget(p.workplaceId);
     // A woodcutter can now be anywhere on the map, including on the far side of a long detour.
     const { width, height } = this.world.map;
-    const limit = this.woodcutters.isWoodcutter(p) ? width * height : undefined;
-    if (this.walker.walkTo(p, targetTiles(candidates), limit)) p.setTarget(targetAtWalkEnd(p, candidates)?.id ?? null);
-    else p.waitToRetry();
+    if (!this.walker.walkTo(p, this.world.accessTiles(p.workplaceId), width * height)) p.waitToRetry();
   }
 
   /** True when `p` stands on an access tile of the building `objectId`. */

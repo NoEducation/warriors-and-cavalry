@@ -18,9 +18,9 @@ import { aiWorld, keepReachesBorder } from './ai-world';
 import { openSlot } from './match-world';
 
 const HARD = AI_CONFIG.levels.hard;
-// Slot 1's margin-2 ring is tx 90..101, ty 90..101 with its Gate at (95, 90); these perimeter tiles get a tree,
+// Slot 1's margin-2 ring is tx 90..97, ty 90..97 with its Gate at (93, 90); these perimeter tiles get a tree,
 // each within a Woodcutter's reach of the hut at (95, 103).
-const TREES: readonly (readonly [number, number])[] = [[90, 98], [94, 101], [98, 101], [101, 96]];
+const TREES: readonly (readonly [number, number])[] = [[90, 96], [93, 97], [95, 97], [97, 96]];
 
 /**
  * `aiWorld` with slot 1 playing, trees on `TREES`, a Barracks, `attackMinSoldiers` Spearmen (so the advisor starts
@@ -108,7 +108,7 @@ describe('CastleAdvisor', () => {
       onlyTrees ||= open.length > 0 && open.every(blocked) && ring.towers.every((t) => built(world, t.tx, t.ty));
     }
     expect(ring).not.toBeNull();
-    expect([ring!.x0, ring!.y0, ring!.x1, ring!.y1]).toEqual([90, 90, 101, 101]);
+    expect([ring!.x0, ring!.y0, ring!.x1, ring!.y1]).toEqual([90, 90, 97, 97]);
     expect(onlyTrees).toBe(true);
     expect(gaps(world, ring!)).toEqual([]);
     expect(world.objectAt(ring!.gate.tx, ring!.gate.ty)?.kind).toBe(ObjectKind.Gate);

@@ -25,7 +25,7 @@ function warBrain(): Brain {
     const at = (kind: ObjectKind, dx: number, dy: number): WorldCommand => ({ type: 'placeBuilding', kind, tx: x + dx, ty: y + dy });
     if (!opened) {
       opened = true;
-      [at(ObjectKind.Keep, 0, 0), at(ObjectKind.Granary, 5, 0), at(ObjectKind.Stockpile, 0, 5)].forEach(send);
+      send(at(ObjectKind.Keep, 0, 0));
     }
     if (!built && world.tickCount >= 60) {
       built = true;

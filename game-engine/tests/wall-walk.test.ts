@@ -81,7 +81,6 @@ describe('the wall walk', () => {
     world.spawn(ObjectKind.Stairs, 17, 10);
     world.spawn(ObjectKind.Tree, 26, 9);
     place(world, ObjectKind.Keep, 2, 2);
-    place(world, ObjectKind.Stockpile, 8, 8);
     place(world, ObjectKind.WoodcutterHut, 22, 8);
     const wood = world.economy.amount(ResourceKind.Wood);
     let throughGate = false;

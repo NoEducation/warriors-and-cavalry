@@ -79,10 +79,10 @@ export function play(server: Server, ticks: number, after: () => void = () => {}
   }
 }
 
-/** The opening commands for `area`: Keep, Granary, Stockpile each on the free tile nearest its centre in `world`. */
+/** The opening commands for `area`: Keep on the free tile nearest its centre in `world`. */
 export function openingNear(world: World, area: HomeArea): WorldCommand[] {
   const commands: WorldCommand[] = [];
-  for (const kind of [ObjectKind.Keep, ObjectKind.Granary, ObjectKind.Stockpile]) {
+  for (const kind of [ObjectKind.Keep]) {
     search: for (let r = 0; r <= area.radius; r++) {
       for (let ty = area.cy - r; ty <= area.cy + r; ty++) {
         for (let tx = area.cx - r; tx <= area.cx + r; tx++) {

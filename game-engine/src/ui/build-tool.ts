@@ -62,20 +62,6 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     category: BuildCategory.Industry,
   },
   {
-    label: (m) => m.build.tools.stockpile,
-    icon: 'stockpile',
-    key: 'Digit4',
-    tool: { type: 'build', kind: ObjectKind.Stockpile },
-    category: BuildCategory.Industry,
-  },
-  {
-    label: (m) => m.build.tools.granary,
-    icon: 'granary',
-    key: 'Digit5',
-    tool: { type: 'build', kind: ObjectKind.Granary },
-    category: BuildCategory.Food,
-  },
-  {
     label: (m) => m.build.tools.quarry,
     icon: 'quarry',
     key: 'Digit6',

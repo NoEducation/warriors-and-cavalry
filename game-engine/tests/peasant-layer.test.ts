@@ -28,7 +28,7 @@ function tickUntil(world: World, done: () => boolean, max = 3000): void {
 
 /**
  * A flat 32×32 camp: a Keep at (2, 2) (workers appear at (2, 6)), a Woodcutter's hut at (20, 6) with trees east
- * of it, a Stockpile at (10, 12) and a Wheat farm at (2, 20): two workers.
+ * of it, a Wheat farm at (2, 20): two workers.
  */
 function camp(): World {
   const world = new World(flatMap(32), new Economy(resources(100, 40, 10)));
@@ -36,7 +36,6 @@ function camp(): World {
   for (const [kind, tx, ty] of [
     [ObjectKind.Keep, 2, 2],
     [ObjectKind.WoodcutterHut, 20, 6],
-    [ObjectKind.Stockpile, 10, 12],
     [ObjectKind.WheatFarm, 2, 20],
   ] as const) {
     const result = world.apply({ type: 'placeBuilding', kind, tx, ty });

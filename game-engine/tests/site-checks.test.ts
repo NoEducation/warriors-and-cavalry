@@ -48,7 +48,7 @@ describe('touchesRing', () => {
     const { tx: gx, ty: gy } = ring.gate;
     expect(touchesRing(ring, ObjectKind.Hovel, { tx: gx - 1, ty: gy - 5 })).toBe(false);
     expect(touchesRing(ring, ObjectKind.Hovel, { tx: gx + 2, ty: gy - 2 })).toBe(false);
-    expect(touchesRing(ring, ObjectKind.Hovel, { tx: gx - 3, ty: gy - 2 })).toBe(false);
+    expect(touchesRing(ring, ObjectKind.Hovel, { tx: gx - 3, ty: gy - 3 })).toBe(false);
   });
 
   it('allows a Hovel flush against an outer wall away from the Gate, where the world would place it', () => {
@@ -60,7 +60,7 @@ describe('touchesRing', () => {
       { tx: ring.x1 + 1, ty: my }, // east wall
       { tx: mx, ty: ring.y1 + 1 }, // south wall
       { tx: ring.x0 - 2, ty: my }, // west wall
-      { tx: ring.x0 + 1, ty: ring.y0 - 2 }, // north wall, between the north-west Tower and the corridor
+      { tx: ring.x1 - 2, ty: ring.y0 - 2 }, // north wall, between the north-east Tower and the corridor
     ];
     for (const tile of flush) {
       expect(touchesRing(ring, ObjectKind.Hovel, tile)).toBe(false);

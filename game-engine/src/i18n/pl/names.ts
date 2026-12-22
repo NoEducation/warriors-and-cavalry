@@ -4,7 +4,6 @@
 //   Keep             twierdza
 //   Hovel            chata
 //   Woodcutter's hut chata drwala
-//   Stockpile        skład
 //   seed             ziarno mapy
 import { AnimalKind } from '../../sim/animal-kind';
 import { ObjectKind } from '../../sim/object-kind';
@@ -19,8 +18,6 @@ export const names: Messages['names'] = {
     [ObjectKind.Keep]: 'Twierdza',
     [ObjectKind.Hovel]: 'Chata',
     [ObjectKind.WoodcutterHut]: 'Chata drwala',
-    [ObjectKind.Stockpile]: 'Skład',
-    [ObjectKind.Granary]: 'Spichlerz',
     [ObjectKind.Quarry]: 'Kamieniołom',
     [ObjectKind.WheatFarm]: 'Pole pszenicy',
     [ObjectKind.Wall]: 'Mur',

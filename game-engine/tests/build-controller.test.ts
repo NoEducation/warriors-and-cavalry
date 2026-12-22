@@ -35,13 +35,11 @@ function setup(world: World = flatWorld()): { world: World; controller: BuildCon
 }
 
 describe('BUILD_TOOLS', () => {
-  it('lists ten buildings on the digit keys 1-9 and 0, Stairs on T, Barracks on B, Siege Workshop on J, Iron mine on I, Blacksmith on F, Armourer on M, then Demolish on X', () => {
+  it('lists eight buildings on the digit keys 1-9 and 0, Stairs on T, Barracks on B, Siege Workshop on J, Iron mine on I, Blacksmith on F, Armourer on M, then Demolish on X', () => {
     expect(BUILD_TOOLS.map((e) => [e.label(EN), e.key])).toEqual([
       ['Keep', 'Digit1'],
       ['Hovel', 'Digit2'],
       ['Woodcutter', 'Digit3'],
-      ['Stockpile', 'Digit4'],
-      ['Granary', 'Digit5'],
       ['Quarry', 'Digit6'],
       ['Farm', 'Digit7'],
       ['Wall', 'Digit8'],
@@ -55,13 +53,11 @@ describe('BUILD_TOOLS', () => {
       ['Armourer', 'KeyM'],
       ['Demolish', 'KeyX'],
     ]);
-    expect(BUILD_TOOLS.slice(0, 16).map((e) => e.tool)).toEqual(
+    expect(BUILD_TOOLS.slice(0, 14).map((e) => e.tool)).toEqual(
       [
         ObjectKind.Keep,
         ObjectKind.Hovel,
         ObjectKind.WoodcutterHut,
-        ObjectKind.Stockpile,
-        ObjectKind.Granary,
         ObjectKind.Quarry,
         ObjectKind.WheatFarm,
         ObjectKind.Wall,
@@ -75,7 +71,7 @@ describe('BUILD_TOOLS', () => {
         ObjectKind.Armourer,
       ].map((kind) => ({ type: 'build', kind })),
     );
-    expect(BUILD_TOOLS[16].tool).toEqual(DEMOLISH);
+    expect(BUILD_TOOLS[14].tool).toEqual(DEMOLISH);
   });
 });
 

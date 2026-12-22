@@ -18,8 +18,6 @@ function edgeKeepWorld(seed: number): World {
   const setup = { homeAreas: [AREA], homeSlot: 0, openingTicks: 1800, players: [0], raids: true };
   const world = new World(map, new Economy(resources(100, 100, 100)), setup);
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 150, ty: 108 });
-  world.apply({ type: 'placeBuilding', kind: ObjectKind.Granary, tx: 144, ty: 108 });
-  world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 144, ty: 113 });
   if (world.opening?.phase !== 'playing') throw new Error('opening not ended');
   return world;
 }

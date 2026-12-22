@@ -107,7 +107,7 @@ describe('World population: workers', () => {
   it('spawns on the right edge when the bottom edge is blocked', () => {
     const world = new World(flatMap());
     world.spawn(ObjectKind.Keep, 4, 4);
-    world.spawn(ObjectKind.Stockpile, 3, 8); // covers the bottom edge (tx 4..5) ...
+    world.spawn(ObjectKind.Barracks, 3, 8); // covers the bottom edge (tx 4..5) ...
     world.spawn(ObjectKind.Hovel, 6, 8); // ... and (tx 6..7)
     world.spawn(ObjectKind.WoodcutterHut, 12, 1);
     world.tick();
@@ -138,8 +138,8 @@ describe('World population: workers', () => {
     const world = new World(flatMap(32));
     world.spawn(ObjectKind.Keep, 2, 2);
     world.spawn(ObjectKind.Hovel, 8, 2);
-    world.spawn(ObjectKind.Stockpile, 12, 2);
-    world.spawn(ObjectKind.Granary, 16, 2);
+    world.spawn(ObjectKind.Barracks, 12, 2);
+    world.spawn(ObjectKind.Barracks, 16, 2);
     const farm = world.spawn(ObjectKind.WheatFarm, 2, 12);
     const hut = world.spawn(ObjectKind.WoodcutterHut, 8, 12);
     world.tick();

@@ -9,8 +9,6 @@ export const build: Messages['build'] = {
     keep: 'Twierdza',
     hovel: 'Chata',
     woodcutter: 'Drwal',
-    stockpile: 'Skład',
-    granary: 'Spichlerz',
     quarry: 'Kamieniołom',
     farm: 'Pole',
     wall: 'Mur',

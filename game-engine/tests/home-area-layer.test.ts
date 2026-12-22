@@ -60,8 +60,6 @@ describe('HomeAreaLayer', () => {
     const own = rings(layer)[0].material as THREE.MeshBasicMaterial;
     const during = own.opacity;
     world.apply({ type: 'placeBuilding', kind: 2, tx: 22, ty: 22 });
-    world.apply({ type: 'placeBuilding', kind: 6, tx: 27, ty: 22 });
-    world.apply({ type: 'placeBuilding', kind: 5, tx: 22, ty: 27 });
     expect(world.opening?.phase).toBe('playing');
     layer.update(world);
     expect(own.opacity).toBeLessThan(during);

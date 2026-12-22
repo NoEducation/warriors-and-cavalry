@@ -24,9 +24,9 @@ describe('raiders', () => {
   it('march on the nearest building when no Keep stands', () => {
     const world = combatWorld();
     const hovel = place(world, ObjectKind.Hovel, 4, 4);
-    const granary = place(world, ObjectKind.Granary, 20, 20);
+    const barracks = place(world, ObjectKind.Barracks, 20, 20);
     world.spawnUnit(RAIDERS, UnitKind.Spearman, 28, 28);
-    runUntil(world, () => hp(world, granary.id)! < 120, 400);
+    runUntil(world, () => hp(world, barracks.id)! < 200, 400);
     expect(hp(world, hovel.id)).toBe(80);
   });
 

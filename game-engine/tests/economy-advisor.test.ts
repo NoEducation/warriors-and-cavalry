@@ -46,22 +46,8 @@ describe('EconomyAdvisor', () => {
       .toBe(ObjectKind.Armourer);
   });
 
-  it('asks for storage of the first nearly full resource', () => {
-    expect(new EconomyAdvisor().wants(snapshot, nearlyFull, population, profile)).toBe(ObjectKind.Stockpile);
-  });
-
-  it('asks for the next nearly full resource storage when the first storage kind is skipped', () => {
-    const skipped = new Set([ObjectKind.Stockpile]);
-    expect(new EconomyAdvisor().wants(snapshot, nearlyFull, population, profile, skipped)).toBe(ObjectKind.Granary);
-  });
-
-  it('asks for no more storage of a kind at its profile cap', () => {
-    const counts = new Map([...snapshot.counts, [ObjectKind.Stockpile, profile.storage.stockpiles]]);
-    const full = { ...snapshot, counts };
-    expect(new EconomyAdvisor().wants(full, nearlyFull, population, profile)).toBe(ObjectKind.Granary);
-    const both = { ...snapshot, counts: new Map([...counts, [ObjectKind.Granary, profile.storage.granaries]]) };
-    const wanted = new EconomyAdvisor().wants(both, nearlyFull, population, profile);
-    expect(wanted === ObjectKind.Stockpile || wanted === ObjectKind.Granary).toBe(false);
+  it('still develops production with full storage', () => {
+    expect(new EconomyAdvisor().wants(snapshot, nearlyFull, population, profile)).toBe(ObjectKind.WoodcutterHut);
   });
 
   it('asks for a Woodcutter hut while the slot has fewer than minHuts, before the scarcest gatherer', () => {

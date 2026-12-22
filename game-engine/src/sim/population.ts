@@ -55,7 +55,7 @@ export class Population {
     this.stores = new StoragePlaces(world);
     this.woodcutters = new WoodcutterTrips(world, walker, claims);
     const fetches = new FetchTrips(world, this.stores, economy, inputs, walker);
-    this.trips = new WorkerTrips(world, this.stores, economy, this.jobs, walker, this.woodcutters, fetches);
+    this.trips = new WorkerTrips(world, economy, this.jobs, walker, this.woodcutters, fetches);
   }
 
   /** Number of workers. */
@@ -134,7 +134,7 @@ export class Population {
   }
 
   /**
-   * Hands each finished batch to its building's worker, who carries it to storage. Call after production ticks.
+   * Credits each finished batch at work or sends its woodcutter home with the load. Call after production ticks.
    * Returns the trees felled by woodcutters whose batch this was, in the order of `outputs`, for the world to remove.
    */
   public collect(outputs: readonly ProductionOutput[]): number[] {

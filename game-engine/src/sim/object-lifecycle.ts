@@ -78,6 +78,7 @@ export class ObjectLifecycle implements WallSite {
     if (!realm || !realm.economy.spend(KEEP_CONFIG.cost)) return { ok: false, reason: 'NotEnoughResources' };
     const object: MapObject = Object.freeze({ ...keep, upgraded: true });
     index.replace(object);
+    realm.economy.addCapacity(OBJECT_KINDS[keep.kind].storage);
     realm.upgradedKeeps.add(objectId);
     listeners.notify({ type: 'upgraded', object });
     return { ok: true, object };
@@ -162,6 +163,7 @@ export class ObjectLifecycle implements WallSite {
     const economy = realms.ownerOf(object)?.economy;
     index.remove(object);
     economy?.removeCapacity(info.storage);
+    if (object.upgraded) economy?.removeCapacity(info.storage);
     if (refund) economy?.refund(info.cost);
     structures.removed(object);
     realms.removed(object);

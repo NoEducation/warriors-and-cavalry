@@ -21,7 +21,6 @@ function camp(): World {
   world.spawn(ObjectKind.Tree, 2, 30);
   for (const [kind, tx, ty] of [
     [ObjectKind.Keep, 2, 2],
-    [ObjectKind.Stockpile, 10, 12],
     [ObjectKind.WoodcutterHut, 20, 6],
   ] as const) {
     if (!world.apply({ type: 'placeBuilding', kind, tx, ty }).ok) throw new Error('placement failed');

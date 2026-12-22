@@ -55,7 +55,7 @@ describe('buildingBank', () => {
 
   it('faces up everywhere', () => {
     const map = mapOf((cx, cy) => (cx * 0.3 + cy * 0.2) % 2);
-    const geometry = bankGeometry(map, ObjectKind.Granary, 4, 4, floorHeight(map, ObjectKind.Granary, 4, 4));
+    const geometry = bankGeometry(map, ObjectKind.Barracks, 4, 4, floorHeight(map, ObjectKind.Barracks, 4, 4));
     const p = positions(geometry);
     for (let i = 0; i < p.length; i += 3) {
       const normal = new THREE.Vector3().subVectors(p[i + 1], p[i]).cross(new THREE.Vector3().subVectors(p[i + 2], p[i]));

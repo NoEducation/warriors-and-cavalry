@@ -30,8 +30,6 @@ function threeSlotWorld(): World {
   };
   const world = openSlotZero(matchWorld(setup));
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 22, ty: 92 }, 2);
-  world.apply({ type: 'placeBuilding', kind: ObjectKind.Granary, tx: 27, ty: 92 }, 2);
-  world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 22, ty: 97 }, 2);
   if (world.openingOf(2)?.phase !== 'playing') throw new Error('slot 2 opening not ended');
   return world;
 }

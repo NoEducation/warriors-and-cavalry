@@ -11,7 +11,7 @@ export const panel = {
   houses: (housing: number, peasants: string): string => `Houses ${housing} · Peasants ${peasants}`,
   stores: (list: string): string => `Stores ${list}`,
   upgrade: (wood: number, stone: number): string => `Upgrade keep · ${wood} wood, ${stone} stone`,
-  upgradeBenefits: 'Limits after upgrade',
+  upgradeBenefits: 'After upgrade · More storage',
   upgraded: 'Upgraded keep · Limits',
   trainButton: (unit: string, cost: string): string => `${unit} · ${cost}`,
   trainingProgress: 'Training progress',

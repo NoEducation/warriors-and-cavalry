@@ -8,10 +8,10 @@ import type { World } from '../src/sim/world';
 import { aiWorld } from './ai-world';
 import { matchWorld, warSetup } from './match-world';
 
-/** Places slot 1's Keep, Granary and Stockpile on the sites the finder offers; returns the Keep's site. */
+/** Places slot 1's Keep on the sites the finder offers; returns the Keep's site. */
 function placeKeep(world: World, finder: SiteFinder): TileCoord {
   let keep: TileCoord | null = null;
-  for (const kind of [ObjectKind.Keep, ObjectKind.Granary, ObjectKind.Stockpile]) {
+  for (const kind of [ObjectKind.Keep]) {
     const site = finder.find(world, kind, readRealm(world, 1))!;
     expect(world.apply({ type: 'placeBuilding', kind, tx: site.tx, ty: site.ty }, 1).ok).toBe(true);
     finder.reset(kind);

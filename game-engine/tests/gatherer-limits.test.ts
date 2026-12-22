@@ -5,8 +5,6 @@ import { warWorld } from './match-world';
 it.each([
   [ObjectKind.Hovel, 12],
   [ObjectKind.WheatFarm, 10],
-  [ObjectKind.Stockpile, 5], // one already stands in the opening
-  [ObjectKind.Granary, 5],
   [ObjectKind.Barracks, 4],
   [ObjectKind.SiegeWorkshop, 4],
   [ObjectKind.Blacksmith, 4],

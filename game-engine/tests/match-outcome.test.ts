@@ -28,10 +28,11 @@ describe('one keep each, and winning and losing', () => {
     expect(world.canPlace(command.kind, command.tx, command.ty).ok).toBe(true);
   });
 
-  it('a keep cannot be demolished during its opening', () => {
+  it('the Keep immediately ends its own opening', () => {
     const world = matchWorld(warSetup());
     world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 22, ty: 22 });
-    expect(world.apply({ type: 'demolish', objectId: keepOf(world) })).toEqual({ ok: false, reason: 'KeepDuringOpening' });
+    expect(world.opening?.phase).toBe('playing');
+    expect(world.openingOf(1)?.phase).toBe('opening');
   });
 
   it('demolishing your keep after the opening puts you out', () => {
@@ -101,6 +102,6 @@ describe('one keep each, and winning and losing', () => {
     expect(worldChecksum(matchWorld(null))).toBe(1429622574);
     const raids = playingWorld();
     run(raids, 50);
-    expect(worldChecksum(raids)).toBe(2970600648);
+    expect(worldChecksum(raids)).toBe(1967014257);
   });
 });

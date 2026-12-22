@@ -14,7 +14,7 @@ import { openSlot } from './match-world';
 const POCKET = new Footprint(95, 96, 2, 2);
 
 /**
- * Slot 1 with its opening done and every tile of the box 90..101 around its Keep, Granary and Stockpile a Wall, but
+ * Slot 1 with its opening done and every tile of the box 90..101 around its Keep a Wall, but
  * `POCKET` (the Keep's only free access tile is (95, 96)) and a one-tile lane from it south out of the box (tx 96,
  * ty 98..101). `gate`: a Gate of slot 1 (`'own'`) or of slot 0 (`'enemy'`) stands in the lane at (96, 101).
  */

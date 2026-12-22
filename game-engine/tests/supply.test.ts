@@ -91,9 +91,8 @@ describe('Jobs and the supply chain', () => {
     expect(world.productionState(hut.id)).toEqual({ status: 'noWorker', progress: 0, cycleTicks: 100 });
   });
 
-  it('walks to work, works a cycle, and adds the wood only when it reaches the Stockpile', () => {
+  it('walks to work, works a cycle, and adds the wood only when it reaches its own hut', () => {
     const { world, hut } = camp(new Economy());
-    const stockpile = place(world, ObjectKind.Stockpile, 20, 8);
     ticks(world, 50);
     expect(peasant(world)).toMatchObject({ state: 'toWork', workplaceId: hut.id, load: null });
     expect(status(world, hut.id)).toBe('workerOnTheWay');
@@ -111,77 +110,33 @@ describe('Jobs and the supply chain', () => {
     expect(wood(world)).toBe(before);
     tickUntil(world, () => wood(world) !== before);
     expect(wood(world)).toBe(before + 4);
-    expect(onAccess(world, stockpile.id, peasant(world))).toBe(true);
-    expect(peasant(world)).toMatchObject({ state: 'toWorkBack', load: null });
-    expect(status(world, hut.id)).toBe('workerDelivering');
     // The camp's only tree is felled, so back at the hut the worker waits for one.
     tickUntil(world, () => first(world)?.state === 'working');
     expect(onAccess(world, hut.id, peasant(world))).toBe(true);
     expect(status(world, hut.id)).toBe('noTrees');
   });
 
-  it('delivers to the Keep when there is no Stockpile', () => {
-    const { world, keep } = camp();
-    const before = wood(world);
-    const p = untilDelivered(world);
-    expect(onAccess(world, keep.id, p)).toBe(true);
-    expect(wood(world)).toBe(before + 4);
-  });
-
   it('stores only what fits on delivery', () => {
     const economy = onePeasant();
     const { world } = camp(economy);
-    economy.add(WOOD, 100 - wood(world) - 1);
+    economy.add(WOOD, economy.capacity(WOOD) - wood(world) - 1);
+    const credits: number[] = [];
+    world.onDeposit((_, amount) => credits.push(amount));
     untilDelivered(world);
-    expect(wood(world)).toBe(100);
+    expect(credits).toEqual([1]);
+    expect(wood(world)).toBe(economy.capacity(WOOD));
   });
 
-  it('takes a wheat farm\'s food to a Granary rather than to a nearer Stockpile', () => {
+  it('credits food at the farm without a delivery walk', () => {
     const world = new World(flatMap(), new Economy(resources(100, 0, 0)));
     world.spawn(ObjectKind.Keep, 2, 20);
-    place(world, ObjectKind.WheatFarm, 20, 4); // 20..23 x 4..7
-    const stockpile = place(world, ObjectKind.Stockpile, 20, 9); // its top edge (row 8) is the farm's bottom edge
-    const granary = place(world, ObjectKind.Granary, 27, 4);
-    const p = untilDelivered(world);
-    expect(onAccess(world, granary.id, p)).toBe(true);
-    expect(onAccess(world, stockpile.id, p)).toBe(false);
-    expect(world.economy.amount(ResourceKind.Food)).toBe(3);
-  });
-
-  it('holds the load while there is no storage place and delivers once a Stockpile is placed', () => {
-    const { world, keep, hut } = camp();
-    place(world, ObjectKind.Hovel, 8, 20); // keeps the peasant housed without the Keep
-    ticks(world, 50);
-    expect(peasant(world).state).toBe('toWork');
-    world.apply({ type: 'demolish', objectId: keep.id });
-    expect(world.population.count).toBe(1);
-    tickUntil(world, () => first(world)?.state === 'toStore');
-    const waiting = peasant(world);
-    const before = wood(world);
-    ticks(world, 120);
-    expect(peasant(world)).toMatchObject({
-      state: 'toStore', tx: waiting.tx, ty: waiting.ty, stepTicks: 0, load: { resource: WOOD, amount: 4 },
-    });
-    expect(world.productionState(hut.id)).toEqual({ status: 'workerDelivering', progress: 0, cycleTicks: 100 });
-    expect(wood(world)).toBe(before);
-    const stockpile = place(world, ObjectKind.Stockpile, 20, 8);
-    const placedWood = wood(world);
-    tickUntil(world, () => wood(world) !== placedWood, 100);
-    expect(wood(world)).toBe(placedWood + 4);
-    expect(onAccess(world, stockpile.id, peasant(world))).toBe(true);
-  });
-
-  it('re-targets to the Keep when the Stockpile it carries to is demolished', () => {
-    const { world, keep } = camp();
-    const stockpile = place(world, ObjectKind.Stockpile, 24, 12);
-    tickUntil(world, () => first(world)?.state === 'toStore', 2000);
-    ticks(world, 2);
-    expect(peasant(world).load).not.toBeNull();
-    world.apply({ type: 'demolish', objectId: stockpile.id });
-    const before = wood(world);
-    tickUntil(world, () => peasant(world).load === null);
-    expect(onAccess(world, keep.id, peasant(world))).toBe(true);
-    expect(wood(world)).toBe(before + 4);
+    const farm = place(world, ObjectKind.WheatFarm, 20, 4);
+    const credits: number[][] = [];
+    world.onDeposit((id, amount) => credits.push([id, amount]));
+    tickUntil(world, () => credits.length > 0);
+    expect(credits).toEqual([[farm.id, 3]]);
+    expect(peasant(world).state).toBe('working');
+    expect(onAccess(world, farm.id, peasant(world))).toBe(true);
   });
 
   it('removes the worker of a demolished workplace at once, leaving the other workers be', () => {
@@ -260,37 +215,6 @@ describe('Jobs and the supply chain', () => {
     expect(onAccess(world, hut.id, peasant(world))).toBe(true);
   });
 
-  it('shows workerCannotReach while its carrier waits for a storage place it cannot reach', () => {
-    const moat = (tx: number, ty: number): boolean => (tx === 26 && ty >= 26) || (ty === 26 && tx >= 26);
-    const world = new World(flatMap(moat), onePeasant());
-    world.spawn(ObjectKind.Tree, 25, 8);
-    const keep = place(world, ObjectKind.Keep, 2, 20);
-    const hut = place(world, ObjectKind.WoodcutterHut, 20, 4);
-    place(world, ObjectKind.Hovel, 8, 20); // keeps the peasant housed without the Keep
-    place(world, ObjectKind.Stockpile, 28, 28); // inside the moat
-    ticks(world, 50);
-    world.apply({ type: 'demolish', objectId: keep.id });
-    tickUntil(world, () => first(world)?.state === 'toStore', 2000);
-    expect(peasant(world).waitTicks).toBeGreaterThan(0);
-    expect(status(world, hut.id)).toBe('workerCannotReach');
-  });
-
-  it('staggers the searches of stranded carriers over several ticks', () => {
-    // Three carriers on their long way to the Keep, the only storage place, when it is demolished.
-    const world = new World(flatMap(() => false, 64), new Economy(resources(0, 0, 15)));
-    const keep = world.spawn(ObjectKind.Keep, 2, 2);
-    world.spawn(ObjectKind.Hovel, 10, 2); // houses the three without the Keep
-    for (const [tx, ty] of [[52, 52], [53, 53], [52, 53]]) world.spawn(ObjectKind.Tree, tx, ty); // one per woodcutter
-    for (const [tx, ty] of [[50, 50], [54, 50], [50, 54]]) world.spawn(ObjectKind.WoodcutterHut, tx, ty);
-    tickUntil(world, () => [...world.peasants()].filter((p) => p.state === 'toStore').length === 3, 3000);
-    world.apply({ type: 'demolish', objectId: keep.id });
-    world.tick(); // each finds its target gone and searches: no storage place left
-    const carriers = [...world.peasants()];
-    expect(carriers.every((p) => p.state === 'toStore' && p.waitTicks > 0)).toBe(true);
-    const nextSearches = new Set(carriers.map((p) => world.tickCount + p.waitTicks));
-    expect(nextSearches.size).toBeGreaterThanOrEqual(2);
-  });
-
   it('walks off a tile a building was placed on and still reaches work', () => {
     const { world, hut } = camp();
     ticks(world, 52);
@@ -330,8 +254,8 @@ describe('Supply chain determinism and speed', () => {
   function campCommands(hovels: number, extraFarms = 0): WorldCommand[] {
     const probe = seedOneWorld(richEconomy());
     const kinds: ObjectKind[] = [ObjectKind.Keep, ...Array<ObjectKind>(hovels).fill(ObjectKind.Hovel)];
-    kinds.push(ObjectKind.WoodcutterHut, ObjectKind.Quarry, ObjectKind.WheatFarm, ObjectKind.Stockpile);
-    kinds.push(ObjectKind.Granary, ...Array<ObjectKind>(extraFarms).fill(ObjectKind.WheatFarm));
+    kinds.push(ObjectKind.WoodcutterHut, ObjectKind.Quarry, ObjectKind.WheatFarm);
+    kinds.push(...Array<ObjectKind>(extraFarms).fill(ObjectKind.WheatFarm));
     const commands: WorldCommand[] = [];
     for (const [i, kind] of kinds.entries()) {
       const spot = nearestSpot(probe, kind, i >= kinds.length - extraFarms ? 16 : 0);
@@ -462,11 +386,11 @@ describe('Workers cut off from their way', () => {
     const { world, hut } = camp();
     tickUntil(world, () => first(world)?.state === 'toStore', 2000);
     const door = wallInHut(world);
-    tickUntil(world, () => peasant(world).state === 'toWorkBack' && peasant(world).waitTicks > 0, 2000);
+    tickUntil(world, () => peasant(world).state === 'toStore' && peasant(world).waitTicks > 0, 2000);
     expect(status(world, hut.id)).toBe('workerCannotReach');
     ticks(world, 200);
-    expect(peasant(world)).toMatchObject({ id: 1, state: 'toWorkBack', workplaceId: hut.id });
+    expect(peasant(world)).toMatchObject({ id: 1, state: 'toStore', workplaceId: hut.id });
     world.apply({ type: 'demolish', objectId: door.id });
-    tickUntil(world, () => peasant(world).state === 'toTree' || peasant(world).state === 'chopping', 1000);
+    tickUntil(world, () => peasant(world).load === null, 1000);
   });
 });

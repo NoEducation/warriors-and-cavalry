@@ -24,11 +24,11 @@ function enemyAt(world: World, at: readonly [number, number] | null): RealmSnaps
 }
 
 describe('WallRing', () => {
-  it('encloses the Keep, Granary and Stockpile', () => {
+  it('encloses the Keep', () => {
     const world = warWorld();
     const ring = ringOf(world);
     const inside = [...world.objects()].filter((o) => o.owner === 1);
-    const enclosed = [ObjectKind.Keep, ObjectKind.Granary, ObjectKind.Stockpile];
+    const enclosed = [ObjectKind.Keep];
     expect(inside.map((o) => o.kind).sort()).toEqual(enclosed.sort());
     for (const object of inside) {
       for (const tile of Footprint.of(object.kind, object.tx, object.ty).tiles()) {
@@ -95,8 +95,8 @@ describe('WallRing', () => {
 
   it('is null when an own building stands on the perimeter of every margin', () => {
     const world = warWorld();
-    // The buildings span tx 92..99, so margins 2..6 put the east side at tx 101..105: three Hovels cover them all.
-    for (const tx of [101, 103, 105]) {
+    // The buildings span tx 92..95, so margins 2..6 put the east side at tx 97..101: three Hovels cover them all.
+    for (const tx of [97, 99, 101]) {
       const placed = world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx, ty: 95 }, 1);
       expect(placed.ok ? 'ok' : placed.reason).toBe('ok');
     }
@@ -105,9 +105,9 @@ describe('WallRing', () => {
 
   it('takes a wider margin when a building stands in the Gate corridor of a narrower one', () => {
     const world = warWorld();
-    // Margin 2 puts the Gate at (95, 90), its corridor at tx 94..96, ty 87..89; this Hovel takes (96, 88) and (96, 89)
+    // Margin 2 puts the Gate at (93, 90), its corridor at tx 92..94, ty 87..89; this Hovel takes (94, 88) and (94, 89)
     // but not the tile right in front of the Gate. It is on the north side of margins 3 and 4, inside margin 5's box.
-    const placed = world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 96, ty: 88 }, 1);
+    const placed = world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 94, ty: 88 }, 1);
     expect(placed.ok ? 'ok' : placed.reason).toBe('ok');
     const ring = ringOf(world);
     expect(ring.y0).toBe(87);
@@ -117,11 +117,11 @@ describe('WallRing', () => {
     }
   });
 
-  // Margin 2's box is tx 90..101, ty 90..101 with the Gate at (95, 90): these tiles are on its west, south and east
-  // sides, off the Gate, the Towers and the tile behind the Gate. Margin 3's box is tx 89..102, ty 89..102.
+  // Margin 2's box is tx 90..97, ty 90..97 with the Gate at (93, 90): these tiles are on its west, south and east
+  // sides, off the Gate, the Towers and the tile behind the Gate. Margin 3's box is tx 89..98, ty 89..98.
   const sideTiles: readonly (readonly [number, number])[] = [
-    [90, 92], [90, 94], [90, 96], [90, 98], [90, 100], [92, 101], [94, 101], [96, 101], [98, 101], [100, 101],
-    [101, 92], [101, 94], [101, 96], [101, 98], [101, 100],
+    [90, 92], [90, 93], [90, 94], [90, 95], [90, 96], [92, 97], [93, 97], [94, 97], [95, 97],
+    [97, 92], [97, 93], [97, 94], [97, 95], [97, 96],
   ];
 
   it('fits over a few trees and stumps on its perimeter, which a woodcutter will clear', () => {
@@ -130,7 +130,7 @@ describe('WallRing', () => {
     for (const [tx, ty] of trees) world.spawn(ObjectKind.Tree, tx, ty);
     world.spawn(ObjectKind.Stump, stump![0], stump![1]);
     const ring = ringOf(world);
-    expect([ring.x0, ring.y0, ring.x1, ring.y1]).toEqual([90, 90, 101, 101]);
+    expect([ring.x0, ring.y0, ring.x1, ring.y1]).toEqual([90, 90, 97, 97]);
   });
 
   it(`takes a wider margin when more than wallTreeTiles trees stand on a narrower one's perimeter`, () => {
@@ -138,11 +138,11 @@ describe('WallRing', () => {
     expect(sideTiles.length).toBeGreaterThan(AI_CONFIG.wallTreeTiles);
     for (const [tx, ty] of sideTiles.slice(0, AI_CONFIG.wallTreeTiles + 1)) world.spawn(ObjectKind.Tree, tx, ty);
     const ring = ringOf(world);
-    expect([ring.x0, ring.y0, ring.x1, ring.y1]).toEqual([89, 89, 102, 102]);
+    expect([ring.x0, ring.y0, ring.x1, ring.y1]).toEqual([89, 89, 98, 98]);
   });
 
   it('never takes a tree on a Tower footprint or on the Gate tile', () => {
-    for (const [tx, ty] of [[89, 89], [95, 90]] as const) {
+    for (const [tx, ty] of [[89, 89], [93, 90]] as const) {
       const world = warWorld();
       world.spawn(ObjectKind.Tree, tx, ty);
       expect(ringOf(world).x0).not.toBe(90);

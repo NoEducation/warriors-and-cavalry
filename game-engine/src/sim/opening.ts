@@ -1,13 +1,12 @@
-// The opening stage of a match: a countdown in which the player must raise a Keep, a Granary and a Stockpile (free,
-// one of each). All three standing ends it; the time running out first loses the game.
+// Place a free Keep before the countdown expires to start playing.
 import type { MapObject } from './map-object';
 import { ObjectKind } from './object-kind';
 import type { PlacementFailure } from './world-command';
 
 /** The buildings of the opening, in the order the player is asked for them. */
-export const OPENING_KINDS: readonly ObjectKind[] = Object.freeze([ObjectKind.Keep, ObjectKind.Granary, ObjectKind.Stockpile]);
+export const OPENING_KINDS: readonly ObjectKind[] = Object.freeze([ObjectKind.Keep]);
 
-/** Opening: placing the three buildings; playing: the normal game; lost: the time ran out first. */
+/** Opening: placing the Keep; playing: the normal game; lost: the time ran out first. */
 export type OpeningPhase = 'opening' | 'playing' | 'lost';
 
 /** Every phase, in a fixed order (its index feeds the checksum). */
@@ -77,7 +76,7 @@ export class Opening {
     return this.free;
   }
 
-  /** Call for every object added; returns true when this ends the opening (all three buildings stand). */
+  /** Call for every object added; returns true when this ends the opening (the Keep stands). */
   public added(object: MapObject): boolean {
     if (this.phaseNow !== 'opening') return false;
     const i = OPENING_KINDS.indexOf(object.kind);

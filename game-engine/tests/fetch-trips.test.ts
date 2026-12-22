@@ -61,9 +61,9 @@ describe('the fetch walk', () => {
     expect(economy.amount(IRON)).toBe(8);
   });
 
-  it('forges a sword from the iron it fetched and carries it to storage', () => {
+  it('forges a sword from the iron it fetched and credits it at the smithy', () => {
     const { world, economy, smith } = camp(10);
-    tickUntil(world, () => worker(world, smith)?.load?.resource === ResourceKind.Swords);
+    tickUntil(world, () => world.productionState(smith.id)?.progress === 299);
     expect(economy.amount(ResourceKind.Swords)).toBe(0);
     tickUntil(world, () => economy.amount(ResourceKind.Swords) === 1);
     expect(economy.amount(IRON)).toBeLessThanOrEqual(8);
@@ -78,11 +78,11 @@ describe('the fetch walk', () => {
   it('keeps the iron a worker carries back when swords fill up on the way, and forges it once there is room', () => {
     const { world, economy, smith } = camp(10);
     tickUntil(world, () => worker(world, smith)?.load?.resource === IRON);
-    economy.add(ResourceKind.Swords, 10);
+    economy.add(ResourceKind.Swords, economy.capacity(ResourceKind.Swords));
     tickUntil(world, () => worker(world, smith)?.state === 'working');
     expect(world.productionState(smith.id)).toMatchObject({ status: 'storageFull', holdsInput: true });
     expect(economy.amount(IRON)).toBe(8);
-    economy.spend(resources(0, 0, 0, 0, 10));
+    economy.spend(resources(0, 0, 0, 0, economy.capacity(ResourceKind.Swords)));
     tickUntil(world, () => economy.amount(ResourceKind.Swords) === 1);
     expect(economy.amount(IRON)).toBeLessThanOrEqual(8);
   });
@@ -140,10 +140,10 @@ describe('the fetch walk', () => {
 
   it('re-plans when its store falls mid-walk and takes the iron at another', () => {
     const { world, economy, smith } = camp(10);
-    const stockpile = world.spawn(ObjectKind.Stockpile, 20, 13);
+    const secondKeep = world.spawn(ObjectKind.Keep, 20, 13);
     tickUntil(world, () => worker(world, smith)?.state === 'toFetch');
-    expect(worker(world, smith)?.targetId).toBe(stockpile.id);
-    world.apply({ type: 'demolish', objectId: stockpile.id });
+    expect(worker(world, smith)?.targetId).toBe(secondKeep.id);
+    world.apply({ type: 'demolish', objectId: secondKeep.id });
     tickUntil(world, () => worker(world, smith)?.load?.resource === IRON);
     expect(economy.amount(IRON)).toBe(8);
   });

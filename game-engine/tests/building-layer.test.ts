@@ -32,10 +32,10 @@ describe('BuildingLayer', () => {
     const height = new THREE.Box3().setFromObject(hall).max.y;
     world.apply({ type: 'upgradeKeep', objectId: world.objectAt(22, 22)!.id });
     layer.update(world);
-    expect(layer.buildingCount).toBe(6);
+    expect(layer.buildingCount).toBe(2);
     expect(new THREE.Box3().setFromObject(mesh()).max.y).toBeGreaterThan(height + 1);
     expect(mesh().geometry.getAttribute('position').count).toBeGreaterThan(hall.geometry.getAttribute('position').count);
-    expect(banners(layer)).toHaveLength(6);
+    expect(banners(layer)).toHaveLength(2);
     layer.dispose();
   });
 
@@ -43,7 +43,7 @@ describe('BuildingLayer', () => {
     const war = warWorld();
     war.apply({ type: 'placeWallLine', fromTx: 34, fromTy: 34, toTx: 36, toTy: 34 });
     const layer = new BuildingLayer(war, new BuildingMeshFactory());
-    expect(banners(layer)).toHaveLength(6); // Keep, Granary and Stockpile of each slot; no wall
+    expect(banners(layer)).toHaveLength(2); // Keep of each slot; no wall
     const raids = new BuildingLayer(playingWorld(), new BuildingMeshFactory());
     expect(banners(raids)).toHaveLength(0);
     layer.dispose();

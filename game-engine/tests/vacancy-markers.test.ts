@@ -16,7 +16,6 @@ describe('VacancyMarkers', () => {
   it('marks a production building with no worker and nothing else', () => {
     const world = flatWorld();
     world.spawn(ObjectKind.WoodcutterHut, 4, 12);
-    world.spawn(ObjectKind.Stockpile, 12, 12);
     const markers = new VacancyMarkers();
     markers.update(world, 0);
     expect(world.productionState([...world.objects()][0].id)?.status).toBe('noWorker');

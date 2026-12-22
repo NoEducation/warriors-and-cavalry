@@ -11,9 +11,9 @@ describe('readRealm', () => {
     expect(realm.keep?.owner).toBe(1);
     expect(realm.keep?.kind).toBe(ObjectKind.Keep);
     expect(realm.counts.get(ObjectKind.Keep)).toBe(1);
-    expect(realm.buildings.length).toBe(3);
+    expect(realm.buildings.length).toBe(1);
     expect(realm.enemyKeep?.owner).toBe(0);
-    expect(realm.enemyBuildings.length).toBe(3);
+    expect(realm.enemyBuildings.length).toBe(1);
     expect(realm.soldiers).toEqual([]);
   });
 

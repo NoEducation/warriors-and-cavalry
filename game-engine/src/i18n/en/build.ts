@@ -10,8 +10,6 @@ export const build = {
     keep: 'Keep',
     hovel: 'Hovel',
     woodcutter: 'Woodcutter',
-    stockpile: 'Stockpile',
-    granary: 'Granary',
     quarry: 'Quarry',
     farm: 'Farm',
     wall: 'Wall',

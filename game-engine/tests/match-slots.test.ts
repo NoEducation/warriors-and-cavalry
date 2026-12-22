@@ -33,8 +33,6 @@ describe('match slots', () => {
   it('slot 1 losing its opening does not stop slot 0', () => {
     const world = matchWorld(matchSetup(5));
     world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 22, ty: 22 });
-    world.apply({ type: 'placeBuilding', kind: ObjectKind.Granary, tx: 27, ty: 22 });
-    world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 22, ty: 27 });
     for (let i = 0; i < 6; i++) world.tick();
     expect(world.openingOf(1)?.phase).toBe('lost');
     expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 36, ty: 36 }).ok).toBe(true);
@@ -59,8 +57,6 @@ describe('match slots', () => {
   it('no raids when the match has none', () => {
     const world = matchWorld({ ...matchSetup(), raids: false });
     world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 22, ty: 22 });
-    world.apply({ type: 'placeBuilding', kind: ObjectKind.Granary, tx: 27, ty: 22 });
-    world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 22, ty: 27 });
     expect(world.opening?.phase).toBe('playing');
     for (let i = 0; i < COMBAT_CONFIG.firstWaveTicks + 50; i++) world.tick();
     expect(world.raids.ticksToNextWave).toBeNull();

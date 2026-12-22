@@ -1,9 +1,9 @@
-// The economy advisor: after the opening, the storage, housing or gathering building the computer wants next.
+// The economy advisor: after the opening, the housing or gathering building the computer wants next.
 import type { EconomyView } from '../sim/economy';
 import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import type { PopulationSummary } from '../sim/population';
-import { RESOURCE_KINDS, ResourceKind } from '../sim/resource-kind';
-import { AI_CONFIG, type LevelProfile } from './ai-config';
+import { ResourceKind } from '../sim/resource-kind';
+import { type LevelProfile } from './ai-config';
 import type { RealmSnapshot } from './realm-snapshot';
 
 /** Buildings that employ a worker (or, for the Barracks, the room it asks of the housing). */
@@ -28,12 +28,11 @@ const GATHERERS: readonly Gatherer[] = Object.freeze([
 
 const NOTHING_SKIPPED: ReadonlySet<ObjectKind> = new Set();
 
-/** Decides which storage, housing or gathering building the economy needs next; holds no state. */
+/** Decides which housing or gathering building the economy needs next; holds no state. */
 export class EconomyAdvisor {
   /**
-   * After the opening: the gathering, housing or storage building wanted now, or null. The first rule that applies:
-   * storage when a resource is at `AI_CONFIG.storageFullTenths` of its capacity (a Granary for Food, else a
-   * Stockpile) and the slot owns fewer of that storage than `profile.storage` allows; a Hovel when the workers fill
+   * After the opening: the gathering, or housing building wanted now, or null. The first rule that applies:
+   * a Hovel when the workers fill
    * the housing and the job buildings outnumber it; a Woodcutter hut below `profile.minHuts`; iron industry on
    * profiles that develop it after the first Barracks; the gatherer of the
    * scarcest of Wood, Stone, Food and Iron (lowest tenths of capacity, ties in `RESOURCE_KINDS` order) below its cap.
@@ -46,30 +45,8 @@ export class EconomyAdvisor {
     profile: LevelProfile,
     skipped: ReadonlySet<ObjectKind> = NOTHING_SKIPPED,
   ): ObjectKind | null {
-    const storage = this.storageWanted(snapshot, economy, profile, skipped);
-    if (storage !== null) return storage;
     if (!skipped.has(ObjectKind.Hovel) && this.needsHousing(snapshot, population)) return ObjectKind.Hovel;
     return this.gathererWanted(snapshot, economy, profile, skipped);
-  }
-
-  /**
-   * The storage building for the first resource (in `RESOURCE_KINDS` order) that is nearly full and whose storage
-   * kind is neither skipped nor at its `profile.storage` cap, or null.
-   */
-  private storageWanted(
-    snapshot: RealmSnapshot,
-    economy: EconomyView,
-    profile: LevelProfile,
-    skipped: ReadonlySet<ObjectKind>,
-  ): ObjectKind | null {
-    for (const kind of RESOURCE_KINDS) {
-      if (economy.amount(kind) * 10 < AI_CONFIG.storageFullTenths * economy.capacity(kind)) continue;
-      const food = kind === ResourceKind.Food;
-      const storage = food ? ObjectKind.Granary : ObjectKind.Stockpile;
-      const cap = food ? profile.storage.granaries : profile.storage.stockpiles;
-      if (!skipped.has(storage) && (snapshot.counts.get(storage) ?? 0) < cap) return storage;
-    }
-    return null;
   }
 
   /** True when every home is full and the job buildings outnumber the housing. */

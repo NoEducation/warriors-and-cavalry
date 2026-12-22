@@ -24,8 +24,6 @@ export type IconName =
   | 'keep'
   | 'hovel'
   | 'woodcutter'
-  | 'stockpile'
-  | 'granary'
   | 'quarry'
   | 'ironMine'
   | 'blacksmith'

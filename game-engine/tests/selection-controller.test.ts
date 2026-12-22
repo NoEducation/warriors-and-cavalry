@@ -151,10 +151,10 @@ describe('SelectionController', () => {
     }) as CommandSender;
     const selection = new SelectionController(recording);
     selection.select(world, [a], false);
-    const granary = world.objectAt(97, 92)!;
-    expect(selection.orderAt(world, { tx: 98, ty: 93 })).toEqual({ ok: true, ordered: 1 });
-    expect(sent).toEqual([{ type: 'orderAttack', unitIds: [a], targetObjectId: granary.id }]);
-    expect(world.unitById(a)).toMatchObject({ order: 'attack', target: { type: 'building', id: granary.id } });
+    const keep = world.objectAt(92, 92)!;
+    expect(selection.orderAt(world, { tx: 93, ty: 93 })).toEqual({ ok: true, ordered: 1 });
+    expect(sent).toEqual([{ type: 'orderAttack', unitIds: [a], targetObjectId: keep.id }]);
+    expect(world.unitById(a)).toMatchObject({ order: 'attack', target: { type: 'building', id: keep.id } });
   });
 
   it('targets a defended structure when the group includes siege engines', () => {

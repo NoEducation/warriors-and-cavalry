@@ -40,7 +40,7 @@ export function playScript(world: World, inbox: CommandInbox, slot: number): voi
   const tick = world.tickCount;
   const home = world.homeAreas.find((area) => area.slot === slot);
   if (!home) return;
-  if (tick === 0) for (const kind of [ObjectKind.Keep, ObjectKind.Granary, ObjectKind.Stockpile]) build(world, inbox, slot, kind, home.cx, home.cy);
+  if (tick === 0) for (const kind of [ObjectKind.Keep]) build(world, inbox, slot, kind, home.cx, home.cy);
   const keep = firstOf(world, ObjectKind.Keep, slot);
   if (tick === 60 && keep) {
     for (const kind of [ObjectKind.Barracks, ObjectKind.Hovel, ObjectKind.Hovel, ObjectKind.WoodcutterHut]) build(world, inbox, slot, kind, keep.tx, keep.ty);

@@ -59,21 +59,15 @@ describe('BuildBar during the opening', () => {
 
   it('opens the tab of the next building to place when that changes', () => {
     const bar = new BuildBar(new FakeElement() as unknown as HTMLElement, new Translator('en').scope(), () => {});
-    bar.setAllowed(opening([false, false, false]));
+    bar.setAllowed(opening([false]));
     expect(button('Keep').hidden).toBe(false);
-    bar.setAllowed(opening([true, false, false]));
-    expect(button('Granary').hidden).toBe(false);
-    expect(button('Keep').hidden).toBe(true);
-    bar.setAllowed(opening([true, true, false]));
-    expect(button('Stockpile').hidden).toBe(false);
   });
 
   it('locks the buildings the opening does not allow', () => {
     const bar = new BuildBar(new FakeElement() as unknown as HTMLElement, new Translator('en').scope(), () => {});
-    bar.setAllowed(opening([true, false, false]));
-    expect(button('Keep').disabled).toBe(true);
+    bar.setAllowed(opening([false]));
+    expect(button('Keep').disabled).toBe(false);
     expect(button('Hovel').disabled).toBe(true);
-    expect(button('Granary').disabled).toBe(false);
   });
 
   it('refreshes limits across upgrades, language changes and fresh worlds', () => {
