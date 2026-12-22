@@ -31,6 +31,7 @@ const ONE = new THREE.Vector3(1, 1, 1);
 
 export class UnitLayer implements WorldLayer {
   /** Add this to the scene; holds one instanced mesh per body part (`unit-<part>`). */
+  public finaleTime: number | null = null;
   public readonly object = new THREE.Group();
   private readonly siege = new SiegeLayer(this.object);
   private readonly meshes = new PeasantMeshes(this.object, UNIT_RENDER_CONFIG.initialCapacity, 'unit', UNIT_PARTS);
@@ -112,6 +113,10 @@ export class UnitLayer implements WorldLayer {
       kind: unit.kind, distance: moving ? this.tracks.distance(unit.id, tickFraction) : null,
       time, phase: hash2(PHASE_SEED, unit.id, 0), strikeAge: striking ? age : null, knife,
     }, this.pose);
+    if (this.finaleTime !== null && unit.owner === world.homeSlot && world.outcome.winner === unit.owner) {
+      this.pose.rightArm = 2.45 + 0.27 * Math.sin(this.finaleTime * 5 + unit.id);
+      this.pose.lean = 0;
+    }
     this.position.y += this.pose.bob;
     this.body.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);
     this.pushFigure(unit.kind, unit.owner, knife);

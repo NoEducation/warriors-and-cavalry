@@ -3,17 +3,16 @@
 
 /**
  * What a tile is to a walker: blocked, ground, stairs (joining ground and wall walk), a wall top, or a lookout (a
- * tower or the keep roof: on the top level, with a way up inside, so it is climbed straight from the ground).
+ * tower or the keep roof: on the top level).
  */
 export const WalkClass = { Blocked: 0, Ground: 1, Stairs: 2, Top: 3, Lookout: 4 } as const;
 export type WalkClass = (typeof WalkClass)[keyof typeof WalkClass];
 
 /**
  * How a walk may use the wall walk: `Ground` trips may walk along it and down stairs but never climb up; `Climb` may
- * also go up stairs onto it; `Down` is a ground trip that may also step straight off a wall top onto the ground (for a
- * walker stranded up there).
+ * also go up stairs onto it.
  */
-export const WalkMode = { Ground: 0, Climb: 1, Down: 2 } as const;
+export const WalkMode = { Ground: 0, Climb: 1 } as const;
 export type WalkMode = (typeof WalkMode)[keyof typeof WalkMode];
 
 /** The walk class of tile (tx, ty); `Blocked` outside the map. */
@@ -52,9 +51,8 @@ export function canStep(
   if (isTopLevel(start)) {
     if (isTopLevel(to)) return true; // along the walk, diagonals too: wall runs join at their corners
     if (diagonal) return false;
-    return to === WalkClass.Stairs || start === WalkClass.Lookout || mode === WalkMode.Down;
+    return to === WalkClass.Stairs;
   }
-  if (to === WalkClass.Lookout) return !diagonal && mode === WalkMode.Climb;
-  if (to === WalkClass.Top) return !diagonal && start === WalkClass.Stairs && mode === WalkMode.Climb;
+  if (isTopLevel(to)) return !diagonal && start === WalkClass.Stairs && mode === WalkMode.Climb;
   return !diagonal || (isGroundLevel(sideA) && isGroundLevel(sideB));
 }

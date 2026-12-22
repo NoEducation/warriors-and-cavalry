@@ -38,6 +38,7 @@ import { listen } from './listen';
 import { advanceLockstep, lockstepDrawFraction } from './lockstep-frame';
 import { GAME_CONFIG } from './game-config';
 import { GameInput } from './game-input';
+import { KingdomEnd } from './kingdom-end';
 import { GameMenuInput } from './game-menu-input';
 import { MapWidgets } from './map-widgets';
 import { randomSeed, writeSeedToUrl } from './seed';
@@ -56,6 +57,7 @@ interface GameWidgets {
 /** How an online match catches up after falling behind its gate. */
 
 export class Game {
+  private readonly end = new KingdomEnd();
   private readonly worldView = new WorldView();
   private readonly highlight = new TileHighlight();
   private readonly ghostFactory = new BuildingMeshFactory();
@@ -98,7 +100,7 @@ export class Game {
     private readonly texts: TextScope,
     private readonly computerLevel: Level,
     private readonly lockstep: LockstepMatch | null = null,
-    exit: () => void = backToStart,
+    private readonly exit: () => void = backToStart,
   ) {
     const { canvas, hudRoot, resourceRoot, buildBarRoot } = elements;
     this.pixelRenderer = elements.renderer.get();
@@ -224,6 +226,7 @@ export class Game {
    * camera at the player's home area (the map centre without one).
    */
   private showWorld(loaded: LoadedWorld): void {
+    if (!this.lockstep) this.end.watch(this.world);
     this.worldView.showWorld(this.world, loaded.terrain);
     this.widgets.map.showWorld(this.world);
     const own = this.world.homeAreas.find((area) => area.slot === this.world.homeSlot);
@@ -260,6 +263,15 @@ export class Game {
     // panel → status → FPS → render.
     const dt = this.advance(time, GAME_CONFIG.maxTicksPerFrame);
     if (this.closeUp !== (this.rig.viewDistance <= GAME_CONFIG.detailDistance)) this.onResize();
+    if (!this.lockstep && this.world.finished) {
+      this.end.frame(this.world, this.rig, time, this.texts,
+        () => Effect.runFork(this.loadMap(this.world.map.seed)), this.exit, (won) => this.audio.finale(won));
+      this.rig.followGround((x, z) => groundHeightAt(this.world.map, x, z), dt);
+      this.worldView.finale(this.world, this.end.seconds(time), this.end.centre);
+      this.pixelRenderer.render(this.worldView.scene, this.rig.camera);
+      requestAnimationFrame(this.onFrame);
+      return;
+    }
     this.rig.update(dt, this.input.keyboard);
     this.rig.followGround((x, z) => groundHeightAt(this.world.map, x, z), dt);
     this.input.tileHover.update(this.rig.camera, this.world);
@@ -289,7 +301,7 @@ export class Game {
       const frame = { match: this.lockstep, runner: this.runner, world: this.world, pacing: GAME_CONFIG.lockstepPacing, ticksPerSecond: TICKS_PER_SECOND };
       advanceLockstep(frame, dt, maxTicks);
     } else {
-      for (let left = this.runner.ticksFor(dt, maxTicks); left > 0; left--) {
+      for (let left = this.runner.ticksFor(dt, maxTicks); left > 0 && !this.world.finished; left--) {
         this.seats.beforeTick(this.world, this.inbox);
         this.world.tick();
       }

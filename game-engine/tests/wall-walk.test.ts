@@ -63,15 +63,13 @@ describe('the wall walk', () => {
     expect([p.tx, p.ty]).toEqual([10, 5]);
   });
 
-  it('is climbed down from on the spot when no stair is left', () => {
+  it('strands walkers when no stair is left', () => {
     const world = flatWorld();
     world.spawn(ObjectKind.Wall, 5, 5);
     const walker = new StepWalker(32, 32, world.walkClass.bind(world));
     const p = new Peasant(1, 0, 5, 5, 0);
-    expect(walker.walkTo(p, [{ tx: 10, ty: 5 }])).toBe(true);
-    expect(p.walkMode).toBe(WalkMode.Down);
-    for (let n = 0; n < 200 && (p.tx !== 10 || p.ty !== 5); n++) walker.tick(p);
-    expect([p.tx, p.ty]).toEqual([10, 5]);
+    expect(walker.walkTo(p, [{ tx: 10, ty: 5 }])).toBe(false);
+    expect(p.path).toEqual([]);
   });
 
   it('is never used by a carrier: with stairs on both sides of a wall, its trips still go through the gate', () => {
@@ -91,7 +89,7 @@ describe('the wall walk', () => {
         throughGate ||= p.tx === 16 && p.ty === 28;
       }
     }
-    expect(world.economy.amount(ResourceKind.Wood)).toBe(wood + 4);
+    expect(world.economy.amount(ResourceKind.Wood)).toBe(wood + 3);
     expect(throughGate).toBe(true);
   });
 });

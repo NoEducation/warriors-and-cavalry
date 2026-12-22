@@ -1,5 +1,7 @@
 // The workers: one spawned at the Keep for each production building while the housing has room, their trips, and
 // their deaths with their building or when the housing drops below them. Nobody waits idle; nobody eats.
+import { Happiness } from './happiness';
+import { ResourceKind } from './resource-kind';
 import type { Economy } from './economy';
 import { FetchTrips, type InputHolder } from './fetch-trips';
 import { Housing } from './housing';
@@ -30,6 +32,7 @@ export class Population {
   private readonly byId = new Map<number, Peasant>();
   private readonly housingOf: Housing;
   private readonly jobs = new Jobs();
+  public readonly happiness = new Happiness();
   private readonly fear: SpawnFear;
   private readonly stores: StoragePlaces;
   private readonly trips: WorkerTrips;
@@ -42,7 +45,7 @@ export class Population {
    */
   public constructor(
     private readonly world: PopulationHost,
-    economy: Economy,
+    private readonly economy: Economy,
     private readonly owner: Owner,
     private readonly ids: IdCounter,
     claims: TreeClaims,
@@ -85,7 +88,7 @@ export class Population {
 
   /**
    * Removes the workers killed this tick, in ascending id order. Their buildings get new workers when there is room,
-   * once the fear of the dead has passed (see `SpawnFear`).
+   * one arrival at a time at the current happiness rate.
    */
   public removeDead(): void {
     let deaths = 0;
@@ -94,7 +97,7 @@ export class Population {
       this.remove(p);
       deaths++;
     }
-    this.fear.scare(deaths);
+    this.happiness.mourn(deaths);
   }
 
   /** Call for every object added to the world: counts its housing, opens its job, remembers a storage place. */
@@ -118,7 +121,7 @@ export class Population {
 
   /** Advances one tick: workers spawn for the vacant jobs, then every worker in ascending id order walks or works. */
   public tick(): void {
-    this.fear.tick();
+    this.happiness.tick(!!this.housingOf.keep && this.economy.amount(ResourceKind.Food) === 0);
     this.spawnWorkers();
     for (const p of this.byId.values()) this.trips.tick(p);
   }
@@ -171,13 +174,17 @@ export class Population {
    */
   private spawnWorkers(): void {
     this.jobs.tick();
+    this.happiness.waiting = false;
+    this.happiness.unsafe = false;
     let checked = false;
     for (const buildingId of this.jobs.vacancies()) {
       if (this.byId.size >= this.housingOf.housing) return;
       const tile = this.housingOf.spawnTile();
       if (!tile && !this.housingOf.keep) return; // no Keep: buildings wait as `noWorker`
       if (tile && !checked) {
-        if (this.fear.blocks(tile, this.world.units())) return;
+        this.happiness.waiting = true;
+        this.happiness.unsafe = this.fear.blocks(tile, this.world.units());
+        if (this.happiness.unsafe || this.happiness.remaining) return;
         checked = true;
       }
       const worker = tile ? new Peasant(this.ids.peek, this.owner, tile.tx, tile.ty, buildingId) : null;
@@ -188,6 +195,9 @@ export class Population {
       this.ids.next();
       this.jobs.take(worker);
       this.byId.set(worker.id, worker);
+      this.happiness.arrived();
+      this.happiness.waiting = false;
+      return;
     }
   }
 

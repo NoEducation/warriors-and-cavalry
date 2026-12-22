@@ -68,6 +68,8 @@ function standingRing(world: World): WallRing | null {
   const xs = lines.map((o) => o.tx);
   const ys = lines.map((o) => o.ty);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // A single finished side cannot enclose the Keep.
+  if (x0 === x1 || y0 === y1) return null;
   const side = gate.ty === y0 ? 'north' : gate.tx === x1 ? 'east' : gate.ty === y1 ? 'south' : 'west';
   return new WallRing(x0, y0, x1, y1, side, { tx: gate.tx, ty: gate.ty }, towers);
 }

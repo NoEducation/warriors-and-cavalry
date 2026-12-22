@@ -40,19 +40,19 @@ describe('Production', () => {
     expect(p.state(hut.id)).toEqual({ status: 'working', progress: 0, cycleTicks: 100 });
   });
 
-  it('returns one batch of 4 wood when a worked hut near a tree completes 100 ticks, without storing it', () => {
+  it('returns one batch of 3 wood when a worked hut near a tree completes 100 ticks, without storing it', () => {
     const economy = new Economy(resources(80, 40, 50));
     const { production: p, hut } = hutProduction([24, 20], economy);
     expect(run(p, 99)).toEqual([]);
     expect(p.state(hut.id)).toEqual({ status: 'working', progress: 99, cycleTicks: 100 });
-    expect(p.tick(ALWAYS)).toEqual([{ buildingId: hut.id, resource: WOOD, amount: 4 }]);
+    expect(p.tick(ALWAYS)).toEqual([{ buildingId: hut.id, resource: WOOD, amount: 3 }]);
     expect(p.state(hut.id)).toEqual({ status: 'working', progress: 0, cycleTicks: 100 });
     expect(economy.amount(WOOD)).toBe(80);
   });
 
   it('produces wood when the only tree is at the far edge of the map', () => {
     const { production: p, hut } = hutProduction([63, 63]);
-    expect(run(p, 100)).toEqual([{ buildingId: hut.id, resource: WOOD, amount: 4 }]);
+    expect(run(p, 100)).toEqual([{ buildingId: hut.id, resource: WOOD, amount: 3 }]);
   });
 
   it('starts working when a tree is added', () => {
@@ -86,19 +86,19 @@ describe('Production', () => {
     p.added(quarry);
     p.added(farm);
     expect(run(p, 149)).toEqual([]);
-    expect(p.tick(ALWAYS)).toEqual([{ buildingId: quarry.id, resource: ResourceKind.Stone, amount: 16 }]);
+    expect(p.tick(ALWAYS)).toEqual([{ buildingId: quarry.id, resource: ResourceKind.Stone, amount: 6 }]);
     expect(run(p, 49)).toEqual([]);
-    expect(p.tick(ALWAYS)).toEqual([{ buildingId: farm.id, resource: ResourceKind.Food, amount: 3 }]);
+    expect(p.tick(ALWAYS)).toEqual([{ buildingId: farm.id, resource: ResourceKind.Food, amount: 2 }]);
     expect(p.state(quarry.id)).toEqual({ status: 'working', progress: 50, cycleTicks: 150 });
     expect(p.state(farm.id)).toEqual({ status: 'working', progress: 0, cycleTicks: 200 });
   });
 
-  it('runs an Iron mine slower than a Quarry: 4 iron every 200 ticks', () => {
+  it('runs an Iron mine slower than a Quarry: 3 iron every 200 ticks', () => {
     const p = new Production(new Economy(resources(80, 40, 50)));
     const mine: MapObject = { id: 1, kind: ObjectKind.IronMine, tx: 20, ty: 20 };
     p.added(mine);
     expect(run(p, 199)).toEqual([]);
-    expect(p.tick(ALWAYS)).toEqual([{ buildingId: mine.id, resource: ResourceKind.Iron, amount: 4 }]);
+    expect(p.tick(ALWAYS)).toEqual([{ buildingId: mine.id, resource: ResourceKind.Iron, amount: 3 }]);
     const rate = (kind: ObjectKind): number => {
       const info = OBJECT_KINDS[kind].production!;
       return info.yield / info.cycleTicks;
@@ -127,10 +127,10 @@ describe('Production', () => {
     p.added(a);
     p.added(b);
     run(p, 30, (id) => id === a.id);
-    expect(run(p, 70)).toEqual([{ buildingId: a.id, resource: WOOD, amount: 4 }]);
+    expect(run(p, 70)).toEqual([{ buildingId: a.id, resource: WOOD, amount: 3 }]);
     expect(p.progress(a.id)).toBe(0);
     expect(p.progress(b.id)).toBe(70);
-    expect(run(p, 30)).toEqual([{ buildingId: b.id, resource: WOOD, amount: 4 }]);
+    expect(run(p, 30)).toEqual([{ buildingId: b.id, resource: WOOD, amount: 3 }]);
     expect(p.progress(a.id)).toBe(30);
     expect(p.progress(b.id)).toBe(0);
   });

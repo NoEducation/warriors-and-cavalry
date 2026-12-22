@@ -3,7 +3,7 @@ import { PathFinder } from './path-finder';
 import { PATH_CONFIG } from './path-config';
 import { POPULATION_CONFIG } from './population-config';
 import type { TileCoord } from './tile-coord';
-import { canStep, isLookoutClimb, isTopLevel, type WalkClassOf, WalkMode } from './walk-rules';
+import { canStep, isLookoutClimb, type WalkClassOf, WalkMode } from './walk-rules';
 import type { Walker } from './walker';
 
 /** How many ticks a walker takes for one step onto a neighbouring tile, straight or diagonal. */
@@ -41,8 +41,7 @@ export class StepWalker {
 
   /**
    * Gives `p` a walk toward the nearest of `goals` in `mode`, from the tile it stands on (or, mid-step, the tile it is
-   * stepping onto). A ground walk that cannot start from a wall top (its stairs are gone) is searched again in `Down`
-   * mode, so the peasant climbs down where it must. Returns false, and leaves it without a walk, when no goal is
+   * stepping onto). Returns false, and leaves it without a walk, when no goal is
    * reachable within `maxExpanded` tiles searched. `of` replaces the world's walk classes (raiders see gates as blocked).
    */
   public walkTo(
@@ -53,13 +52,8 @@ export class StepWalker {
     of: WalkClassOf = this.walkClassOf,
   ): boolean {
     const start = { tx: p.nextTx, ty: p.nextTy };
-    let used: WalkMode = mode;
-    let path = this.pathFinder.findWith(start, goals, of, mode, maxExpanded);
-    if (path === null && mode === WalkMode.Ground && isTopLevel(of(start.tx, start.ty))) {
-      used = WalkMode.Down;
-      path = this.pathFinder.findWith(start, goals, of, used, maxExpanded);
-    }
-    p.startWalk(path ?? [], used);
+    const path = this.pathFinder.findWith(start, goals, of, mode, maxExpanded);
+    p.startWalk(path ?? [], mode);
     return path !== null;
   }
 

@@ -4,6 +4,8 @@ import { BuildingLayer } from '../src/render/building-layer';
 import { BuildingMeshFactory } from '../src/render/building-mesh-factory';
 import { GameMap } from '../src/sim/game-map';
 import { ObjectKind } from '../src/sim/object-kind';
+import { UnitKind } from '../src/sim/unit-kind';
+import { standHeight } from '../src/sim/stand-height';
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/world';
 import { playingWorld, warWorld } from './match-world';
@@ -24,6 +26,39 @@ function banners(layer: BuildingLayer): THREE.Object3D[] {
 }
 
 describe('BuildingLayer', () => {
+  it('lowers only the attacked span and its walk, keeping it blocked until breached', () => {
+    const world = warWorld();
+    for (const tx of [98, 99]) {
+      expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.Wall, tx, ty: 89 }, 1).ok).toBe(true);
+    }
+    const layer = new BuildingLayer(world, new BuildingMeshFactory());
+    const height = (tx: number): number => {
+      const wall = layer.object.children.find(o => o.position.x === tx && o.position.z === 89)!;
+      return new THREE.Box3().setFromObject(wall).max.y;
+    };
+    const goal = world.objectAt(98, 89)!;
+    const soldier = world.spawnUnit(0, UnitKind.Spearman, 98, 88);
+    const top = height(98);
+    const neighbour = height(99);
+    const walk = standHeight(world, 98, 89);
+    world.apply({ type: 'orderAttack', unitIds: [soldier.id], targetObjectId: goal.id });
+    world.tick();
+    layer.update(world);
+    expect(world.buildingHitPoints(goal.id)?.current).toBe(148);
+    const chipped = height(98);
+    expect(chipped).toBeLessThan(top);
+    for (let i = 0; i < 300; i++) world.tick();
+    layer.update(world);
+    expect(height(98)).toBeLessThan(chipped);
+    expect(height(99)).toBe(neighbour);
+    expect(standHeight(world, 98, 89)).toBeLessThan(walk);
+    expect(world.isWalkable(98, 89)).toBe(false);
+    for (let i = 0; i < 500; i++) world.tick();
+    layer.update(world);
+    expect(world.isWalkable(98, 89)).toBe(true);
+    layer.dispose();
+  });
+
   it('replaces the keep hall with a taller, more detailed model in place', () => {
     const world = warWorld();
     const layer = new BuildingLayer(world, new BuildingMeshFactory());

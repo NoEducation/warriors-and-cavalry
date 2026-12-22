@@ -51,6 +51,26 @@ export class GameAudio {
     this.settings = loadAudioSettings(storage);
   }
 
+  /** Short brass cadence or low bell through the player's effects bus. */
+  public finale(win: boolean): void {
+    if (!this.playing) return;
+    const { context, mixer } = this.playing;
+    const notes = win ? [196, 247, 294, 392, 494, 587, 784] : [98, 196, 294, 397];
+    notes.forEach((frequency, index) => {
+      const start = context.currentTime + (win ? index * 0.24 : 0);
+      const note = context.createOscillator();
+      const level = context.createGain();
+      note.type = win ? 'triangle' : 'sine';
+      note.frequency.value = frequency;
+      level.gain.setValueAtTime(0, start);
+      level.gain.linearRampToValueAtTime(0.13 / (win ? 1 : index + 1), start + 0.04);
+      level.gain.exponentialRampToValueAtTime(0.0001, start + (win ? 2 : 6));
+      note.connect(level).connect(mixer.effects);
+      note.start(start);
+      note.stop(start + 6);
+    });
+  }
+
   /** The settings for the sound controls: the current ones, and applying and remembering a change. */
   public get sound(): SoundChoice {
     return {

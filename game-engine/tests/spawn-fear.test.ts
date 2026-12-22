@@ -25,8 +25,6 @@ const unit = (owner: number, tx: number, ty: number, hitPoints = 10): UnitView =
 
 describe('POPULATION_CONFIG fear', () => {
   it('holds the fear values', () => {
-    expect(POPULATION_CONFIG.fearTicksPerDeath).toBe(150);
-    expect(POPULATION_CONFIG.maxFearTicks).toBe(1200);
     expect(POPULATION_CONFIG.fearRadius).toBe(8);
   });
 });
@@ -34,22 +32,6 @@ describe('POPULATION_CONFIG fear', () => {
 describe('SpawnFear', () => {
   it('is calm at first', () => {
     expect(new SpawnFear(0).blocks(SPAWN, NONE)).toBe(false);
-  });
-
-  it('blocks fearTicksPerDeath for each killed peasant, added together', () => {
-    const fear = new SpawnFear(0);
-    fear.scare(2);
-    fear.scare(1);
-    ticks(fear, 3 * POPULATION_CONFIG.fearTicksPerDeath - 1);
-    expect(fear.blocks(SPAWN, NONE)).toBe(true);
-    fear.tick();
-    expect(fear.blocks(SPAWN, NONE)).toBe(false);
-  });
-
-  it('never waits past maxFearTicks', () => {
-    const fear = new SpawnFear(0);
-    fear.scare(100);
-    expect(fear.ticksLeft).toBe(POPULATION_CONFIG.maxFearTicks);
   });
 
   it('blocks while a living enemy stands within fearRadius of the spawn tile', () => {
@@ -97,7 +79,7 @@ describe('World population: fear of the Keep', () => {
       if (!world.peasantById(worker.id)) killedAt = world.tickCount;
     }
     expect(killedAt).toBeGreaterThan(0);
-    ticks(world, POPULATION_CONFIG.fearTicksPerDeath - 2);
+    ticks(world, 100 - 2);
     expect(world.populationOf(0)?.count).toBe(0);
     ticks(world, 3);
     expect(world.populationOf(0)?.count).toBe(1);

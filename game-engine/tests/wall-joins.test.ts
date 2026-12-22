@@ -46,7 +46,7 @@ describe('wallJoins', () => {
     const wall = world.spawn(ObjectKind.Wall, 4, 4);
     const layer = new BuildingLayer(world, new BuildingMeshFactory());
     const wallReach = (): number => {
-      const mesh = layer.object.children.find((c) => c.position.x === wall.tx) as THREE.Mesh;
+      const mesh = layer.object.children.find((c) => c.position.x === wall.tx)!.getObjectByName('wall-masonry') as THREE.Mesh;
       mesh.geometry.computeBoundingBox();
       return mesh.geometry.boundingBox!.max.x;
     };

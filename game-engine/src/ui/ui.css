@@ -1203,3 +1203,44 @@ body.in-menu .online-badge {
   margin-bottom: 8px;
   font-size: 16px;
 }
+
+.happiness { font: bold 13px var(--serif); color: var(--gold); white-space: nowrap; cursor: help; }
+.mood-change { position: fixed; top: 84px; left: 50%; z-index: 99; pointer-events: none;
+  padding: 6px 12px; color: var(--gold); background: var(--oak-dark); animation: mood-rise 2.2s forwards; }
+@keyframes mood-rise { to { transform: translateY(-36px); opacity: 0; } }
+
+.kingdom-end {
+  box-sizing: border-box; width: 100vw; max-width: none; height: 100dvh; max-height: none;
+  border: none; margin: 0; padding: 5vh 12px; text-align: center; color: var(--gold);
+  font: 18px var(--serif); background: radial-gradient(transparent, var(--sky-dark));
+  --banner: var(--blood-veil);
+}
+.kingdom-end[open] { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 12px; }
+.kingdom-end::backdrop { background: transparent; backdrop-filter: brightness(.55) saturate(.35); }
+.kingdom-end.won { --banner: var(--royal); }
+.kingdom-end.won::backdrop { backdrop-filter: brightness(1.1) sepia(.3); }
+.kingdom-end section { flex: 0 0 100%; }
+.kingdom-end strong { display: inline-block; padding: 16px 54px 25px; letter-spacing: .22em; text-transform: uppercase;
+  background: var(--banner); border-top: 2px solid var(--gold); clip-path: polygon(0 0,100% 0,100% 80%,50% 100%,0 80%); }
+.kingdom-end h1 { margin: 16px 0; font: bold clamp(28px,5vw,76px) var(--serif); text-shadow: 0 3px 12px var(--black); }
+.kingdom-end dl { display: grid; grid-template-columns: 1fr auto; text-align: left; gap: 12px;
+  max-width: 380px; margin: 24px auto; padding: 24px; background: var(--oak-dark);
+  border-block: 1px solid var(--gold); }
+.kingdom-end dd { color: var(--white); font-variant-numeric: tabular-nums; }
+.kingdom-end button { font: bold 17px var(--serif); background: var(--oak); color: var(--gold);
+  border: 1px solid var(--gold); border-radius: 6px; padding: 12px 20px; cursor: pointer; }
+.kingdom-end button:hover, .kingdom-end button:focus-visible { background: var(--plaque-active-top); color: var(--white); }
+.kingdom-end .skip, .kingdom-end .back { position: fixed; right: 24px; bottom: 24px; }
+.kingdom-end:not(.intro) .skip, .kingdom-end:not(.viewing) .back, .kingdom-end.intro dl,
+.kingdom-end.intro .action, .kingdom-end.viewing section, .kingdom-end.viewing .action { display: none; }
+.kingdom-end.viewing, .kingdom-end.viewing::backdrop { background: transparent; backdrop-filter: none; }
+.kingdom-end.intro section { animation: unfurl 4s both; }
+.kingdom-end.intro::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 80%, var(--banner), transparent 55%);
+  animation: drift 7s both; }
+.kingdom-end.won.intro::before { --banner: var(--gold-glow); }
+@keyframes drift { from { opacity: 0; } 55% { opacity: .8; } to { transform: translateY(-20%); opacity: 0; } }
+@keyframes unfurl { from { opacity: 0; transform: translateY(-40px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .kingdom-end.intro section, .kingdom-end.intro::before { animation: none; } }
+
+body.finished > :not(#game, .kingdom-end, #loading, #error, #vignette) { visibility: hidden; }

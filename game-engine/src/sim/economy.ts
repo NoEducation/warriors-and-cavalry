@@ -36,9 +36,12 @@ export class Economy implements EconomyView {
     return () => this.listeners.delete(listener);
   }
 
+  public collected = 0;
+
   /** Credit a batch at its workplace and report only what fit. */
   public deposit(id: number, kind: ResourceKind, amount: number): void {
     const stored = this.add(kind, amount);
+    this.collected += stored;
     if (stored > 0) for (const listener of this.listeners) listener(id, stored);
   }
 

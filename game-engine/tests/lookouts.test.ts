@@ -28,12 +28,13 @@ describe('lookouts: towers and the keep roof', () => {
     expect(world.isWalkable(11, 11)).toBe(false);
   });
 
-  it('lets a soldier climb a tower straight from the ground, with no stairs', () => {
+  it('prevents climbing a tower straight from the ground, with no stairs', () => {
     const world = combatWorld();
     place(world, ObjectKind.Tower, 10, 10);
     const archer = world.spawnUnit(0, UnitKind.Archer, 4, 10).id;
-    walkTo(world, archer, 10, 10);
-    expect(at(world, archer)).toEqual([10, 10]);
+    world.apply({ type: 'orderMove', unitIds: [archer], tx: 10, ty: 10 });
+    run(world, 200);
+    expect(world.walkClass(unit(world, archer)!.tx, unit(world, archer)!.ty)).toBe(WalkClass.Ground);
   });
 
   it('lets a soldier climb onto a wall through the tower beside it', () => {
@@ -42,6 +43,7 @@ describe('lookouts: towers and the keep roof', () => {
     const line = world.apply({ type: 'placeWallLine', fromTx: 12, fromTy: 10, toTx: 16, toTy: 10 });
     if (!line.ok) throw new Error('wall failed');
     const archer = world.spawnUnit(0, UnitKind.Archer, 4, 10).id;
+    place(world, ObjectKind.Stairs, 9, 10);
     walkTo(world, archer, 15, 10);
     expect(at(world, archer)).toEqual([15, 10]);
   });
@@ -50,6 +52,7 @@ describe('lookouts: towers and the keep roof', () => {
     const world = combatWorld();
     world.spawn(ObjectKind.Keep, 10, 10);
     const archer = world.spawnUnit(0, UnitKind.Archer, 4, 4).id;
+    world.spawn(ObjectKind.Gate, 9, 10);
     walkTo(world, archer, 12, 12);
     expect(at(world, archer)).toEqual([12, 12]);
   });
@@ -81,9 +84,10 @@ describe('lookouts: towers and the keep roof', () => {
     expect(unit(world, onWall)!.lastStrikeTick).toBeGreaterThanOrEqual(0);
   });
 
-  it('takes a soldier a while to climb a tower: the step from the ground onto it lasts climbStepTicks', () => {
+  it('takes a soldier a while to climb a tower: the step from stairs onto it lasts climbStepTicks', () => {
     const world = combatWorld();
     place(world, ObjectKind.Tower, 10, 10);
+    place(world, ObjectKind.Stairs, 9, 10);
     const archer = world.spawnUnit(0, UnitKind.Archer, 7, 10).id;
     world.apply({ type: 'orderMove', unitIds: [archer], tx: 10, ty: 10 });
     runUntil(world, () => unit(world, archer)!.nextTx === 10 && unit(world, archer)!.stepTicks > 0, 200);

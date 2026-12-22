@@ -32,6 +32,11 @@ export class WorldArmyHost implements ArmyHost {
     return this.world.homeAreas.find((area) => area.slot === this.world.homeSlot) ?? null;
   }
 
+  /** Wall height for archers follows the remaining masonry. */
+  public buildingHitPoints(id: number): ReturnType<World['buildingHitPoints']> {
+    return this.world.buildingHitPoints(id);
+  }
+
   /** Shared limit for living and queued soldiers. */
   public soldierLimit(owner: Owner): number { return this.targets.realms.of(owner)?.limits.soldiers ?? 0; }
   /** Slot `owner`'s economy (from its realm); null for an owner that is not a playing slot. */

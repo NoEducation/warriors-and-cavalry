@@ -10,6 +10,7 @@ import { disposeObject } from './dispose-object';
 import { FarmCrops } from './farm-crops';
 import { HealthBars } from './health-bars';
 import { HomeAreaLayer } from './home-area-layer';
+import { KingdomFinale } from './kingdom-finale';
 import { MountainMist } from './mountain-mist';
 import { AnimalLayer } from './animal-layer';
 import { BirdFlocks } from './bird-flocks';
@@ -32,6 +33,7 @@ export class WorldView {
   private terrainChunks: THREE.Group | null = null;
   /** Water, tree shadows, trees, buildings, production labels, crops and peasants of the shown world, in drawing order; empty at first. */
   private readonly layers: WorldLayer[] = [];
+  private readonly effects = new KingdomFinale();
   private unitLayer: UnitLayer | null = null;
 
   /** Creates the scene with background, fog and lights; no world is shown until `showWorld`. */
@@ -85,6 +87,21 @@ export class WorldView {
     for (const layer of this.layers) layer.update(world, tickFraction);
   }
 
+  /** Animate only the presentation. Gameplay, combat and production stay frozen. */
+  public finale(world: World, seconds: number, keep?: { x: number; z: number }): void {
+    const won = world.outcome.winner === world.homeSlot;
+    if (keep && !won && !(world.isWar && world.outcome.phase === 'ended' && world.outcome.winner === null)) {
+      if (!this.effects.object.parent) this.scene.add(this.effects.object);
+      this.effects.burn(world, keep.x, keep.z, seconds);
+    }
+    for (const layer of this.layers) {
+      if (layer instanceof PeasantLayer || layer instanceof UnitLayer) layer.finaleTime = seconds;
+      if (layer instanceof HealthBars || layer instanceof VacancyMarkers || layer instanceof ProductionLabels) {
+        layer.object.visible = false;
+      } else layer.update(world, 1);
+    }
+  }
+
   /** The soldiers' and raiders' layer of the shown world, which knows where each unit is drawn; null before `showWorld`. */
   public get units(): UnitLayer | null {
     return this.unitLayer;
@@ -96,6 +113,8 @@ export class WorldView {
   }
 
   private clearWorld(): void {
+    this.scene.remove(this.effects.object);
+    this.effects.clear();
     if (this.terrainChunks) {
       this.scene.remove(this.terrainChunks);
       disposeObject(this.terrainChunks);

@@ -1,6 +1,7 @@
 // A small health bar over every damaged unit and building: a dark back with a coloured fill for what is left.
 import * as THREE from 'three';
-import { OBJECT_KINDS } from '../sim/object-kind';
+import { wallScale, STAND_HEIGHTS } from '../sim/stand-height';
+import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import { RAIDERS } from '../sim/owner';
 import { UNIT_KINDS } from '../sim/unit-kind';
 import type { World } from '../sim/world';
@@ -57,7 +58,9 @@ export class HealthBars implements WorldLayer {
       const hp = world.buildingHitPoints(object.id);
       if (!hp || hp.current >= hp.max) continue;
       const { width, height } = OBJECT_KINDS[object.kind];
-      const lift = HEALTH_BAR_CONFIG.buildingHeight * Math.max(width, height);
+      const lift = object.kind === ObjectKind.Wall
+        ? STAND_HEIGHTS.wallWalk * wallScale(hp) + HEALTH_BAR_CONFIG.buildingHeight
+        : HEALTH_BAR_CONFIG.buildingHeight * Math.max(width, height);
       this.feet.set(object.tx + width / 2, floorHeight(world.map, object.kind, object.tx, object.ty) + lift, object.ty + height / 2);
       this.add(this.feet, width * HEALTH_BAR_CONFIG.buildingShare, hp.current / hp.max, true);
     }

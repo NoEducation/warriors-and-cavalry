@@ -39,7 +39,7 @@ describe('raiders', () => {
     world.spawnUnit(RAIDERS, UnitKind.Spearman, worker.tx + 3, worker.ty + 3);
     runUntil(world, () => world.population.count === 0, 200);
     expect(worker.hitPoints).toBeLessThanOrEqual(0);
-    for (let i = 0; i < POPULATION_CONFIG.fearTicksPerDeath - 1; i++) world.tick();
+    for (let i = 0; i < 100 - 1; i++) world.tick();
     expect(world.population.count).toBe(0);
     expect(world.productionState(farm.id)?.status).toBe('noWorker');
   });

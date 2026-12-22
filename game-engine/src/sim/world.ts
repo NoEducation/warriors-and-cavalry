@@ -7,7 +7,8 @@ import { Army, type SoldierSummary } from './army';
 import { Economy, ECONOMY_CONFIG, type EconomyView } from './economy';
 import type { GameMap } from './game-map';
 import type { MapObject } from './map-object';
-import { ObjectKind } from './object-kind';
+import type { HappinessView } from './happiness';
+import { OBJECT_KINDS, ObjectKind } from './object-kind';
 import type { HomeArea } from './home-area';
 import { Listeners } from './listeners';
 import { MatchRules } from './match-rules';
@@ -79,7 +80,12 @@ export class World {
     const otherStart = setup?.startAmounts ?? ECONOMY_CONFIG.startAmounts;
     this.realms = new Realms(this, players, homeSlot, economyState, otherStart);
     const { index, structures, realms, stumps, listeners, match } = this;
-    const destroy = (object: MapObject): void => this.lifecycle.remove(object);
+    const destroy = (object: MapObject): void => {
+      const mood = realms.ownerOf(object)?.population.happiness;
+      if (object.kind === ObjectKind.Hovel) mood?.change(-8);
+      if (OBJECT_KINDS[object.kind].production) mood?.change(-3);
+      this.lifecycle.remove(object);
+    };
     this.army = new Army(
       new WorldArmyHost(this, { index, structures, realms, destroy }),
       RAID_STRENGTHS[this.raidLevelOfMatch],
@@ -163,7 +169,12 @@ export class World {
     this.match.tick();
     this.realms.tick((felled) => this.felling.chop(felled));
     this.felling.tick();
+    const cleared = this.army.clearedWaves;
     this.army.tick();
+    const bonus = 5 * (this.army.clearedWaves - cleared);
+    if (bonus && !this.army.keepFallen) {
+      for (const realm of this.realms.all()) realm.population.happiness.change(bonus);
+    }
     this.captures.tick(this.army.units(), (object, owner) => this.lifecycle.transfer(object, owner));
     this.wildlife.tick();
     this.match.settle();
@@ -309,6 +320,27 @@ export class World {
     return this.realms.ownerOf(this.objectById(objectId))?.production.progress(objectId) ?? null;
   }
 
+  /** A local session stops even if computer opponents remain. Online peers still tick together. */
+  public get finished(): boolean {
+    if (!this.isWar) return this.army.keepFallen || this.opening?.phase === 'lost';
+    return this.outcome.phase === 'ended' || this.outcome.out.includes(this.homeSlot);
+  }
+
+  /** Home realm arrival clock for the HUD. */
+  public get happiness(): HappinessView {
+    return this.realms.of(this.homeSlot)!.population.happiness;
+  }
+
+  /** Final totals for the local match report. */
+  public get report(): { enemies: number; casualties: number; collected: number; waves: number } {
+    const population = this.realms.of(this.homeSlot)!.population;
+    const losses = this.army.losses.get(this.homeSlot) ?? 0;
+    let enemies = 0;
+    for (const [owner, count] of this.army.losses) if (owner !== this.homeSlot) enemies += count;
+    return { enemies, casualties: losses + population.happiness.deaths, collected: this.realms.of(this.homeSlot)!.economy.collected,
+      waves: this.army.clearedWaves };
+  }
+
   /** Number of objects currently in the world. */
   public get objectCount(): number {
     return this.index.count;
@@ -350,6 +382,7 @@ export class World {
    * `kind` is reported as NotBuildable.
    */
   public canPlace(kind: ObjectKind, tx: number, ty: number, slot: number = this.homeSlot): PlacementCheck {
+    if (!this.isWar && this.army.keepFallen) return { ok: false, reason: 'GameOver' };
     return this.lifecycle.canPlace(kind, tx, ty, slot);
   }
 
@@ -369,6 +402,7 @@ export class World {
   public apply(command: ObjectCommand, slot?: number): ObjectCommandResult;
   public apply(command: WorldCommand, slot?: number): CommandResult;
   public apply(command: WorldCommand, slot: number = this.homeSlot): CommandResult {
+    if (!this.isWar && this.army.keepFallen) return { ok: false, reason: 'GameOver' };
     const result = this.run(command, slot);
     this.match.settle();
     return result;

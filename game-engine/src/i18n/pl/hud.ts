@@ -5,6 +5,37 @@ import { plural } from '../plural';
 const RAIDERS = { one: 'najeźdźca', few: 'najeźdźcy', many: 'najeźdźców' };
 
 export const hud: Messages['hud'] = {
+  kingdom: {
+    "moods": [
+      "Rozpacz",
+      "Strach",
+      "Smutek",
+      "Spokój",
+      "Radość",
+      "Rozkwit"
+    ],
+    "mood": "Zadowolenie",
+    "hunger": "Brak żywności · −1% / 5s",
+    "wait": "Poprawa za",
+    "heal": "Poprawa · +1% / 4s",
+    "danger": "Zagrożenie przy wejściu do twierdzy",
+    "deaths": "Zabici chłopi",
+    "full": "Pełne zadowolenie za około",
+    "next": "Następny chłop",
+    "skip": "Pomiń",
+    "win": "Królestwo przetrwało",
+    "loss": "Upadek królestwa",
+    "restart": "Zagraj ponownie",
+    "menu": "Menu główne",
+    "view": "Zobacz królestwo",
+    "results": "Wyniki",
+    "stats": [
+      "Odparte fale",
+      "Straty wroga",
+      "Straty własne",
+      "Zebrane surowce"
+    ]
+  },
   objective: 'Zniszcz wszystkie wrogie twierdze, aby wygrać.',
   attackOrder: (target) => `Atak · ${target} wroga`,
   moveOrder: (x, y) => `Ruch do (${x}, ${y})`,

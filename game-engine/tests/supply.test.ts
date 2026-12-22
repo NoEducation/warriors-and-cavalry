@@ -105,11 +105,11 @@ describe('Jobs and the supply chain', () => {
     ticks(world, 98);
     expect(world.productionState(hut.id)).toEqual({ status: 'working', progress: 99, cycleTicks: 100 });
     world.tick();
-    expect(peasant(world)).toMatchObject({ state: 'toStore', load: { resource: WOOD, amount: 4 } });
+    expect(peasant(world)).toMatchObject({ state: 'toStore', load: { resource: WOOD, amount: 3 } });
     expect(world.productionState(hut.id)).toEqual({ status: 'workerDelivering', progress: 0, cycleTicks: 100 });
     expect(wood(world)).toBe(before);
     tickUntil(world, () => wood(world) !== before);
-    expect(wood(world)).toBe(before + 4);
+    expect(wood(world)).toBe(before + 3);
     // The camp's only tree is felled, so back at the hut the worker waits for one.
     tickUntil(world, () => first(world)?.state === 'working');
     expect(onAccess(world, hut.id, peasant(world))).toBe(true);
@@ -134,7 +134,7 @@ describe('Jobs and the supply chain', () => {
     const credits: number[][] = [];
     world.onDeposit((id, amount) => credits.push([id, amount]));
     tickUntil(world, () => credits.length > 0);
-    expect(credits).toEqual([[farm.id, 3]]);
+    expect(credits).toEqual([[farm.id, 2]]);
     expect(peasant(world).state).toBe('working');
     expect(onAccess(world, farm.id, peasant(world))).toBe(true);
   });
@@ -195,8 +195,10 @@ describe('Jobs and the supply chain', () => {
     const near = place(world, ObjectKind.WoodcutterHut, 8, 14);
     world.tick();
     expect(peasant(world).workplaceId).toBe(far.id);
-    expect(peasant(world, 2).workplaceId).toBe(near.id);
+    expect(world.population.count).toBe(1);
     expect(status(world, far.id)).toBe('workerOnTheWay');
+    ticks(world, 100);
+    expect(peasant(world, 2).workplaceId).toBe(near.id);
   });
 
   it('searches again when the next tile of its path is built over, and still reaches work', () => {

@@ -113,7 +113,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     buildable: true,
     cost: resources(20, 0, 0),
     gathering: true,
-    production: { resource: ResourceKind.Wood, cycleTicks: 100, yield: 4 },
+    production: { resource: ResourceKind.Wood, cycleTicks: 100, yield: 3 },
   },
   [ObjectKind.Quarry]: {
     ...PLAIN,
@@ -124,7 +124,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     cost: resources(30, 0, 0),
     ground: TileType.Quarry,
     gathering: true,
-    production: { resource: ResourceKind.Stone, cycleTicks: 150, yield: 16 },
+    production: { resource: ResourceKind.Stone, cycleTicks: 150, yield: 6 },
   },
   [ObjectKind.WheatFarm]: {
     ...PLAIN,
@@ -135,7 +135,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     cost: resources(20, 0, 0),
     grassOnly: true,
     gathering: true,
-    production: { resource: ResourceKind.Food, cycleTicks: 200, yield: 3 },
+    production: { resource: ResourceKind.Food, cycleTicks: 200, yield: 2 },
   },
   [ObjectKind.Wall]: { ...CASTLE, hitPoints: 150, width: 1, height: 1, cost: resources(0, 2, 0) },
   [ObjectKind.Gate]: { ...CASTLE, hitPoints: 200, width: 1, height: 1, cost: resources(0, 6, 0) },
@@ -161,7 +161,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     cost: resources(30, 0, 0),
     ground: TileType.IronOre,
     gathering: true,
-    production: { resource: ResourceKind.Iron, cycleTicks: 200, yield: 4 },
+    production: { resource: ResourceKind.Iron, cycleTicks: 200, yield: 3 },
   },
   [ObjectKind.Blacksmith]: {
     ...PLAIN,

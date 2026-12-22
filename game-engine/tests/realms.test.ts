@@ -85,7 +85,7 @@ describe('Realms', () => {
     place(world, ObjectKind.WoodcutterHut, 100, 102, 1);
     world.tick();
     place(world, ObjectKind.WoodcutterHut, 34, 34, 0);
-    world.tick();
+    for (let i = 0; i < 70; i++) world.tick();
     const peasants = [...world.peasants()];
     const ids = peasants.map((p) => p.id);
     expect(ids.length).toBe(3);
