@@ -20,7 +20,7 @@ describe('WorldAssembler', () => {
 
   it('makes a match world with the opening time when the map has home areas', () => {
     const { world } = new WorldAssembler().assemble(result([AREA]), 1800);
-    expect(world.opening).toEqual({ phase: 'opening', ticksLeft: 1800, placed: [false, false, false] });
+    expect(world.opening).toEqual({ phase: 'opening', ticksLeft: 1800, placed: [false] });
     expect(world.homeAreas).toEqual([AREA]);
   });
 

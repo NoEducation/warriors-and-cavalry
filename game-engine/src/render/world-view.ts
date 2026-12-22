@@ -1,4 +1,4 @@
-// The 3D scene for a world: background, fog, lights, terrain, water, trees, the rocks on mine ground, buildings, stockpile stacks, crops, peasants,
+// The 3D scene for a world: background, fog, lights, terrain, water, trees, the rocks on mine ground, buildings, production labels, crops, peasants,
 // soldiers and raiders, mountain mist, arrows, health bars and the markers over buildings without a worker.
 import * as THREE from 'three';
 import type { World } from '../sim/world';
@@ -15,7 +15,7 @@ import { AnimalLayer } from './animal-layer';
 import { BirdFlocks } from './bird-flocks';
 import { PeasantLayer } from './peasant-layer';
 import { SCENE_LOOK_CONFIG } from './scene-look';
-import { StockpileStacks } from './stockpile-stacks';
+import { ProductionLabels } from './production-labels';
 import { type TerrainChunkData, TerrainMeshBuilder } from './terrain-mesh-builder';
 import { StumpLayer } from './stump-layer';
 import { TreeLayer } from './tree-layer';
@@ -30,7 +30,7 @@ export class WorldView {
   private readonly terrainBuilder = new TerrainMeshBuilder();
   private readonly buildingFactory = new BuildingMeshFactory();
   private terrainChunks: THREE.Group | null = null;
-  /** Water, tree shadows, trees, buildings, stockpile stacks, crops and peasants of the shown world, in drawing order; empty at first. */
+  /** Water, tree shadows, trees, buildings, production labels, crops and peasants of the shown world, in drawing order; empty at first. */
   private readonly layers: WorldLayer[] = [];
   private unitLayer: UnitLayer | null = null;
 
@@ -48,7 +48,7 @@ export class WorldView {
   }
 
   /**
-   * Replaces everything shown with meshes for `world`: terrain, water, trees and stumps, and buildings, stockpile stacks, crops
+   * Replaces everything shown with meshes for `world`: terrain, water, trees and stumps, and buildings, production labels, crops
    * and peasants (which then follow the world passed to `update`). Call on every world load. `terrain` is the map's
    * chunk data from `TerrainMeshBuilder.buildData` when already computed (e.g. in a worker); without it it is built here.
    */
@@ -65,7 +65,7 @@ export class WorldView {
       new DepositRocks(world),
       new HomeAreaLayer(world),
       new BuildingLayer(world, this.buildingFactory),
-      new StockpileStacks(world),
+      new ProductionLabels(world),
       new FarmCrops(world),
       new PeasantLayer(),
       new AnimalLayer(),
@@ -78,7 +78,7 @@ export class WorldView {
   }
 
   /**
-   * Brings every layer (e.g. buildings, stockpile stacks, crops and peasants) in line with `world`, the one last passed
+   * Brings every layer (e.g. buildings, production labels, crops and peasants) in line with `world`, the one last passed
    * to `showWorld`, `tickFraction` of a tick past the last simulation tick. Call once per frame, after ticking.
    */
   public update(world: World, tickFraction: number): void {

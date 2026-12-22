@@ -1,3 +1,4 @@
+import { ObjectKind } from '../src/sim/object-kind';
 import { expect, it } from 'vitest';
 import { UnitLayer } from '../src/render/unit-layer';
 import { UnitKind } from '../src/sim/unit-kind';
@@ -9,6 +10,7 @@ it('draws distinct engines and a stone that outlives its catapult until impact',
   const layer = new UnitLayer();
   const engine = world.spawnUnit(0, UnitKind.Catapult, 98, 80);
   world.spawnUnit(0, UnitKind.BatteringRam, 92, 80);
+  world.apply({ type: 'placeBuilding', kind: ObjectKind.Barracks, tx: 97, ty: 92 }, 1);
   const target = world.objectAt(97, 92)!;
   world.apply({ type: 'orderAttack', unitIds: [engine.id], targetObjectId: target.id });
   world.tick();
@@ -23,6 +25,6 @@ it('draws distinct engines and a stone that outlives its catapult until impact',
   run(world, 5);
   layer.update(world, 0);
   expect(layer.object.getObjectByName('catapult-rock')).toBeUndefined();
-  expect(world.buildingHitPoints(target.id)?.current).toBe(30);
+  expect(world.buildingHitPoints(target.id)?.current).toBe(110); // Barracks has 200 HP and the stone deals 90.
   layer.dispose();
 });

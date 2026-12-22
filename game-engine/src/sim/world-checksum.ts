@@ -84,7 +84,7 @@ export function feedObject(hash: number, object: MapObject): number {
  * load resource (-1 for none) and amount, workplace id, delivery target id (0 for none), tree id (0 for none), wait
  * ticks, path index, the tiles still ahead on its path (count, then each tx and ty), its walk mode and hit points.
  */
-function feedPeasant(hash: number, p: PeasantView): number {
+export function feedPeasant(hash: number, p: PeasantView): number {
   hash = feedInt32(feedInt32(hash, p.id), p.owner);
   hash = feedInt32(hash, PEASANT_STATES.indexOf(p.state));
   hash = feedInt32(hash, p.tx);

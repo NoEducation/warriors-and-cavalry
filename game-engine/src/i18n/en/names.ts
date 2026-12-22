@@ -22,8 +22,6 @@ export const names: Names = {
     [ObjectKind.Keep]: 'Keep',
     [ObjectKind.Hovel]: 'Hovel',
     [ObjectKind.WoodcutterHut]: "Woodcutter's hut",
-    [ObjectKind.Stockpile]: 'Stockpile',
-    [ObjectKind.Granary]: 'Granary',
     [ObjectKind.Quarry]: 'Quarry',
     [ObjectKind.WheatFarm]: 'Wheat farm',
     [ObjectKind.Wall]: 'Wall',

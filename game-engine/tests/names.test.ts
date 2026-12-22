@@ -21,7 +21,6 @@ describe('names', () => {
     expect(PL.names.objects[ObjectKind.Keep]).toBe('Twierdza');
     expect(PL.names.objects[ObjectKind.Hovel]).toBe('Chata');
     expect(PL.names.objects[ObjectKind.WoodcutterHut]).toBe('Chata drwala');
-    expect(PL.names.objects[ObjectKind.Stockpile]).toBe('Skład');
   });
 
   it('keeps the English names the game had', () => {

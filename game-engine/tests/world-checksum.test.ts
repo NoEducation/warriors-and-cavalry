@@ -8,8 +8,7 @@ import type { PeasantView } from '../src/sim/peasant-view';
 import { RESOURCE_KINDS, ResourceKind, resources } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/world';
-import type { ObjectCommandResult } from '../src/sim/world-command';
-import { feedObject, worldChecksum } from '../src/sim/world-checksum';
+import { feedPeasant, feedObject, worldChecksum } from '../src/sim/world-checksum';
 import { FNV_OFFSET_BASIS } from '../src/sim/checksum-feed';
 import { matchSetup, matchWorld, openSlot } from './match-world';
 
@@ -19,86 +18,6 @@ function flatMap(): GameMap {
   const size = 8;
   const tiles = new Uint8Array(size * size).fill(TileType.Grass);
   return new GameMap(size, size, 1, new Float32Array((size + 1) * (size + 1)), tiles);
-}
-
-/**
- * A flat 48 x 16 world with quarry ground under a Quarry at (4, 1), a Keep far east at (40, 10); with `stockpile`, a
- * Stockpile at (12, 3), which the worker reaches from the Quarry by walking straight east. A quarry, not a woodcutter,
- * so no tree is felled: a stump's new object id would make the two worlds of a test differ in more than one field.
- */
-function carrierCamp(economy: Economy, stockpile: boolean): { world: World; keep: MapObject } {
-  const tiles = new Uint8Array(48 * 16).fill(TileType.Grass);
-  for (let ty = 1; ty <= 3; ty++) for (let tx = 4; tx <= 6; tx++) tiles[ty * 48 + tx] = TileType.Quarry;
-  const world = new World(new GameMap(48, 16, 1, new Float32Array(49 * 17), tiles), economy);
-  const keep = world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 40, ty: 10 });
-  world.apply({ type: 'placeBuilding', kind: ObjectKind.Quarry, tx: 4, ty: 1 });
-  if (stockpile) world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 12, ty: 3 });
-  if (!keep.ok) throw new Error('placement failed');
-  return { world, keep: keep.object };
-}
-
-/**
- * Both worlds of the rebuilt-Stockpile tests, `walked` ticks after the tick in which the carrier picked up its
- * batch; B rebuilds the Stockpile then.
- */
-function rebuiltStockpileWorlds(walked: number): [World, World] {
-  const rebuild = (world: World): void => {
-    const old = [...world.objects()].find((o) => o.kind === ObjectKind.Stockpile)!;
-    world.apply({ type: 'demolish', objectId: old.id });
-    world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: old.tx, ty: old.ty });
-  };
-  const run = (early: boolean): World => {
-    const { world } = carrierCamp(new Economy(resources(100, 40, 5)), true);
-    if (early) rebuild(world);
-    tickWhile(world, () => peasantOf(world)?.state !== 'toStore');
-    for (let i = 0; i < walked; i++) world.tick();
-    if (!early) rebuild(world);
-    return world;
-  };
-  const a = run(true);
-  const b = run(false);
-  expect(a.tickCount).toBe(b.tickCount);
-  return [a, b];
-}
-
-/** Ticks `world` (and `also`, in step) while `going` holds; at most 2000 ticks. */
-function tickWhile(world: World, going: () => boolean, also?: World): void {
-  for (let n = 0; going(); n++) {
-    if (n >= 2000) throw new Error('condition not reached');
-    world.tick();
-    also?.tick();
-  }
-}
-
-function demolish(world: World, placed: ObjectCommandResult): void {
-  if (!placed.ok) throw new Error('placement failed');
-  world.apply({ type: 'demolish', objectId: placed.object.id });
-}
-
-const peasantOf = (world: World): PeasantView | undefined => [...world.peasants()][0];
-
-/** Every field of a peasant's view, its path cut to the tiles still ahead. */
-function remaining(p: PeasantView): Record<keyof PeasantView, unknown> {
-  const { id, owner, state, tx, ty, nextTx, nextTy, stepProgress, stepTicks, load, workplaceId, targetId, treeId, waitTicks } = p;
-  const view = { id, owner, state, tx, ty, nextTx, nextTy, stepProgress, stepTicks, load, workplaceId, targetId, treeId, waitTicks };
-  return { ...view, path: p.path.slice(p.pathIndex), pathIndex: p.pathIndex, walkMode: p.walkMode, hitPoints: p.hitPoints };
-}
-
-/**
- * Asserts that `a` and `b` have the same tick count, economy, objects and one peasant each, alike in
- * every field (its path compared by the tiles still ahead) except `field`.
- */
-function expectOnlyPeasantFieldDiffers(a: World, b: World, field: keyof PeasantView): void {
-  expect(a.tickCount).toBe(b.tickCount);
-  for (const kind of RESOURCE_KINDS) {
-    expect(a.economy.amount(kind)).toBe(b.economy.amount(kind));
-    expect(a.economy.capacity(kind)).toBe(b.economy.capacity(kind));
-  }
-  expect([...a.objects()]).toEqual([...b.objects()]);
-  const [pa, pb] = [peasantOf(a)!, peasantOf(b)!];
-  expect([a.population.count, b.population.count]).toEqual([1, 1]);
-  expect(remaining(pa)[field], `${field} differs`).not.toEqual(remaining(pb)[field]);
-  expect({ ...remaining(pa), [field]: null }).toEqual({ ...remaining(pb), [field]: null });
 }
 
 describe('worldChecksum', () => {
@@ -176,12 +95,13 @@ describe('worldChecksum', () => {
     const a = hutWorld(new Economy(resources(100, 40, 5)));
     const poorB = new Economy(resources(100, 40, 5));
     const b = hutWorld(poorB);
-    poorB.add(ResourceKind.Wood, 70);
+    const missing = poorB.capacity(ResourceKind.Wood) - poorB.amount(ResourceKind.Wood);
+    poorB.add(ResourceKind.Wood, missing);
     for (let i = 0; i < 10; i++) {
       a.tick();
       b.tick();
     }
-    poorB.spend(resources(70, 0, 0));
+    poorB.spend(resources(missing, 0, 0));
     expect([a.productionProgress(3), b.productionProgress(3)]).toEqual([11, 1]);
     expect(a.economy.amount(ResourceKind.Wood)).toBe(b.economy.amount(ResourceKind.Wood));
     expect(worldChecksum(a)).not.toBe(worldChecksum(b));
@@ -226,67 +146,27 @@ describe('worldChecksum', () => {
     expect(worldChecksum(a)).toBe(worldChecksum(run()));
   });
 
-  it('covers the ticks a carrier still waits before searching again', () => {
-    // No storage place after the Keep is demolished, so the carrier waits. B's quarry paused 10 ticks (stone at
-    // capacity, spent back down after), so B's carrier started waiting 10 ticks later.
-    const run = (pause: boolean): World => {
-      const economy = new Economy(resources(100, 40, 5));
-      const { world, keep } = carrierCamp(economy, false);
-      world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 30, ty: 2 }); // houses the peasant
-      tickWhile(world, () => peasantOf(world)?.state !== 'working');
-      world.apply({ type: 'demolish', objectId: keep.id });
-      const topUp = economy.capacity(ResourceKind.Stone) - economy.amount(ResourceKind.Stone);
-      if (pause) economy.add(ResourceKind.Stone, topUp);
-      for (let i = 0; i < 10; i++) world.tick();
-      if (pause) economy.spend(resources(0, topUp, 0));
-      return world;
+
+  it('checksums delivery targets, wait counters and remaining paths independently', () => {
+    const world = new World(flatMap());
+    world.spawn(ObjectKind.Keep, 0, 0);
+    world.spawn(ObjectKind.WoodcutterHut, 6, 6);
+    for (let i = 0; i < 50; i++) world.tick();
+    const [p] = world.peasants();
+    const hash = (v: PeasantView): number => feedPeasant(FNV_OFFSET_BASIS, v);
+    const original = hash(p);
+    const view = {
+      id: p.id, owner: p.owner, state: p.state, tx: p.tx, ty: p.ty, nextTx: p.nextTx, nextTy: p.nextTy,
+      stepProgress: p.stepProgress,
+      stepTicks: p.stepTicks, load: p.load,
+      workplaceId: p.workplaceId, targetId: p.targetId, treeId: p.treeId, waitTicks: p.waitTicks,
+      path: p.path, pathIndex: p.pathIndex, walkMode: p.walkMode, hitPoints: p.hitPoints,
     };
-    const a = run(false);
-    const b = run(true);
-    tickWhile(b, () => peasantOf(b)!.state !== 'toStore', a);
-    for (let i = 0; i < 5; i++) [a, b].forEach((world) => world.tick());
-    expectOnlyPeasantFieldDiffers(a, b, 'waitTicks');
-    expect([peasantOf(a)!.waitTicks, peasantOf(b)!.waitTicks]).toEqual([36, 46]); // 50 + id 1 % 8, less 15 or 5
-    expect(worldChecksum(a)).not.toBe(worldChecksum(b));
-  });
-
-  it('covers the storage place a carrier delivers to', () => {
-    // Both worlds build the Stockpile, demolish it and build it again on the same spot; A before the batch is picked
-    // up, B right after, so B's carrier still targets the old Stockpile until its next tick.
-    const [a, b] = rebuiltStockpileWorlds(0);
-    expectOnlyPeasantFieldDiffers(a, b, 'targetId');
-    expect(worldChecksum(a)).not.toBe(worldChecksum(b));
-  });
-
-  it('covers how far along its path a walker is', () => {
-    // As above, but B rebuilds one tick into the first step; on the next tick B's carrier searches again mid-step
-    // (its target is gone), so it walks the same remaining tiles from the start of a new path.
-    const [a, b] = rebuiltStockpileWorlds(1);
-    a.tick();
-    b.tick();
-    expectOnlyPeasantFieldDiffers(a, b, 'pathIndex');
-    expect(worldChecksum(a)).not.toBe(worldChecksum(b));
-  });
-
-  it('covers the tiles left on a walker\'s path', () => {
-    // A Hovel stands in the carrier's way while B's carrier searches; A builds and demolishes it before that.
-    const hovel = { type: 'placeBuilding', kind: ObjectKind.Hovel, tx: 8, ty: 3 } as const;
-    const run = (late: boolean): World => {
-      const economy = new Economy(resources(100, 40, 5));
-      const { world } = carrierCamp(economy, true);
-      economy.add(ResourceKind.Wood, 20); // the Quarry left too little for the Hovel
-      if (!late) demolish(world, world.apply(hovel));
-      tickWhile(world, () => peasantOf(world)?.state !== 'working');
-      const temp = late ? world.apply(hovel) : null;
-      tickWhile(world, () => peasantOf(world)!.state !== 'toStore');
-      if (temp) demolish(world, temp);
-      return world;
-    };
-    const a = run(false);
-    const b = run(true);
-    expect(a.tickCount).toBe(b.tickCount);
-    expectOnlyPeasantFieldDiffers(a, b, 'path');
-    expect(worldChecksum(a)).not.toBe(worldChecksum(b));
+    expect(hash(view)).toBe(original);
+    expect(hash({ ...view, targetId: 99 })).not.toBe(original);
+    expect(hash({ ...view, waitTicks: 10 })).not.toBe(original);
+    expect(hash({ ...view, pathIndex: p.pathIndex + 1 })).not.toBe(original);
+    expect(hash({ ...view, path: [...p.path, { tx: 1, ty: 2 }] })).not.toBe(original);
   });
 
   it('feeds a different hash for objects that differ only by owner', () => {

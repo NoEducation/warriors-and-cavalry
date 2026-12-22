@@ -26,7 +26,7 @@ function place(world: World, kind: ObjectKind, tx: number, ty: number): MapObjec
 }
 
 /**
- * A flat 32 x 32 camp: trees on `trees`, a Keep at (2, 2), a Stockpile at (10, 12) and a Woodcutter's hut at each of
+ * A flat 32 x 32 camp: trees on `trees`, a Keep at (2, 2), a Woodcutter's hut at each of
  * `huts`; food for one arrival per hut.
  */
 function camp(trees: readonly (readonly [number, number])[], huts: readonly (readonly [number, number])[] = [[20, 6]]): {
@@ -38,7 +38,6 @@ function camp(trees: readonly (readonly [number, number])[], huts: readonly (rea
   const world = new World(new GameMap(32, 32, 1, new Float32Array(33 * 33), tiles), new Economy(resources(200, 80, 5 * huts.length)));
   const treeObjects = trees.map(([tx, ty]) => world.spawn(ObjectKind.Tree, tx, ty));
   place(world, ObjectKind.Keep, 2, 2);
-  place(world, ObjectKind.Stockpile, 10, 12);
   const hutObjects = huts.map(([tx, ty]) => place(world, ObjectKind.WoodcutterHut, tx, ty));
   return { world, trees: treeObjects, huts: hutObjects };
 }
@@ -58,8 +57,6 @@ describe('Woodcutters', () => {
       homeAreas: [{ slot: 0, cx: 12, cy: 12, radius: 24 }],
     });
     place(world, ObjectKind.Keep, 2, 2);
-    place(world, ObjectKind.Granary, 2, 10);
-    place(world, ObjectKind.Stockpile, 6, 10);
     place(world, ObjectKind.WoodcutterHut, 8, 6);
     const near = world.spawn(ObjectKind.Tree, 12, 6);
     for (const [tx, ty] of [[11, 6], [13, 6], [12, 5], [12, 7]]) place(world, ObjectKind.Wall, tx, ty);
@@ -71,7 +68,7 @@ describe('Woodcutters', () => {
     expect(world.treeChopsTaken(far.id)).toBe(1);
   });
 
-  it('walk to a tree, chop a round of wood from it, carry the wood to storage and go back to the hut', () => {
+  it('walk to a tree, chop a round of wood from it, carry it back to the hut', () => {
     const { world, trees, huts } = camp([[24, 7]]);
     const [tree] = trees;
     tickUntil(world, () => world.population.count === 1 && first(world).state === 'toTree');
@@ -84,9 +81,8 @@ describe('Woodcutters', () => {
     expect(world.objectAt(24, 7)).toBe(tree);
     expect(world.treeChopsTaken(tree.id)).toBe(1);
     expect(first(world)).toMatchObject({ state: 'toStore', treeId: null, load: { resource: ResourceKind.Wood, amount: 4 } });
-    tickUntil(world, () => first(world).state === 'toWorkBack');
+    tickUntil(world, () => first(world).load === null);
     expect(wood(world)).toBe(before + 4);
-    tickUntil(world, () => first(world).state === 'working');
     const atHut = world.accessTiles(huts[0].id).some((t) => t.tx === first(world).tx && t.ty === first(world).ty);
     expect(atHut).toBe(true);
   });
@@ -177,7 +173,6 @@ describe('Woodcutters', () => {
     const world = new World(new GameMap(32, 32, 1, new Float32Array(33 * 33), tiles), economy);
     world.spawn(ObjectKind.Tree, 24, 7);
     const keep = place(world, ObjectKind.Keep, 2, 2);
-    place(world, ObjectKind.Stockpile, 10, 12);
     place(world, ObjectKind.WoodcutterHut, 20, 6);
     tickUntil(world, () => world.population.count === 1 && first(world).state === 'toTree');
     expect(world.apply({ type: 'demolish', objectId: keep.id }).ok).toBe(true);
@@ -234,7 +229,6 @@ describe('Woodcutters', () => {
     const world = new World(map, new Economy(resources(200, 80, 5)));
     for (let ty = 100; ty <= 110; ty++) for (let tx = 130; tx <= 133; tx++) world.spawn(ObjectKind.Tree, tx, ty);
     place(world, ObjectKind.Keep, 100, 100);
-    place(world, ObjectKind.Stockpile, 110, 110);
     const hut = place(world, ObjectKind.WoodcutterHut, 124, 104);
     // Path searches ask the world what each tile is to a walker; count those questions per tick as the measure of work.
     let asked = 0;

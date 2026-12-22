@@ -81,7 +81,6 @@ describe('SoundCues', () => {
   it('reports an axe when a chopping woodcutter\'s tool lands, and not between strikes', () => {
     const world = combatWorld();
     place(world, ObjectKind.Keep, 2, 2);
-    place(world, ObjectKind.Stockpile, 10, 12);
     world.spawn(ObjectKind.Tree, 24, 7);
     place(world, ObjectKind.WoodcutterHut, 20, 6);
     runUntil(world, () => [...world.peasants()].some((p) => p.state === 'chopping'), 2000);
@@ -101,7 +100,6 @@ describe('SoundCues', () => {
   it('reports treeFall when a tree is felled', () => {
     const world = combatWorld();
     place(world, ObjectKind.Keep, 2, 2);
-    place(world, ObjectKind.Stockpile, 10, 12);
     world.spawn(ObjectKind.Tree, 24, 7);
     place(world, ObjectKind.WoodcutterHut, 20, 6);
     const cues = new SoundCues();

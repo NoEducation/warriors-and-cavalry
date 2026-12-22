@@ -24,7 +24,7 @@ function owned(world: World, kind: ObjectKind): number {
   return [...world.objects()].filter((o) => o.owner === 1 && o.kind === kind).length;
 }
 
-/** Whether slot 1's opening is over: its Keep, Granary and Stockpile stand and the opening timer is gone. */
+/** Whether slot 1's opening is over: its Keep stand and the opening timer is gone. */
 function openingDone(world: World): boolean {
   return world.openingOf(1)?.phase === 'playing';
 }

@@ -217,7 +217,7 @@ describe('the computer rebuilding at the pace of its level', () => {
 });
 
 describe('the computer storage', () => {
-  it('keeps its Stockpiles and Granaries few over a long game with full stores', () => {
+  it('keeps one Keep over a long game with full stores', () => {
     const world = aiWorld({ forest: true });
     const peaceful = { ...AI_CONFIG.levels.medium, firstAttackTick: 1_000_000, attackDeadlineTicks: 1_000_000 };
     const player = new ComputerPlayer(1, peaceful, 7);
@@ -225,7 +225,6 @@ describe('the computer storage', () => {
     expect(world.outcome.phase).toBe('playing');
     const economy = world.economyOf(1)!;
     expect(economy.amount(ResourceKind.Stone) * 10).toBeGreaterThanOrEqual(9 * economy.capacity(ResourceKind.Stone));
-    expect(owned(world, ObjectKind.Stockpile)).toBeLessThanOrEqual(peaceful.storage.stockpiles);
-    expect(owned(world, ObjectKind.Granary)).toBeLessThanOrEqual(peaceful.storage.granaries);
+    expect(owned(world, ObjectKind.Keep)).toBe(1);
   }, 120_000);
 });

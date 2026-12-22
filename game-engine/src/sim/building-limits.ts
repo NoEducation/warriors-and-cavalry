@@ -7,8 +7,6 @@ export const BUILDING_LIMITS: BuildingLimits = Object.freeze({
   [ObjectKind.Hovel]: 12,
   [ObjectKind.WoodcutterHut]: 10,
   [ObjectKind.WheatFarm]: 10,
-  [ObjectKind.Stockpile]: 6,
-  [ObjectKind.Granary]: 6,
   [ObjectKind.Quarry]: 5,
   [ObjectKind.Barracks]: 4,
   [ObjectKind.SiegeWorkshop]: 4,

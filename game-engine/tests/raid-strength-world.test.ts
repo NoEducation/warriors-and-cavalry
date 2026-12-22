@@ -10,8 +10,6 @@ import type { World } from '../src/sim/world';
 function raidWorld(level: Level): World {
   const world = matchWorld({ ...matchSetup(), players: [0], raids: true, raidStrength: level });
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 22, ty: 22 });
-  world.apply({ type: 'placeBuilding', kind: ObjectKind.Granary, tx: 27, ty: 22 });
-  world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 22, ty: 27 });
   if (world.opening?.phase !== 'playing') throw new Error('opening not ended');
   return world;
 }

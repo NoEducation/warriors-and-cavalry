@@ -10,7 +10,7 @@ export const panel: Messages['panel'] = {
   houses: (housing, peasants) => `Mieści ${housing} · Chłopi ${peasants}`,
   stores: (list) => `Przechowuje ${list}`,
   upgrade: (wood, stone) => `Ulepsz twierdzę · ${wood} drewna, ${stone} kamienia`,
-  upgradeBenefits: 'Limity po ulepszeniu',
+  upgradeBenefits: 'Po ulepszeniu · Większy magazyn',
   upgraded: 'Ulepszona twierdza · Limity',
   trainButton: (unit, cost) => `${unit} · ${cost}`,
   trainingProgress: 'Postęp szkolenia',

@@ -43,7 +43,7 @@ describe('buildingInfoLines', () => {
   });
 
   it('shows storage and previews the keep upgrade', () => {
-    expect(buildingInfoLines({ ...base, kind: ObjectKind.Stockpile })[0]).toMatch(/^Stores \d+ wood/);
+    expect(buildingInfoLines({ ...base, kind: ObjectKind.Keep })[1]).toMatch(/^Stores \d+ wood/);
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Barracks })).toEqual([]);
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Keep })).toContain('Soldiers 100 → 150');
   });

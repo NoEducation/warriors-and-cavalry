@@ -16,8 +16,6 @@ export interface LevelProfile {
   readonly gatherers: Readonly<Record<'woodcutters' | 'farms' | 'quarries' | 'ironMines', number>>;
   /** Add a stairway inside the wall ring. */
   readonly stairs: boolean;
-  /** Caps on storage buildings asked for by full stores (the opening's count too). */
-  readonly storage: Readonly<Record<'stockpiles' | 'granaries', number>>;
   /** How many Barracks it builds. */
   readonly barracks: number;
   /** The army it trains toward. */
@@ -83,9 +81,7 @@ export const AI_CONFIG: Readonly<{
   hutGroveRadius: number;
   /** Fewest nearby trees for a preferred hut site. */
   hutMinTrees: number;
-  /** A resource at this share (tenths) of capacity asks for storage (up to the profile's `storage` caps). */
-  storageFullTenths: number;
-  /** Tiles the wall ring may lie out from the Keep, Granaries and Stockpiles, tried in this order. */
+  /** Tiles the wall ring may lie out from the Keep, tried in this order. */
   wallMargins: readonly number[];
   /** Times a wall ring is planned in all; after that many drops it never builds walls again. */
   wallAttempts: number;
@@ -104,11 +100,10 @@ export const AI_CONFIG: Readonly<{
     easy: Object.freeze({
       thinkTicks: 30,
       buildsPerThink: 1,
-      opening: Object.freeze([K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WheatFarm, K.Hovel]),
+      opening: Object.freeze([K.Keep, K.WoodcutterHut, K.WheatFarm, K.Hovel]),
       minHuts: 1,
       gatherers: Object.freeze({ woodcutters: 2, farms: 2, quarries: 1, ironMines: 0 }),
       stairs: false,
-      storage: Object.freeze({ stockpiles: 2, granaries: 2 }),
       barracks: 1,
       wantedArmy: 8,
       mix: Object.freeze([3, 1] as const),
@@ -127,12 +122,11 @@ export const AI_CONFIG: Readonly<{
       thinkTicks: 20,
       buildsPerThink: 1,
       opening: Object.freeze([
-        K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.Quarry, K.Hovel,
+        K.Keep, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.Quarry, K.Hovel,
       ]),
       minHuts: 2,
       gatherers: Object.freeze({ woodcutters: 4, farms: 4, quarries: 2, ironMines: 0 }),
       stairs: false,
-      storage: Object.freeze({ stockpiles: 3, granaries: 2 }),
       barracks: 2,
       wantedArmy: 14,
       mix: Object.freeze([2, 1] as const),
@@ -151,13 +145,12 @@ export const AI_CONFIG: Readonly<{
       thinkTicks: 10,
       buildsPerThink: 2,
       opening: Object.freeze([
-        K.Keep, K.Granary, K.Stockpile, K.WoodcutterHut, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.Hovel,
+        K.Keep, K.WoodcutterHut, K.WoodcutterHut, K.WoodcutterHut, K.WheatFarm, K.Hovel,
         K.WheatFarm, K.Quarry, K.Quarry,
       ]),
       minHuts: 3,
       gatherers: Object.freeze({ woodcutters: 5, farms: 5, quarries: 3, ironMines: 2 }),
       stairs: true,
-      storage: Object.freeze({ stockpiles: 4, granaries: 3 }),
       barracks: 3,
       wantedArmy: 24,
       mix: Object.freeze([1, 1] as const),
@@ -187,7 +180,6 @@ export const AI_CONFIG: Readonly<{
   gatherPauseThinks: 15,
   flankDistance: 12,
   flankWaitTicks: 1200,
-  storageFullTenths: 9,
   hutGroveRadius: 8,
   hutMinTrees: 10,
   wallMargins: Object.freeze([2, 3, 4, 5, 6]),

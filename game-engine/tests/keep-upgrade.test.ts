@@ -11,16 +11,21 @@ it('charges the owner once and raises only the corner', () => {
   const keep = world.objectAt(22, 22)!;
   const command = { type: 'upgradeKeep', objectId: keep.id } as const;
   expect(world.apply(command, 1)).toEqual({ ok: false, reason: 'NotYours' });
-  expect(world.apply({ ...command, objectId: world.objectAt(27, 22)!.id }).ok).toBe(false);
+  expect(world.economy.capacity(ResourceKind.Wood)).toBe(250);
   expect(world.apply(command).ok).toBe(true);
   expect(world.apply(command).ok).toBe(false);
   expect(world.objectAt(22, 22)).toMatchObject({ ...keep, upgraded: true });
   expect(standHeight(world, 22, 22)).toBeCloseTo(STAND_HEIGHTS.keepTowerRoof);
   expect(standHeight(world, 25, 25)).toBeCloseTo(STAND_HEIGHTS.keepHallRoof);
+  expect(world.economyOf(1)?.capacity(ResourceKind.Wood)).toBe(250);
   expect(world.soldiersOf(1).room).toBe(100);
+  expect(world.economy.capacity(ResourceKind.Wood)).toBe(400);
+  expect(world.economy.capacity(ResourceKind.Food)).toBe(500);
   expect(world.soldiers.room).toBe(150);
   expect(world.economy.amount(ResourceKind.Wood)).toBe(20);
   expect(world.economy.amount(ResourceKind.Stone)).toBe(20);
+  expect(world.apply({ type: 'demolish', objectId: keep.id }).ok).toBe(true);
+  expect(world.economy.capacity(ResourceKind.Wood)).toBe(100);
 });
 
 it('leaves an unaffordable upgrade untouched', () => {

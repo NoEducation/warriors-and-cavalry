@@ -98,6 +98,11 @@ export class World {
     return this.economyState;
   }
 
+  /** Observe local workplace credits until unsubscribed. */
+  public onDeposit(listener: (id: number, amount: number) => void): () => void {
+    return this.economyState.onDeposit(listener);
+  }
+
   /** Slot `slot`'s economy; null for a slot that is not playing. */
   public economyOf(slot: number): EconomyView | null {
     return this.realms.of(slot)?.economy ?? null;

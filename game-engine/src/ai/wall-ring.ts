@@ -14,7 +14,7 @@ import { keepsHomeOpen } from './home-access';
 import { wallAfterClearing } from './wall-trees';
 
 /** The kinds the ring encloses. */
-const ENCLOSED: readonly ObjectKind[] = [ObjectKind.Keep, ObjectKind.Granary, ObjectKind.Stockpile];
+const ENCLOSED: readonly ObjectKind[] = [ObjectKind.Keep];
 /** A wall line of the ring from one corner to the next. */
 export interface RingSide {
   readonly from: TileCoord;
@@ -50,7 +50,7 @@ export class WallRing {
   }
 
   /**
-   * The ring round `snapshot`'s Keep, Granaries and Stockpiles: their bounding box grown by the first of
+   * The ring round `snapshot`'s Keep: its bounding box grown by the first of
    * `AI_CONFIG.wallMargins` for which every perimeter tile may take a Wall, holds an own castle piece or holds a tree
    * or stump to be cleared (at most `AI_CONFIG.wallTreeTiles` of those), both Towers and the Gate may stand (or
    * stand), the tiles before and behind the Gate are walkable, and every Gate corridor tile is free ground (a tree or

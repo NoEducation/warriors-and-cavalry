@@ -31,16 +31,17 @@ it('shares the last army slot between the workshop and barracks', () => {
 
 it('approaches to range and lobs a delayed stone over a wall', () => {
   const world = warWorld();
+  world.apply({ type: 'placeBuilding', kind: ObjectKind.Barracks, tx: 97, ty: 92 }, 1);
   const goal = world.objectAt(97, 92)!;
   placeEnemyWall(world);
   const engine = world.spawnUnit(0, UnitKind.Catapult, 98, 68);
   world.apply({ type: 'orderAttack', unitIds: [engine.id], targetObjectId: goal.id });
   runUntil(world, () => engine.lastStrikeTick >= 0, 200);
   expect(engine.ty).toBe(74);
-  expect(world.buildingHitPoints(goal.id)?.current).toBe(120);
+  expect(world.buildingHitPoints(goal.id)?.current).toBe(200);
   run(world, 10);
-  expect(world.buildingHitPoints(goal.id)?.current).toBeLessThan(120);
-  run(world, 50);
+  expect(world.buildingHitPoints(goal.id)?.current).toBeLessThan(200);
+  runUntil(world, () => !world.objectById(goal.id), 150);
   expect(world.objectById(goal.id)).toBeUndefined();
 });
 

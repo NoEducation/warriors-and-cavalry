@@ -56,7 +56,7 @@ export function buildingInfoLines(view: BuildingInfoView): BuildingLine[] {
   });
   const stored = RESOURCE_KINDS.filter((k) => info.storage[k] > 0);
   if (stored.length > 0) {
-    lines.push({ text: (m) => m.panel.stores(stored.map((k) => `${info.storage[k]} ${m.build.amounts[k]}`).join(', ')) });
+    lines.push({ text: (m) => m.panel.stores(stored.map((k) => `${info.storage[k] * (view.upgraded ? 2 : 1)} ${m.build.amounts[k]}`).join(', ')) });
   }
   if (view.kind === ObjectKind.Keep) {
     const { soldiers, buildings } = KEEP_CONFIG.upgraded;

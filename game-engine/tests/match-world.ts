@@ -32,7 +32,7 @@ export function flatMatchMap(): GameMap {
 }
 
 /**
- * A match world past its opening: the Keep at (22, 22), the Granary at (27, 22) and the Stockpile at (22, 27) stand
+ * A match world past its opening: the Keep at (22, 22) stands
  * (placed free), so every building may be placed.
  */
 export function playingWorld(): World {
@@ -51,23 +51,19 @@ export function warWorld(): World {
   return world;
 }
 
-/** Ends slot 0's opening in `world` with the Keep, Granary and Stockpile `playingWorld` describes, and returns it. */
+/** Ends slot 0's opening in `world` with the Keep `playingWorld` describes, and returns it. */
 export function openSlotZero(world: World): World {
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 22, ty: 22 });
-  world.apply({ type: 'placeBuilding', kind: ObjectKind.Granary, tx: 27, ty: 22 });
-  world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 22, ty: 27 });
   if (world.opening?.phase !== 'playing') throw new Error('opening not ended');
   return world;
 }
 
 /**
- * Ends slot 1's opening in `world`: places its Keep at (92, 92), Granary at (97, 92) and Stockpile at (92, 97) as
+ * Ends slot 1's opening in `world`: places its Keep at (92, 92) as
  * slot 1. Throws unless slot 1 is then playing.
  */
 export function openSlot(world: World, slot: 1): void {
   world.apply({ type: 'placeBuilding', kind: ObjectKind.Keep, tx: 92, ty: 92 }, slot);
-  world.apply({ type: 'placeBuilding', kind: ObjectKind.Granary, tx: 97, ty: 92 }, slot);
-  world.apply({ type: 'placeBuilding', kind: ObjectKind.Stockpile, tx: 92, ty: 97 }, slot);
   if (world.openingOf(slot)?.phase !== 'playing') throw new Error(`slot ${slot} opening not ended`);
 }
 

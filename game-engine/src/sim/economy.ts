@@ -28,6 +28,20 @@ export interface EconomyView {
  * Only `World` calls the mutators (`spend`, `add`, `refund`, `addCapacity`, `removeCapacity`).
  */
 export class Economy implements EconomyView {
+  private readonly listeners = new Set<(id: number, amount: number) => void>();
+
+  /** Observe actual production credits, excluding refunds. */
+  public onDeposit(listener: (id: number, amount: number) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /** Credit a batch at its workplace and report only what fit. */
+  public deposit(id: number, kind: ResourceKind, amount: number): void {
+    const stored = this.add(kind, amount);
+    if (stored > 0) for (const listener of this.listeners) listener(id, stored);
+  }
+
   private readonly amounts: number[] = [];
   private readonly capacities: number[] = [];
 

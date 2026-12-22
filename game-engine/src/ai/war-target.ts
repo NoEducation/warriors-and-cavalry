@@ -51,8 +51,7 @@ export function attackTarget(
   let nearest = Infinity;
   for (const building of snapshot.enemyBuildings) {
     const { kind } = building;
-    if (!OBJECT_KINDS[kind].production && kind !== ObjectKind.Hovel &&
-        kind !== ObjectKind.Stockpile && kind !== ObjectKind.Granary) continue;
+    if (!OBJECT_KINDS[kind].production && kind !== ObjectKind.Hovel) continue;
     if (world.buildingHitPoints(building.id) === null) continue;
     const at = centreOf(building);
     const distance = (at.tx - centre.tx) ** 2 + (at.ty - centre.ty) ** 2;

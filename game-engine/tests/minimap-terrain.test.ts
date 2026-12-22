@@ -32,7 +32,6 @@ it('restores the ground when a tree falls and detaches when the map is replaced'
   expect(context.fillRect).toHaveBeenCalledWith(24, 7, 1, 1);
   for (const [kind, tx, ty] of [
     [ObjectKind.Keep, 2, 2],
-    [ObjectKind.Stockpile, 10, 12],
     [ObjectKind.WoodcutterHut, 20, 6],
   ] as const) {
     expect(world.apply({ type: 'placeBuilding', kind, tx, ty }).ok).toBe(true);

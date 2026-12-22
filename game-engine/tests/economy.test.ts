@@ -98,9 +98,9 @@ describe('Economy', () => {
 });
 
 describe('swords and armour', () => {
-  it('get 20 more room each per Stockpile', () => {
+  it('get 20 more room each per Keep', () => {
     const economy = new Economy();
-    economy.addCapacity(OBJECT_KINDS[ObjectKind.Stockpile].storage);
+    economy.addCapacity(OBJECT_KINDS[ObjectKind.Keep].storage);
     expect(economy.capacity(ResourceKind.Swords)).toBe(30);
     expect(economy.capacity(ResourceKind.Armour)).toBe(30);
   });

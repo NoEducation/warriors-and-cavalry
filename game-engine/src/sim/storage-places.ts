@@ -1,4 +1,4 @@
-// The standing storage places (Keeps, Stockpiles, Granaries) and which of them take a resource.
+// The standing storage places (Keeps) and which of them take a resource.
 import type { MapObject } from './map-object';
 import { OBJECT_KINDS, ObjectKind } from './object-kind';
 import type { PopulationHost } from './population-host';
@@ -36,12 +36,6 @@ export class StoragePlaces {
   /** Whether `id` is a standing storage place. */
   public has(id: number | null): boolean {
     return id !== null && this.stores.has(id);
-  }
-
-  /** Whether any storage place takes `resource`. */
-  public anyFor(resource: ResourceKind): boolean {
-    for (const store of this.stores.values()) if (storesResource(store.kind, resource)) return true;
-    return false;
   }
 
   /** Every storage place taking `resource`, in ascending id order, with its access tiles. */

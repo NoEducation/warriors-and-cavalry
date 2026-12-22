@@ -7,14 +7,14 @@ const KEEP = { type: 'build', kind: ObjectKind.Keep } as const;
 const HOVEL = { type: 'build', kind: ObjectKind.Hovel } as const;
 const DEMOLISH = { type: 'demolish' } as const;
 
-function view(phase: OpeningView['phase'], placed = [false, false, false]): OpeningView {
+function view(phase: OpeningView['phase'], placed = [false]): OpeningView {
   return { phase, ticksLeft: 100, placed };
 }
 
 describe('toolAllowed', () => {
   it('allows only the opening buildings not yet placed, and demolish, during the opening', () => {
     expect(toolAllowed(KEEP, view('opening'))).toBe(true);
-    expect(toolAllowed(KEEP, view('opening', [true, false, false]))).toBe(false);
+    expect(toolAllowed(KEEP, view('opening', [true]))).toBe(false);
     expect(toolAllowed(HOVEL, view('opening'))).toBe(false);
     expect(toolAllowed(DEMOLISH, view('opening'))).toBe(true);
   });

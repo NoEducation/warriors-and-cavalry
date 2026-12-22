@@ -58,7 +58,7 @@ describe('archers and cover', () => {
   });
 
   it('cannot shoot through a building', () => {
-    expect(duel((world) => world.spawn(ObjectKind.Granary, 9, 9))).toBe(false);
+    expect(duel((world) => world.spawn(ObjectKind.Barracks, 9, 9))).toBe(false);
   });
 
   it('shoots over the walls from a tower', () => {

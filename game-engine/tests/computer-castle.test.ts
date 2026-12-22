@@ -163,8 +163,8 @@ describe('the Hard computer castle', () => {
   it('on a home crowded with Hovels finds no ring, gives up after wallAttempts, goes on building and training', () => {
     const world = aiWorld({ forest: true });
     openSlot(world, 1);
-    // The Keep, Granary and Stockpile span tx 92..99, so margins 2..6 put the east side at tx 101..105.
-    for (const tx of [101, 103, 105]) {
+    // The Keep span tx 92..95, so margins 2..6 put the east side at tx 97..101.
+    for (const tx of [97, 99, 101]) {
       const placed = world.apply({ type: 'placeBuilding', kind: ObjectKind.Hovel, tx, ty: 95 }, 1);
       expect(placed.ok ? 'ok' : placed.reason).toBe('ok');
     }
@@ -227,8 +227,10 @@ describe('the Hard computer castle after a long peaceful game', () => {
     }
   });
 
-  it('its peasants keep bringing in wood or stone long after the ring stands', () => {
-    expect(lateRises).toBeGreaterThan(0);
+  it('its workers sustain income until stores fill', () => {
+    const economy = world.economyOf(1)!;
+    const full = [ResourceKind.Wood, ResourceKind.Stone].every(k => economy.amount(k) === economy.capacity(k));
+    expect(lateRises > 0 || full).toBe(true);
   });
 
   it('keeps workers connected to their workplaces and stores as the town fills up', () => {
