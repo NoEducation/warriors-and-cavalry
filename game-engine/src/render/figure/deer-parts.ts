@@ -4,7 +4,7 @@ import { AnimalPart } from './animal-part';
 import { type PartPoint, piece, rod } from './part-piece';
 
 const COLORS = Object.freeze({
-  coat: 0x7d5534, back: 0x66432a, belly: 0xb99b76, rump: 0xd8c8ac, leg: 0x6e4a2e, shank: 0x5c3f29,
+  coat: 0x6c553c, back: 0x53402b, belly: 0xb99b76, rump: 0xd8c8ac, leg: 0x664b33, shank: 0x54402d,
   hoof: 0x231a14, nose: 0x1d1511, eye: 0x120c08, antler: 0xb59f78, tine: 0xd8c8a4,
 });
 /** Rings that run forward (+z) instead of up; a ring's `forward` value then lowers it. */
@@ -35,12 +35,15 @@ export const DEER_PARTS = {
     { sides: 14, turn: FORWARD, at: [0, 0.475, 0], rings: trunk(COLORS.back, 0.62, 0.62, -0.041) },
     { sides: 14, turn: FORWARD, at: [0, 0.475, 0], rings: trunk(COLORS.belly, 0.7, 0.7, 0.037) },
     { sides: 12, turn: FORWARD, at: [0, 0.495, -0.012], rings: [[-0.262, 0.05, 0.06, COLORS.rump], [-0.246, 0.106, 0.124, COLORS.rump], [-0.215, 0.12, 0.14, COLORS.rump]] },
-    ...[-1, 1].map((s): FigureProfile => ({ sides: 12, turn: [0.18, 0, 0], at: [s * 0.045, 0, 0], rings: [
-      [0.33, 0.055, 0.075, COLORS.coat, -0.262], [0.39, 0.08, 0.13, COLORS.coat, -0.262], [0.46, 0.088, 0.156, COLORS.coat, -0.262], [0.52, 0.07, 0.11, COLORS.coat, -0.262], [0.55, 0.03, 0.05, COLORS.coat, -0.262],
-    ] })),
-    ...[-1, 1].map((s): FigureProfile => ({ sides: 12, turn: [-0.12, 0, 0], at: [s * 0.044, 0, 0], rings: [
-      [0.34, 0.05, 0.06, COLORS.coat, 0.2], [0.41, 0.07, 0.092, COLORS.coat, 0.2], [0.48, 0.066, 0.1, COLORS.coat, 0.2], [0.54, 0.03, 0.05, COLORS.coat, 0.2],
-    ] })),
+    // Haunches and shoulders, sunk into the trunk above the legs.
+    ...[-1, 1].flatMap((s): FigureProfile[] => [
+      { sides: 12, at: [s * 0.046, 0, -0.186], rings: [
+        [0.335, 0.05, 0.066, COLORS.coat], [0.39, 0.076, 0.112, COLORS.coat, 0.002], [0.445, 0.084, 0.134, COLORS.coat], [0.5, 0.074, 0.11, COLORS.coat, -0.006], [0.54, 0.036, 0.05, COLORS.coat, -0.01],
+      ] },
+      { sides: 12, at: [s * 0.045, 0, 0.158], rings: [
+        [0.335, 0.046, 0.056, COLORS.coat], [0.4, 0.068, 0.088, COLORS.coat], [0.46, 0.068, 0.1, COLORS.coat, -0.006], [0.52, 0.04, 0.06, COLORS.coat, -0.014],
+      ] },
+    ]),
   ],
   // From the shoulders up and forward to the poll.
   [AnimalPart.DeerNeck]: [

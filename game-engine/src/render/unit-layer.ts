@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { hash2 } from '../sim/rng';
 import type { Owner } from '../sim/owner';
+import { FigureShadows } from './figure-shadows';
 import { SiegeLayer } from './siege-layer';
 import { isSiege, UnitKind } from '../sim/unit-kind';
 import type { UnitView } from '../sim/unit-view';
@@ -35,6 +36,7 @@ export class UnitLayer implements WorldLayer {
   public readonly object = new THREE.Group();
   private readonly siege = new SiegeLayer(this.object);
   private readonly meshes = new PeasantMeshes(this.object, UNIT_RENDER_CONFIG.initialCapacity, 'unit', UNIT_PARTS);
+  private readonly shadows = new FigureShadows(this.object, UNIT_RENDER_CONFIG.initialCapacity);
   private readonly tracks = new PeasantTracks((world) => world.units());
   private readonly rig = new PeasantRig();
   private readonly parts = this.rig.createMatrices();
@@ -66,10 +68,12 @@ export class UnitLayer implements WorldLayer {
     this.corpses.end(world.tickCount);
     this.meshes.ensure(count + this.corpses.bodies().length);
     this.meshes.begin();
+    this.shadows.begin(count);
     const time = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
     for (const body of this.corpses.bodies()) this.drawBody(body, world.tickCount + tickFraction);
     for (const unit of world.units()) this.draw(world, unit, tickFraction, time);
     this.meshes.end();
+    this.shadows.end();
   }
 
   /** Where unit `unit` is drawn this frame (its feet), into `out`; for health bars and selection rings. */
@@ -84,6 +88,7 @@ export class UnitLayer implements WorldLayer {
   public dispose(): void {
     this.siege.dispose();
     this.meshes.dispose();
+    this.shadows.dispose();
     this.object.clear();
     this.tracks.clear();
     this.corpses.clear();
@@ -117,6 +122,7 @@ export class UnitLayer implements WorldLayer {
       this.pose.rightArm = 2.45 + 0.27 * Math.sin(this.finaleTime * 5 + unit.id);
       this.pose.lean = 0;
     }
+    this.shadows.push(this.position, UNIT_RENDER_CONFIG.shadowHeight * (unit.kind === UnitKind.Berserker ? BULK.y : 1));
     this.position.y += this.pose.bob;
     this.body.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);
     this.pushFigure(unit.kind, unit.owner, knife);

@@ -4,6 +4,7 @@ import { TICKS_PER_SECOND } from '../sim/game-time';
 import type { PeasantView } from '../sim/peasant-view';
 import { ResourceKind } from '../sim/resource-kind';
 import type { World } from '../sim/world';
+import { FigureShadows } from './figure-shadows';
 import { groundHeightAt } from './ground-height-at';
 import { PeasantMeshes } from './peasant-meshes';
 import { peasantLook, toolFor } from './peasant-look';
@@ -17,6 +18,8 @@ import type { WorldLayer } from './world-layer';
 export const PEASANT_RENDER_CONFIG = Object.freeze({
   /** Peasants the meshes have room for at first; the room doubles whenever more are needed. */
   initialCapacity: 256,
+  /** How tall a figure is to its shadow. */
+  shadowHeight: 0.82,
 });
 
 /** The bundle shape per carried resource. */
@@ -38,6 +41,7 @@ export class PeasantLayer implements WorldLayer {
   public finaleTime: number | null = null;
   public readonly object = new THREE.Group();
   private readonly meshes = new PeasantMeshes(this.object, PEASANT_RENDER_CONFIG.initialCapacity);
+  private readonly shadows = new FigureShadows(this.object, PEASANT_RENDER_CONFIG.initialCapacity);
   /** Each peasant's positions at the last two ticks, the way it last walked and how far it has walked. */
   private readonly tracks = new PeasantTracks();
   private readonly rig = new PeasantRig();
@@ -60,14 +64,17 @@ export class PeasantLayer implements WorldLayer {
     for (const _ of world.peasants()) count++;
     this.meshes.ensure(count);
     this.meshes.begin();
+    this.shadows.begin(count);
     const time = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
     for (const peasant of world.peasants()) this.draw(world, peasant, tickFraction, time);
     this.meshes.end();
+    this.shadows.end();
   }
 
   /** Removes the meshes and frees their buffers, the geometries and the material. Call once. */
   public dispose(): void {
     this.meshes.dispose();
+    this.shadows.dispose();
     this.object.clear();
     this.tracks.clear();
   }
@@ -103,6 +110,7 @@ export class PeasantLayer implements WorldLayer {
         peasantPose({ activity: 'walk', distance, time, phase: workPhase(peasant.id) }, this.pose);
       }
     }
+    this.shadows.push(this.position, PEASANT_RENDER_CONFIG.shadowHeight);
     this.position.y += this.pose.bob;
     this.body.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);
     this.rig.pose(this.body, this.pose, this.parts);

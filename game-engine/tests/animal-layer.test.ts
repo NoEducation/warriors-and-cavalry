@@ -29,6 +29,8 @@ describe('AnimalLayer', () => {
     expect(deerBodies.count).toBe(2);
     expect(wolfBodies.count).toBe(1);
     expect(mesh(layer, 'animal-deerleg').count).toBe(8);
+    expect(mesh(layer, 'animal-deershin').count).toBe(8);
+    expect(mesh(layer, 'animal-deerneck').count).toBe(2);
     expect(mesh(layer, 'animal-wolfleg').count).toBe(4);
     const at = positionOf(deerBodies, 0);
     expect(at.x).toBeGreaterThanOrEqual(deer.tx);
@@ -38,6 +40,28 @@ describe('AnimalLayer', () => {
     const wolfAt = positionOf(wolfBodies, 0);
     expect(Math.floor(wolfAt.x)).toBe(wolf.tx);
     expect(Math.floor(wolfAt.z)).toBe(wolf.ty);
+    layer.dispose();
+  });
+
+  it('stands a deer on its hooves and brings its muzzle down into the grass to graze', () => {
+    const world = combatWorld();
+    Object.assign(world.spawnAnimal(AnimalKind.Deer, 5, 6), { restTicks: 10_000 }); // it stays put, grazing for half of every cycle
+    const layer = new AnimalLayer();
+    const lowest = (name: string, index: number): number => {
+      const part = mesh(layer, name);
+      const matrix = new THREE.Matrix4();
+      part.getMatrixAt(index, matrix);
+      return new THREE.Box3().setFromBufferAttribute(part.geometry.clone().applyMatrix4(matrix).getAttribute('position') as THREE.BufferAttribute).min.y;
+    };
+    const muzzle: number[] = [];
+    for (let second = 0; second < 10; second++) {
+      layer.update(world, 0);
+      for (let leg = 0; leg < 4; leg++) expect(Math.abs(lowest('animal-deershin', leg))).toBeLessThan(0.025);
+      muzzle.push(lowest('animal-deerhead', 0));
+      for (let i = 0; i < 10; i++) world.tick();
+    }
+    expect(Math.min(...muzzle)).toBeLessThan(0.16);
+    expect(Math.max(...muzzle)).toBeGreaterThan(0.5);
     layer.dispose();
   });
 

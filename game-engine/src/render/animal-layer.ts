@@ -8,6 +8,7 @@ import type { World } from '../sim/world';
 import { type AnimalJoints, AnimalPart, DEER_JOINTS, WOLF_JOINTS } from './animal-parts';
 import { AnimalMeshes } from './animal-meshes';
 import { ANIMAL_POSE_CONFIG, animalPose } from './animal-pose';
+import { FigureShadows } from './figure-shadows';
 import { PeasantTracks } from './peasant-tracks';
 import type { WorldLayer } from './world-layer';
 
@@ -21,6 +22,9 @@ export const ANIMAL_RENDER_CONFIG = Object.freeze({
   sitPitch: 0.55,
   sitDrop: 0.1,
   sitFold: 0.8,
+  /** How tall each animal is to its shadow. */
+  deerShadow: 0.8,
+  wolfShadow: 0.6,
   /** A deer's hind legs always stand a little bent at the hock. */
   hockBend: 0.2,
 });
@@ -33,6 +37,7 @@ export class AnimalLayer implements WorldLayer {
   /** Add this to the scene; holds one instanced mesh per body part. */
   public readonly object = new THREE.Group();
   private readonly meshes = new AnimalMeshes(this.object, ANIMAL_RENDER_CONFIG.initialCapacity);
+  private readonly shadows = new FigureShadows(this.object, ANIMAL_RENDER_CONFIG.initialCapacity);
   private readonly tracks = new PeasantTracks((world) => world.animals());
   private readonly position = new THREE.Vector3();
   private readonly turn = new THREE.Quaternion();
@@ -53,14 +58,17 @@ export class AnimalLayer implements WorldLayer {
     for (const _ of world.animals()) count++;
     this.meshes.ensure(count);
     this.meshes.begin();
+    this.shadows.begin(count);
     const time = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
     for (const animal of world.animals()) this.draw(world, animal, tickFraction, time);
     this.meshes.end();
+    this.shadows.end();
   }
 
   /** Removes the meshes and frees their buffers, the geometries and the material. Call once. */
   public dispose(): void {
     this.meshes.dispose();
+    this.shadows.dispose();
     this.object.clear();
     this.tracks.clear();
   }
@@ -78,6 +86,7 @@ export class AnimalLayer implements WorldLayer {
     const c = ANIMAL_RENDER_CONFIG;
     const deer = animal.kind === AnimalKind.Deer;
     const joints = deer ? DEER_JOINTS : WOLF_JOINTS;
+    this.shadows.push(this.position, deer ? c.deerShadow : c.wolfShadow);
     // A sitting wolf tilts back about its hind hips and sinks; its front legs stay upright, its hind legs fold forward.
     const pitch = -c.sitPitch * pose.sit;
     this.frame.copy(this.base);

@@ -86,13 +86,13 @@ describe('PeasantLayer', () => {
     layer.dispose();
   });
 
-  it('keeps a fixed set of 17 instanced meshes, however many peasants there are', () => {
+  it('keeps a fixed set of 18 instanced meshes, however many peasants there are', () => {
     const world = camp();
     const layer = new PeasantLayer();
-    expect(layer.object.children.filter((c) => c instanceof THREE.InstancedMesh)).toHaveLength(17);
+    expect(layer.object.children.filter((c) => c instanceof THREE.InstancedMesh)).toHaveLength(18);
     tickUntil(world, () => world.population.count === 2);
     layer.update(world, 0);
-    expect(layer.object.children).toHaveLength(17);
+    expect(layer.object.children).toHaveLength(18);
     layer.dispose();
   });
 

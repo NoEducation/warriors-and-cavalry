@@ -5,6 +5,8 @@ import { SOLDIER_POSE_CONFIG } from './soldier-pose';
 /** Tunable values for drawing units. */
 export const UNIT_RENDER_CONFIG = Object.freeze({
   initialCapacity: 64,
+  /** How tall a soldier is to its shadow. */
+  shadowHeight: 0.84,
   strikePoseTicks: SOLDIER_POSE_CONFIG.strikeTicks,
   /** Maximum offset from the tile centre, so units sharing a tile stand apart. */
   spread: 0.22,

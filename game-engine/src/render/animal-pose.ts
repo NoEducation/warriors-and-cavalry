@@ -14,8 +14,8 @@ export const ANIMAL_POSE_CONFIG = Object.freeze({
   grazeCycle: 9,
   grazeShare: 0.5,
   /** The neck reaches down this far to graze, and the head turns back up by this share of it. */
-  grazeDip: 112 * DEG,
-  grazeLift: 0.55,
+  grazeDip: 126 * DEG,
+  grazeLift: 0.52,
   /** Bend of a knee as its leg swings forward. */
   kneeLift: 58 * DEG,
   sitCycle: 14,
