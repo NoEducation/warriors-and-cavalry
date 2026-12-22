@@ -8,6 +8,7 @@ export const panel = {
   worker: (status: string, progress: number | null): string => `Worker: ${status}${progress === null ? '' : ` · ${progress}%`}`,
   noWorker: 'Needs a peasant: build more housing',
   workerCannotReach: 'No peasant can reach it from the Keep',
+  workplaceDangerous: 'Its worker was killed: the next one waits a while',
   houses: (housing: number, peasants: string): string => `Houses ${housing} · Peasants ${peasants}`,
   stores: (list: string): string => `Stores ${list}`,
   upgrade: (wood: number, stone: number): string => `Upgrade keep · ${wood} wood, ${stone} stone`,

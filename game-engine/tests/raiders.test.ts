@@ -30,7 +30,7 @@ describe('raiders', () => {
     expect(hp(world, hovel.id)).toBe(80);
   });
 
-  it('kill a worker in 2 strikes; no new worker comes while the fear lasts', () => {
+  it('kill a worker in 2 strikes; its building waits for a new one', () => {
     const world = combatWorld();
     place(world, ObjectKind.Keep, 2, 2);
     const farm = place(world, ObjectKind.WheatFarm, 12, 2);
@@ -41,7 +41,7 @@ describe('raiders', () => {
     expect(worker.hitPoints).toBeLessThanOrEqual(0);
     for (let i = 0; i < 100 - 1; i++) world.tick();
     expect(world.population.count).toBe(0);
-    expect(world.productionState(farm.id)?.status).toBe('noWorker');
+    expect(world.productionState(farm.id)?.status).toBe('workplaceDangerous');
   });
 
   it('kill a player Spearman, who fights back while it stands', () => {

@@ -38,6 +38,11 @@ describe('buildingInfoLines', () => {
     expect(lines).toEqual(['Makes 6 stone every 15 s', 'Worker: no worker', 'Needs a peasant: build more housing']);
   });
 
+  it('explains a building whose worker was killed', () => {
+    const lines = buildingInfoLines({ ...base, kind: ObjectKind.Quarry, production: { status: 'workplaceDangerous', progress: 0, cycleTicks: 150 } });
+    expect(lines.slice(1)).toEqual(['Worker: too dangerous', 'Its worker was killed: the next one waits a while']);
+  });
+
   it('shows housing for a Hovel and the peasant count', () => {
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Hovel })).toEqual(['Houses 4 · Peasants 3/8']);
   });

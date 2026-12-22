@@ -17,7 +17,7 @@ import { FNV_OFFSET_BASIS, feedBytes } from './checksum-feed';
  * for each player slot in slot order the slot, then its resources' amounts and capacities in `RESOURCE_KINDS` order,
  * each object in id order (see `feedObject`),
  * each producing building's cycle progress (and, for one that takes an input, whether it holds it) in id order, the id and remaining skip ticks of each building skipped by
- * worker spawning in id order, the id and ticks left of each stump in id order, the id and rounds taken of each
+ * worker spawning in id order, the id, deaths, wait and memory of each building whose worker was killed lately in id order, the id and ticks left of each stump in id order, the id and rounds taken of each
  * chopped tree in id order, each peasant in ascending id order (see `feedPeasant`), the id the next peasant will get, then the army (see `feedArmy`), then the animals (see
  * `feedAnimals`), then the match (see `feedMatch`), then the holds on Gates and Towers (see `feedCaptures`).
  * Use to compare worlds cheaply, e.g. between peers.
@@ -45,6 +45,11 @@ export function worldChecksum(world: World): number {
   for (const object of world.objects()) {
     const skip = world.jobSkipTicks(object.id);
     if (skip > 0) hash = feedInt32(feedInt32(hash, object.id), skip);
+  }
+  for (const object of world.objects()) {
+    const danger = world.jobDanger(object.id);
+    if (!danger) continue;
+    for (const value of [object.id, danger.deaths, danger.wait, danger.memory]) hash = feedInt32(hash, value);
   }
   for (const object of world.objects()) {
     const left = world.stumpTicksLeft(object.id);

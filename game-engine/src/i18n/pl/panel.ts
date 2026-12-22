@@ -7,6 +7,7 @@ export const panel: Messages['panel'] = {
   worker: (status, progress) => `Pracownik: ${status}${progress === null ? '' : ` · ${progress}%`}`,
   noWorker: 'Potrzebny chłop: zbuduj więcej chat',
   workerCannotReach: 'Żaden chłop nie dotrze tu od twierdzy',
+  workplaceDangerous: 'Pracownik zginął: następny przyjdzie za jakiś czas',
   houses: (housing, peasants) => `Mieści ${housing} · Chłopi ${peasants}`,
   stores: (list) => `Przechowuje ${list}`,
   upgrade: (wood, stone) => `Ulepsz twierdzę · ${wood} drewna, ${stone} kamienia`,

@@ -1,5 +1,6 @@
 // A floating "!" over every production building that has no worker: amber while it waits for a free peasant (the
-// housing limit is reached), red while no peasant can reach it.
+// housing limit is reached), red while no peasant can reach it or it
+// waits after its worker was killed.
 import * as THREE from 'three';
 import { OBJECT_KINDS } from '../sim/object-kind';
 import type { World } from '../sim/world';
@@ -18,7 +19,7 @@ export const VACANCY_MARKER_CONFIG = Object.freeze({
   barHeight: 0.6,
   gap: 0.12,
   noWorker: 0xf2b233,
-  cannotReach: 0xe0402f,
+  blocked: 0xe0402f,
 });
 
 export class VacancyMarkers implements WorldLayer {
@@ -55,14 +56,14 @@ export class VacancyMarkers implements WorldLayer {
     const phase = ((world.tickCount + tickFraction) / c.bobTicks) * Math.PI * 2;
     for (const object of world.objects()) {
       const status = world.productionState(object.id)?.status;
-      if (status !== 'noWorker' && status !== 'workerCannotReach') continue;
+      if (status !== 'noWorker' && status !== 'workerCannotReach' && status !== 'workplaceDangerous') continue;
       if (this.count >= c.capacity * 2) break;
       const { width, height } = OBJECT_KINDS[object.kind];
       const x = object.tx + width / 2;
       const z = object.ty + height / 2;
       const bob = Math.sin(phase + object.id) * c.bob;
       const foot = floorHeight(world.map, object.kind, object.tx, object.ty) + c.heightPerTile * Math.max(width, height) + bob;
-      this.color.set(status === 'noWorker' ? c.noWorker : c.cannotReach);
+      this.color.set(status === 'noWorker' ? c.noWorker : c.blocked);
       this.add(x, foot + c.barWidth + c.gap + c.barHeight / 2, z, c.barWidth, c.barHeight);
       this.add(x, foot + c.barWidth / 2, z, c.barWidth, c.barWidth);
     }

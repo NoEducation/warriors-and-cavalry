@@ -69,6 +69,8 @@ describe('POPULATION_CONFIG', () => {
       recoveryTicks: 40,
       hungerTicks: 50,
       fearRadius: 8,
+      dangerWaitTicks: [300, 600, 1200],
+      dangerMemoryTicks: 1200,
     });
     expect(Object.isFrozen(POPULATION_CONFIG)).toBe(true);
   });

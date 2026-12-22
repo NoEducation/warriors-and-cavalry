@@ -8,6 +8,7 @@ import { Economy, ECONOMY_CONFIG, type EconomyView } from './economy';
 import type { GameMap } from './game-map';
 import type { MapObject } from './map-object';
 import type { HappinessView } from './happiness';
+import type { JobDangerView } from './job-danger';
 import { OBJECT_KINDS, ObjectKind } from './object-kind';
 import type { HomeArea } from './home-area';
 import { Listeners } from './listeners';
@@ -313,6 +314,11 @@ export class World {
   /** Ticks the production building `objectId` is still skipped by job assignment (its worker could not reach it). */
   public jobSkipTicks(objectId: number): number {
     return this.realms.ownerOf(this.objectById(objectId))?.population.jobSkipTicks(objectId) ?? 0;
+  }
+
+  /** How dangerous the production building `objectId` is to its workers; null when none was killed there lately. */
+  public jobDanger(objectId: number): JobDangerView | null {
+    return this.realms.ownerOf(this.objectById(objectId))?.population.jobDanger(objectId) ?? null;
   }
 
   /** Ticks done in the current cycle of production building `objectId`, else null. Allocation-free, for per-frame use. */

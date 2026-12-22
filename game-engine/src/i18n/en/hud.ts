@@ -77,5 +77,6 @@ export const hud = {
     workerOnTheWay: 'worker on the way',
     workerDelivering: 'worker delivering',
     workerCannotReach: 'worker cannot reach',
+    workplaceDangerous: 'too dangerous',
   } satisfies Record<ProductionStatus, string> as Record<ProductionStatus, string>,
 };
