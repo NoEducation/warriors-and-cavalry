@@ -4,7 +4,7 @@ import { VILLAGE_ICONS } from './village-icons';
 import { ResourceKind } from '../sim/resource-kind';
 import { UnitKind } from '../sim/unit-kind';
 import { C, HAMMER, SHEAF, crenels, line, path, rect } from './icon-shapes';
-import { CREST, DICE, GLOBE, PLAY, SPEAKER, SWORDS } from './menu-icons';
+import { CREST, DICE, GLOBE, MAP, PLAY, SPEAKER, SWORDS } from './menu-icons';
 import { GOODS } from './goods-icons';
 import { PORTRAITS } from './soldier-icons';
 
@@ -47,6 +47,7 @@ export type IconName =
   | 'play'
   | 'swords'
   | 'globe'
+  | 'map'
   | 'dice'
   | 'crest'
   | 'speaker';
@@ -75,6 +76,7 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
   play: PLAY,
   swords: SWORDS,
   globe: GLOBE,
+  map: MAP,
   dice: DICE,
   crest: CREST,
   speaker: SPEAKER,

@@ -17,7 +17,7 @@ export interface MatchPlayers {
 
 /** The start menu's entries in display order. */
 const ENTRIES: MenuEntry<GameType>[] = [
-  { value: 'computer', label: (m) => m.menu.entries.computer, icon: 'play', primary: true,
+  { value: 'computer', label: (m) => m.menu.entries.computer, icon: 'knight', primary: true,
     setup: { levelLabel: (m) => m.menu.setup.computerLevel, hints: (m) => m.menu.setup.computerHints } },
   { value: 'raiders', label: (m) => m.menu.entries.raiders, icon: 'swords', primary: false,
     setup: { levelLabel: (m) => m.menu.setup.raiderLevel, hints: (m) => m.menu.setup.raiderHints } },

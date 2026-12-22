@@ -20,6 +20,13 @@ export const GLOBE =
   line(2.5, 5.5, 13.5, 5.5, 1, C.parchment) +
   line(2.5, 10.5, 13.5, 10.5, 1, C.parchment);
 
+/** Folded map with a trail and a destination. */
+export const MAP =
+  path('M1 3L6 1 10 3 15 1V13L10 15 6 13 1 15Z', C.parchment) +
+  path('M6 1L10 3V15L6 13Z', C.gold) +
+  `<path d="M2 12Q4 6 7 9T12 6" stroke="${C.banner}" fill="none" stroke-dasharray="1.5 1"/>` +
+  line(11, 4, 13.5, 6.5, 1, C.banner) + line(13.5, 4, 11, 6.5, 1, C.banner);
+
 /** A die showing five. */
 export const DICE =
   `<rect x="2" y="2" width="12" height="12" rx="2.5" fill="${C.parchment}"/>` +
