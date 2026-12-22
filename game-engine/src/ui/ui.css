@@ -1243,4 +1243,4 @@ body.in-menu .online-badge {
 @keyframes unfurl { from { opacity: 0; transform: translateY(-40px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .kingdom-end.intro section, .kingdom-end.intro::before { animation: none; } }
 
-body.finished :is(#hud, #resources, #build-bar) { visibility: hidden; }
+body.finished > :not(#game, .kingdom-end, #loading, #error, #vignette) { visibility: hidden; }

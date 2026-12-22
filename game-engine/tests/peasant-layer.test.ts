@@ -211,7 +211,7 @@ describe('PeasantLayer', () => {
     world.spawn(ObjectKind.WoodcutterHut, 30, 30);
     world.tick();
     const [worker] = world.peasants();
-    const crowd = Array.from({ length: 260 }, (_, index) => ({ ...worker, id: index + 1 }));
+    const crowd = Array.from({ length: 260 }, (_, index) => Object.assign(Object.create(worker), { id: index + 1 }));
     const scene = Object.create(world) as World;
     scene.peasants = () => crowd;
     const layer = new PeasantLayer();
