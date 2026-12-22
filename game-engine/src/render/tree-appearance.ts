@@ -1,5 +1,6 @@
 // How each tree looks: species, size, turn, lean and tint, derived from the map seed, the tile and its altitude.
 // Render-only: the simulation knows only "a tree stands here", so these looks never affect the world or its checksum.
+import { unevenGround } from '../sim/even-ground';
 import type { GameMap } from '../sim/game-map';
 import { MAPGEN_CONFIG } from '../sim/map-generator';
 import { fbm2 } from '../sim/noise';
@@ -77,7 +78,8 @@ export function treeAppearance(map: GameMap, tx: number, ty: number): TreeAppear
 function chooseSpecies(map: GameMap, tx: number, ty: number, h: (salt: number) => number): TreeSpecies {
   const c = TREE_APPEARANCE_CONFIG;
   if (h(SALT.dead) < c.deadShare) return TreeSpecies.Dead;
-  const altitude = (map.tileHeight(tx, ty) - c.lowAltitude) / (c.highAltitude - c.lowAltitude);
+  // The plain is nearly level, so altitude means the rolling hills it was evened from; else birches would cover it.
+  const altitude = (unevenGround(map.tileHeight(tx, ty)) - c.lowAltitude) / (c.highAltitude - c.lowAltitude);
   const patch = fbm2((map.seed + SALT.patch) | 0, tx * c.patchScale, ty * c.patchScale, c.patchOctaves);
   const score = altitude + c.patchWeight * 2 * (patch - 0.5) + c.jitterWeight * 2 * (h(SALT.jitter) - 0.5);
   if (score < c.birchBelow) return TreeSpecies.Birch;

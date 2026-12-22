@@ -12,6 +12,10 @@ export const PEASANT_POSE_CONFIG = Object.freeze({
   strideTiles: 0.5,
   legSwing: 30 * DEG,
   armSwing: 25 * DEG,
+  /** Bend of the knee of the leg swinging forward and of the one bearing weight, and of a walker's elbows. */
+  kneeLift: 52 * DEG,
+  kneeGive: 6 * DEG,
+  walkElbow: 24 * DEG,
   /** Body lift at the middle of each stride. */
   bob: 0.02,
   carryLean: 15 * DEG,
@@ -23,6 +27,10 @@ export const PEASANT_POSE_CONFIG = Object.freeze({
   workRaise: 120 * DEG,
   /** Share of the work period spent raising the tool; the rest is the strike. */
   workRaiseShare: 0.7,
+  /** Bend of the elbows with the tool raised, and of the knees and elbows of a peasant standing still. */
+  workElbow: 62 * DEG,
+  idleKnee: 4 * DEG,
+  idleElbow: 14 * DEG,
   /** Forward dip of the torso as the tool comes down. */
   workDip: 10 * DEG,
   idlePeriod: 4,
@@ -57,6 +65,13 @@ export interface Pose {
   /** Sideways shoulder turns for soldiers. */
   leftYaw?: number;
   rightYaw?: number;
+  /** How far the knees and elbows bend, in radians; 0 or left out for a straight limb. */
+  leftKnee?: number;
+  rightKnee?: number;
+  leftElbow?: number;
+  rightElbow?: number;
+  /** Turns the left forearm's bend about the upper arm: 0 folds it forward and up. */
+  leftRoll?: number;
   tool: number;
 }
 
@@ -68,15 +83,21 @@ export function peasantPose(input: PoseInput, out: Pose): Pose {
   out.leftLeg = 0;
   out.rightLeg = 0;
   out.tool = 0;
+  out.leftRoll = 0;
+  out.leftKnee = out.rightKnee = c.idleKnee;
+  out.leftElbow = out.rightElbow = c.idleElbow;
   if (input.activity === 'walk' || input.activity === 'carry') {
     const cycle = 2 * Math.PI * (input.distance / (2 * c.strideTiles) + input.phase);
     const swing = Math.sin(cycle);
     out.leftLeg = c.legSwing * swing;
     out.rightLeg = -out.leftLeg;
     out.bob = c.bob * Math.abs(Math.cos(cycle));
+    bendKnees(cycle, c.kneeLift, c.kneeGive, out);
     if (input.activity === 'walk') {
       out.leftArm = -c.armSwing * swing;
       out.rightArm = -out.leftArm;
+      out.leftElbow = c.walkElbow * (1 - 0.6 * swing);
+      out.rightElbow = c.walkElbow * (1 + 0.6 * swing);
     } else {
       out.lean = c.carryLean;
       out.leftArm = c.carryArm - c.carrySwing * swing;
@@ -87,6 +108,9 @@ export function peasantPose(input: PoseInput, out: Pose): Pose {
     const raised = s < c.workRaiseShare ? s / c.workRaiseShare : (1 - s) / (1 - c.workRaiseShare);
     out.rightArm = c.workRaise * raised;
     out.leftArm = 0.8 * out.rightArm;
+    out.rightElbow = c.idleElbow + (c.workElbow - c.idleElbow) * raised;
+    out.leftElbow = 1.3 * out.rightElbow;
+    out.leftKnee = out.rightKnee = c.kneeGive + c.workDip * (1 - raised);
     out.lean = s < c.workRaiseShare ? 0 : c.workDip * (1 - raised);
   } else {
     const sway = c.idleSway * Math.sin(2 * Math.PI * (input.time / c.idlePeriod + input.phase));
@@ -94,6 +118,13 @@ export function peasantPose(input: PoseInput, out: Pose): Pose {
     out.rightArm = -sway;
   }
   return out;
+}
+
+/** Bends the knee of the leg swinging forward in a walk `cycle` (radians) by `lift`, and the other by `give`. */
+export function bendKnees(cycle: number, lift: number, give: number, out: Pose): void {
+  const forward = Math.cos(cycle);
+  out.leftKnee = give + lift * Math.max(0, forward);
+  out.rightKnee = give + lift * Math.max(0, -forward);
 }
 
 /** The peasant `peasantId`'s phase in [0, 1): where in its work and idle cycles it starts. Same id, same phase. */

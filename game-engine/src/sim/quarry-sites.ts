@@ -3,6 +3,7 @@
 // `iron-sites.ts`) lies on flat coastal lowland and is the only place iron mines may.
 import { QUARRY_GROWTH_CONFIG, QuarrySiteGrower, type HeightGrid, type QuarryCore, type SiteGrowthConfig } from './quarry-site-grower';
 import { hash2 } from './rng';
+import { TileCounts } from './tile-counts';
 import { TileType } from './tiles';
 
 export type { HeightGrid } from './quarry-site-grower';
@@ -98,10 +99,20 @@ export class QuarrySites {
     const c = this.config;
     const apart = (s: QuarrySite, tx: number, ty: number, d: number): boolean =>
       Math.max(Math.abs(s.tx - tx), Math.abs(s.ty - ty)) >= d;
+    // The search changes no heights, so every tile's type is worked out once. Few spots have enough rock (or shore) round
+    // them, so that count comes first.
+    const types = new Uint8Array(grid.width * grid.height);
+    for (let i = 0; i < types.length; i++) types[i] = classify(i % grid.width, Math.floor(i / grid.width));
+    const typeAt = (tx: number, ty: number): TileType => types[ty * grid.width + tx] as TileType;
+    const lowland = c.place === 'lowland';
+    const near = new TileCounts(types, grid.width, lowland ? [TileType.Sand, TileType.Water] : [TileType.Rock]);
+    const least = lowland ? c.minShoreTiles : c.minRockTiles;
+    const side = c.coreSize + 2 * c.ringWidth;
     const candidates: { tx: number; ty: number; order: number }[] = [];
     for (let ty = c.ringWidth; ty + c.coreSize + c.ringWidth <= grid.height; ty += c.stride) {
       for (let tx = c.ringWidth; tx + c.coreSize + c.ringWidth <= grid.width; tx += c.stride) {
-        const fits = c.place === 'lowland' ? this.isLowland(grid, tx, ty, classify) : this.isFoothill(grid, tx, ty, classify);
+        if (near.within(tx - c.ringWidth, ty - c.ringWidth, side, side) < least) continue;
+        const fits = lowland ? this.isLowland(grid, tx, ty, typeAt) : this.isFoothill(grid, tx, ty, typeAt);
         if (fits) candidates.push({ tx, ty, order: hash2((seed ^ c.seedSalt) | 0, tx, ty) });
       }
     }

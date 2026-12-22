@@ -1,6 +1,9 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Pose } from '../src/render/peasant-pose';
 import { soldierPose, type SoldierMotion } from '../src/render/soldier-pose';
+import { PEASANT_JOINTS } from '../src/render/peasant-parts';
+import { PeasantRig } from '../src/render/peasant-rig';
 import { UnitKind } from '../src/sim/unit-kind';
 
 const { Spearman, Knight, Archer } = UnitKind;
@@ -26,7 +29,7 @@ describe('soldier poses', () => {
     const lunge = pose(Spearman, { strikeAge: 3 });
     expect(lunge.lean).toBeGreaterThan(guard.lean);
     expect(lunge.rightArm).toBeGreaterThan(guard.rightArm + 0.7);
-    expect(Math.abs(lunge.rightArm + lunge.tool - lunge.lean)).toBeLessThan(0.15);
+    expect(Math.abs(lunge.rightArm + lunge.rightElbow! + lunge.tool - lunge.lean)).toBeLessThan(0.15);
     expect(pose(Spearman, { strikeAge: 6 })).toEqual(guard);
   });
 
@@ -35,15 +38,23 @@ describe('soldier poses', () => {
     const swung = pose(Knight, { strikeAge: 4 });
     expect(raised.rightArm).toBeGreaterThan(raised.leftArm + 0.5);
     expect(raised.rightYaw!).toBeLessThan(swung.rightYaw!);
-    expect(raised.rightArm + raised.tool).toBeGreaterThan(swung.rightArm + swung.tool + 0.7);
+    const blade = (p: Pose): number => p.rightArm + p.rightElbow! + p.tool;
+    expect(blade(raised)).toBeGreaterThan(blade(swung) + 0.7);
   });
 
   it('raises the bow upright at release, draws the other hand back and keeps the knife motion different', () => {
     const draw = pose(Archer, { strikeAge: 2 });
     expect(draw.rightArm).toBeGreaterThan(1.4);
-    expect(Math.abs(draw.rightArm + draw.tool - draw.lean)).toBeLessThan(0.1);
-    expect(draw.leftYaw!).toBeLessThan(-0.7);
+    expect(Math.abs(draw.rightArm + draw.rightElbow! + draw.tool - draw.lean)).toBeLessThan(0.1);
+    expect(draw.rightElbow!).toBeCloseTo(0); // the bow arm is straight, as `bowPosition` expects
+    // The other hand is back at the cheek, its elbow out to the side.
+    const rig = new PeasantRig();
+    const out = rig.createMatrices();
+    rig.pose(new THREE.Matrix4(), draw, out);
+    const hand = new THREE.Vector3(0, PEASANT_JOINTS.hand - PEASANT_JOINTS.elbow, 0).applyMatrix4(out.leftForearm);
+    expect(hand.distanceTo(new THREE.Vector3(0.06, 0.73, 0.1))).toBeLessThan(0.12);
+    expect(new THREE.Vector3().setFromMatrixPosition(out.leftForearm).x).toBeGreaterThan(0.2);
     expect(pose(Archer, { strikeAge: 4 }).leftArm).toBeLessThan(draw.leftArm);
-    expect(pose(Archer, { strikeAge: 2, knife: true }).leftYaw).toBe(0);
+    expect(pose(Archer, { strikeAge: 2, knife: true }).leftRoll).toBe(0);
   });
 });

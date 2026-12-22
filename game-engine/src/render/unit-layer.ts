@@ -1,10 +1,12 @@
 // Every soldier and raider of a world, drawn each frame one tick behind the simulation from the peasants' body parts:
-// each player slot in its colours (see `playerColors`), rust-red raiders; a Spearman in a helmet with a shield and spear, an Archer in a hood
+// each player slot in its colours (see `playerColors`), rust-red raiders; a Spearman in a kettle hat and jerkin with a shield and spear, an Archer in a hood
 // with a quiver and a longbow.
 import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { hash2 } from '../sim/rng';
 import type { Owner } from '../sim/owner';
+import { FigureShadows } from './figure-shadows';
+import { FigureView } from './figure-view';
 import { SiegeLayer } from './siege-layer';
 import { isSiege, UnitKind } from '../sim/unit-kind';
 import type { UnitView } from '../sim/unit-view';
@@ -35,6 +37,7 @@ export class UnitLayer implements WorldLayer {
   public readonly object = new THREE.Group();
   private readonly siege = new SiegeLayer(this.object);
   private readonly meshes = new PeasantMeshes(this.object, UNIT_RENDER_CONFIG.initialCapacity, 'unit', UNIT_PARTS);
+  private readonly shadows = new FigureShadows(this.object, UNIT_RENDER_CONFIG.initialCapacity);
   private readonly tracks = new PeasantTracks((world) => world.units());
   private readonly rig = new PeasantRig();
   private readonly parts = this.rig.createMatrices();
@@ -46,6 +49,9 @@ export class UnitLayer implements WorldLayer {
   private readonly aim = new THREE.Vector3();
   private readonly corpses = new UnitCorpses();
   private readonly fall = new THREE.Quaternion();
+
+  /** Draws the figures `view` sees; without one, all of them in full detail. */
+  public constructor(private readonly view = new FigureView()) {}
 
   /**
    * Places every unit of `world` (reading it only) one tick behind the simulation, `tickFraction` of the way between
@@ -65,11 +71,13 @@ export class UnitLayer implements WorldLayer {
     }
     this.corpses.end(world.tickCount);
     this.meshes.ensure(count + this.corpses.bodies().length);
-    this.meshes.begin();
+    this.meshes.begin(this.view.detailed);
+    this.shadows.begin(count);
     const time = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
     for (const body of this.corpses.bodies()) this.drawBody(body, world.tickCount + tickFraction);
     for (const unit of world.units()) this.draw(world, unit, tickFraction, time);
     this.meshes.end();
+    this.shadows.end();
   }
 
   /** Where unit `unit` is drawn this frame (its feet), into `out`; for health bars and selection rings. */
@@ -84,6 +92,7 @@ export class UnitLayer implements WorldLayer {
   public dispose(): void {
     this.siege.dispose();
     this.meshes.dispose();
+    this.shadows.dispose();
     this.object.clear();
     this.tracks.clear();
     this.corpses.clear();
@@ -108,6 +117,7 @@ export class UnitLayer implements WorldLayer {
       this.tracks.face(unit.id, heading);
     }
     if (isSiege(unit.kind)) return this.siege.draw(unit, this.position, heading, age);
+    if (!this.view.sees(this.position)) return;
     const knife = striking && unit.lastStrikeWithKnife;
     soldierPose({
       kind: unit.kind, distance: moving ? this.tracks.distance(unit.id, tickFraction) : null,
@@ -117,6 +127,7 @@ export class UnitLayer implements WorldLayer {
       this.pose.rightArm = 2.45 + 0.27 * Math.sin(this.finaleTime * 5 + unit.id);
       this.pose.lean = 0;
     }
+    this.shadows.push(this.position, UNIT_RENDER_CONFIG.shadowHeight * (unit.kind === UnitKind.Berserker ? BULK.y : 1));
     this.position.y += this.pose.bob;
     this.body.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);
     this.pushFigure(unit.kind, unit.owner, knife);
@@ -124,6 +135,7 @@ export class UnitLayer implements WorldLayer {
 
   /** Draws `body` lying on its back where it fell, sunk as far as it has at world time `time` (in ticks). */
   private drawBody(body: Fallen, time: number): void {
+    if (!this.view.sees(body.position)) return;
     peasantPose({ activity: 'idle', distance: 0, time: 0, phase: 0 }, this.pose);
     this.pose.leftYaw = this.pose.rightYaw = 0;
     this.position.copy(body.position);
@@ -139,12 +151,7 @@ export class UnitLayer implements WorldLayer {
     if (kind === UnitKind.Berserker) this.body.scale(BULK);
     this.rig.pose(this.body, this.pose, this.parts);
     const m = this.meshes;
-    m.push(PeasantPart.Leg, this.parts.leftLeg);
-    m.push(PeasantPart.Leg, this.parts.rightLeg);
-    m.push(PeasantPart.Arm, this.parts.leftArm);
-    m.push(PeasantPart.Arm, this.parts.rightArm);
-    m.push(PeasantPart.Torso, this.parts.torso, this.tint.set(palette.tunic));
-    m.push(PeasantPart.Head, this.parts.head);
+    m.pushBody(this.parts, this.tint.set(palette.tunic));
     switch (kind) {
       case UnitKind.Archer:
         m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(palette.hood));
@@ -159,12 +166,13 @@ export class UnitLayer implements WorldLayer {
       case UnitKind.Knight:
         m.push(PeasantPart.Plate, this.parts.torso);
         m.push(PeasantPart.KnightHelm, this.parts.head);
-        m.push(PeasantPart.HeaterShield, this.parts.leftArm, this.tint.set(palette.shield));
+        m.push(PeasantPart.HeaterShield, this.parts.leftForearm, this.tint.set(palette.shield));
         m.push(PeasantPart.Sword, this.parts.tool);
         break;
       case UnitKind.Spearman:
         m.push(PeasantPart.Helmet, this.parts.head, this.tint.set(palette.helmet));
-        m.push(PeasantPart.Shield, this.parts.leftArm, this.tint.set(palette.shield));
+        m.push(PeasantPart.Jerkin, this.parts.torso);
+        m.push(PeasantPart.Shield, this.parts.leftForearm, this.tint.set(palette.shield));
         m.push(PeasantPart.Spear, this.parts.tool);
         break;
     }

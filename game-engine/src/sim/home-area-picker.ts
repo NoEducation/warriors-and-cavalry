@@ -4,6 +4,7 @@ import type { GameMap } from './game-map';
 import { type HomeArea, tileInArea, tileInCore } from './home-area';
 import { HOME_AREA_CONFIG } from './home-area-config';
 import { hash2 } from './rng';
+import { TileCounts } from './tile-counts';
 import { TileType } from './tiles';
 
 /** Heights are stored as float32, so a range of exactly the limit can read slightly above it. */
@@ -23,8 +24,9 @@ export class HomeAreaPicker {
   public pick(map: GameMap): HomeArea[] {
     const c = HOME_AREA_CONFIG;
     const spots = this.flatSpots(map);
+    const water = new TileCounts(map.tiles, map.width, [TileType.Water]);
     for (const share of c.landSharesPercent) {
-      const qualifying = spots.filter((spot) => this.landPercentAtLeast(map, spot, share));
+      const qualifying = spots.filter((spot) => this.landPercentAtLeast(water, spot, share));
       if (qualifying.length > 0) return this.choose(map, qualifying);
     }
     return [];
@@ -102,19 +104,19 @@ export class HomeAreaPicker {
     return max - min <= HOME_AREA_CONFIG.coreMaxRange + RANGE_TOLERANCE;
   }
 
-  private landPercentAtLeast(map: GameMap, spot: Spot, percent: number): boolean {
+  /** True when at least `percent` of the circle round `spot` is land, given the map's `water` tiles. */
+  private landPercentAtLeast(water: TileCounts, spot: Spot, percent: number): boolean {
     const area: HomeArea = { slot: 0, cx: spot.cx, cy: spot.cy, radius: HOME_AREA_CONFIG.radius };
-    const r = area.radius;
-    let land = 0;
+    let wet = 0;
     let total = 0;
-    for (let ty = spot.cy - r; ty <= spot.cy + r; ty++) {
-      for (let tx = spot.cx - r; tx <= spot.cx + r; tx++) {
-        if (!tileInArea(area, tx, ty)) continue;
-        total++;
-        if (map.tileAt(tx, ty) !== TileType.Water) land++;
-      }
+    // Row by row down the circle, each row as wide as the circle is there.
+    for (let ty = spot.cy - area.radius; ty <= spot.cy + area.radius; ty++) {
+      let half = 0;
+      while (tileInArea(area, spot.cx + half + 1, ty)) half++;
+      total += 2 * half + 1;
+      wet += water.within(spot.cx - half, ty, 2 * half + 1, 1);
     }
-    return land * 100 >= percent * total;
+    return (total - wet) * 100 >= percent * total;
   }
 }
 

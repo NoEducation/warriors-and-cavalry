@@ -8,6 +8,8 @@ import { BuildingMeshFactory } from './building-mesh-factory';
 import { DepositRocks } from './deposit-rocks';
 import { disposeObject } from './dispose-object';
 import { FarmCrops } from './farm-crops';
+import { FigureView } from './figure-view';
+import { GrassLayer } from './grass/grass-layer';
 import { HealthBars } from './health-bars';
 import { HomeAreaLayer } from './home-area-layer';
 import { KingdomFinale } from './kingdom-finale';
@@ -36,6 +38,8 @@ export class WorldView {
   private readonly layers: WorldLayer[] = [];
   private readonly effects = new KingdomFinale();
   private unitLayer: UnitLayer | null = null;
+  private grass: GrassLayer | null = null;
+  private readonly figureView = new FigureView();
 
   /** Creates the scene with background, fog and lights; no world is shown until `showWorld`. */
   public constructor() {
@@ -60,7 +64,9 @@ export class WorldView {
     this.clearWorld();
     this.terrainChunks = terrain ? this.terrainBuilder.fromData(terrain) : this.terrainBuilder.build(map);
     this.scene.add(this.terrainChunks);
+    this.grass = new GrassLayer(world);
     this.layers.push(
+      this.grass,
       new WaterLayer(map),
       new TreeShadowLayer(world),
       new TreeLayer(world),
@@ -71,14 +77,23 @@ export class WorldView {
       new ProductionLabels(world),
       new FarmCrops(world),
       new MillSails(world),
-      new PeasantLayer(),
-      new AnimalLayer(),
+      new PeasantLayer(this.figureView),
+      new AnimalLayer(this.figureView),
       new MountainMist(map),
       new BirdFlocks(world),
     );
-    this.unitLayer = new UnitLayer();
+    this.unitLayer = new UnitLayer(this.figureView);
     this.layers.push(this.unitLayer, new ArrowFlights(), new HealthBars(this.unitLayer), new VacancyMarkers());
     for (const layer of this.layers) this.scene.add(layer.object);
+  }
+
+  /**
+   * Says that `camera` looks at `focus` from `distance` away: grass grows there, and only figures in view are drawn.
+   * Call before `update` or `finale` whenever the camera may have moved; before the first call every figure is drawn.
+   */
+  public look(camera: THREE.Camera, focus: { readonly x: number; readonly z: number }, distance: number): void {
+    this.figureView.aim(camera, distance);
+    this.grass?.look(focus.x, focus.z, distance);
   }
 
   /**
@@ -128,5 +143,6 @@ export class WorldView {
     this.terrainChunks = null;
     this.layers.length = 0;
     this.unitLayer = null;
+    this.grass = null;
   }
 }

@@ -1,7 +1,7 @@
 // Distance drives marching. The simulation's strike tick starts one attack, including the return to guard.
 import { ARROW_TIMING } from '../sim/arrow-timing';
 import { UnitKind } from '../sim/unit-kind';
-import type { Pose } from './peasant-pose';
+import { bendKnees, type Pose } from './peasant-pose';
 
 const DEG = Math.PI / 180;
 export const SOLDIER_POSE_CONFIG = Object.freeze({
@@ -34,6 +34,7 @@ export function soldierPose(motion: SoldierMotion, out: Pose): void {
   const c = SOLDIER_POSE_CONFIG;
   const heavy = kind === UnitKind.Knight || kind === UnitKind.Berserker;
   const bow = kind === UnitKind.Archer && !knife;
+  const shield = kind === UnitKind.Spearman || kind === UnitKind.Knight;
   const marching = distance !== null;
   const cycle = 2 * Math.PI * (phase + (marching ? distance / (2 * c.strideTiles) : time / c.idleSeconds));
   const swing = Math.sin(cycle);
@@ -43,12 +44,18 @@ export function soldierPose(motion: SoldierMotion, out: Pose): void {
   out.rightLeg = -out.leftLeg;
   out.bob = marching ? (heavy ? 0.024 : 0.032) * Math.abs(Math.cos(cycle)) : 0.006 * (1 + breath);
   out.lean = (marching ? 6 : 1 + breath) * DEG;
-  out.leftYaw = out.rightYaw = 0;
-  out.leftArm = (bow ? 10 - 23 * step : 28 - 10 * step) * DEG;
-  out.rightArm = (20 + 15 * step + 3 * breath) * DEG;
+  // A shield is held across the body; an archer's free arm swings.
+  out.leftYaw = shield ? -0.75 : 0;
+  out.rightYaw = out.leftRoll = 0;
+  out.leftArm = (bow ? 4 - 23 * step : 14 - 8 * step) * DEG;
+  out.rightArm = (4 + 15 * step + 3 * breath) * DEG;
+  out.leftElbow = (bow ? 24 - 12 * step : 66 + 3 * breath) * DEG;
+  out.rightElbow = (bow ? 34 : 46 + 5 * step) * DEG;
+  if (marching) bendKnees(cycle, (heavy ? 40 : 54) * DEG, 7 * DEG, out);
+  else out.leftKnee = out.rightKnee = 5 * DEG;
   // Steady the equipment as the hand swings. Each kind has a different resting angle.
   const carry = bow ? -14 : heavy ? 47 : 32;
-  out.tool = (carry + 5 * step + 2 * breath) * DEG + out.lean - out.rightArm;
+  out.tool = (carry + 5 * step + 2 * breath) * DEG + out.lean - out.rightArm - out.rightElbow;
   if (strikeAge === null || strikeAge >= c.strikeTicks) return;
 
   const age = strikeAge;
@@ -60,9 +67,14 @@ export function soldierPose(motion: SoldierMotion, out: Pose): void {
     const draw = ready * (1 - ease(age, ARROW_TIMING.releaseTicks, 3.4));
     out.rightArm += (Math.PI / 2 - out.rightArm) * weight;
     out.rightYaw = c.bowYaw * weight;
-    out.leftYaw = -1.05 * draw;
+    // Bow arm straight out; the other elbow goes out to the side and folds the hand back to the cheek.
+    out.rightElbow *= 1 - weight;
+    out.leftYaw = 0.7 * draw;
     out.leftArm += (Math.PI / 2 - out.leftArm) * draw - 0.35 * (weight - draw);
-    out.tool = out.lean - out.rightArm - 14 * DEG * (1 - weight);
+    out.leftRoll = -draw;
+    out.leftElbow += (137 * DEG - out.leftElbow) * draw;
+    out.leftKnee = out.rightKnee = 5 * DEG;
+    out.tool = out.lean - out.rightArm - out.rightElbow - 14 * DEG * (1 - weight);
     return;
   }
 
@@ -72,12 +84,17 @@ export function soldierPose(motion: SoldierMotion, out: Pose): void {
   out.leftArm += 22 * DEG * weight;
   out.leftLeg += 13 * DEG * hit;
   out.rightLeg -= 13 * DEG * hit;
+  out.leftKnee = (out.leftKnee ?? 0) + 24 * DEG * hit;
+  // The arm folds as it winds up and straightens into the blow.
+  const elbow = out.rightElbow;
+  out.rightElbow = elbow * (1 - 0.85 * hit) + 30 * DEG * windup;
   if (heavy) {
-    out.rightArm += (87 * windup + 50 * hit) * DEG;
+    out.tool += elbow - out.rightElbow;
+    out.rightArm += (87 * windup + 62 * hit) * DEG;
     out.rightYaw = -0.5 * windup + 0.55 * hit;
     out.tool += (-35 * windup - 90 * hit) * DEG;
   } else {
-    out.rightArm += (70 * hit - 24 * windup) * DEG;
-    out.tool = out.lean - out.rightArm + (carry * (1 - weight) + 10 * windup) * DEG;
+    out.rightArm += (80 * hit - 34 * windup) * DEG;
+    out.tool = out.lean - out.rightArm - out.rightElbow + (carry * (1 - weight) + 10 * windup) * DEG;
   }
 }

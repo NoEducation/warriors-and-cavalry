@@ -1,21 +1,28 @@
-// Low-poly peasant part shapes in vertex colours, one geometry per part, each with its joint at the origin.
+// Peasant and soldier part shapes in vertex colours, one geometry per part, each with its joint at the origin.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { profileGeometry, type FigureProfile } from './figure-profile';
-import { type PartPiece, PEASANT_PART_PIECES, type PeasantPart } from './peasant-parts';
+import type { PartPiece } from './figure/part-piece';
+import { PEASANT_PART_PIECES, type PeasantPart } from './peasant-parts';
+
+/** `profile` with half the sides and no cloth folds, which too few sides could not show. */
+function lighter(profile: FigureProfile): FigureProfile {
+  return { ...profile, sides: Math.max(4, Math.ceil(profile.sides / 2)), folds: 0 };
+}
 
 export class PeasantGeometryFactory {
   /**
    * Builds the geometry of `part` from its pieces: non-indexed with `position`, flat `normal` and `color` attributes,
-   * its joint at the origin, facing +z. Call once per part per layer; the caller owns and disposes the result.
+   * its joint at the origin, facing +z. `light` makes a shape with about half the triangles, for a distant camera.
+   * Call once per part per layer; the caller owns and disposes the result.
    */
-  public create(part: PeasantPart): THREE.BufferGeometry {
-    return this.merge(PEASANT_PART_PIECES[part], `peasant part ${part}`);
+  public create(part: PeasantPart, light = false): THREE.BufferGeometry {
+    return this.merge(PEASANT_PART_PIECES[part], `peasant part ${part}`, light);
   }
 
   /** Merges `pieces` into one geometry as `create` does; `what` names it in the error when merging fails. */
-  public merge(pieces: readonly (PartPiece | FigureProfile)[], what: string): THREE.BufferGeometry {
-    const parts = pieces.map((piece) => 'rings' in piece ? profileGeometry(piece) : this.box(piece));
+  public merge(pieces: readonly (PartPiece | FigureProfile)[], what: string, light = false): THREE.BufferGeometry {
+    const parts = pieces.map((piece) => 'rings' in piece ? profileGeometry(light ? lighter(piece) : piece) : this.box(piece));
     const geometry = mergeGeometries(parts);
     for (const part of parts) part.dispose();
     if (!geometry) throw new Error(`${what} could not be merged`);

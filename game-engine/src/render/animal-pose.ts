@@ -13,7 +13,11 @@ export const ANIMAL_POSE_CONFIG = Object.freeze({
   /** A still deer grazes for the first part of each cycle; a still wolf sits for the first part of its own. */
   grazeCycle: 9,
   grazeShare: 0.5,
-  grazeDip: 55 * DEG,
+  /** The neck reaches down this far to graze, and the head turns back up by this share of it. */
+  grazeDip: 126 * DEG,
+  grazeLift: 0.52,
+  /** Bend of a knee as its leg swings forward. */
+  kneeLift: 58 * DEG,
   sitCycle: 14,
   sitShare: 0.6,
   /** Share of a cycle spent lowering the head or sitting down (and again getting up). */
@@ -26,8 +30,13 @@ const PHASE_SEED = 0xa11e;
 export interface AnimalPose {
   legSwing: number;
   headDip: number;
+  /** Bend of the knees of the two diagonal pairs of legs: front left with hind right, and the other two. */
+  kneeA: number;
+  kneeB: number;
   sit: number;
 }
+
+const STILL: AnimalPose = Object.freeze({ legSwing: 0, headDip: 0, sit: 0, kneeA: 0, kneeB: 0 });
 
 /**
  * The pose of animal `id` of `kind`: while `moving`, legs swing with the `distance` walked; standing still, a deer
@@ -40,11 +49,16 @@ export function animalPose(kind: AnimalKind, moving: boolean, distance: number, 
   if (moving) {
     const stride = deer ? c.deerStrideTiles : c.wolfStrideTiles;
     const swing = deer ? c.deerLegSwing : c.wolfLegSwing;
-    return { legSwing: swing * Math.sin(2 * Math.PI * (distance / stride + phase)), headDip: 0, sit: 0 };
+    const cycle = 2 * Math.PI * (distance / stride + phase);
+    const forward = Math.cos(cycle);
+    return {
+      legSwing: swing * Math.sin(cycle), headDip: 0, sit: 0,
+      kneeA: c.kneeLift * Math.max(0, forward), kneeB: c.kneeLift * Math.max(0, -forward),
+    };
   }
   const s = time / (deer ? c.grazeCycle : c.sitCycle) + phase;
   const t = s - Math.floor(s);
   const share = deer ? c.grazeShare : c.sitShare;
   const amount = Math.max(0, Math.min(1, t / c.transition, (share - t) / c.transition));
-  return deer ? { legSwing: 0, headDip: c.grazeDip * amount, sit: 0 } : { legSwing: 0, headDip: 0, sit: amount };
+  return deer ? { ...STILL, headDip: c.grazeDip * amount } : { ...STILL, sit: amount };
 }

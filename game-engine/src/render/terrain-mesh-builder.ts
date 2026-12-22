@@ -1,4 +1,4 @@
-// Flat-shaded terrain built from a GameMap's corner heights and tile types, split into square chunks; colours come
+// Terrain (soft lowlands, faceted rock) built from a GameMap's corner heights and tile types, split into square chunks; colours come
 // from terrainColor per corner, with a per-triangle speckle; each vertex carries its tile type as `surface`, which picks
 // the fine per-pixel detail the terrain material draws.
 import * as THREE from 'three';
@@ -18,6 +18,8 @@ export const TERRAIN_MESH_CONFIG = Object.freeze({
 });
 
 const VERTS_PER_TILE = 6;
+/** Ground shaded as one soft surface; rock, cut stone and the seabed keep a facet per triangle. */
+const SOFT: ReadonlySet<TileType> = new Set([TileType.Grass, TileType.Sand, TileType.IronOre]);
 
 /** A rectangle of tiles: first tile (x0, y0) and size in tiles. */
 interface TileRect {
@@ -105,7 +107,7 @@ export class TerrainMeshBuilder {
         for (let k = 0; k < 4; k++) terrainCornerColor(map, type, cx[k], cy[k], corner[k], scratch).multiplyScalar(shade);
         // Corners a, b, c, d; split along the b-c diagonal, which heightfieldRaycast tests too.
         for (const [n, k] of [0, 2, 1, 1, 2, 3].entries()) {
-          const speckle = 1 + TERRAIN_MESH_CONFIG.speckle * 2 * (hash2(map.seed, tx * 2 + (n < 3 ? 0 : 1), ty) - 0.5);
+          const speckle = SOFT.has(type) ? 1 : 1 + TERRAIN_MESH_CONFIG.speckle * 2 * (hash2(map.seed, tx * 2 + (n < 3 ? 0 : 1), ty) - 0.5);
           positions[i * 3] = cx[k];
           positions[i * 3 + 1] = map.heightAt(cx[k], cy[k]);
           positions[i * 3 + 2] = cy[k];
@@ -124,7 +126,20 @@ export class TerrainMeshBuilder {
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geometry.computeVertexNormals();
     const normals = geometry.getAttribute('normal').array as Float32Array;
+    this.soften(map, positions, normals, surfaces);
     return { positions, colors, normals, surfaces };
+  }
+
+  /** Gives the vertices of soft ground the slope of the height grid at their corner instead of their triangle's. */
+  private soften(map: GameMap, positions: Float32Array, normals: Float32Array, surfaces: Float32Array): void {
+    const height = (cx: number, cy: number): number => map.heightAt(Math.min(map.width, Math.max(0, cx)), Math.min(map.height, Math.max(0, cy)));
+    const normal = new THREE.Vector3();
+    for (let i = 0; i < surfaces.length / 2; i++) {
+      if (!SOFT.has(surfaces[i * 2] as TileType)) continue;
+      const [cx, cy] = [positions[i * 3], positions[i * 3 + 2]];
+      normal.set((height(cx - 1, cy) - height(cx + 1, cy)) / 2, 1, (height(cx, cy - 1) - height(cx, cy + 1)) / 2);
+      normal.normalize().toArray(normals, i * 3);
+    }
   }
 }
 
