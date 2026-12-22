@@ -1,5 +1,5 @@
 // GLSL for the terrain's fine detail: per-pixel patterns over the per-corner colours, chosen by the tile's surface (its
-// tile type) — grass blades, straw and soil flecks, sand grain, rock cracks, broken limestone blocks, and the rusty iron bog
+// tile type) — grass blades and straw, sand grain, rock cracks, broken limestone blocks, and the rusty iron bog
 // with its pools. Patterns fade out where a screen pixel covers too much ground for them, so far terrain never shimmers.
 
 /** Declarations added to the vertex shader: the surface attribute and the ground position for the fragment shader. */
@@ -48,22 +48,38 @@ float tdFade(float freq) {
   return 1.0 - smoothstep(0.3, 0.85, max(w.x, w.y));
 }
 
+// Short strokes lying every way, 'freq' cells per tile: the look of grass blades seen from above, -0.5 to 0.5.
+float tdBlades(vec2 p, float freq) {
+  // Gone well before a stroke is a pixel wide, or the strokes would crawl like worms.
+  vec2 w = fwidth(p) * freq;
+  float near = 1.0 - smoothstep(0.08, 0.22, max(w.x, w.y));
+  if (near <= 0.0) return 0.0;
+  vec2 q = p * freq;
+  vec2 cell = floor(q);
+  float angle = 6.2832 * tdHash(cell);
+  vec2 along = vec2(cos(angle), sin(angle));
+  vec2 d = fract(q) - 0.5;
+  float across = abs(dot(d, vec2(-along.y, along.x)) + 0.12 * dot(d, along) * dot(d, along) * 4.0);
+  float stroke = (1.0 - smoothstep(0.05, 0.16, across)) * (1.0 - smoothstep(0.3, 0.5, length(d)));
+  return stroke * (tdHash(cell + 31.0) - 0.35) * near;
+}
+
 vec3 tdGrass(vec3 base, vec2 p) {
-  float clump = tdNoise(p * 1.7);
-  float blades = tdNoise(vec2(p.x * 9.0 + p.y * 2.5, p.y * 3.0 - p.x * 1.2));
-  float v = 1.0 + 0.13 * (blades - 0.5) * tdFade(9.0) + 0.14 * (clump - 0.5) * tdFade(1.7);
-  vec3 c = base * v * mix(vec3(1.0), vec3(0.93, 1.06, 0.9), smoothstep(0.55, 0.85, clump));
-  float fleck = tdHash(floor(p * 6.0));
-  // Round flecks, not whole grid cells.
-  float near = tdFade(6.0) * step(length(fract(p * 6.0) - 0.5), 0.32);
-  c = mix(c, mix(base, detailStraw, 0.5), step(0.982, fleck) * 0.6 * near);
-  return mix(c, base * 0.78, step(fleck, 0.02) * near);
+  // Every layer lies at its own angle, or the noise cells would line up into squares.
+  vec2 turned = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8);
+  vec2 skewed = vec2(p.x * 0.45 + p.y * 0.89, p.y * 0.45 - p.x * 0.89);
+  float clump = 0.6 * tdNoise(turned * 1.3) + 0.4 * tdNoise(skewed * 2.9 + 4.0);
+  float tuft = 0.4 * tdNoise(skewed * 5.3 + 9.0) + 0.35 * tdNoise(p * 9.7) + 0.25 * tdNoise(turned * 19.0);
+  float blades = tdBlades(p, 7.0) + tdBlades(turned + 3.7, 9.0) + tdBlades(p.yx + 8.1, 12.0) + tdBlades(turned.yx + 5.3, 15.0);
+  float v = 1.0 + 0.55 * blades + 0.2 * (clump - 0.5) * tdFade(2.0) + 0.42 * (tuft - 0.5) * tdFade(8.0);
+  vec3 c = base * v * mix(vec3(1.0), vec3(0.92, 1.06, 0.88), smoothstep(0.5, 0.85, clump));
+  return mix(c, detailStraw * v, 0.14 * smoothstep(0.55, 0.85, tuft) * tdFade(8.0));
 }
 
 vec3 tdSand(vec3 base, vec2 p) {
-  float grain = tdHash(floor(p * 10.0)) - 0.5;
+  float grain = tdNoise(p * 14.0) - 0.5 + 0.6 * (tdNoise(p * 31.0) - 0.5);
   float ripple = tdNoise(vec2(p.x * 2.0 + p.y * 0.6, p.y * 5.0));
-  return base * (1.0 + 0.1 * grain * tdFade(10.0) + 0.07 * (ripple - 0.5) * tdFade(5.0));
+  return base * (1.0 + 0.12 * grain * tdFade(14.0) + 0.07 * (ripple - 0.5) * tdFade(5.0));
 }
 
 vec3 tdRock(vec3 base, vec2 p) {

@@ -6,14 +6,16 @@ import type { GameMap } from '../sim/game-map';
 import { MAPGEN_CONFIG } from '../sim/map-generator';
 import { fbm2 } from '../sim/noise';
 import { TileType } from '../sim/tiles';
+import { grassCover } from './grass/grass-cover';
 import { beachGrassBlend, sandColor, seabedColor } from './shore-color';
 
 /** Colour tuning for the terrain, in sRGB hex colours and world units. Tune by editing these values. */
 export const TERRAIN_LOOK_CONFIG = Object.freeze({
-  /** Late-autumn grass: dark olive turf, faded ochre meadows, rust-brown dead patches, grey-green uplands. */
-  grassLush: 0x4b5a2a,
-  grassMeadow: 0x6c6936,
-  grassDry: 0x86633a,
+  /** Late-autumn grass: dark green turf, olive meadows, straw-coloured dry spots, grey-green uplands; worn patches of soil. */
+  grassLush: 0x435a28,
+  grassMeadow: 0x5a6630,
+  grassDry: 0x79703a,
+  soil: 0x5e4e34,
   grassHighland: 0x51523a,
   rockMoss: 0x55574a,
   rockStone: 0x625e58,
@@ -114,6 +116,7 @@ type Noise = (salt: number, scale: number, octaves: number) => number;
 function grassColor(map: GameMap, cx: number, cy: number, h: number, n: Noise, out: THREE.Color): void {
   out.set(c.grassLush).lerp(tmp.set(c.grassMeadow), smooth(0.32, 0.62, n(SALT.patch, c.patchScale, 3)));
   out.lerp(tmp.set(c.grassDry), 0.75 * smooth(0.58, 0.78, n(SALT.dry, c.dryScale, 2)));
+  out.lerp(tmp.set(c.soil), 0.75 * (1 - grassCover(map.seed, cx, cy)));
   const altitude = (h - MAPGEN_CONFIG.sandBand) / (MAPGEN_CONFIG.rockAltitude - MAPGEN_CONFIG.sandBand);
   out.lerp(tmp.set(c.grassHighland), 0.6 * clamp01(altitude));
 }

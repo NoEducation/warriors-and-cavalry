@@ -8,6 +8,7 @@ import { BuildingMeshFactory } from './building-mesh-factory';
 import { DepositRocks } from './deposit-rocks';
 import { disposeObject } from './dispose-object';
 import { FarmCrops } from './farm-crops';
+import { GrassLayer } from './grass/grass-layer';
 import { HealthBars } from './health-bars';
 import { HomeAreaLayer } from './home-area-layer';
 import { KingdomFinale } from './kingdom-finale';
@@ -36,6 +37,7 @@ export class WorldView {
   private readonly layers: WorldLayer[] = [];
   private readonly effects = new KingdomFinale();
   private unitLayer: UnitLayer | null = null;
+  private grass: GrassLayer | null = null;
 
   /** Creates the scene with background, fog and lights; no world is shown until `showWorld`. */
   public constructor() {
@@ -60,7 +62,9 @@ export class WorldView {
     this.clearWorld();
     this.terrainChunks = terrain ? this.terrainBuilder.fromData(terrain) : this.terrainBuilder.build(map);
     this.scene.add(this.terrainChunks);
+    this.grass = new GrassLayer(world);
     this.layers.push(
+      this.grass,
       new WaterLayer(map),
       new TreeShadowLayer(world),
       new TreeLayer(world),
@@ -79,6 +83,11 @@ export class WorldView {
     this.unitLayer = new UnitLayer();
     this.layers.push(this.unitLayer, new ArrowFlights(), new HealthBars(this.unitLayer), new VacancyMarkers());
     for (const layer of this.layers) this.scene.add(layer.object);
+  }
+
+  /** Says where the camera looks (x, z) and from how far, so grass grows there. Call before `update` or `finale`. */
+  public look(x: number, z: number, distance: number): void {
+    this.grass?.look(x, z, distance);
   }
 
   /**
@@ -128,5 +137,6 @@ export class WorldView {
     this.terrainChunks = null;
     this.layers.length = 0;
     this.unitLayer = null;
+    this.grass = null;
   }
 }

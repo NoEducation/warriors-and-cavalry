@@ -1,4 +1,4 @@
-// The terrain's one material: flat-shaded Lambert over vertex colours, with the per-pixel detail of
+// The terrain's one material: Lambert over vertex colours, with the per-pixel detail of
 // `terrain-detail-shader.ts` drawn on top by surface.
 import * as THREE from 'three';
 import {
@@ -26,7 +26,7 @@ export const TERRAIN_DETAIL_CONFIG = Object.freeze({
  */
 export function createTerrainMaterial(): THREE.MeshLambertMaterial {
   const c = TERRAIN_DETAIL_CONFIG;
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
   const uniforms = {
     detailStraw: { value: new THREE.Color(c.straw) },
     detailRust: { value: new THREE.Color(c.rust) },
