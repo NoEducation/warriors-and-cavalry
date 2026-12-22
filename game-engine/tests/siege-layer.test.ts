@@ -25,6 +25,6 @@ it('draws distinct engines and a stone that outlives its catapult until impact',
   run(world, 5);
   layer.update(world, 0);
   expect(layer.object.getObjectByName('catapult-rock')).toBeUndefined();
-  expect(world.buildingHitPoints(target.id)?.current).toBe(30);
+  expect(world.buildingHitPoints(target.id)?.current).toBe(110); // Barracks has 200 HP and the stone deals 90.
   layer.dispose();
 });
