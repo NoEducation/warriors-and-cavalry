@@ -47,9 +47,10 @@ export const SHAPE_COLORS = {
   iron: 0x35322e,
   /** Squared stones round openings and on corners. */
   dressedStone: 0x8d8778,
-  oldWood: 0x5b4f40,
-  daub: 0x9a8b6d,
-  dampDaub: 0x6b5b43,
+  oldWood: 0x72634e,
+  oldBoard: 0x5f5444,
+  daub: 0xb5a585,
+  dampDaub: 0x806f54,
   wattle: 0x6d573a,
   oldThatch: 0x7a6c48,
   rottenThatch: 0x57513a,

@@ -9,8 +9,8 @@ import { type BoxSpec, SHAPE_COLORS } from './shape-parts';
 /** How far stones are chipped, and how much their shade varies. */
 const WEAR = { chip: 0.022, capChip: 0.03, shadeSwing: 0.17, boardWidth: 0.17 } as const;
 
-/** Adds battlements like `addParapet`'s on `sides` of `area` at height `walk`, in chipped, uneven stones. */
-export function addRoughParapet(shape: ShapeBuilder, area: WalkArea, sides: readonly Facing[], walk: number, salt: number): void {
+/** Adds battlements like `addParapet`'s on `sides` of `area` at height `walk`, in chipped, uneven stones; `lean` makes each merlon one stone, for walls built by the hundred. */
+export function addRoughParapet(shape: ShapeBuilder, area: WalkArea, sides: readonly Facing[], walk: number, salt: number, lean = false): void {
   const { thickness: t, breastwork, merlonHeight, cap, merlonWidth: w, overhang: o } = BATTLEMENT_SIZES;
   const [breastTop, merlonTop] = [walk + breastwork, walk + breastwork + merlonHeight];
   let index = 0;
@@ -26,8 +26,8 @@ export function addRoughParapet(shape: ShapeBuilder, area: WalkArea, sides: read
       stone(edgeBox(area, side, centre - step / 2, centre + step / 2, t, walk - 0.02, breastTop), WEAR.chip / 2, SHAPE_COLORS.rubble);
       const [a, b] = [centre - w / 2, centre + w / 2];
       const joint = breastTop + merlonHeight * (0.5 + jitter(salt, index, 0.12));
-      stone(edgeBox(area, side, a, b, t, breastTop - 0.01, joint), WEAR.chip, SHAPE_COLORS.rubble);
-      stone(edgeBox(area, side, a, b, t, joint, merlonTop), WEAR.chip, SHAPE_COLORS.rubble);
+      if (!lean) stone(edgeBox(area, side, a, b, t, breastTop - 0.01, joint), WEAR.chip, SHAPE_COLORS.rubble);
+      stone(edgeBox(area, side, a, b, t, lean ? breastTop - 0.01 : joint, merlonTop), WEAR.chip, SHAPE_COLORS.rubble);
       stone(edgeBox(area, side, a - o, b + o, t + o, merlonTop - 0.01, merlonTop + cap), WEAR.capChip, SHAPE_COLORS.dressedStone);
     }
   }

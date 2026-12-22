@@ -8,10 +8,10 @@ import { shadeVariant } from './shade-variant';
 const THATCH = { upperFrom: 0.45, lift: 0.06, capHalfWidth: 0.07, capHeight: 0.07, darken: 0.12, salt: 0x7c3 } as const;
 
 /** A (z, y) point of a roof profile. */
-type ProfilePoint = readonly [number, number];
+export type ProfilePoint = readonly [number, number];
 
-/** A prism along x from `x0` to `x1` whose cross-section is the (z, y) `profile`, lifted to base height `y`. */
-function prism(x0: number, x1: number, profile: readonly ProfilePoint[], y: number): THREE.BufferGeometry {
+/** A new prism along x from `x0` to `x1` whose cross-section is the (z, y) `profile`, lifted to base height `y`. */
+export function prism(x0: number, x1: number, profile: readonly ProfilePoint[], y: number): THREE.BufferGeometry {
   const shape = new THREE.Shape();
   // Shape x becomes -z after the turn below, so it is negated here to keep +z as +z.
   profile.forEach(([z, py], i) => (i === 0 ? shape.moveTo(-z, py) : shape.lineTo(-z, py)));

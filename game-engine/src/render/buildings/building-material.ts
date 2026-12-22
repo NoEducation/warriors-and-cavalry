@@ -7,7 +7,7 @@ export function surfaceOf(color: number): number {
     case C.stone: case C.darkStone: case C.foundation: return 1;
     case C.hutRoof: return 2;
     case C.straw: case C.oldThatch: case C.rottenThatch: case C.ridgeStraw: return 3;
-    case C.darkTimber: case C.timber: case C.logs: case C.oldWood: return 4;
+    case C.darkTimber: case C.timber: case C.logs: case C.oldWood: case C.oldBoard: return 4;
     case C.door: case C.shutter: return 5;
     case C.bareEarth: return 6;
     case C.ore: case C.rustOre: case C.cutStone: case C.darkCutStone: case C.rubble: case C.dressedStone: return 7;

@@ -10,13 +10,14 @@ import { SHAPE_COLORS } from './shape-parts';
 /** Opening tuning in world units: the dressed stones round an arch or a loop, and their count over a narrow or a wide arch. */
 const DRESSED = { width: 0.075, joint: 0.006, voussoirs: 5, wideVoussoirs: 7, wide: 0.3, jambStone: 0.17, shadeSwing: 0.14 } as const;
 
-/** A block on a face from outline `ring` (along, height), standing from the wall out to `out`. */
-function slab(frame: FaceFrame, ring: ReadonlyArray<readonly [number, number]>, out: number): Facet[] {
+/** A block on a face from outline `ring` (along, height), standing from the wall out to `out`; its back is left out. */
+export function slab(frame: FaceFrame, ring: ReadonlyArray<readonly [number, number]>, out: number): Facet[] {
   const at = (depth: number): Vec3[] => ring.map(([a, y]) => frame.point(a, y, depth));
   return blockFacets(at(0), at(out)).slice(1); // the back is against the wall
 }
 
-const rect = (a0: number, a1: number, y0: number, y1: number): Array<readonly [number, number]> => [[a0, y0], [a1, y0], [a1, y1], [a0, y1]];
+/** The outline of an upright rectangle on a face. */
+export const rect = (a0: number, a1: number, y0: number, y1: number): Array<readonly [number, number]> => [[a0, y0], [a1, y0], [a1, y1], [a0, y1]];
 
 /** The hole masonry must leave for the opening at `at`: the opening and the dressed stones round it. */
 export function openingHole(at: FaceSpot): MasonryHole {
@@ -107,8 +108,8 @@ export function addLoop(shape: ShapeBuilder, at: FaceSpot, out: number, salt: nu
   shape.add(facetGeometry(slab(frame, rect(l - w - 0.02, r + w + 0.01, top, top + 0.075), out + 0.008)), dressed(salt, 90), SHAPE_COLORS.rubble);
 }
 
-/** Adds a round-headed opening at `at` in dressed stone, `out` proud: a plank door in it, or a dark window. */
-export function addRoundArch(shape: ShapeBuilder, at: FaceSpot, out: number, salt: number, filling: 'door' | 'dark'): void {
+/** Adds a round-headed opening at `at` in dressed stone, `out` proud: a plank door in it, a dark window, or a way through. */
+export function addRoundArch(shape: ShapeBuilder, at: FaceSpot, out: number, salt: number, filling: 'door' | 'dark' | 'open'): void {
   const frame = faceFrame(at.wall, at.face);
   const radius = at.width / 2;
   const count = at.width > DRESSED.wide ? DRESSED.wideVoussoirs : DRESSED.voussoirs;
@@ -117,7 +118,7 @@ export function addRoundArch(shape: ShapeBuilder, at: FaceSpot, out: number, sal
   const onArc = (r: number, angle: number): readonly [number, number] => [at.along - r * Math.cos(angle), spring + r * Math.sin(angle)];
   const angles = Array.from({ length: count + 1 }, (_, i) => (Math.PI * i) / count);
   if (filling === 'door') addPlanks(shape, at, 0.015, salt, topAt);
-  else {
+  else if (filling === 'dark') {
     const ring = [[at.along + radius, at.bottom] as const, [at.along - radius, at.bottom] as const, ...angles.map((angle) => onArc(radius, angle))];
     shape.add(facetGeometry(slab(frame, ring, 0.006).slice(0, 1)), SHAPE_COLORS.windowDark);
   }
