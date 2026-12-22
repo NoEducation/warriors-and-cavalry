@@ -38,7 +38,7 @@ const TILE: WalkArea = Object.freeze({ x0: 0, z0: 0, x1: 1, z1: 1 });
  * A box along `side` of `area`: `from..to` along the edge (west to east on the north and south sides, north to south on
  * the others), from the edge to `inner` in from it, and from `y0` to `y1`.
  */
-function edgeBox(area: WalkArea, side: Facing, from: number, to: number, inner: number, y0: number, y1: number): BoxSpec {
+export function edgeBox(area: WalkArea, side: Facing, from: number, to: number, inner: number, y0: number, y1: number): BoxSpec {
   const { x0, z0, x1, z1 } = area;
   if (side === 'north') return { x0: from, x1: to, z0, z1: z0 + inner, y0, y1 };
   if (side === 'south') return { x0: from, x1: to, z0: z1 - inner, z1, y0, y1 };
@@ -50,7 +50,7 @@ function edgeBox(area: WalkArea, side: Facing, from: number, to: number, inner: 
  * The centres of the merlons along an edge from `from` to `to`: two to every tile's length, evenly spaced, so a wall
  * piece gets them at a quarter and three quarters along, and a tower or keep roof gets the same rhythm.
  */
-function merlonCentres(from: number, to: number): number[] {
+export function merlonCentres(from: number, to: number): number[] {
   const count = Math.max(2, Math.round((to - from) * 2));
   const step = (to - from) / count;
   return Array.from({ length: count }, (_, i) => from + (i + 0.5) * step);

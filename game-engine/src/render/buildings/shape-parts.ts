@@ -39,6 +39,21 @@ export const SHAPE_COLORS = {
   darkSteel: 0x4d5357,
   /** The forge's glowing coals. */
   ember: 0xd2581e,
+  /** Rough 12th-13th century materials: rubble stone in dark mortar, greyed oak, clay daub on wattle, rotting straw. */
+  rubble: 0x7d7a70,
+  mortar: 0x37342e,
+  /** Trodden yard mud, and wrought iron gone dull. */
+  mud: 0x4a4031,
+  iron: 0x35322e,
+  /** Squared stones round openings and on corners. */
+  dressedStone: 0x8d8778,
+  oldWood: 0x5b4f40,
+  daub: 0x9a8b6d,
+  dampDaub: 0x6b5b43,
+  wattle: 0x6d573a,
+  oldThatch: 0x7a6c48,
+  rottenThatch: 0x57513a,
+  ridgeStraw: 0x675a3b,
 } as const;
 
 /** An axis-aligned box in a building's local coordinates. */
