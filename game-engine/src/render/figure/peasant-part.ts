@@ -1,0 +1,38 @@
+// The ids of the parts human figures are drawn from.
+
+/** Each part is one instanced mesh for all peasants; the number is only an id. */
+export const PeasantPart = {
+  Leg: 0,
+  Arm: 1,
+  Torso: 2,
+  Head: 3,
+  Hat: 4,
+  Hood: 5,
+  LogBundle: 6,
+  StoneBundle: 7,
+  SackBundle: 8,
+  Axe: 9,
+  Pick: 10,
+  Hoe: 11,
+  Spear: 12,
+  Bow: 13,
+  Helmet: 14,
+  OreBundle: 15,
+  ArcherHood: 16,
+  Quiver: 17,
+  Shield: 18,
+  SwordBundle: 19,
+  ArmourBundle: 20,
+  KnightHelm: 21,
+  Sword: 22,
+  HeaterShield: 23,
+  Plate: 24,
+  Knife: 25,
+  WarAxe: 26,
+  Mane: 27,
+  Mantle: 28,
+  Shin: 29,
+  Forearm: 30,
+  Jerkin: 31,
+} as const;
+export type PeasantPart = (typeof PeasantPart)[keyof typeof PeasantPart];

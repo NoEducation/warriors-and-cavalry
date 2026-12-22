@@ -1,8 +1,9 @@
-// Low-poly peasant part shapes in vertex colours, one geometry per part, each with its joint at the origin.
+// Peasant and soldier part shapes in vertex colours, one geometry per part, each with its joint at the origin.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { profileGeometry, type FigureProfile } from './figure-profile';
-import { type PartPiece, PEASANT_PART_PIECES, type PeasantPart } from './peasant-parts';
+import type { PartPiece } from './figure/part-piece';
+import { PEASANT_PART_PIECES, type PeasantPart } from './peasant-parts';
 
 export class PeasantGeometryFactory {
   /**

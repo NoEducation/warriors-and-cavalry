@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PEASANT_JOINTS } from '../src/render/peasant-parts';
 import { describe, expect, it } from 'vitest';
 import { ArrowFlights } from '../src/render/arrow-flights';
 import { UnitLayer } from '../src/render/unit-layer';
@@ -27,7 +28,7 @@ describe('visible archer shots', () => {
     run(world, 2);
     units.update(world, 0);
     arrows.update(world, 0);
-    const hand = new THREE.Vector3(0, -0.27, 0).applyMatrix4(first(units.object, 'unit-bow'));
+    const hand = new THREE.Vector3(0, PEASANT_JOINTS.hand, 0).applyMatrix4(first(units.object, 'unit-bow'));
     const start = first(arrows.object, 'arrows');
     expect(new THREE.Vector3().setFromMatrixPosition(start).distanceTo(hand)).toBeLessThan(0.04);
     expect(new THREE.Vector3(0, 0, 1).transformDirection(start).y).toBeGreaterThan(0);

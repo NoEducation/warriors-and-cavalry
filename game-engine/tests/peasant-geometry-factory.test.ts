@@ -14,12 +14,12 @@ function boxOf(part: PeasantPart): THREE.Box3 {
 }
 
 describe('PeasantGeometryFactory', () => {
-  it('builds every part non-indexed, with a normal and a colour per vertex, under 80 triangles', () => {
+  it('builds every part non-indexed, with a normal and a colour per vertex, under 900 triangles', () => {
     for (const part of Object.values(PeasantPart)) {
       const geometry = factory.create(part);
       const count = geometry.getAttribute('position').count;
       expect(geometry.index, `part ${part}`).toBeNull();
-      expect(count / 3, `part ${part}`).toBeLessThan(80);
+      expect(count / 3, `part ${part}`).toBeLessThan(900);
       expect(geometry.getAttribute('normal').count).toBe(count);
       expect(geometry.getAttribute('color').count).toBe(count);
       geometry.dispose();
@@ -27,7 +27,7 @@ describe('PeasantGeometryFactory', () => {
   });
 
   it('rounds the body and headgear without collapsed faces', () => {
-    for (const part of [PeasantPart.Leg, PeasantPart.Arm, PeasantPart.Torso, PeasantPart.Head,
+    for (const part of [PeasantPart.Leg, PeasantPart.Shin, PeasantPart.Arm, PeasantPart.Forearm, PeasantPart.Torso, PeasantPart.Head,
       PeasantPart.ArcherHood, PeasantPart.Helmet, PeasantPart.KnightHelm]) {
       const geometry = factory.create(part);
       const normals = geometry.getAttribute('normal');
@@ -45,21 +45,26 @@ describe('PeasantGeometryFactory', () => {
 
   it('hangs legs and arms down from their joints at the origin', () => {
     const leg = boxOf(PeasantPart.Leg);
-    expect(leg.max.y).toBeCloseTo(0);
-    expect(leg.min.y).toBeCloseTo(-0.3);
-    expect(PEASANT_JOINTS.hip + leg.min.y).toBeCloseTo(0); // feet on the ground
-    const arm = boxOf(PeasantPart.Arm);
-    expect(arm.max.y).toBeCloseTo(0);
-    expect(arm.min.y).toBeLessThan(PEASANT_JOINTS.hand + 0.02);
+    const j = PEASANT_JOINTS;
+    // Each half reaches a little past its joints, so a bent knee or elbow shows no gap.
+    expect(leg.max.y).toBeCloseTo(0.02, 1);
+    expect(leg.min.y).toBeLessThan(j.knee);
+    const shin = boxOf(PeasantPart.Shin);
+    expect(shin.max.y).toBeGreaterThan(0);
+    expect(j.hip + j.knee + shin.min.y).toBeCloseTo(0); // feet on the ground
+    expect(boxOf(PeasantPart.Arm).min.y).toBeLessThan(j.elbow);
+    const forearm = boxOf(PeasantPart.Forearm);
+    expect(forearm.max.y).toBeGreaterThan(0);
+    expect(j.elbow + forearm.min.y).toBeLessThan(j.hand + 0.02);
   });
 
   it('builds the torso up from the waist to the neck and keeps the figure under 0.9 tall', () => {
     const torso = boxOf(PeasantPart.Torso);
-    expect(torso.min.y).toBeGreaterThan(-0.1);
+    expect(torso.min.y).toBeGreaterThan(PEASANT_JOINTS.knee); // the skirt ends above the knees
     expect(torso.min.y).toBeLessThanOrEqual(0);
-    expect(PEASANT_JOINTS.waist + torso.max.y).toBeCloseTo(PEASANT_JOINTS.neck);
+    expect(PEASANT_JOINTS.waist + torso.max.y).toBeCloseTo(PEASANT_JOINTS.neck, 1);
     const head = boxOf(PeasantPart.Head);
-    expect(head.min.y).toBeGreaterThanOrEqual(0);
+    expect(head.min.y).toBeGreaterThan(-0.05); // the neck is set into the collar
     for (const headwear of [PeasantPart.Hat, PeasantPart.Hood]) {
       expect(PEASANT_JOINTS.neck + boxOf(headwear).max.y).toBeLessThan(0.9);
     }

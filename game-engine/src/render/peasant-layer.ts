@@ -108,12 +108,7 @@ export class PeasantLayer implements WorldLayer {
     this.rig.pose(this.body, this.pose, this.parts);
     const look = peasantLook(peasant.id);
     const m = this.meshes;
-    m.push(PeasantPart.Leg, this.parts.leftLeg);
-    m.push(PeasantPart.Leg, this.parts.rightLeg);
-    m.push(PeasantPart.Arm, this.parts.leftArm);
-    m.push(PeasantPart.Arm, this.parts.rightArm);
-    m.push(PeasantPart.Torso, this.parts.torso, this.tint.set(look.tunic));
-    m.push(PeasantPart.Head, this.parts.head);
+    m.pushBody(this.parts, this.tint.set(look.tunic));
     m.push(look.headwear === 'hat' ? PeasantPart.Hat : PeasantPart.Hood, this.parts.head, this.tint.set(look.headwearColor));
     if (peasant.load) m.push(BUNDLES[peasant.load.resource], this.parts.bundle);
     const workplace = peasant.workplaceId === null ? undefined : world.objectById(peasant.workplaceId);

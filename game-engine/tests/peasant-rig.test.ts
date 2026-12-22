@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { PEASANT_JOINTS } from '../src/render/peasant-parts';
+import { peasantPose } from '../src/render/peasant-pose';
 import type { Pose } from '../src/render/peasant-pose';
 import { PeasantRig } from '../src/render/peasant-rig';
 
@@ -46,6 +47,33 @@ describe('PeasantRig', () => {
     const hand = new THREE.Vector3(0, PEASANT_JOINTS.hand, 0);
     expect(hand.clone().applyMatrix4(out.tool).y).toBeGreaterThan(PEASANT_JOINTS.shoulder);
     expect(hand.clone().applyMatrix4(out.tool).distanceTo(hand.clone().applyMatrix4(out.rightArm))).toBeCloseTo(0);
+  });
+
+  it('bends a knee back and an elbow forward without parting the halves, and the tool stays in the hand', () => {
+    const rig = new PeasantRig();
+    const out = rig.createMatrices();
+    rig.pose(new THREE.Matrix4(), { ...still(), leftKnee: 1, rightElbow: 1.2 }, out);
+    const j = PEASANT_JOINTS;
+    const at = (m: THREE.Matrix4, y: number): THREE.Vector3 => new THREE.Vector3(0, y, 0).applyMatrix4(m);
+    expect(at(out.leftLeg, j.knee).distanceTo(at(out.leftShin, 0))).toBeCloseTo(0);
+    expect(at(out.leftShin, -0.2).z).toBeLessThan(-0.1);
+    expect(at(out.rightShin, -0.2).z).toBeCloseTo(0);
+    expect(at(out.rightArm, j.elbow).distanceTo(at(out.rightForearm, 0))).toBeCloseTo(0);
+    expect(at(out.tool, j.hand).distanceTo(at(out.rightForearm, j.hand - j.elbow))).toBeCloseTo(0);
+    expect(at(out.tool, j.hand).z).toBeGreaterThan(0.1);
+  });
+
+  it('keeps the feet near the ground through a whole walk cycle', () => {
+    const rig = new PeasantRig();
+    const out = rig.createMatrices();
+    for (let distance = 0; distance < 1; distance += 0.05) {
+      const pose = peasantPose({ activity: 'walk', distance, time: 0, phase: 0 }, still());
+      rig.pose(new THREE.Matrix4().makeTranslation(0, pose.bob, 0), pose, out);
+      const sole = -(PEASANT_JOINTS.hip + PEASANT_JOINTS.knee);
+      const low = Math.min(...[out.leftShin, out.rightShin].map((m) => new THREE.Vector3(0, sole, 0).applyMatrix4(m).y));
+      expect(low).toBeGreaterThan(-0.01);
+      expect(low).toBeLessThan(0.08);
+    }
   });
 
   it('pivots the bow at the hand and turns the other arm inward across the body', () => {

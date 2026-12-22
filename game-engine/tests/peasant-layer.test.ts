@@ -73,7 +73,7 @@ describe('PeasantLayer', () => {
     layer.update(world, 0);
     expect(bodies(layer).count).toBe(2);
     expect(mesh(layer, 'peasant-head').count).toBe(2);
-    expect(mesh(layer, 'peasant-leg').count).toBe(4);
+    for (const half of ['leg', 'shin', 'forearm']) expect(mesh(layer, `peasant-${half}`).count, half).toBe(4);
     expect(mesh(layer, 'peasant-arm').count).toBe(4);
     expect(mesh(layer, 'peasant-hat').count + mesh(layer, 'peasant-hood').count).toBe(2);
     expect(bundleCount(layer)).toBe(0);
@@ -86,13 +86,13 @@ describe('PeasantLayer', () => {
     layer.dispose();
   });
 
-  it('keeps a fixed set of 15 instanced meshes, however many peasants there are', () => {
+  it('keeps a fixed set of 17 instanced meshes, however many peasants there are', () => {
     const world = camp();
     const layer = new PeasantLayer();
-    expect(layer.object.children.filter((c) => c instanceof THREE.InstancedMesh)).toHaveLength(15);
+    expect(layer.object.children.filter((c) => c instanceof THREE.InstancedMesh)).toHaveLength(17);
     tickUntil(world, () => world.population.count === 2);
     layer.update(world, 0);
-    expect(layer.object.children).toHaveLength(15);
+    expect(layer.object.children).toHaveLength(17);
     layer.dispose();
   });
 

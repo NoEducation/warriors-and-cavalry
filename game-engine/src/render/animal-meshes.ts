@@ -1,19 +1,20 @@
 // One instanced mesh per animal body part, filled anew each frame and grown when the animals outgrow it.
 import * as THREE from 'three';
+import { createFigureMaterial } from './figure/figure-material';
 import { AnimalGeometryFactory } from './animal-geometry-factory';
 import { AnimalPart } from './animal-parts';
 
 /** The parts of every animal. */
 export const ANIMAL_PARTS: readonly AnimalPart[] = Object.values(AnimalPart);
 /** Parts an animal has four of. */
-const QUADRUPLE: readonly AnimalPart[] = [AnimalPart.DeerLeg, AnimalPart.WolfLeg];
+const QUADRUPLE: readonly AnimalPart[] = [AnimalPart.DeerLeg, AnimalPart.DeerShin, AnimalPart.WolfLeg];
 const PART_NAMES = new Map<AnimalPart, string>(Object.entries(AnimalPart).map(([name, part]) => [part, name]));
 
 export class AnimalMeshes {
   private readonly geometries = new Map<AnimalPart, THREE.BufferGeometry>();
   private readonly meshes = new Map<AnimalPart, THREE.InstancedMesh>();
   private readonly counts = new Map<AnimalPart, number>();
-  private readonly material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  private readonly material = createFigureMaterial();
 
   /** Creates one mesh per part with room for `capacity` animals inside `group`, named `animal-<part>`. */
   public constructor(

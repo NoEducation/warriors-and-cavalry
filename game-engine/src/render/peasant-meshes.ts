@@ -1,11 +1,14 @@
 // One instanced mesh per peasant body part, filled anew each frame and grown when the peasants outgrow it.
 import * as THREE from 'three';
+import { createFigureMaterial } from './figure/figure-material';
 import { PeasantGeometryFactory } from './peasant-geometry-factory';
 import { PeasantPart } from './peasant-parts';
+import type { PeasantPartMatrices } from './peasant-rig';
 
 /** Parts whose white vertices take a colour per instance. */
 const TINTED: readonly PeasantPart[] = [
   PeasantPart.Torso,
+  PeasantPart.Arm,
   PeasantPart.Hat,
   PeasantPart.Hood,
   PeasantPart.Helmet,
@@ -14,9 +17,10 @@ const TINTED: readonly PeasantPart[] = [
   PeasantPart.HeaterShield,
 ];
 /** Parts every peasant has two of. */
-const PAIRED: readonly PeasantPart[] = [PeasantPart.Leg, PeasantPart.Arm];
+const PAIRED: readonly PeasantPart[] = [PeasantPart.Leg, PeasantPart.Shin, PeasantPart.Arm, PeasantPart.Forearm];
 /** A soldier's gear, which peasants never carry. */
 const SOLDIER_GEAR: readonly PeasantPart[] = [
+  PeasantPart.Jerkin,
   PeasantPart.Mane,
   PeasantPart.Mantle,
   PeasantPart.WarAxe,
@@ -36,8 +40,7 @@ const SOLDIER_GEAR: readonly PeasantPart[] = [
 export const PEASANT_PARTS: readonly PeasantPart[] = Object.values(PeasantPart).filter((p) => !SOLDIER_GEAR.includes(p));
 /** The parts soldiers and raiders are drawn from. */
 export const UNIT_PARTS: readonly PeasantPart[] = [
-  PeasantPart.Leg,
-  PeasantPart.Arm,
+  ...PAIRED,
   PeasantPart.Torso,
   PeasantPart.Head,
   ...SOLDIER_GEAR,
@@ -48,7 +51,7 @@ export class PeasantMeshes {
   private readonly geometries = new Map<PeasantPart, THREE.BufferGeometry>();
   private readonly meshes = new Map<PeasantPart, THREE.InstancedMesh>();
   private readonly counts = new Map<PeasantPart, number>();
-  private readonly material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  private readonly material = createFigureMaterial();
 
   /** Creates one mesh per part of `parts`, with room for `capacity` figures, inside `group`, named `<prefix>-<part>`. */
   public constructor(
@@ -82,6 +85,20 @@ export class PeasantMeshes {
     mesh.setMatrixAt(index, matrix);
     if (color && mesh.instanceColor) mesh.setColorAt(index, color);
     this.counts.set(part, index + 1);
+  }
+
+  /** Adds the body every figure has, posed as `at` says: limbs, coat and head, with coat and sleeves in `coat`. */
+  public pushBody(at: PeasantPartMatrices, coat: THREE.Color): void {
+    this.push(PeasantPart.Leg, at.leftLeg);
+    this.push(PeasantPart.Leg, at.rightLeg);
+    this.push(PeasantPart.Shin, at.leftShin);
+    this.push(PeasantPart.Shin, at.rightShin);
+    this.push(PeasantPart.Arm, at.leftArm, coat);
+    this.push(PeasantPart.Arm, at.rightArm, coat);
+    this.push(PeasantPart.Forearm, at.leftForearm);
+    this.push(PeasantPart.Forearm, at.rightForearm);
+    this.push(PeasantPart.Torso, at.torso, coat);
+    this.push(PeasantPart.Head, at.head);
   }
 
   /** Ends a frame: shows the instances pushed since `begin`, hiding empty parts (no draw call). */

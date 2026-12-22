@@ -15,10 +15,10 @@ export interface SoldierPalette {
 
 /** Slots 0–3: blue, crimson, green and gold. Frozen; tune by editing the source. */
 export const PLAYER_COLORS: readonly SoldierPalette[] = Object.freeze([
-  Object.freeze({ tunic: 0x34508e, helmet: 0x8e949a, hood: 0x3f7a2c, shield: 0x2c5cb0, banner: 0x2c5cb0 }),
-  Object.freeze({ tunic: 0xb02a3a, helmet: 0x8e949a, hood: 0x7a2030, shield: 0xc23a48, banner: 0xc8303e }),
-  Object.freeze({ tunic: 0x3a7a3a, helmet: 0x8e949a, hood: 0x2e5e26, shield: 0x3f9a44, banner: 0x3f9a44 }),
-  Object.freeze({ tunic: 0xb08a2a, helmet: 0x8e949a, hood: 0x8a6a1e, shield: 0xd4a838, banner: 0xd4a838 }),
+  Object.freeze({ tunic: 0x3a5078, helmet: 0x858a8e, hood: 0x4a5f38, shield: 0x34588f, banner: 0x2c5cb0 }),
+  Object.freeze({ tunic: 0x8f3038, helmet: 0x858a8e, hood: 0x6b2830, shield: 0xa63c44, banner: 0xc8303e }),
+  Object.freeze({ tunic: 0x436b3e, helmet: 0x858a8e, hood: 0x35522c, shield: 0x4a8248, banner: 0x3f9a44 }),
+  Object.freeze({ tunic: 0x9a7c34, helmet: 0x858a8e, hood: 0x7a6028, shield: 0xb8954a, banner: 0xd4a838 }),
 ]);
 
 /** The raiders: rust-red tunics, dark leather helmets and hoods. */

@@ -1,5 +1,5 @@
 // Every soldier and raider of a world, drawn each frame one tick behind the simulation from the peasants' body parts:
-// each player slot in its colours (see `playerColors`), rust-red raiders; a Spearman in a helmet with a shield and spear, an Archer in a hood
+// each player slot in its colours (see `playerColors`), rust-red raiders; a Spearman in a kettle hat and jerkin with a shield and spear, an Archer in a hood
 // with a quiver and a longbow.
 import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/game-time';
@@ -139,12 +139,7 @@ export class UnitLayer implements WorldLayer {
     if (kind === UnitKind.Berserker) this.body.scale(BULK);
     this.rig.pose(this.body, this.pose, this.parts);
     const m = this.meshes;
-    m.push(PeasantPart.Leg, this.parts.leftLeg);
-    m.push(PeasantPart.Leg, this.parts.rightLeg);
-    m.push(PeasantPart.Arm, this.parts.leftArm);
-    m.push(PeasantPart.Arm, this.parts.rightArm);
-    m.push(PeasantPart.Torso, this.parts.torso, this.tint.set(palette.tunic));
-    m.push(PeasantPart.Head, this.parts.head);
+    m.pushBody(this.parts, this.tint.set(palette.tunic));
     switch (kind) {
       case UnitKind.Archer:
         m.push(PeasantPart.ArcherHood, this.parts.head, this.tint.set(palette.hood));
@@ -159,12 +154,13 @@ export class UnitLayer implements WorldLayer {
       case UnitKind.Knight:
         m.push(PeasantPart.Plate, this.parts.torso);
         m.push(PeasantPart.KnightHelm, this.parts.head);
-        m.push(PeasantPart.HeaterShield, this.parts.leftArm, this.tint.set(palette.shield));
+        m.push(PeasantPart.HeaterShield, this.parts.leftForearm, this.tint.set(palette.shield));
         m.push(PeasantPart.Sword, this.parts.tool);
         break;
       case UnitKind.Spearman:
         m.push(PeasantPart.Helmet, this.parts.head, this.tint.set(palette.helmet));
-        m.push(PeasantPart.Shield, this.parts.leftArm, this.tint.set(palette.shield));
+        m.push(PeasantPart.Jerkin, this.parts.torso);
+        m.push(PeasantPart.Shield, this.parts.leftForearm, this.tint.set(palette.shield));
         m.push(PeasantPart.Spear, this.parts.tool);
         break;
     }
