@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BuildingMeshFactory } from '../src/render/building-mesh-factory';
-import { StockpileShape } from '../src/render/buildings/stockpile-shape';
 import { WheatFarmShape } from '../src/render/buildings/wheat-farm-shape';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
 import { EN } from '../src/i18n/messages';
@@ -50,7 +49,7 @@ describe('BuildingMeshFactory', () => {
   const factory = new BuildingMeshFactory();
 
   it('has sixteen buildable kinds', () => {
-    expect(BUILDABLE_KINDS).toHaveLength(16);
+    expect(BUILDABLE_KINDS).toHaveLength(14);
   });
 
   it('creates a non-empty group within its triangle budget and within the footprint for every buildable kind', () => {
@@ -136,11 +135,11 @@ describe('BuildingMeshFactory', () => {
     expect(hits(gate, new THREE.Vector3(-1, 0.5, 0.5), new THREE.Vector3(1, 0, 0))).toBe(false);
   });
 
-  it('makes the Wheat farm wider than the Granary', () => {
+  it('makes the Wheat farm wider than the Hovel', () => {
     const farm = size(ObjectKind.WheatFarm);
-    const granary = size(ObjectKind.Granary);
-    expect(farm.x).toBeGreaterThan(granary.x);
-    expect(farm.z).toBeGreaterThan(granary.z);
+    const hovel = size(ObjectKind.Hovel);
+    expect(farm.x).toBeGreaterThan(hovel.x);
+    expect(farm.z).toBeGreaterThan(hovel.z);
   });
 });
 
@@ -148,8 +147,7 @@ describe('BuildingMeshFactory', () => {
 const DETAIL_FLOOR: ReadonlyArray<readonly [ObjectKind, number]> = [
   [ObjectKind.Hovel, 300],
   [ObjectKind.WoodcutterHut, 300],
-  [ObjectKind.Granary, 300],
-  [ObjectKind.Stockpile, 150],
+  [ObjectKind.Hovel, 300],
   [ObjectKind.Keep, 600],
   [ObjectKind.Wall, 90],
   [ObjectKind.Gate, 200],
@@ -166,12 +164,6 @@ describe('building detail', () => {
     });
   }
 
-  it('keeps the Stockpile deck flat at its stated top for the stacks', () => {
-    const mesh = new BuildingMeshFactory().create(ObjectKind.Stockpile);
-    mesh.updateMatrixWorld();
-    const hit = new THREE.Raycaster(new THREE.Vector3(1.5, 5, 1.5), new THREE.Vector3(0, -1, 0)).intersectObject(mesh)[0];
-    expect(hit.point.y).toBeCloseTo(StockpileShape.deckTop);
-  });
 
   it('keeps a Gate passage open high up, under the arch, both ways', () => {
     const factory = new BuildingMeshFactory();

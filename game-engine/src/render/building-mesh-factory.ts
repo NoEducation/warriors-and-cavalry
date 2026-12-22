@@ -6,7 +6,6 @@ import { SiegeWorkshopShape } from './buildings/siege-workshop-shape';
 import { BarracksShape } from './buildings/barracks-shape';
 import type { BuildingShape } from './buildings/building-shape';
 import { GateShape } from './buildings/gate-shape';
-import { GranaryShape } from './buildings/granary-shape';
 import { HovelShape } from './buildings/hovel-shape';
 import { ArmourerShape } from './buildings/armourer-shape';
 import { BlacksmithShape } from './buildings/blacksmith-shape';
@@ -14,7 +13,6 @@ import { IronMineShape } from './buildings/iron-mine-shape';
 import { KeepShape } from './buildings/keep-shape';
 import { QuarryShape } from './buildings/quarry-shape';
 import { StairsShape } from './buildings/stairs-shape';
-import { StockpileShape } from './buildings/stockpile-shape';
 import { TowerShape } from './buildings/tower-shape';
 import type { WallJoins } from './buildings/castle-parts';
 import { WallShape } from './buildings/wall-shape';
@@ -36,8 +34,6 @@ export class BuildingMeshFactory {
   private readonly shapes = new Map<ObjectKind, BuildingShape>([
     [ObjectKind.Hovel, new HovelShape()],
     [ObjectKind.WoodcutterHut, new WoodcutterHutShape()],
-    [ObjectKind.Stockpile, new StockpileShape()],
-    [ObjectKind.Granary, new GranaryShape()],
     [ObjectKind.Quarry, new QuarryShape()],
     [ObjectKind.WheatFarm, new WheatFarmShape()],
     [ObjectKind.Tower, new TowerShape()],

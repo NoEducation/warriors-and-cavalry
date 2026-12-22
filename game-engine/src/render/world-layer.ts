@@ -1,4 +1,4 @@
-// The common shape of everything WorldView draws for one world: trees, buildings, stockpile stacks, crops and peasants.
+// The common shape of everything WorldView draws for one world: trees, buildings, production labels, crops and peasants.
 import type * as THREE from 'three';
 import type { World } from '../sim/world';
 
