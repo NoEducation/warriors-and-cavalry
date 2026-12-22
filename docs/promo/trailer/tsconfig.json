@@ -1,0 +1,12 @@
+{
+  "extends": "../../../game-engine/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": [],
+    "paths": {
+      "three": ["../../../game-engine/node_modules/@types/three"],
+      "three/addons/*": ["../../../game-engine/node_modules/@types/three/examples/jsm/*"]
+    }
+  },
+  "include": ["*.ts"]
+}

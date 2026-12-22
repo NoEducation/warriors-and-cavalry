@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Trailer film set</title>
+<body style="margin:0;background:#000">
+<script>
+  // The film's own clock: every three.js clock in the game reads performance.now().
+  window.filmNow = 0;
+  window.realNow = performance.now.bind(performance);
+  performance.now = () => window.filmNow;
+</script>
+<script type="module" src="./film.ts"></script>

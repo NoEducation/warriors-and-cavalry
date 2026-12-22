@@ -1,0 +1,3 @@
+# The finished film and its takes are large; share the film outside git.
+trailer-*.mp4
+trailer/out/
