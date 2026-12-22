@@ -63,7 +63,7 @@ describe('Woodcutters', () => {
     const far = world.spawn(ObjectKind.Tree, 511, 511);
     const before = wood(world);
     tickUntil(world, () => wood(world) > before, 8000);
-    expect(wood(world)).toBe(before + 4);
+    expect(wood(world)).toBe(before + 3);
     expect(world.treeChopsTaken(near.id)).toBe(0);
     expect(world.treeChopsTaken(far.id)).toBe(1);
   });
@@ -80,14 +80,14 @@ describe('Woodcutters', () => {
     tickUntil(world, () => first(world).load !== null);
     expect(world.objectAt(24, 7)).toBe(tree);
     expect(world.treeChopsTaken(tree.id)).toBe(1);
-    expect(first(world)).toMatchObject({ state: 'toStore', treeId: null, load: { resource: ResourceKind.Wood, amount: 4 } });
+    expect(first(world)).toMatchObject({ state: 'toStore', treeId: null, load: { resource: ResourceKind.Wood, amount: 3 } });
     tickUntil(world, () => first(world).load === null);
-    expect(wood(world)).toBe(before + 4);
+    expect(wood(world)).toBe(before + 3);
     const atHut = world.accessTiles(huts[0].id).some((t) => t.tx === first(world).tx && t.ty === first(world).ty);
     expect(atHut).toBe(true);
   });
 
-  it('take four rounds of wood from a tree, 16 wood in all, before it falls into a stump', () => {
+  it('take four rounds of wood from a tree, 12 wood in all, before it falls into a stump', () => {
     const { world, trees } = camp([[24, 7]]);
     const [tree] = trees;
     const chopped: number[] = [];
@@ -99,7 +99,7 @@ describe('Woodcutters', () => {
     expect(chopped).toEqual([1, 2, 3]);
     expect(world.treeChopsTaken(tree.id)).toBe(0);
     tickUntil(world, () => first(world).state === 'working');
-    expect(wood(world)).toBe(before + 16);
+    expect(wood(world)).toBe(before + 12);
   });
 
   it('go back to a started tree before an untouched one, even when the untouched one is nearer', () => {

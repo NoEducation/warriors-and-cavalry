@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import type { MapObject } from '../sim/map-object';
 import { Footprint } from '../sim/footprint';
-import { OBJECT_KINDS } from '../sim/object-kind';
+import { wallScale } from '../sim/stand-height';
+import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import { isPlayerSlot } from '../sim/owner';
 import type { World } from '../sim/world';
 import type { BuildingMeshFactory } from './building-mesh-factory';
@@ -19,6 +20,8 @@ export class BuildingLayer implements WorldLayer {
   /** Add this to the scene; holds one child per building. */
   public readonly object = new THREE.Group();
   private readonly meshes = new Map<number, THREE.Object3D>();
+  private readonly walls = new Map<number, THREE.Object3D>();
+  private lastTick = -1;
   private readonly changes: WorldChangeQueue;
 
   /**
@@ -46,6 +49,9 @@ export class BuildingLayer implements WorldLayer {
       }
       if (change.type !== 'chopped' && WALK_KINDS.includes(change.object.kind)) this.rejoinAround(world, change.object);
     });
+    if (this.lastTick === world.tickCount) return;
+    this.lastTick = world.tickCount;
+    for (const [id, wall] of this.walls) wall.scale.y = wallScale(world.buildingHitPoints(id));
   }
 
   /** Stops following the world and frees every building mesh. Call after removing `object` from the scene. */
@@ -55,6 +61,7 @@ export class BuildingLayer implements WorldLayer {
       this.object.remove(mesh);
       disposeObject(mesh);
     }
+    this.walls.clear();
     this.meshes.clear();
   }
 
@@ -62,7 +69,14 @@ export class BuildingLayer implements WorldLayer {
   private add(world: World, object: MapObject): void {
     const info = OBJECT_KINDS[object.kind];
     if (!info.buildable) return;
-    const mesh = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object), object.upgraded);
+    const model = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object), object.upgraded);
+    // Only the masonry shrinks. Keep the terrain bank fixed on sloping ground.
+    const mesh = object.kind === ObjectKind.Wall ? new THREE.Group().add(model) : model;
+    if (object.kind === ObjectKind.Wall) {
+      model.name = 'wall-masonry';
+      this.walls.set(object.id, model);
+      model.scale.y = wallScale(world.buildingHitPoints(object.id));
+    }
     if (world.isWar && isPlayerSlot(object.owner)) OwnerBanner.attach(mesh, object.owner, object.kind, object.upgraded);
     const floor = floorHeight(world.map, object.kind, object.tx, object.ty);
     mesh.position.set(object.tx, floor, object.ty);
@@ -88,6 +102,7 @@ export class BuildingLayer implements WorldLayer {
   private remove(object: MapObject): void {
     const mesh = this.meshes.get(object.id);
     if (!mesh) return;
+    this.walls.delete(object.id);
     this.meshes.delete(object.id);
     this.object.remove(mesh);
     disposeObject(mesh);

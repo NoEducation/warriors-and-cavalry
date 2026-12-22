@@ -7,6 +7,7 @@ export const COMBAT_CONFIG = Object.freeze({
   /** Soldiers one Barracks may have queued at once. */
   queueLimit: 5,
   rockFlightTicks: 10,
+  wallArmourDivisor: 4,
   arrowDamageToRam: 1,
   /** A unit chasing a moving target searches again at most once every this many ticks. */
   chaseReplanTicks: 10,

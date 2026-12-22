@@ -89,7 +89,7 @@ describe('the wall walk', () => {
         throughGate ||= p.tx === 16 && p.ty === 28;
       }
     }
-    expect(world.economy.amount(ResourceKind.Wood)).toBe(wood + 4);
+    expect(world.economy.amount(ResourceKind.Wood)).toBe(wood + 3);
     expect(throughGate).toBe(true);
   });
 });

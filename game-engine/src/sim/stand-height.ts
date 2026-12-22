@@ -3,6 +3,7 @@
 import { Footprint } from './footprint';
 import type { GameMap } from './game-map';
 import type { MapObject } from './map-object';
+import type { HitPoints } from './structures';
 import { ObjectKind } from './object-kind';
 
 /** Heights of the walks above a building's floor, in world units; frozen, tune by editing the source. */
@@ -20,7 +21,13 @@ export const STAND_HEIGHTS = Object.freeze({
 /** What `standHeight` reads of the world. */
 export interface StandGround {
   readonly map: GameMap;
+  buildingHitPoints?(id: number): HitPoints | null;
   objectAt(tx: number, ty: number): MapObject | undefined;
+}
+
+/** Damaged masonry retains a low barrier until the final breach. */
+export function wallScale(hp: HitPoints | null | undefined): number {
+  return hp ? 0.3 + 0.7 * (hp.current / hp.max) : 1;
 }
 
 /** The height of the walk a building of `kind` has on its tile (dx, dy) from its corner, above its floor; 0 for none. */
@@ -39,7 +46,8 @@ export function standHeight(ground: StandGround, tx: number, ty: number): number
   const object = ground.objectAt(tx, ty);
   const lift = object ? walkLift(object.kind, tx - object.tx, ty - object.ty, object.upgraded) : 0;
   if (!object || lift === 0) return ground.map.tileHeight(tx, ty);
-  return floorOf(ground.map, object) + lift;
+  const scale = object.kind === ObjectKind.Wall ? wallScale(ground.buildingHitPoints?.(object.id)) : 1;
+  return floorOf(ground.map, object) + lift * scale;
 }
 
 /** The floor of `object`: the highest corner height under its footprint, ignoring corners off the map. */

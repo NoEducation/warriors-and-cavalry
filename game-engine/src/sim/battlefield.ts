@@ -2,6 +2,7 @@
 import type { ArmyHost } from './army-host';
 import { COMBAT_CONFIG } from './combat-config';
 import { Footprint } from './footprint';
+import { ObjectKind } from './object-kind';
 import type { Owner } from './owner';
 import type { TileCoord } from './tile-coord';
 import type { Unit } from './unit';
@@ -187,7 +188,9 @@ export class Battlefield {
     } else if (unit.kind === UnitKind.Catapult) {
       this.shots.push({ aim, targetId: target.id, owner: this.ownerOf(target.id)!, launch: this.tick, unitId: unit.id });
     } else {
-      this.damageBuilding(target.id, damage);
+      const resisted = !isSiege(unit.kind) && this.world.objectById(target.id)?.kind === ObjectKind.Wall;
+      const amount = resisted ? Math.max(1, Math.floor(damage / COMBAT_CONFIG.wallArmourDivisor)) : damage;
+      this.damageBuilding(target.id, amount);
     }
   }
 

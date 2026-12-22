@@ -53,7 +53,7 @@ describe('wallParapets', () => {
     const wall = world.spawn(ObjectKind.Wall, 4, 4);
     const layer = new BuildingLayer(world, new BuildingMeshFactory());
     const vertices = (): number => {
-      const mesh = layer.object.children.find((c) => c.position.x === wall.tx && c.position.z === wall.ty) as THREE.Mesh;
+      const mesh = layer.object.children.find((c) => c.position.x === wall.tx && c.position.z === wall.ty)!.getObjectByName('wall-masonry') as THREE.Mesh;
       return mesh.geometry.getAttribute('position').count;
     };
     const lone = vertices();
