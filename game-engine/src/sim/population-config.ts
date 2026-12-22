@@ -23,4 +23,8 @@ export const POPULATION_CONFIG = Object.freeze({
   hungerTicks: 50,
   /** No new worker comes while an enemy stands this many tiles or fewer (max(|dx|, |dy|)) from the Keep's door. */
   fearRadius: 8,
+  /** Ticks a building waits for a new worker after its worker is killed: the first time, the second, and every later one. */
+  dangerWaitTicks: Object.freeze([300, 600, 1200]),
+  /** Ticks a building is still remembered as dangerous after its wait. */
+  dangerMemoryTicks: 1200,
 });

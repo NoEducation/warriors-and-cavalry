@@ -1,8 +1,8 @@
 import { POPULATION_CONFIG as config } from './population-config';
 
-// 84,000 is divisible by all six intervals in ticks. Progress stays exact across tier changes.
+// 84,000 is divisible by every interval in ticks. Progress stays exact across tier changes.
 const FULL = 84000;
-const INTERVALS = [300, 200, 125, 75, 50, 35] as const;
+const INTERVALS = [150, 150, 125, 75, 50, 35] as const;
 
 export type HappinessView = Readonly<Pick<Happiness,
   'value' | 'remaining' | 'delay' | 'hungry' | 'deaths' | 'waiting' | 'unsafe' | 'interval'>>;
@@ -32,11 +32,14 @@ export class Happiness {
     this.value = Math.max(0, Math.min(100, this.value + delta));
   }
 
-  /** A casualty starts mourning and cancels any banked instant arrival. */
-  public mourn(count: number): void {
-    if (!count) return;
-    this.deaths += count;
-    this.change(-5 * count);
+  /**
+   * Workers were killed: `first` at buildings that were safe until now, `repeats` at ones already known as dangerous.
+   * A first death costs more, starts mourning and cancels any banked instant arrival; a repeat only costs a little.
+   */
+  public mourn(first: number, repeats = 0): void {
+    this.deaths += first + repeats;
+    this.change(-5 * first - repeats);
+    if (!first) return;
     this.delay = config.recoveryDelay;
     this.elapsed = 0;
     if (this.progress === FULL) this.progress = 0;

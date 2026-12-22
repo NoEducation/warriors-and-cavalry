@@ -18,7 +18,8 @@ export type ProductionStatus =
   | 'noWorker'
   | 'workerOnTheWay'
   | 'workerDelivering'
-  | 'workerCannotReach';
+  | 'workerCannotReach'
+  | 'workplaceDangerous';
 
 /** A batch finished by a production building this tick, to be carried to storage by its worker. */
 export interface ProductionOutput {

@@ -65,7 +65,7 @@ describe('World population: fear of the Keep', () => {
     expect(world.populationOf(0)?.count).toBe(1);
   });
 
-  it('waits after a worker is killed before sending the next', () => {
+  it('waits after a worker is killed before sending the next to its building', () => {
     const world = new World(flatMap(40));
     world.spawn(ObjectKind.Keep, 2, 2);
     world.spawn(ObjectKind.WoodcutterHut, 30, 30);
@@ -79,7 +79,7 @@ describe('World population: fear of the Keep', () => {
       if (!world.peasantById(worker.id)) killedAt = world.tickCount;
     }
     expect(killedAt).toBeGreaterThan(0);
-    ticks(world, 50 - 2);
+    ticks(world, 300 - 2);
     expect(world.populationOf(0)?.count).toBe(0);
     ticks(world, 3);
     expect(world.populationOf(0)?.count).toBe(1);

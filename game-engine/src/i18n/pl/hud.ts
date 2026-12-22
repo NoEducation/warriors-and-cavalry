@@ -77,5 +77,6 @@ export const hud: Messages['hud'] = {
     workerOnTheWay: 'pracownik w drodze',
     workerDelivering: 'pracownik dostarcza',
     workerCannotReach: 'pracownik nie może dotrzeć',
+    workplaceDangerous: 'zbyt niebezpiecznie',
   },
 };

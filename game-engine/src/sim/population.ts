@@ -6,6 +6,7 @@ import type { Economy } from './economy';
 import { FetchTrips, type InputHolder } from './fetch-trips';
 import { Housing } from './housing';
 import type { IdCounter } from './id-counter';
+import type { JobDangerView } from './job-danger';
 import { Jobs } from './jobs';
 import type { MapObject } from './map-object';
 import type { Owner } from './owner';
@@ -87,17 +88,19 @@ export class Population {
   }
 
   /**
-   * Removes the workers killed this tick, in ascending id order. Their buildings get new workers when there is room,
-   * one arrival at a time at the current happiness rate.
+   * Removes the workers killed this tick, in ascending id order. Their buildings wait before they get new workers
+   * (`JobDanger`); every other building goes on getting its own, one arrival at a time at the current happiness rate.
    */
   public removeDead(): void {
-    let deaths = 0;
+    let first = 0;
+    let repeats = 0;
     for (const p of [...this.byId.values()]) {
       if (p.hitPoints > 0) continue;
       this.remove(p);
-      deaths++;
+      if (this.jobs.danger.killed(p.workplaceId)) repeats++;
+      else first++;
     }
-    this.happiness.mourn(deaths);
+    this.happiness.mourn(first, repeats);
   }
 
   /** Call for every object added to the world: counts its housing, opens its job, remembers a storage place. */
@@ -167,8 +170,13 @@ export class Population {
     return this.jobs.skipTicks(buildingId);
   }
 
+  /** How dangerous building `buildingId` is, or null when no worker was killed there lately. */
+  public jobDanger(buildingId: number): JobDangerView | null {
+    return this.jobs.danger.view(buildingId);
+  }
+
   /**
-   * While the housing has room, each vacant building that is not skipped, in ascending id order, gets a new worker on
+   * While the housing has room, each vacant building in the order of `Jobs.vacancies` gets a new worker on
    * the Keep's spawn tile, walking to it. A building with no way there from the Keep, or with every tile around the
    * Keep built over, is skipped instead (`workerCannotReach`). Nobody comes while the workers are afraid (`SpawnFear`).
    */

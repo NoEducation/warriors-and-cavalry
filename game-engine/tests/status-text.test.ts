@@ -23,6 +23,7 @@ describe('productionStatusText', () => {
       workerOnTheWay: 'worker on the way',
       workerDelivering: 'worker delivering',
       workerCannotReach: 'worker cannot reach',
+      workplaceDangerous: 'too dangerous',
     };
     for (const [status, text] of Object.entries(expected)) {
       expect(productionStatusText(status as ProductionStatus)(EN)).toBe(text);
@@ -34,5 +35,6 @@ describe('productionStatusText', () => {
     expect(productionStatusText('storageFull')(PL)).toBe('skład pełny');
     expect(productionStatusText('noInput')(PL)).toBe('brak żelaza');
     expect(productionStatusText('workerFetching')(PL)).toBe('przynosi żelazo');
+    expect(productionStatusText('workplaceDangerous')(PL)).toBe('zbyt niebezpiecznie');
   });
 });

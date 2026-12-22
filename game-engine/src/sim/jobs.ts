@@ -1,4 +1,5 @@
 // Production jobs: which worker works at each producing building, and which buildings are skipped for a while.
+import { JobDanger } from './job-danger';
 import type { MapObject } from './map-object';
 import { OBJECT_KINDS } from './object-kind';
 import type { Peasant } from './peasant';
@@ -10,6 +11,8 @@ export class Jobs {
   private readonly workers = new Map<number, Peasant | null>();
   /** Ticks each skipped building stays skipped, by building id. */
   private readonly skipped = new Map<number, number>();
+  /** The buildings whose worker was killed lately. */
+  public readonly danger = new JobDanger();
   /** Jobs that have a worker. */
   private filled = 0;
 
@@ -31,23 +34,28 @@ export class Jobs {
     const worker = this.workers.get(object.id) ?? null;
     this.workers.delete(object.id);
     this.skipped.delete(object.id);
+    this.danger.forget(object.id);
     if (worker) this.filled--;
     return worker;
   }
 
-  /** Counts every skipped building down by one tick; a building whose count reaches 0 is offered again. */
+  /** Counts every skipped or dangerous building down by one tick; one whose count reaches 0 is offered again. */
   public tick(): void {
+    this.danger.tick();
     for (const [id, left] of this.skipped) {
       if (left <= 1) this.skipped.delete(id);
       else this.skipped.set(id, left - 1);
     }
   }
 
-  /** The buildings with no worker that are not skipped, in ascending id order. */
+  /**
+   * The buildings with no worker that are neither skipped nor waiting after a death, in ascending id order, those
+   * still remembered as dangerous last.
+   */
   public vacancies(): number[] {
     const ids: number[] = [];
     for (const [id, worker] of this.workers) if (worker === null && !this.skipped.has(id)) ids.push(id);
-    return ids;
+    return this.danger.order(ids);
   }
 
   /** Gives the vacant job at its workplace to the new worker `peasant`. */
@@ -80,12 +88,14 @@ export class Jobs {
   }
 
   /**
-   * What `buildingId` shows, given its own production status `own`: `noWorker`, `workerCannotReach` while skipped,
+   * What `buildingId` shows, given its own production status `own`: `noWorker`, `workplaceDangerous` while it
+   * waits after its worker was killed, `workerCannotReach` while skipped,
    * `workerOnTheWay` on the first walk to work, `workerFetching` while it walks for its building's input or carries it
    * back, `workerDelivering` while the worker is otherwise away, otherwise `own`.
    */
   public status(buildingId: number, own: ProductionStatus): ProductionStatus {
     const worker = this.worker(buildingId);
+    if (!worker && this.danger.waits(buildingId)) return 'workplaceDangerous';
     if (!worker) return this.skipped.has(buildingId) ? 'workerCannotReach' : 'noWorker';
     if (worker.state === 'toWork') return 'workerOnTheWay';
     if (worker.state === 'toFetch') return 'workerFetching';

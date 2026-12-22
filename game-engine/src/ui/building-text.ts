@@ -81,5 +81,6 @@ function productionLines(state: ProductionState): BuildingLine[] {
   }];
   if (state.status === 'noWorker') lines.push({ text: (m) => m.panel.noWorker });
   if (state.status === 'workerCannotReach') lines.push({ text: (m) => m.panel.workerCannotReach });
+  if (state.status === 'workplaceDangerous') lines.push({ text: (m) => m.panel.workplaceDangerous });
   return lines;
 }
