@@ -28,7 +28,9 @@ describe('PeasantGeometryFactory', () => {
 
   it('rounds the body and headgear without collapsed faces', () => {
     for (const part of [PeasantPart.Leg, PeasantPart.Shin, PeasantPart.Arm, PeasantPart.Forearm, PeasantPart.Torso, PeasantPart.Head,
-      PeasantPart.ArcherHood, PeasantPart.Helmet, PeasantPart.KnightHelm]) {
+      PeasantPart.ArcherHood, PeasantPart.Helmet, PeasantPart.KnightHelm, PeasantPart.Plate, PeasantPart.HeaterShield, PeasantPart.Sword,
+      PeasantPart.Mane, PeasantPart.Mantle, PeasantPart.WarAxe, PeasantPart.Axe, PeasantPart.Pick, PeasantPart.Hoe,
+      PeasantPart.LogBundle, PeasantPart.StoneBundle, PeasantPart.OreBundle, PeasantPart.SackBundle, PeasantPart.SwordBundle, PeasantPart.ArmourBundle]) {
       const geometry = factory.create(part);
       const normals = geometry.getAttribute('normal');
       const normal = new THREE.Vector3();
@@ -83,7 +85,7 @@ describe('PeasantGeometryFactory', () => {
   });
 
   it('puts load bundles on the back and tools forward of the hand', () => {
-    for (const part of [PeasantPart.LogBundle, PeasantPart.StoneBundle, PeasantPart.SackBundle]) {
+    for (const part of [PeasantPart.LogBundle, PeasantPart.StoneBundle, PeasantPart.SackBundle, PeasantPart.OreBundle, PeasantPart.SwordBundle, PeasantPart.ArmourBundle]) {
       expect(boxOf(part).max.z, `part ${part}`).toBeLessThan(0.05);
     }
     for (const part of [PeasantPart.Axe, PeasantPart.Pick, PeasantPart.Hoe]) {

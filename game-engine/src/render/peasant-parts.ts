@@ -1,5 +1,6 @@
 // Every part of the human figures, each built in its own joint's space (the joint at the origin, facing +z).
 import { BODY_PARTS } from './figure/body-parts';
+import { BUNDLE_PARTS } from './figure/bundle-parts';
 import { GARB_PARTS } from './figure/garb-parts';
 import { HEAVY_PARTS } from './figure/heavy-parts';
 import type { PartShape } from './figure/part-piece';
@@ -16,6 +17,7 @@ export const PEASANT_PART_PIECES: Readonly<Record<PeasantPart, PartShape>> = Obj
   ...BODY_PARTS,
   ...GARB_PARTS,
   ...TOOL_PARTS,
+  ...BUNDLE_PARTS,
   ...SOLDIER_PARTS,
   ...HEAVY_PARTS,
 });

@@ -1,36 +1,36 @@
-// What peasants carry and work with: load bundles in torso space, tools in arm space (gripped at the hand).
+// The tools peasants work with, in arm space (gripped at the hand), on round ash shafts.
+import type { FigureProfile } from '../figure-profile';
 import { FIGURE_COLORS as COLORS } from './figure-colors';
 import { PEASANT_JOINTS } from './figure-joints';
 import { PeasantPart } from './peasant-part';
-import { piece } from './part-piece';
+import { piece, rod } from './part-piece';
 
 const HAND = PEASANT_JOINTS.hand;
+const shaft = (end: number): FigureProfile => rod([0, HAND, -0.065], [0, HAND, end], 0.0145, 0.012, COLORS.handle, 8);
 
 export const TOOL_PARTS = {
-  [PeasantPart.LogBundle]: [
-    piece(0, -0.13, 0.36, 0.07, 0.26, 0.33, COLORS.log),
-    piece(0, -0.13, 0.38, 0.06, 0.33, 0.39, COLORS.logEnd),
-    piece(0, -0.13, 0.34, 0.07, 0.39, 0.46, COLORS.log),
-  ],
-  [PeasantPart.StoneBundle]: [piece(0, -0.18, 0.2, 0.16, 0.12, 0.3, COLORS.stone), piece(0, -0.1, 0.22, 0.02, 0.14, 0.3, COLORS.strap)],
-  [PeasantPart.SwordBundle]: [
-    piece(0, -0.15, 0.06, 0.1, 0.1, 0.48, COLORS.blade),
-    piece(0, -0.15, 0.18, 0.12, 0.38, 0.41, COLORS.handle),
-    piece(0, -0.1, 0.2, 0.02, 0.2, 0.26, COLORS.strap),
-  ],
-  [PeasantPart.ArmourBundle]: [piece(0, -0.17, 0.22, 0.12, 0.14, 0.34, COLORS.iron, 0.8), piece(0, -0.1, 0.24, 0.02, 0.2, 0.26, COLORS.strap)],
-  [PeasantPart.OreBundle]: [piece(0, -0.17, 0.18, 0.14, 0.12, 0.26, COLORS.ore, 0.8), piece(0, -0.1, 0.2, 0.02, 0.14, 0.26, COLORS.strap)],
-  [PeasantPart.SackBundle]: [piece(0, -0.17, 0.22, 0.15, 0.1, 0.36, COLORS.sack, 0.7), piece(0, -0.17, 0.08, 0.06, 0.36, 0.4, COLORS.strap)],
+  // A felling axe: a wedge that widens to its edge.
   [PeasantPart.Axe]: [
-    piece(0, 0.15, 0.03, 0.42, HAND - 0.015, HAND + 0.015, COLORS.handle),
-    piece(0, 0.33, 0.025, 0.08, HAND - 0.02, HAND + 0.09, COLORS.blade),
+    shaft(0.37),
+    { sides: 10, at: [0, HAND, 0.33], rings: [
+      [-0.026, 0.03, 0.04, COLORS.iron], [0.02, 0.034, 0.046, COLORS.iron], [0.055, 0.02, 0.058, COLORS.blade], [0.092, 0.008, 0.1, COLORS.blade], [0.106, 0.002, 0.08, COLORS.blade],
+    ] },
   ],
+  // A pick whose two points curve back.
   [PeasantPart.Pick]: [
-    piece(0, 0.15, 0.03, 0.42, HAND - 0.015, HAND + 0.015, COLORS.handle),
-    piece(0, 0.35, 0.03, 0.04, HAND - 0.1, HAND + 0.1, COLORS.iron),
+    shaft(0.375),
+    rod([0, HAND - 0.026, 0.35], [0, HAND + 0.026, 0.35], 0.02, 0.02, COLORS.iron, 8),
+    ...[-1, 1].flatMap((s) => [
+      rod([0, HAND + s * 0.02, 0.352], [0, HAND + s * 0.085, 0.342], 0.016, 0.012, COLORS.iron, 6),
+      rod([0, HAND + s * 0.083, 0.343], [0, HAND + s * 0.145, 0.312], 0.012, 0.002, COLORS.blade, 6),
+    ]),
   ],
+  // A hoe: a broad blade on a bent neck.
   [PeasantPart.Hoe]: [
-    piece(0, 0.15, 0.03, 0.46, HAND - 0.015, HAND + 0.015, COLORS.handle),
-    piece(0, 0.37, 0.12, 0.03, HAND - 0.07, HAND, COLORS.iron),
+    shaft(0.37),
+    rod([0, HAND, 0.345], [0, HAND, 0.385], 0.018, 0.015, COLORS.iron, 8),
+    rod([0, HAND, 0.38], [0, HAND - 0.035, 0.375], 0.011, 0.01, COLORS.iron, 6),
+    piece(0, 0.37, 0.13, 0.009, HAND - 0.1, HAND - 0.026, COLORS.iron, 0.6),
+    piece(0, 0.37, 0.132, 0.006, HAND - 0.108, HAND - 0.098, COLORS.blade),
   ],
 } as const;
