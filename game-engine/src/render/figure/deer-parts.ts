@@ -45,13 +45,14 @@ export const DEER_PARTS = {
       ] },
     ]),
   ],
-  // From the shoulders up and forward to the poll.
+  // From the shoulders up and forward to the poll. Its foot is a ball round the joint, so it stays inside the shoulders
+  // however far the neck dips.
   [AnimalPart.DeerNeck]: [
     { sides: 14, turn: [0.42, 0, 0], rings: [
-      [-0.08, 0.09, 0.15, COLORS.coat], [-0.02, 0.092, 0.146, COLORS.coat], [0.06, 0.074, 0.106, COLORS.coat], [0.15, 0.06, 0.08, COLORS.coat],
+      [-0.052, 0.004, 0.004, COLORS.coat], [-0.042, 0.052, 0.058, COLORS.coat], [-0.022, 0.082, 0.092, COLORS.coat], [0.01, 0.09, 0.106, COLORS.coat], [0.06, 0.076, 0.106, COLORS.coat], [0.15, 0.06, 0.08, COLORS.coat],
       [0.225, 0.056, 0.068, COLORS.coat], [0.25, 0.03, 0.04, COLORS.coat],
     ] },
-    { sides: 10, turn: [0.42, 0, 0], at: [0, -0.004, 0.013], rings: [[0.0, 0.056, 0.11, COLORS.belly], [0.07, 0.05, 0.088, COLORS.belly], [0.17, 0.042, 0.064, COLORS.belly], [0.22, 0.03, 0.05, COLORS.belly]] },
+    { sides: 10, turn: [0.42, 0, 0], at: [0, -0.004, 0.013], rings: [[0.015, 0.004, 0.004, COLORS.belly], [0.022, 0.052, 0.096, COLORS.belly], [0.07, 0.05, 0.088, COLORS.belly], [0.17, 0.042, 0.064, COLORS.belly], [0.22, 0.03, 0.05, COLORS.belly]] },
   ],
   [AnimalPart.DeerHead]: [
     { sides: 14, turn: [Math.PI / 2 + 0.38, 0, 0], at: [0, 0.014, 0], rings: [

@@ -47,21 +47,25 @@ describe('AnimalLayer', () => {
     const world = combatWorld();
     Object.assign(world.spawnAnimal(AnimalKind.Deer, 5, 6), { restTicks: 10_000 }); // it stays put, grazing for half of every cycle
     const layer = new AnimalLayer();
-    const lowest = (name: string, index: number): number => {
+    const bounds = (name: string, index: number): THREE.Box3 => {
       const part = mesh(layer, name);
       const matrix = new THREE.Matrix4();
       part.getMatrixAt(index, matrix);
-      return new THREE.Box3().setFromBufferAttribute(part.geometry.clone().applyMatrix4(matrix).getAttribute('position') as THREE.BufferAttribute).min.y;
+      return new THREE.Box3().setFromBufferAttribute(part.geometry.clone().applyMatrix4(matrix).getAttribute('position') as THREE.BufferAttribute);
     };
     const muzzle: number[] = [];
+    const neckTop: number[] = [];
     for (let second = 0; second < 10; second++) {
       layer.update(world, 0);
-      for (let leg = 0; leg < 4; leg++) expect(Math.abs(lowest('animal-deershin', leg))).toBeLessThan(0.025);
-      muzzle.push(lowest('animal-deerhead', 0));
+      for (let leg = 0; leg < 4; leg++) expect(Math.abs(bounds('animal-deershin', leg).min.y)).toBeLessThan(0.025);
+      muzzle.push(bounds('animal-deerhead', 0).min.y);
+      neckTop.push(bounds('animal-deerneck', 0).max.y);
       for (let i = 0; i < 10; i++) world.tick();
     }
     expect(Math.min(...muzzle)).toBeLessThan(0.16);
     expect(Math.max(...muzzle)).toBeGreaterThan(0.5);
+    // The dipped neck stays in the shoulders, whose back is 0.58 up.
+    expect(Math.min(...neckTop)).toBeLessThan(0.58);
     layer.dispose();
   });
 
