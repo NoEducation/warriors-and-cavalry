@@ -2,7 +2,7 @@ import { POPULATION_CONFIG as config } from './population-config';
 
 // 84,000 is divisible by all six intervals in ticks. Progress stays exact across tier changes.
 const FULL = 84000;
-const INTERVALS = [600, 400, 250, 150, 100, 70] as const;
+const INTERVALS = [300, 200, 125, 75, 50, 35] as const;
 
 export type HappinessView = Readonly<Pick<Happiness,
   'value' | 'remaining' | 'delay' | 'hungry' | 'deaths' | 'waiting' | 'unsafe' | 'interval'>>;

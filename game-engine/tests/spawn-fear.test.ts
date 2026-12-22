@@ -79,7 +79,7 @@ describe('World population: fear of the Keep', () => {
       if (!world.peasantById(worker.id)) killedAt = world.tickCount;
     }
     expect(killedAt).toBeGreaterThan(0);
-    ticks(world, 100 - 2);
+    ticks(world, 50 - 2);
     expect(world.populationOf(0)?.count).toBe(0);
     ticks(world, 3);
     expect(world.populationOf(0)?.count).toBe(1);
