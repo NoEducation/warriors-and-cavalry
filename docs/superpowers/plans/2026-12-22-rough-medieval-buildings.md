@@ -40,41 +40,41 @@ existing `ShapeBuilder`. Shapes move to them one at a time; an old part goes whe
 - `addDaubWall(shape, wall: BoxSpec, face: WallFace, salt: number): void`
 - `addSaggingThatch(shape, wall: BoxSpec, rise: number, overhang: number, salt: number): void`
 
-- [ ] Write failing tests: two builds have equal positions; `roughBox` stays in its spec; masonry stays within `proud`
+- [x] Write failing tests: two builds have equal positions; `roughBox` stays in its spec; masonry stays within `proud`
   of its wall; thatch covers the whole wall box from above and its ridge sags in the middle.
-- [ ] Run `npx vitest run tests/rough-parts.test.ts`; expect failure, implement, expect a pass. Commit.
+- [x] Run `npx vitest run tests/rough-parts.test.ts`; expect failure, implement, expect a pass. Commit.
 
 ### Task 2: Hovel
 
 **Files:** modify `hovel-shape.ts`, `shape-parts.ts`, `building-material.ts`, `tests/building-mesh-factory.test.ts`
 
-- [ ] Raise budgets to the limits above and the Hovel's detail floor to 1500; expect failure.
-- [ ] Remake the Hovel: rubble footing, crooked frame, daub with a wattle patch, plank door, shutters, sagging thatch,
+- [x] Raise budgets to the limits above and the Hovel's detail floor to 1500; expect failure.
+- [x] Remake the Hovel: rubble footing, crooked frame, daub with a wattle patch, plank door, shutters, sagging thatch,
   smoke hole, props. Run the test; expect a pass. Commit.
 
 ### Task 3: Keep
 
 **Files:** modify `keep-shape.ts`; create `keep-tower.ts` for the upgrade; test `tests/building-mesh-factory.test.ts`
 
-- [ ] Raise the Keep's detail floor to 3500; add tests for the upgraded Keep's footprint and budget and for a clear
+- [x] Raise the Keep's detail floor to 3500; add tests for the upgraded Keep's footprint and budget and for a clear
   walk; expect failure.
-- [ ] Remake the Keep: masonry, sloped base, round-arched door and windows, chipped battlements. Expect a pass. Commit.
-- [ ] Run `npm test` and `npm run build`, take screenshots, and **stop for the owner's look**.
+- [x] Remake the Keep: masonry, sloped base, round-arched door and windows, chipped battlements. Expect a pass. Commit.
+- [x] Run `npm test` and `npm run build`, take screenshots, and **stop for the owner's look**.
 
 ### Task 4: Castle pieces
 
-- [ ] Wall, Gate, Tower, Stairs, with galleries on the Tower and Gate and ironbound Gate doors. The existing join,
+- [x] Wall, Gate, Tower, Stairs, with galleries on the Tower and Gate and ironbound Gate doors. The existing join,
   passage, parapet and raycast tests stay green; Wall at most 640 triangles. Commit per piece.
 
 ### Task 5: Houses and workshops
 
-- [ ] WoodcutterHut, Barracks, Blacksmith, Armourer, SiegeWorkshop (thatch, not tiles). Commit per building.
+- [x] WoodcutterHut, Barracks, Blacksmith, Armourer, SiegeWorkshop (thatch, not tiles). Commit per building.
 
 ### Task 6: Work sites
 
-- [ ] Quarry, WheatFarm (the soil top stays clear for the crop), IronMine. Commit per building.
+- [x] Quarry, WheatFarm (the soil top stays clear for the crop), IronMine. Commit per building.
 
 ### Task 7: Finish
 
-- [ ] Delete parts nobody uses. Compare the frame time of a castle with 200 walls before and after.
-- [ ] Commit, then run `npm test` and `npm run build` on that HEAD.
+- [x] Delete parts nobody uses. Compare the frame time of a castle with 200 walls before and after.
+- [x] Commit, then run `npm test` and `npm run build` on that HEAD.

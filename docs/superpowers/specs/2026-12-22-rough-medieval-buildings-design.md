@@ -23,6 +23,10 @@ more geometry and a rough look from the 1100s–1200s, so the world feels hand-b
 - **Colours:** soot, moss, damp stone, grey old wood; less orange and yellow. No roof tiles on the siege workshop.
 - **Detail:** about 3–5 times today's triangles per building, at most about 2 times for walls.
 
+- **Barracks (owner's request, 2026-12-22):** a completely new design, not a rougher version of the old hall. A two-storey
+  hall, stone below and jettied timber above, hung with kite shields; a lookout tower on stilts; and a drill yard inside a
+  palisade of sharpened stakes.
+
 ## Constraints
 
 - Unchanged: footprints, gameplay, `STAND_HEIGHTS`, open gate passages, team banners, one mesh and one draw call per
@@ -38,3 +42,8 @@ The hovel and keep come first. The owner sees screenshots of them before the oth
 ## Non-goals
 
 New buildings, gameplay changes, damage states, several variants of one building, downloaded assets.
+
+## Measured
+
+One castle (about 130 walls, 4 towers, a keep and 25 other buildings) on Intel Iris Xe, median time to draw a frame:
+about 17 ms with the old models and 20 ms with the new ones at camera distance 60; about 15 ms and 17 ms at distance 24.
