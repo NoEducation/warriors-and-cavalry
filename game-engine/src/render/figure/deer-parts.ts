@@ -15,8 +15,9 @@ const TRUNK = [
   [-0.262, 0.05, 0.07, -0.03], [-0.245, 0.116, 0.14, -0.018], [-0.18, 0.156, 0.186, -0.006], [-0.09, 0.15, 0.168, -0.002],
   [0.02, 0.158, 0.184, 0.008], [0.12, 0.158, 0.214, 0.014], [0.19, 0.128, 0.192, 0.002], [0.24, 0.08, 0.12, -0.016], [0.256, 0.03, 0.05, -0.02],
 ] as const;
-const trunk = (color: number, wide: number, deep: number, lower: number): readonly Ring[] =>
-  TRUNK.map(([z, w, d, sag]): Ring => [z, w * wide, d * deep, color, sag + lower]);
+/** The trunk in `color`; the back (`side` -1) and the belly (1) are narrower layers that just show through the coat (0). */
+const trunk = (color: number, wide: number, deep: number, side: -1 | 0 | 1): readonly Ring[] =>
+  TRUNK.map(([z, w, d, sag]): Ring => [z, w * wide, d * deep, color, sag + side * ((d * (1 - deep)) / 2 + 0.003)]);
 
 /** An antler: a beam that sweeps back, out and forward again, with tines. */
 function antler(side: 1 | -1): FigureProfile[] {
@@ -32,8 +33,8 @@ function antler(side: 1 | -1): FigureProfile[] {
 export const DEER_PARTS = {
   [AnimalPart.DeerBody]: [
     { sides: 16, turn: FORWARD, at: [0, 0.475, 0], rings: trunk(COLORS.coat, 1, 1, 0) },
-    { sides: 14, turn: FORWARD, at: [0, 0.475, 0], rings: trunk(COLORS.back, 0.62, 0.62, -0.041) },
-    { sides: 14, turn: FORWARD, at: [0, 0.475, 0], rings: trunk(COLORS.belly, 0.7, 0.7, 0.037) },
+    { sides: 14, turn: FORWARD, at: [0, 0.475, 0], rings: trunk(COLORS.back, 0.66, 0.62, -1) },
+    { sides: 14, turn: FORWARD, at: [0, 0.475, 0], rings: trunk(COLORS.belly, 0.7, 0.7, 1) },
     { sides: 12, turn: FORWARD, at: [0, 0.495, -0.012], rings: [[-0.262, 0.05, 0.06, COLORS.rump], [-0.246, 0.106, 0.124, COLORS.rump], [-0.215, 0.12, 0.14, COLORS.rump]] },
     // Haunches and shoulders, sunk into the trunk above the legs.
     ...[-1, 1].flatMap((s): FigureProfile[] => [

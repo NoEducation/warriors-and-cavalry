@@ -19,14 +19,19 @@ export const ANIMAL_RENDER_CONFIG = Object.freeze({
   initialCapacity: 64,
   /** Share of deer that carry antlers (leaders always do). */
   antlerShare: 0.4,
-  /** How a wolf sits: body tilt back about the hind hips, how far the body sinks, and how far the hind legs fold forward. */
-  sitPitch: 0.55,
-  sitDrop: 0.1,
-  sitFold: 0.8,
+  /**
+   * How a wolf sits: body tilt back about the hind hips and how far the body sinks, so that the straight front legs still
+   * reach the ground; how far the thighs fold forward and the hocks back under them; how far the tail lifts off the ground.
+   */
+  sitPitch: 0.52,
+  sitDrop: 0.15,
+  sitFold: 1.18,
+  sitHock: 1.75,
+  sitTail: 1.15,
   /** How tall each animal is to its shadow. */
   deerShadow: 0.8,
   wolfShadow: 0.6,
-  /** A deer's hind legs always stand a little bent at the hock. */
+  /** Hind legs always stand a little bent at the hock. */
   hockBend: 0.2,
 });
 
@@ -104,16 +109,18 @@ export class AnimalLayer implements WorldLayer {
     }
     const m = this.meshes;
     m.push(deer ? AnimalPart.DeerBody : AnimalPart.WolfBody, this.frame);
-    const legPart = deer ? AnimalPart.DeerLeg : AnimalPart.WolfLeg;
     const swing = pose.legSwing;
     const fold = c.sitFold * pose.sit;
-    this.legAt(legPart, joints, joints.hipSide, joints.frontZ, swing - pitch, pose.kneeB);
-    this.legAt(legPart, joints, -joints.hipSide, joints.frontZ, -swing - pitch, pose.kneeA);
-    this.legAt(legPart, joints, joints.hipSide, joints.hindZ, -swing - fold, pose.kneeA);
-    this.legAt(legPart, joints, -joints.hipSide, joints.hindZ, swing - fold, pose.kneeB);
-    this.joint(joints.tail, 0);
+    const [front, hind] = [joints.frontZ, joints.hindZ];
+    const hock = c.sitHock * pose.sit;
+    this.legAt(deer, joints, joints.hipSide, front, swing - pitch, pose.kneeB);
+    this.legAt(deer, joints, -joints.hipSide, front, -swing - pitch, pose.kneeA);
+    this.legAt(deer, joints, joints.hipSide, hind, -swing - fold, pose.kneeA + hock);
+    this.legAt(deer, joints, -joints.hipSide, hind, swing - fold, pose.kneeB + hock);
+    this.joint(joints.tail, c.sitTail * pose.sit);
     m.push(deer ? AnimalPart.DeerTail : AnimalPart.WolfTail, this.part);
-    this.joint(joints.neck, pose.headDip);
+    // A sitting wolf still looks ahead, not up.
+    this.joint(joints.neck, pose.headDip - pitch);
     if (joints.poll) {
       m.push(AnimalPart.DeerNeck, this.part);
       this.part.multiply(this.step.makeTranslation(...joints.poll));
@@ -129,14 +136,13 @@ export class AnimalLayer implements WorldLayer {
     this.part.multiply(this.spin.makeRotationX(angle));
   }
 
-  /** Draws the leg at (x, z), swung by `angle`; one with a knee bends there by `knee` (a hock by a little always). */
-  private legAt(part: AnimalPart, joints: AnimalJoints, x: number, z: number, angle: number, knee: number): void {
-    const hock = joints.kneeY !== null && z < 0 ? ANIMAL_RENDER_CONFIG.hockBend : 0;
+  /** Draws a deer's or a wolf's leg at (x, z), swung by `angle` and bent at the knee by `knee` (a hock by a little always). */
+  private legAt(deer: boolean, joints: AnimalJoints, x: number, z: number, angle: number, knee: number): void {
+    const hock = z < 0 ? ANIMAL_RENDER_CONFIG.hockBend : 0;
     this.joint([x, joints.hipY, z], angle - hock);
-    this.meshes.push(part, this.part);
-    if (joints.kneeY === null) return;
+    this.meshes.push(deer ? AnimalPart.DeerLeg : AnimalPart.WolfLeg, this.part);
     this.part.multiply(this.step.makeTranslation(0, joints.kneeY, 0)).multiply(this.spin.makeRotationX(knee + 2 * hock));
-    this.meshes.push(AnimalPart.DeerShin, this.part);
+    this.meshes.push(deer ? AnimalPart.DeerShin : AnimalPart.WolfShin, this.part);
   }
 
   private hasAntlers(animal: AnimalView): boolean {

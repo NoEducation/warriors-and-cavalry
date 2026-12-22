@@ -7,7 +7,7 @@ import { AnimalPart } from './animal-parts';
 /** The parts of every animal. */
 export const ANIMAL_PARTS: readonly AnimalPart[] = Object.values(AnimalPart);
 /** Parts an animal has four of. */
-const QUADRUPLE: readonly AnimalPart[] = [AnimalPart.DeerLeg, AnimalPart.DeerShin, AnimalPart.WolfLeg];
+const QUADRUPLE: readonly AnimalPart[] = [AnimalPart.DeerLeg, AnimalPart.DeerShin, AnimalPart.WolfLeg, AnimalPart.WolfShin];
 const PART_NAMES = new Map<AnimalPart, string>(Object.entries(AnimalPart).map(([name, part]) => [part, name]));
 
 export class AnimalMeshes {

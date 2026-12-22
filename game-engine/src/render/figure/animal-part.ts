@@ -13,5 +13,6 @@ export const AnimalPart = {
   WolfTail: 8,
   DeerNeck: 9,
   DeerShin: 10,
+  WolfShin: 11,
 } as const;
 export type AnimalPart = (typeof AnimalPart)[keyof typeof AnimalPart];
