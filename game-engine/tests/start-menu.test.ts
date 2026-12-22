@@ -123,10 +123,23 @@ describe('StartMenu', () => {
     expect(started).toEqual([[mode, { seed: 7, level: 'medium' }]]);
   });
 
+  it('switches modes from the sidebar and keeps edits in a single settings panel', () => {
+    const { started } = menu(new Translator('en'), { openSetup: 'computer' });
+    expect(entry('computer').attributes['aria-current']).toBe('true');
+    seedField().value = '123';
+    press(EN.menu.setup.levels.hard);
+    entry('raiders').dispatchEvent(new Event('click'));
+    expect(entry('computer').attributes['aria-current']).toBe('false');
+    expect(entry('raiders').attributes['aria-current']).toBe('true');
+    expect(all('form').filter((e) => !e.removed)).toHaveLength(2);
+    press(EN.menu.setup.start);
+    expect(started).toEqual([['raiders', { seed: 123, level: 'hard' }]]);
+  });
+
   it('computer opens its setup', () => {
     const { started, root } = menu(new Translator('en'));
     submit(entry('computer'));
-    expect(panel('start-panel')!.hidden).toBe(true);
+    expect(panel('start-panel')!.hidden).toBe(false);
     expect(panel('setup-panel')).toBeDefined();
     expect(root.hidden).toBe(false);
     press(EN.menu.setup.start);
@@ -158,7 +171,7 @@ describe('StartMenu', () => {
 
   it('a link opens the setup', () => {
     const { started } = menu(new Translator('en'), { openSetup: 'raiders', level: 'hard' });
-    expect(panel('start-panel')!.hidden).toBe(true);
+    expect(panel('start-panel')!.hidden).toBe(false);
     press(EN.menu.setup.start);
     expect(started).toEqual([['raiders', { seed: 7, level: 'hard' }]]);
   });

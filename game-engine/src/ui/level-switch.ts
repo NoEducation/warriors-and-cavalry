@@ -28,6 +28,7 @@ export class LevelSwitch {
     for (const level of LEVELS) {
       const button = group.appendChild(document.createElement('button'));
       button.type = 'button';
+      button.dataset.level = level;
       button.setAttribute('role', 'radio');
       texts.bind(button, (m) => m.menu.setup.levels[level]);
       button.addEventListener('click', () => this.choose(level, false));

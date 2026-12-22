@@ -47,6 +47,11 @@ export class EntryList<T extends string> {
     });
   }
 
+  /** Marks the game mode whose settings are open, or clears the selection on Back. */
+  public markCurrent(value: T | null): void {
+    for (const [mode, button] of this.buttons) button.setAttribute('aria-current', String(mode === value));
+  }
+
   /** Gives the keyboard focus to the button of `value`. */
   public focus(value: T): void {
     this.buttons.get(value)?.focus();

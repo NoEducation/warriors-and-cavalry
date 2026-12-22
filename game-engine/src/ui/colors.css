@@ -18,7 +18,13 @@
   --plaque-active-bottom: #261307;
   --plaque-sheen: rgba(255, 210, 160, 0.12);
 
-  /* The start menu's main entry: a red banner. */
+  /* Start menu glass and banners. */
+  --glass-brown: #561f13;
+  --glass-tint: color-mix(in srgb, var(--glass-brown) 21%, transparent);
+  --glass-shine: color-mix(in srgb, var(--white) 23%, transparent);
+  --glass-fire: #ff9552;
+  --glass-amber: color-mix(in srgb, var(--glass-fire) 15%, transparent);
+  --glass-edge: color-mix(in srgb, var(--parchment) 52%, transparent);
   --banner: #39060c;
   --banner-light: #821525;
 
