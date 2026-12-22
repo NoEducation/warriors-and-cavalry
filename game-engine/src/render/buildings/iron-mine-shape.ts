@@ -1,70 +1,81 @@
-// The Iron mine: a low mound of dark ore rock at the back with a timber-framed adit cut into its face, a heap of rusty
-// ore and a small handcart in front.
+// The Iron mine: a craggy outcrop of dark, rust-streaked rock with a timbered adit cut into its face, a windlass on
+// top, heaps of ore, a loaded handcart, a basket and a barrel in front.
 import * as THREE from 'three';
+import { hash2 } from '../../sim/rng';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import type { BuildingShape } from './building-shape';
-import { addLog } from './prop-parts';
+import { addBarrel, addBasket } from './rough-props';
+import { roughBox } from './rough-geometry';
+import { addHewnBeam } from './rough-timber';
 import { ShapeBuilder } from './shape-builder';
-import { type BoxSpec, SHAPE_COLORS } from './shape-parts';
+import { SHAPE_COLORS as C } from './shape-parts';
 import { shadeVariant } from './shade-variant';
+import { addHandcart, addRock } from './yard-props';
 
-/** The mound, in stacked layers from its wide base (back, low z) to its top. */
-const MOUND: readonly BoxSpec[] = [
-  { x0: 0.12, z0: 0.12, x1: 1.88, z1: 1.05, y0: 0, y1: 0.75 },
-  { x0: 0.25, z0: 0.15, x1: 1.75, z1: 0.85, y0: 0.75, y1: 1.2 },
-  { x0: 0.5, z0: 0.2, x1: 1.45, z1: 0.65, y0: 1.2, y1: 1.45 },
+/** The outcrop's boulders: x, y, z and radius, from the big ones at its heart to the broken edges. */
+const BOULDERS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [0.45, 0.35, 0.55, 0.34], [0.8, 0.62, 0.45, 0.33], [1.2, 0.68, 0.45, 0.35], [1.55, 0.38, 0.55, 0.33],
+  [0.62, 0.92, 0.42, 0.28], [1.02, 1.12, 0.42, 0.32], [1.4, 0.98, 0.42, 0.28], [0.36, 0.2, 0.92, 0.22],
+  [1.66, 0.2, 0.92, 0.2], [0.55, 0.52, 0.86, 0.22], [1.46, 0.52, 0.86, 0.22], [1.0, 0.92, 0.78, 0.25],
+  [0.32, 0.6, 0.36, 0.2], [1.7, 0.62, 0.36, 0.18], [0.76, 0.88, 0.82, 0.17], [1.27, 0.86, 0.82, 0.18],
 ];
-const MOUND_SALT = 0x1e7;
-
-/** The adit's dark opening in the mound's front face, and its frame: two posts and a lintel. */
-const ADIT: BoxSpec = { x0: 0.75, z0: 0.95, x1: 1.25, z1: 1.07, y0: 0, y1: 0.62 };
-const FRAME: readonly BoxSpec[] = [
-  { x0: 0.67, z0: 1.02, x1: 0.77, z1: 1.12, y0: 0, y1: 0.72 },
-  { x0: 1.23, z0: 1.02, x1: 1.33, z1: 1.12, y0: 0, y1: 0.72 },
-  { x0: 0.6, z0: 1.0, x1: 1.4, z1: 1.14, y0: 0.66, y1: 0.78 },
-];
-
-/** Lumps of ore heaped in front, west of the adit. */
-const ORE: readonly BoxSpec[] = [
-  { x0: 0.2, z0: 1.3, x1: 0.62, z1: 1.7, y0: 0, y1: 0.22 },
-  { x0: 0.3, z0: 1.38, x1: 0.55, z1: 1.6, y0: 0.22, y1: 0.36 },
-  { x0: 0.55, z0: 1.5, x1: 0.78, z1: 1.78, y0: 0, y1: 0.16 },
-];
+const YARD = 0.03;
+const SALT = 0x1e7;
 
 export class IronMineShape implements BuildingShape {
   /** Creates a new Iron mine model (see `BuildingShape.build`). */
   public build(): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.IronMine];
-    const shape = new ShapeBuilder().addFoundation(w, d, SHAPE_COLORS.darkStone);
-    MOUND.forEach((layer, i) => shape.addBox(layer, shadeVariant(SHAPE_COLORS.ore, MOUND_SALT, i, 0.12), SHAPE_COLORS.ore));
-    for (const [x, y] of [[0.4, 0.5], [1.5, 0.3], [1.0, 1.0]]) {
-      shape.addBox({ x0: x, x1: x + 0.18, z0: 0.84, z1: 1.07, y0: y, y1: y + 0.12 }, SHAPE_COLORS.rustOre);
+    const shape = new ShapeBuilder().addFoundation(w, d, C.mud, YARD);
+    this.addOutcrop(shape);
+    this.addAdit(shape);
+    this.addWindlass(shape);
+    for (let i = 0; i < 15; i++) {
+      const [x, z] = [0.26 + 0.42 * hash2(SALT, i, 1), 1.3 + 0.42 * hash2(SALT, i, 2)];
+      const height = 0.2 * (1 - Math.hypot(x - 0.47, z - 1.51) / 0.3);
+      addRock(shape, x, YARD + 0.05 + Math.max(0, height), z, 0.06 + 0.04 * hash2(SALT, i, 3), i % 3 ? C.rustOre : C.ore, SALT + 300 + i);
     }
-    shape.addBox(ADIT, SHAPE_COLORS.windowDark);
-    for (const part of FRAME) shape.addBox(part, SHAPE_COLORS.timber);
-    ORE.forEach((lump, i) => shape.addBox(lump, shadeVariant(SHAPE_COLORS.rustOre, MOUND_SALT, 10 + i, 0.15), SHAPE_COLORS.rustOre));
-    // Broken rock along the stepped skyline and at the base of the outcrop.
-    for (const [x, y, z, radius] of [
-      [0.31, 0.81, 0.49, 0.27], [0.63, 1.22, 0.48, 0.31], [1.23, 1.31, 0.41, 0.35],
-      [1.67, 0.87, 0.51, 0.29], [1.68, 0.43, 0.97, 0.24], [0.31, 0.32, 0.96, 0.28],
-    ]) {
-      const rock = new THREE.DodecahedronGeometry(radius);
-      rock.rotateY(x * 7).scale(1, 1.29, 0.84).translate(x, y, z);
-      shape.add(rock, SHAPE_COLORS.ore);
-    }
-    this.addCart(shape);
+    const bed = addHandcart(shape, 1.22, 1.38, YARD, SALT + 400);
+    for (let i = 0; i < 5; i++) addRock(shape, bed.x0 + 0.1 + i * 0.08, bed.y1 + 0.05 + (i % 2) * 0.04, bed.z0 + 0.12 + (i % 3) * 0.05, 0.07, i % 2 ? C.rustOre : C.ore, SALT + 420 + i);
+    addBasket(shape, 0.86, 1.68, YARD, 0.08, C.rustOre, SALT + 430);
+    addBarrel(shape, 1.71, 1.2, YARD, 0.08, SALT + 440);
     return shape.build();
   }
 
-  /** A small handcart east of the adit: a plank bed holding ore on two wheels, handles reaching south. */
-  private addCart(shape: ShapeBuilder): void {
-    shape.addBox({ x0: 1.3, x1: 1.75, z0: 1.3, z1: 1.65, y0: 0.16, y1: 0.28 }, SHAPE_COLORS.timber);
-    shape.addBox({ x0: 1.35, x1: 1.7, z0: 1.35, z1: 1.6, y0: 0.28, y1: 0.4 }, SHAPE_COLORS.ore);
-    for (const x of [1.27, 1.78]) {
-      addLog(shape, { x, y: 0.13, z: 1.45, length: 0.04, radius: 0.12, axis: 'x' }, SHAPE_COLORS.darkTimber);
+  /** Boulders piled into a crag round a dark core, some of them streaked with rust. */
+  private addOutcrop(shape: ShapeBuilder): void {
+    shape.addBox({ x0: 0.3, x1: 1.7, z0: 0.25, z1: 0.85, y0: 0, y1: 0.8 }, C.ore);
+    BOULDERS.forEach(([x, y, z, r], i) => {
+      const rock = new THREE.DodecahedronGeometry(r);
+      rock.rotateY(hash2(SALT, i, 4) * 3).rotateX(hash2(SALT, i, 5)).scale(1, 1.15, 0.85).translate(x, y, z);
+      const rusty = i % 4 === 2;
+      shape.add(rock, shadeVariant(rusty ? C.rustOre : C.oreRock, SALT, i, 0.2), C.ore);
+    });
+  }
+
+  /** The adit: a dark mouth in a leaning timber frame, planked at the sides, with a sleeper track out of it. */
+  private addAdit(shape: ShapeBuilder): void {
+    shape.addBox({ x0: 0.76, x1: 1.24, z0: 0.7, z1: 1.04, y0: 0, y1: 0.62 }, C.windowDark);
+    let salt = SALT + 100;
+    for (const [foot, head] of [[0.72, 0.78], [1.28, 1.22]]) {
+      addHewnBeam(shape, [foot, 0, 1.06], [head, 0.68, 1.06], 0.1, salt++);
+      addHewnBeam(shape, [foot, 0, 1.2], [head, 0.66, 1.2], 0.08, salt++);
     }
-    for (const x of [1.36, 1.64]) {
-      shape.addBox({ x0: x, x1: x + 0.04, z0: 1.65, z1: 1.85, y0: 0.22, y1: 0.26 }, SHAPE_COLORS.darkTimber);
+    addHewnBeam(shape, [0.64, 0.68, 1.06], [1.36, 0.7, 1.06], 0.11, salt++);
+    addHewnBeam(shape, [0.67, 0.67, 1.2], [1.33, 0.69, 1.2], 0.09, salt++);
+    for (let i = 0; i < 5; i++) shape.add(roughBox({ x0: 0.68 + i * 0.13, x1: 0.8 + i * 0.13, z0: 0.98, z1: 1.27, y0: 0.73, y1: 0.76 }, 0.012, salt++), C.oldBoard);
+    for (let i = 0; i < 4; i++) addHewnBeam(shape, [0.84, YARD + 0.01, 1.1 + i * 0.13], [1.12, YARD + 0.01, 1.1 + i * 0.13], 0.035, salt++, C.logs);
+    for (const x of [0.89, 1.07]) addHewnBeam(shape, [x, YARD + 0.04, 1.02], [x, YARD + 0.04, 1.58], 0.03, salt++);
+  }
+
+  /** A windlass over the shaft at the top of the crag: two forked posts, a drum with a rope, and a crank. */
+  private addWindlass(shape: ShapeBuilder): void {
+    let salt = SALT + 200;
+    for (const x of [0.78, 1.24]) {
+      for (const z of [0.34, 0.6]) addHewnBeam(shape, [x, 1.1, z], [x, 1.66, 0.47], 0.05, salt++);
     }
+    addHewnBeam(shape, [0.68, 1.6, 0.47], [1.36, 1.6, 0.47], 0.08, salt++, C.logs);
+    addHewnBeam(shape, [1.37, 1.48, 0.47], [1.37, 1.7, 0.47], 0.03, salt++);
+    addHewnBeam(shape, [1.01, 1.3, 0.47], [1.01, 1.58, 0.47], 0.025, salt++, C.rope, C.rope);
   }
 }

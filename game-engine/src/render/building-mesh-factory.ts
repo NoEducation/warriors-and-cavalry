@@ -1,9 +1,10 @@
 // Low-poly meshes for each buildable object kind, each built by its own shape class.
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { type Facing, facesNorthSouth } from '../sim/facing';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import { SiegeWorkshopShape } from './buildings/siege-workshop-shape';
 import { BarracksShape } from './buildings/barracks-shape';
+import { buildingMaterial } from './buildings/building-material';
 import type { BuildingShape } from './buildings/building-shape';
 import { GateShape } from './buildings/gate-shape';
 import { HovelShape } from './buildings/hovel-shape';
@@ -27,6 +28,11 @@ export type { WallJoins } from './buildings/castle-parts';
 const TURN: Record<Facing, number> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
 
 export class BuildingMeshFactory {
+  /**
+   * The geometry of every variant made so far, copied for each new mesh: shaping hundreds of stones takes milliseconds,
+   * and walls are built and remade by the hundred. Never drawn itself, so it holds no GPU memory.
+   */
+  private readonly made = new Map<string, THREE.BufferGeometry>();
   /** Gates, stairs and walls are built apart from `shapes`: their shapes also take a direction or joins. */
   private readonly gate = new GateShape();
   private readonly stairs = new StairsShape();
@@ -53,6 +59,16 @@ export class BuildingMeshFactory {
    * battlements on (all round when left out). Throws for kinds that are not buildings (trees).
    */
   public create(kind: ObjectKind, facing?: Facing, joins: WallJoins = {}, parapets?: readonly Facing[], upgraded = false): THREE.Mesh {
+    const variant = JSON.stringify([kind, facing, joins, parapets, upgraded]);
+    const known = this.made.get(variant);
+    if (known) return new THREE.Mesh(known.clone(), buildingMaterial());
+    const mesh = this.shape(kind, facing, joins, parapets, upgraded);
+    this.made.set(variant, mesh.geometry.clone());
+    return mesh;
+  }
+
+  /** Shapes a variant for the first time (see `create`). */
+  private shape(kind: ObjectKind, facing: Facing | undefined, joins: WallJoins, parapets: readonly Facing[] | undefined, upgraded: boolean): THREE.Mesh {
     if (kind === ObjectKind.Keep) return new KeepShape().build(upgraded);
     if (kind === ObjectKind.Gate) {
       return this.gate.build(facing !== undefined && facesNorthSouth(facing) ? 'northSouth' : 'eastWest', joins);

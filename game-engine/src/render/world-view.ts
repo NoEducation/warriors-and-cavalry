@@ -11,6 +11,7 @@ import { FarmCrops } from './farm-crops';
 import { HealthBars } from './health-bars';
 import { HomeAreaLayer } from './home-area-layer';
 import { KingdomFinale } from './kingdom-finale';
+import { MillSails } from './mill-sails';
 import { MountainMist } from './mountain-mist';
 import { AnimalLayer } from './animal-layer';
 import { BirdFlocks } from './bird-flocks';
@@ -69,6 +70,7 @@ export class WorldView {
       new BuildingLayer(world, this.buildingFactory),
       new ProductionLabels(world),
       new FarmCrops(world),
+      new MillSails(world),
       new PeasantLayer(),
       new AnimalLayer(),
       new MountainMist(map),

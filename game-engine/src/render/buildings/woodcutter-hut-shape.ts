@@ -1,47 +1,49 @@
-// The Woodcutter's hut: a framed plank house under a gable roof with a ridge beam, a log pile in front and a chopping
-// block with an axe.
+// The Woodcutter's hut: a cabin of stacked round logs crossed at the corners, on a stone footing under a ragged board
+// roof, with a log pile, a chopping block, a sawing trestle and split firewood in front.
 import type * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import type { BuildingShape } from './building-shape';
-import { addDoor, addPlinth, addTimberFrame, addWindow } from './detail-parts';
 import { addChoppingBlock, addLogPile } from './prop-parts';
-import { addRoofTrim, gableRoofGeometry } from './roof-parts';
+import { addLogWalls } from './rough-frame';
+import { addMasonry } from './rough-masonry';
+import { addPlankDoor, addPropShutter } from './rough-openings';
+import { addLitter, addSplitLogs } from './rough-props';
+import { addBoardGable } from './rough-roof';
+import { addHewnBeam } from './rough-timber';
 import { ShapeBuilder } from './shape-builder';
-import { type BoxSpec, FOUNDATION_LIFT, SHAPE_COLORS } from './shape-parts';
+import { type BoxSpec, SHAPE_COLORS } from './shape-parts';
 
-/** The hut body, set back to leave room in front for the log pile. */
-const WALLS: BoxSpec = { x0: 0.3, z0: 0.35, x1: 1.7, z1: 1.2, y0: 0, y1: 0.85 };
-const ROOF = { rise: 0.65, overhang: 0.14 } as const;
-/** Horizontal plank courses on the walls, and the salt that shades them. */
-const PLANKS = 5;
-const PLANK_SALT = 0x2b7;
+/** The stone footing and the cabin, set back to leave room in front for the log pile. */
+const FOOTING: BoxSpec = { x0: 0.34, z0: 0.37, x1: 1.66, z1: 1.18, y0: 0, y1: 0.12 };
+const WALLS: BoxSpec = { x0: 0.32, z0: 0.35, x1: 1.68, z1: 1.2, y0: 0.12, y1: 0.9 };
+const YARD = 0.03;
+const SALT = 0x2b7;
 
 export class WoodcutterHutShape implements BuildingShape {
   /** Creates a new Woodcutter's hut model (see `BuildingShape.build`). */
   public build(): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.WoodcutterHut];
-    const shape = new ShapeBuilder().addFoundation(w, d);
-    shape.addCourses(WALLS, SHAPE_COLORS.timber, PLANKS, PLANK_SALT);
-    addPlinth(shape, WALLS, 0.12, 0.03);
-    addTimberFrame(shape, WALLS, 0.08);
-    addDoor(shape, { wall: WALLS, face: 'south', along: 0.65, bottom: 0.12, width: 0.26, height: 0.53 });
-    addWindow(shape, { wall: WALLS, face: 'south', along: 1.32, bottom: 0.42, width: 0.18, height: 0.2 });
-    addWindow(shape, { wall: WALLS, face: 'east', along: 0.6, bottom: 0.42, width: 0.16, height: 0.2 });
-    shape.add(gableRoofGeometry(WALLS, ROOF.rise, ROOF.overhang), SHAPE_COLORS.hutRoof);
-    addRoofTrim(shape, WALLS, ROOF.rise, ROOF.overhang);
-    const ridgeY = WALLS.y1 + ROOF.rise;
-    const zc = (WALLS.z0 + WALLS.z1) / 2;
-    const ridge: BoxSpec = {
-      x0: WALLS.x0 - ROOF.overhang - 0.04,
-      x1: WALLS.x1 + ROOF.overhang + 0.04,
-      z0: zc - 0.05,
-      z1: zc + 0.05,
-      y0: ridgeY - 0.05,
-      y1: ridgeY + 0.05,
-    };
-    shape.addBox(ridge, SHAPE_COLORS.darkTimber);
-    addLogPile(shape, { x: 0.8, z: d - 0.4, floor: FOUNDATION_LIFT }, 0.95, 0.075, 3, 'x');
-    addChoppingBlock(shape, 1.55, d - 0.42, FOUNDATION_LIFT);
+    const shape = new ShapeBuilder().addFoundation(w, d, SHAPE_COLORS.mud, YARD);
+    addMasonry(shape, FOOTING, { salt: SALT, courseHeight: 0.12, stoneLength: 0.2, proud: 0.045 });
+    addLogWalls(shape, WALLS, 7, SALT + 1);
+    addPlankDoor(shape, { wall: WALLS, face: 'south', along: 0.68, bottom: 0.12, width: 0.27, height: 0.52 }, SALT + 100);
+    addPropShutter(shape, { wall: WALLS, face: 'south', along: 1.26, bottom: 0.46, width: 0.18, height: 0.17 }, SALT + 120);
+    addPropShutter(shape, { wall: WALLS, face: 'east', along: 0.72, bottom: 0.46, width: 0.18, height: 0.17 }, SALT + 140);
+    addBoardGable(shape, WALLS, 0.62, 0.15, SALT + 200);
+    addLogPile(shape, { x: 0.72, z: d - 0.37, floor: YARD }, 0.9, 0.075, 3, 'x');
+    addChoppingBlock(shape, 1.36, 1.5, YARD);
+    addSplitLogs(shape, 1.71, 0.5, YARD, 0.12, 0.55, 5, SALT + 400);
+    this.addTrestle(shape);
+    addLitter(shape, 1.15, 1.4, YARD, 0.65, 0.4, 14, SALT + 440);
     return shape.build();
+  }
+
+  /** A sawing trestle: two crossed pairs of legs with a log lying in them. */
+  private addTrestle(shape: ShapeBuilder): void {
+    for (const x of [1.4, 1.66]) {
+      addHewnBeam(shape, [x, YARD, 1.62], [x, 0.36, 1.8], 0.035, SALT + 420 + Math.round(x * 10));
+      addHewnBeam(shape, [x, YARD, 1.8], [x, 0.36, 1.62], 0.035, SALT + 430 + Math.round(x * 10));
+    }
+    addHewnBeam(shape, [1.27, 0.27, 1.71], [1.8, 0.27, 1.71], 0.1, SALT + 439, SHAPE_COLORS.logs);
   }
 }

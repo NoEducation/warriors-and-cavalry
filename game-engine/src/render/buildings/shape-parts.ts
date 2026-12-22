@@ -22,23 +22,39 @@ export const SHAPE_COLORS = {
   bareEarth: 0x5a432d,
   hutRoof: 0x372b20,
   logs: 0x553b23,
-  cropGreen: 0x5f6c34,
   cropGold: 0xa8842c,
   door: 0x3a281a,
-  shutter: 0x46533a,
   windowDark: 0x1a1612,
-  ridge: 0x695a2e,
   banner: 0x7e1f1b,
   rope: 0x8e7a55,
-  plaster: 0xaea58c,
+  /** Weathered canvas and sacking. */
+  linen: 0xcbb68c,
   /** Iron ore: near-black rock with rusty streaks. */
   ore: 0x2c2a2d,
   rustOre: 0x5c3826,
+  /** The weathered outside of an ore crag. */
+  oreRock: 0x46423f,
   /** Worked iron and steel: anvils, plate on a stand. */
   steel: 0x8f969c,
   darkSteel: 0x4d5357,
   /** The forge's glowing coals. */
   ember: 0xd2581e,
+  /** Rough 12th-13th century materials: rubble stone in dark mortar, greyed oak, clay daub on wattle, rotting straw. */
+  rubble: 0x7d7a70,
+  mortar: 0x37342e,
+  /** Trodden yard mud, and wrought iron gone dull. */
+  mud: 0x4a4031,
+  iron: 0x35322e,
+  /** Squared stones round openings and on corners. */
+  dressedStone: 0x8d8778,
+  oldWood: 0x72634e,
+  oldBoard: 0x5f5444,
+  daub: 0xb5a585,
+  dampDaub: 0x806f54,
+  wattle: 0x6d573a,
+  oldThatch: 0x7a6c48,
+  rottenThatch: 0x57513a,
+  ridgeStraw: 0x675a3b,
 } as const;
 
 /** An axis-aligned box in a building's local coordinates. */

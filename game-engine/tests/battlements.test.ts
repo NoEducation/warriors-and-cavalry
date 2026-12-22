@@ -1,7 +1,8 @@
 import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { addParapet, BATTLEMENT_SIZES } from '../src/render/buildings/battlements';
+import { BATTLEMENT_SIZES } from '../src/render/buildings/battlements';
 import { KeepShape, keepRoofAt } from '../src/render/buildings/keep-shape';
+import { addRoughParapet } from '../src/render/buildings/rough-battlements';
 import { ShapeBuilder } from '../src/render/buildings/shape-builder';
 import { TOWER_TOP, TowerShape } from '../src/render/buildings/tower-shape';
 
@@ -20,10 +21,10 @@ function topIn(mesh: THREE.Mesh, x0: number, x1: number, z0: number, z1: number)
   return top;
 }
 
-describe('addParapet', () => {
+describe('addRoughParapet', () => {
   it('spaces merlons two to a tile along any length, with crenels between them', () => {
     const shape = new ShapeBuilder();
-    addParapet(shape, { x0: 0, z0: 0, x1: 2, z1: 1 }, ['north'], 1);
+    addRoughParapet(shape, { x0: 0, z0: 0, x1: 2, z1: 1 }, ['north'], 1, 3);
     const mesh = shape.build();
     // A merlon's cap reaches 0.17 either side of its centre; the next one is 0.5 away.
     for (const centre of [0.25, 0.75, 1.25, 1.75]) expect(topIn(mesh, centre - 0.18, centre + 0.18, -1, 2)).toBeCloseTo(1 + RISE);

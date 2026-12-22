@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FarmCrops } from '../src/render/farm-crops';
+import { WheatFarmShape } from '../src/render/buildings/wheat-farm-shape';
+import { wheatGeometry } from '../src/render/wheat-geometry';
 import { GameMap } from '../src/sim/game-map';
 import type { MapObject } from '../src/sim/map-object';
 import { ObjectKind } from '../src/sim/object-kind';
@@ -87,6 +89,17 @@ describe('FarmCrops', () => {
     expect(box.max.x).toBeLessThanOrEqual(5);
     expect(box.min.y).toBeGreaterThanOrEqual(0.5);
     crops.dispose();
+  });
+
+  it('leaves the mill yard and the path to it free of wheat', () => {
+    const { path, yard } = WheatFarmShape;
+    const position = wheatGeometry(4, 4).getAttribute('position');
+    expect(position.count).toBeGreaterThan(3000);
+    for (let i = 0; i < position.count; i++) {
+      const [x, z] = [position.getX(i), position.getZ(i)];
+      expect(x > path.west + 0.03 && x < path.east - 0.03, `path ${x}, ${z}`).toBe(false);
+      expect(x < yard.east - 0.05 && z < yard.south - 0.05, `yard ${x}, ${z}`).toBe(false);
+    }
   });
 
   it('empties its group on dispose', () => {

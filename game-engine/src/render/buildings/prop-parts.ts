@@ -1,4 +1,4 @@
-// Loose props around buildings: round logs and log piles, a chopping block with an axe, grain sacks.
+// Loose props around buildings: round logs and log piles, and a chopping block with an axe.
 import * as THREE from 'three';
 import type { ShapeBuilder } from './shape-builder';
 import { SHAPE_COLORS } from './shape-parts';
@@ -59,12 +59,4 @@ export function addChoppingBlock(shape: ShapeBuilder, x: number, z: number, floo
   const top = floor + height;
   shape.addBox({ x0: x - 0.02, x1: x + 0.02, z0: z - 0.02, z1: z + 0.2, y0: top, y1: top + 0.05 }, SHAPE_COLORS.darkTimber);
   shape.addBox({ x0: x - 0.015, x1: x + 0.015, z0: z - 0.06, z1: z + 0.02, y0: top - 0.02, y1: top + 0.07 }, SHAPE_COLORS.darkStone);
-}
-
-/** Adds a grain sack sitting on y = `floor` at (x, z): a squat rounded bag with a tied neck. */
-export function addSack(shape: ShapeBuilder, x: number, z: number, floor: number): void {
-  const bag = new THREE.CylinderGeometry(0.09, 0.12, 0.22, ROUND_SEGMENTS);
-  shape.add(bag.translate(x, floor + 0.11, z), SHAPE_COLORS.rope);
-  const neck = new THREE.CylinderGeometry(0.04, 0.07, 0.06, ROUND_SEGMENTS);
-  shape.add(neck.translate(x, floor + 0.25, z), shadeVariant(SHAPE_COLORS.rope, LOG_SALT, 99, 0.2));
 }

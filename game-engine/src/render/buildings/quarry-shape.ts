@@ -1,90 +1,104 @@
-// The Quarry: an uneven, stepped cut rock face at the back with ledges, a timber scaffold and ladder against it, a
-// hoist with a rope and hanging block, a handcart and cut blocks lying in front.
+// The Quarry: a stepped rock face hewn into uneven blocks, with a pole scaffold and ladder against it, a timber crane
+// lifting a block on a rope, a loaded handcart, cut stones, rubble and a basket of chippings in front.
 import type * as THREE from 'three';
+import { hash2 } from '../../sim/rng';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import type { BuildingShape } from './building-shape';
-import { addLog } from './prop-parts';
+import { jitter, roughBox } from './rough-geometry';
+import { addBasket } from './rough-props';
+import { addHewnBeam } from './rough-timber';
 import { ShapeBuilder } from './shape-builder';
-import { type BoxSpec, SHAPE_COLORS } from './shape-parts';
+import { type BoxSpec, SHAPE_COLORS as C } from './shape-parts';
 import { shadeVariant } from './shade-variant';
+import { addHandcart, addLadder, addRock } from './yard-props';
 
 /** The steps of the rock face, from the tall back wall (low z, away from the default camera) to the front. */
 const STEPS: readonly BoxSpec[] = [
-  { x0: 0.15, z0: 0.15, x1: 2.85, z1: 0.9, y0: 0, y1: 2.0 },
-  { x0: 0.3, z0: 0.9, x1: 2.7, z1: 1.5, y0: 0, y1: 1.3 },
-  { x0: 0.45, z0: 1.5, x1: 2.4, z1: 2.0, y0: 0, y1: 0.6 },
+  { x0: 0.18, z0: 0.18, x1: 2.82, z1: 0.92, y0: 0, y1: 2.0 },
+  { x0: 0.3, z0: 0.92, x1: 2.66, z1: 1.5, y0: 0, y1: 1.3 },
+  { x0: 0.45, z0: 1.5, x1: 2.3, z1: 2.0, y0: 0, y1: 0.62 },
 ];
-/** Each step is cut into blocks along x; these raise or lower each block's top, so the face looks hewn. */
-const BLOCK_TOPS: readonly number[] = [0, 0.14, -0.1, 0.06];
-const BLOCK_SALT = 0x91d;
-
+/** Blocks along each step and the height of a layer; `ragged` is how far tops and fronts wander. */
+const FACE = { blocks: 6, layer: 0.36, ragged: 0.1, chip: 0.032 } as const;
 /** Cut blocks lying in front of the face. */
 const BLOCKS: readonly BoxSpec[] = [
-  { x0: 0.35, z0: 2.25, x1: 0.85, z1: 2.7, y0: 0, y1: 0.4 },
-  { x0: 1.0, z0: 2.35, x1: 1.4, z1: 2.75, y0: 0, y1: 0.3 },
-  { x0: 0.5, z0: 2.3, x1: 0.8, z1: 2.6, y0: 0.4, y1: 0.65 },
-  { x0: 2.45, z0: 1.85, x1: 2.75, z1: 2.2, y0: 0, y1: 0.25 },
+  { x0: 0.35, z0: 2.25, x1: 0.82, z1: 2.62, y0: 0, y1: 0.32 },
+  { x0: 0.88, z0: 2.4, x1: 1.2, z1: 2.74, y0: 0, y1: 0.27 },
+  { x0: 0.45, z0: 2.29, x1: 0.77, z1: 2.55, y0: 0.31, y1: 0.55 },
+  { x0: 2.42, z0: 1.72, x1: 2.74, z1: 2.02, y0: 0, y1: 0.27 },
 ];
-
-/** A post, a jib and a brace over the front step; the rope and its block hang from the jib's end. */
-const HOIST: readonly BoxSpec[] = [
-  { x0: 2.55, z0: 2.4, x1: 2.75, z1: 2.6, y0: 0, y1: 1.7 },
-  { x0: 1.95, z0: 2.45, x1: 2.75, z1: 2.55, y0: 1.55, y1: 1.7 },
-  { x0: 2.35, z0: 2.46, x1: 2.55, z1: 2.54, y0: 1.3, y1: 1.38 },
-];
+const YARD = 0.03;
+const SALT = 0x91d;
 
 export class QuarryShape implements BuildingShape {
   /** Creates a new Quarry model (see `BuildingShape.build`). */
   public build(): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.Quarry];
-    const shape = new ShapeBuilder().addFoundation(w, d, SHAPE_COLORS.darkStone);
+    const shape = new ShapeBuilder().addFoundation(w, d, C.darkCutStone, YARD);
     STEPS.forEach((step, i) => this.addStep(shape, step, i));
-    BLOCKS.forEach((block, i) => shape.addBox(block, shadeVariant(SHAPE_COLORS.cutStone, BLOCK_SALT, 50 + i, 0.1), SHAPE_COLORS.cutStone));
-    for (const part of HOIST) shape.addBox(part, SHAPE_COLORS.timber);
-    shape.addBox({ x0: 1.99, x1: 2.03, z0: 2.48, z1: 2.52, y0: 0.95, y1: 1.55 }, SHAPE_COLORS.rope);
-    shape.addBox({ x0: 1.89, x1: 2.13, z0: 2.38, z1: 2.62, y0: 0.72, y1: 0.95 }, SHAPE_COLORS.cutStone);
+    BLOCKS.forEach((block, i) => shape.add(roughBox(block, 0.03, SALT + 300 + i), shadeVariant(C.cutStone, SALT, 300 + i, 0.14), C.cutStone));
+    this.addCrane(shape);
     this.addScaffold(shape);
-    this.addCart(shape);
+    const bed = addHandcart(shape, 1.5, 2.3, YARD, SALT + 400);
+    shape.add(roughBox({ x0: bed.x0 + 0.06, x1: bed.x1 - 0.1, z0: bed.z0 + 0.05, z1: bed.z1 - 0.05, y0: bed.y1, y1: bed.y1 + 0.17 }, 0.03, SALT + 420), C.cutStone);
+    addBasket(shape, 1.28, 2.2, YARD, 0.09, C.darkCutStone, SALT + 430);
+    for (let i = 0; i < 16; i++) {
+      const [x, z] = [0.3 + 2.4 * hash2(SALT, i, 1), 2.06 + 0.7 * hash2(SALT, i, 2)];
+      addRock(shape, x, YARD + 0.02, z, 0.035 + 0.045 * hash2(SALT, i, 3), i % 3 ? C.cutStone : C.darkCutStone, SALT + 440 + i);
+    }
     return shape.build();
   }
 
-  /** One step of the face, cut into blocks of uneven height and shade, with a darker ledge along its front edge. */
+  /** One step of the face: columns of hewn blocks whose fronts and tops wander, lighter where freshly cut. */
   private addStep(shape: ShapeBuilder, step: BoxSpec, index: number): void {
-    const base = index % 2 === 0 ? SHAPE_COLORS.cutStone : SHAPE_COLORS.darkCutStone;
-    const count = BLOCK_TOPS.length;
-    const width = (step.x1 - step.x0) / count;
-    for (let b = 0; b < count; b++) {
-      const y1 = step.y1 + BLOCK_TOPS[(b + index) % count];
-      const block: BoxSpec = { ...step, x0: step.x0 + b * width, x1: step.x0 + (b + 1) * width, y1 };
-      shape.addBox(block, shadeVariant(base, BLOCK_SALT, index * count + b, 0.1), base);
-      const ledge: BoxSpec = { ...block, z0: step.z1 - 0.06, y0: y1, y1: y1 + 0.04 };
-      shape.addBox(ledge, SHAPE_COLORS.darkStone);
+    const width = (step.x1 - step.x0) / FACE.blocks;
+    const edge = (b: number): number => step.x0 + b * width + (b === 0 || b === FACE.blocks ? 0 : jitter(SALT + index, b + 40, width * 0.36));
+    const layers = Math.max(2, Math.round(step.y1 / FACE.layer));
+    const hidden = index < STEPS.length - 1 ? STEPS[index + 1].y1 - 0.25 : 0;
+    for (let b = 0; b < FACE.blocks; b++) {
+      const top = step.y1 + jitter(SALT + index, b, FACE.ragged);
+      // Beds of rock break at different heights in each column.
+      const bed = (k: number): number => (top * k) / layers + (k === 0 || k === layers ? 0 : jitter(SALT + index, b * 9 + k + 60, FACE.layer * 0.34));
+      for (let k = 0; k < layers; k++) {
+        const [y0, y1] = [bed(k), bed(k + 1)];
+        // Blocks behind the next step show only at the ends of the face.
+        if (y1 < hidden && b > 0 && b < FACE.blocks - 1) continue;
+        const salt = SALT + index * 100 + b * 10 + k;
+        const front = step.z1 - Math.abs(jitter(salt, 1, FACE.ragged));
+        const box: BoxSpec = { x0: edge(b), x1: edge(b + 1), z0: step.z0, z1: front, y0, y1 };
+        const base = hash2(salt, 2, 0) > 0.25 ? C.cutStone : C.darkCutStone;
+        shape.add(roughBox(box, FACE.chip, salt), shadeVariant(base, SALT, salt, 0.16), base);
+      }
     }
+    shape.addBox({ ...step, x0: step.x0 + 0.07, x1: step.x1 - 0.07, z1: step.z1 - 0.13, y1: step.y1 - 0.13 }, C.darkCutStone);
   }
 
-  /** Two poles and a plank platform against the back face, and a ladder up the middle step. */
+  /** The crane: a braced post with a jib and a windlass, a cut block hanging from its rope. */
+  private addCrane(shape: ShapeBuilder): void {
+    let salt = SALT + 500;
+    const beam = (from: readonly [number, number, number], to: readonly [number, number, number], t: number): void => addHewnBeam(shape, from, to, t, salt++);
+    beam([2.6, 0, 2.5], [2.6, 1.72, 2.5], 0.13);
+    beam([2.74, 1.62, 2.5], [1.88, 1.7, 2.5], 0.1);
+    beam([2.6, 1.12, 2.5], [2.18, 1.64, 2.5], 0.07);
+    beam([2.6, 0.5, 2.5], [2.72, 0.02, 2.22], 0.06);
+    beam([2.6, 0.5, 2.5], [2.3, 0.02, 2.5], 0.06);
+    beam([2.48, 0.72, 2.32], [2.48, 0.72, 2.68], 0.1);
+    beam([2.48, 0.6, 2.7], [2.48, 0.84, 2.7], 0.03);
+    addHewnBeam(shape, [1.94, 1.0, 2.5], [1.94, 1.69, 2.5], 0.022, salt++, C.rope, C.rope);
+    addHewnBeam(shape, [2.48, 0.76, 2.5], [2.56, 1.62, 2.5], 0.018, salt++, C.rope, C.rope);
+    shape.add(roughBox({ x0: 1.82, x1: 2.06, z0: 2.39, z1: 2.61, y0: 0.8, y1: 1.02 }, 0.02, salt), C.cutStone);
+  }
+
+  /** Poles lashed into a scaffold against the back face, its plank walk, and a ladder up to it. */
   private addScaffold(shape: ShapeBuilder): void {
-    for (const x of [0.36, 0.86]) {
-      shape.addBox({ x0: x, x1: x + 0.06, z0: 0.92, z1: 0.98, y0: 1.1, y1: 2.3 }, SHAPE_COLORS.darkTimber);
+    let salt = SALT + 600;
+    for (const x of [0.4, 1.02]) {
+      addHewnBeam(shape, [x, 1.24, 1.24], [x, 2.22, 1.22], 0.05, salt++);
+      addHewnBeam(shape, [x, 1.66, 0.86], [x, 1.66, 1.32], 0.045, salt++);
     }
-    shape.addBox({ x0: 0.3, x1: 1.0, z0: 0.9, z1: 1.2, y0: 1.5, y1: 1.55 }, SHAPE_COLORS.timber);
-    for (const x of [0.62, 0.84]) {
-      shape.addBox({ x0: x, x1: x + 0.04, z0: 1.5, z1: 1.55, y0: 0.5, y1: 1.55 }, SHAPE_COLORS.timber);
-    }
-    for (let y = 0.8; y < 1.5; y += 0.16) {
-      shape.addBox({ x0: 0.62, x1: 0.88, z0: 1.52, z1: 1.56, y0: y, y1: y + 0.03 }, SHAPE_COLORS.darkTimber);
-    }
-  }
-
-  /** A handcart in front of the face: a plank bed on two wheels with handles reaching west. */
-  private addCart(shape: ShapeBuilder): void {
-    shape.addBox({ x0: 1.6, x1: 2.2, z0: 2.3, z1: 2.62, y0: 0.18, y1: 0.32 }, SHAPE_COLORS.timber);
-    shape.addBox({ x0: 1.65, x1: 2.0, z0: 2.36, z1: 2.56, y0: 0.32, y1: 0.46 }, SHAPE_COLORS.cutStone);
-    for (const z of [2.27, 2.65]) {
-      addLog(shape, { x: 1.95, y: 0.14, z, length: 0.04, radius: 0.14, axis: 'z' }, SHAPE_COLORS.darkTimber);
-    }
-    for (const z of [2.33, 2.55]) {
-      shape.addBox({ x0: 1.4, x1: 1.6, z0: z, z1: z + 0.04, y0: 0.26, y1: 0.3 }, SHAPE_COLORS.darkTimber);
-    }
+    addHewnBeam(shape, [0.3, 1.7, 1.22], [1.14, 1.72, 1.22], 0.045, salt++);
+    addHewnBeam(shape, [0.42, 1.3, 1.24], [1.0, 2.05, 1.24], 0.035, salt++);
+    for (const z of [0.98, 1.1]) shape.add(roughBox({ x0: 0.3, x1: 1.14, z0: z, z1: z + 0.11, y0: 1.69, y1: 1.72 }, 0.01, salt++), C.oldWood);
+    addLadder(shape, [1.3, 0.6, 1.86], [1.22, 1.5, 1.44], 0.19, salt);
   }
 }
