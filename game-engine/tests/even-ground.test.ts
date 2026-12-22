@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVEN_GROUND_CONFIG, evenGround } from '../src/sim/even-ground';
+import { EVEN_GROUND_CONFIG, evenGround, unevenGround } from '../src/sim/even-ground';
 import { MapGenerator } from '../src/sim/map-generator';
 import { TileType } from '../src/sim/tiles';
 
@@ -35,4 +35,8 @@ describe('evenGround', () => {
       expect(level / grass).toBeGreaterThan(0.9);
     });
   }
+
+  it('can be undone', () => {
+    for (let hill = -3; hill <= 12; hill += 0.05) expect(Math.abs(unevenGround(evenGround(hill)) - hill)).toBeLessThan(0.002);
+  });
 });

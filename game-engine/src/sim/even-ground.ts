@@ -21,3 +21,17 @@ export function evenGround(hill: number): number {
   const t = Math.min(1, Math.max(0, (hill - c.footHeight) / (c.fullHeight - c.footHeight)));
   return plain + (hill - plain) * t * t * (3 - 2 * t);
 }
+
+/** The noise height whose even ground is `height`: undoes `evenGround`, to within a thousandth. Pure. */
+export function unevenGround(height: number): number {
+  const c = EVEN_GROUND_CONFIG;
+  if (height <= c.beachTop || height >= c.fullHeight) return height;
+  let low: number = c.beachTop;
+  let high: number = c.fullHeight;
+  while (high - low > 0.001) {
+    const middle = (low + high) / 2;
+    if (evenGround(middle) < height) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
+}
