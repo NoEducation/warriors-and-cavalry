@@ -1,9 +1,8 @@
-// The battlements of every walk on the castle: a breastwork along the edge and capped merlons, two to a tile's length,
-// so a run of wall tiles reads as one even crenellated parapet and a tower top or keep roof matches it. All of it stays
-// inside the walk's area.
+// The measure of every walk's battlements on the castle: a breastwork along the edge and capped merlons, two to a
+// tile's length, so a run of wall tiles reads as one even parapet and a tower top or keep roof matches it. The stones
+// themselves are laid by `addRoughParapet`.
 import type { Facing } from '../../sim/facing';
-import type { ShapeBuilder } from './shape-builder';
-import { type BoxSpec, SHAPE_COLORS } from './shape-parts';
+import type { BoxSpec } from './shape-parts';
 
 /** Battlement sizes, in world units; frozen, tune by editing the source. */
 export const BATTLEMENT_SIZES = Object.freeze({
@@ -31,9 +30,6 @@ export interface WalkArea {
   readonly z1: number;
 }
 
-/** The unit tile: the walk of one wall piece. */
-const TILE: WalkArea = Object.freeze({ x0: 0, z0: 0, x1: 1, z1: 1 });
-
 /**
  * A box along `side` of `area`: `from..to` along the edge (west to east on the north and south sides, north to south on
  * the others), from the edge to `inner` in from it, and from `y0` to `y1`.
@@ -54,29 +50,4 @@ export function merlonCentres(from: number, to: number): number[] {
   const count = Math.max(2, Math.round((to - from) * 2));
   const step = (to - from) / count;
   return Array.from({ length: count }, (_, i) => from + (i + 0.5) * step);
-}
-
-/**
- * Adds battlements on each of `sides` of the walk `area`, at height `walk`: a breastwork along the edge and capped
- * merlons on it. The one look of every wall walk, tower top and keep roof.
- */
-export function addParapet(shape: ShapeBuilder, area: WalkArea, sides: readonly Facing[], walk: number): void {
-  const { thickness: t, breastwork, merlonHeight, cap, merlonWidth: w, overhang: o } = BATTLEMENT_SIZES;
-  const breastTop = walk + breastwork;
-  const merlonTop = breastTop + merlonHeight;
-  for (const side of sides) {
-    const across = side === 'north' || side === 'south';
-    const [from, to] = across ? [area.x0, area.x1] : [area.z0, area.z1];
-    shape.addBox(edgeBox(area, side, from, to, t, walk, breastTop), SHAPE_COLORS.stone);
-    for (const centre of merlonCentres(from, to)) {
-      const [a, b] = [centre - w / 2, centre + w / 2];
-      shape.addBox(edgeBox(area, side, a, b, t, breastTop, merlonTop), SHAPE_COLORS.stone);
-      shape.addBox(edgeBox(area, side, a - o, b + o, t + o, merlonTop, merlonTop + cap), SHAPE_COLORS.darkStone);
-    }
-  }
-}
-
-/** Adds battlements on each of `sides` of a wall tile whose walk is at `walk`. */
-export function addBattlements(shape: ShapeBuilder, sides: readonly Facing[], walk: number): void {
-  addParapet(shape, TILE, sides, walk);
 }

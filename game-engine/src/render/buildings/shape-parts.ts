@@ -25,15 +25,14 @@ export const SHAPE_COLORS = {
   cropGreen: 0x5f6c34,
   cropGold: 0xa8842c,
   door: 0x3a281a,
-  shutter: 0x46533a,
   windowDark: 0x1a1612,
-  ridge: 0x695a2e,
   banner: 0x7e1f1b,
   rope: 0x8e7a55,
-  plaster: 0xaea58c,
   /** Iron ore: near-black rock with rusty streaks. */
   ore: 0x2c2a2d,
   rustOre: 0x5c3826,
+  /** The weathered outside of an ore crag. */
+  oreRock: 0x46423f,
   /** Worked iron and steel: anvils, plate on a stand. */
   steel: 0x8f969c,
   darkSteel: 0x4d5357,

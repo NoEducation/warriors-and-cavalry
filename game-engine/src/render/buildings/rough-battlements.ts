@@ -9,7 +9,7 @@ import { type BoxSpec, SHAPE_COLORS } from './shape-parts';
 /** How far stones are chipped, and how much their shade varies. */
 const WEAR = { chip: 0.022, capChip: 0.03, shadeSwing: 0.17, boardWidth: 0.17 } as const;
 
-/** Adds battlements like `addParapet`'s on `sides` of `area` at height `walk`, in chipped, uneven stones; `lean` makes each merlon one stone, for walls built by the hundred. */
+/** Adds battlements on `sides` of `area` at height `walk`, in chipped, uneven stones; `lean` makes each merlon one stone, for walls built by the hundred. */
 export function addRoughParapet(shape: ShapeBuilder, area: WalkArea, sides: readonly Facing[], walk: number, salt: number, lean = false): void {
   const { thickness: t, breastwork, merlonHeight, cap, merlonWidth: w, overhang: o } = BATTLEMENT_SIZES;
   const [breastTop, merlonTop] = [walk + breastwork, walk + breastwork + merlonHeight];

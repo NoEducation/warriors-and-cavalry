@@ -95,6 +95,19 @@ describe('BuildingMeshFactory', () => {
     }
   });
 
+  it('copies a variant it has made before, so disposing or turning one mesh leaves the next alone', () => {
+    const own = new BuildingMeshFactory();
+    const first = own.create(ObjectKind.Wall, undefined, {}, ['north']);
+    const before = Array.from(first.geometry.getAttribute('position').array);
+    first.geometry.translate(5, 5, 5);
+    first.geometry.dispose();
+    const second = own.create(ObjectKind.Wall, undefined, {}, ['north']);
+    expect(Array.from(second.geometry.getAttribute('position').array)).toEqual(before);
+    expect(second.material).not.toBe(first.material);
+    const other = own.create(ObjectKind.Wall, undefined, {}, ['north', 'south']);
+    expect(other.geometry.getAttribute('position').count).toBeGreaterThan(second.geometry.getAttribute('position').count);
+  });
+
   it('throws for a tree', () => {
     expect(() => factory.create(ObjectKind.Tree)).toThrow();
   });
@@ -146,14 +159,19 @@ describe('BuildingMeshFactory', () => {
 /** Fewest triangles each building must have, so none stays a handful of plain boxes. */
 const DETAIL_FLOOR: ReadonlyArray<readonly [ObjectKind, number]> = [
   [ObjectKind.Hovel, 1500],
-  [ObjectKind.WoodcutterHut, 300],
+  [ObjectKind.WoodcutterHut, 1500],
   [ObjectKind.Keep, 3500],
-  [ObjectKind.Wall, 90],
-  [ObjectKind.Gate, 200],
-  [ObjectKind.Tower, 400],
-  [ObjectKind.Quarry, 300],
-  [ObjectKind.WheatFarm, 200],
-  [ObjectKind.Stairs, 100],
+  [ObjectKind.Wall, 400],
+  [ObjectKind.Gate, 1000],
+  [ObjectKind.Tower, 2000],
+  [ObjectKind.Quarry, 1500],
+  [ObjectKind.WheatFarm, 1500],
+  [ObjectKind.Stairs, 400],
+  [ObjectKind.Barracks, 3000],
+  [ObjectKind.IronMine, 1500],
+  [ObjectKind.Blacksmith, 1500],
+  [ObjectKind.Armourer, 1500],
+  [ObjectKind.SiegeWorkshop, 2000],
 ];
 
 describe('building detail', () => {

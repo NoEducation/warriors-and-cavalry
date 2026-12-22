@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { roughBox } from '../src/render/buildings/rough-geometry';
 import { addMasonry } from '../src/render/buildings/rough-masonry';
 import { addDaubWall, addHewnBeam } from '../src/render/buildings/rough-timber';
+import { addBoardGable } from '../src/render/buildings/rough-roof';
 import { addSaggingThatch } from '../src/render/buildings/rough-thatch';
 import { ShapeBuilder } from '../src/render/buildings/shape-builder';
 import type { BoxSpec } from '../src/render/buildings/shape-parts';
@@ -74,6 +75,16 @@ describe('rough parts', () => {
     const box = new THREE.Box3().setFromObject(mesh);
     expect(box.min.x).toBeGreaterThanOrEqual(WALL.x0 - 0.2);
     expect(box.max.z).toBeLessThanOrEqual(WALL.z1 + 0.2);
+  });
+
+  it('covers the whole wall box with boards, inside the overhang', () => {
+    const mesh = meshOf((s) => addBoardGable(s, WALL, 0.6, 0.12, 9));
+    for (let x = WALL.x0; x <= WALL.x1; x += 0.1) {
+      for (let z = WALL.z0; z <= WALL.z1; z += 0.1) expect(topAt(mesh, x, z), `${x}, ${z}`).toBeGreaterThan(WALL.y1);
+    }
+    const box = new THREE.Box3().setFromObject(mesh);
+    expect(box.min.x).toBeGreaterThanOrEqual(WALL.x0 - 0.15);
+    expect(box.max.z).toBeLessThanOrEqual(WALL.z1 + 0.15);
   });
 
   it('keeps beams and daub close to where they were put', () => {
