@@ -125,9 +125,9 @@ describe('PathFinder on a generated 512 x 512 world', () => {
     return t(tx, ty);
   };
 
-  it('expands few tiles beyond the path on a clear diagonal route south of the cliffs', () => {
-    const start = firstWalkable(130, 1, 220);
-    const goal = firstWalkable(400, -1, 370);
+  it('expands few tiles beyond the path on a clear diagonal route', () => {
+    const start = firstWalkable(130, 1, 330);
+    const goal = firstWalkable(400, -1, 180);
     const finder = new PathFinder(512, 512);
     const path = finder.find(start, [goal], isWalkable);
     expect(path).not.toBeNull();
@@ -153,8 +153,8 @@ describe('PathFinder on a generated 512 x 512 world', () => {
   });
 
   it('finds a ~300-tile straight path quickly', () => {
-    const start = firstWalkable(106, 1, 256);
-    const goal = firstWalkable(406, -1, 256);
+    const start = firstWalkable(106, 1, 340);
+    const goal = firstWalkable(406, -1, 340);
     expect(goal.tx - start.tx).toBeGreaterThan(250);
     const finder = new PathFinder(512, 512);
     finder.find(start, [goal], isWalkable); // warm-up: the first run includes JIT compilation

@@ -1,5 +1,6 @@
-// Deterministic world generator: fbm hills on an island whose coastline wobbles with low-frequency noise, ridged
+// Deterministic world generator: an even plain on an island whose coastline wobbles with low-frequency noise, ridged
 // mountains on the high ground, quarry ground at their feet, then forests.
+import { evenGround } from './even-ground';
 import { GameMap } from './game-map';
 import type { HomeArea } from './home-area';
 import { HomeAreaPicker } from './home-area-picker';
@@ -149,7 +150,7 @@ export class MapGenerator {
     const s = 1 - d * d;
     // Far from the island the shape keeps falling; the seabed stops it.
     const hill = Math.max(seabed, (c.maxHeight * n + c.coastLift) * s - c.shoreDrop);
-    return hill + mountainLift(seed, cx, cy, hill);
+    return evenGround(hill) + mountainLift(seed, cx, cy, hill);
   }
 
   private classifyTile(corners: [number, number, number, number]): TileType {
