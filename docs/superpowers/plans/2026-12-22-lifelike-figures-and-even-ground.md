@@ -1,6 +1,6 @@
 # Lifelike Figures and Even Ground Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Real-looking people and animals, real grass, and level lowlands with real mountains.
 
@@ -32,9 +32,9 @@ split into an upper and a lower part and profiles get smooth normals. Grass is o
 
 **Produces:** `evenGround(hill: number): number`
 
-- [ ] Tests: unchanged up to 0.6; never falls; at most 1.3 at the mountain foot (4.4); equals the noise from 6.8; on
+- [x] Tests: unchanged up to 0.6; never falls; at most 1.3 at the mountain foot (4.4); equals the noise from 6.8; on
   seeds 1-3 at 512, 90 % of grass tiles have a corner range below 0.2.
-- [ ] Implement, fix tests that pinned old maps after checking each is only a changed map, update `SELF_TEST_EXPECTED`.
+- [x] Implement, fix tests that pinned old maps after checking each is only a changed map, update `SELF_TEST_EXPECTED`.
 
 ### Task 2: Bending people
 
@@ -43,33 +43,38 @@ split into an upper and a lower part and profiles get smooth normals. Grass is o
 
 **Produces:** parts `Shin` and `Forearm`; `Pose.leftKnee/rightKnee/leftElbow/rightElbow?: number` (radians, 0 straight)
 
-- [ ] Tests: a bent knee moves the foot back and keeps the shin joined at the knee; the tool follows the forearm; the
+- [x] Tests: a bent knee moves the foot back and keeps the shin joined at the knee; the tool follows the forearm; the
   bow arm is straight at release; every part has unit normals and stays under 700 triangles.
-- [ ] Remake the body, the peasant's hat and hood, and the Spearman's and Archer's gear.
+- [x] Remake the body, the peasant's hat and hood, and the Spearman's and Archer's gear.
 
 ### Task 3: Deer
 
 **Files:** modify `animal-parts.ts`, `animal-meshes.ts`, `animal-layer.ts`, `animal-pose.ts`; test `tests/animal-layer.test.ts`
 
-- [ ] Tests: a lower leg per leg; hooves reach y = 0 when standing; the deer's muzzle reaches the ground when grazing.
+- [x] Tests: a lower leg per leg; hooves reach y = 0 when standing; the deer's muzzle reaches the ground when grazing.
 
 ### Task 4: Shadows under figures
 
 **Files:** create `src/render/figure-shadows.ts`; test `tests/figure-shadows.test.ts`
 
-- [ ] Tests: one patch per visible figure at its feet; none for hidden units.
+- [x] Tests: one patch per visible figure at its feet; none for hidden units.
 
 ### Task 5: Grass
 
 **Files:** create `src/render/grass-geometry.ts`, `grass-material.ts`, `grass-layer.ts`; modify `terrain-color.ts`,
 `terrain-detail-shader.ts`, `world-view.ts`, `game.ts`; test `tests/grass-layer.test.ts`
 
-- [ ] Tests: tufts only on Grass tiles without a building; gone after a placement, back after a demolition; none when the
+- [x] Tests: tufts only on Grass tiles without a building; gone after a placement, back after a demolition; none when the
   camera is far; same place gives the same tufts.
 
 ### Task 6: Show the samples
 
 - [ ] Screenshots of each sample in the game; frame time before and after; full tests and build. **Stop for the owner's yes.**
+
+Measured in the dev build, 200 soldiers in view, median time to draw a frame and read it back (before → after): camera
+at 12: 11–13 → 17–21 ms; at 30: about 10.5 → 13–16 ms; at 60: 12–13 → 12 ms. Updating the layers: 6–7 → 5–6 ms. To get
+there, figures outside the camera's view are no longer drawn (`figure-view.ts`), and lighter shapes stand in beyond a
+camera distance of 24.
 
 ### Task 7: The rest
 
