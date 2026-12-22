@@ -22,12 +22,13 @@ export const SHAPE_COLORS = {
   bareEarth: 0x5a432d,
   hutRoof: 0x372b20,
   logs: 0x553b23,
-  cropGreen: 0x5f6c34,
   cropGold: 0xa8842c,
   door: 0x3a281a,
   windowDark: 0x1a1612,
   banner: 0x7e1f1b,
   rope: 0x8e7a55,
+  /** Weathered canvas and sacking. */
+  linen: 0xcbb68c,
   /** Iron ore: near-black rock with rusty streaks. */
   ore: 0x2c2a2d,
   rustOre: 0x5c3826,

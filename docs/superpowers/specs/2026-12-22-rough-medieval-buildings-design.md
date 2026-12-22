@@ -27,6 +27,9 @@ more geometry and a rough look from the 1100s–1200s, so the world feels hand-b
   hall, stone below and jettied timber above, hung with kite shields; a lookout tower on stilts; and a drill yard inside a
   palisade of sharpened stakes.
 
+- **Wheat farm (owner's request, 2026-12-22):** drilled rows of real wheat that grow, ripen and sway, with a trodden path
+  to a post mill whose sails turn with game time. The farm still works as before; the mill is for show.
+
 ## Constraints
 
 - Unchanged: footprints, gameplay, `STAND_HEIGHTS`, open gate passages, team banners, one mesh and one draw call per

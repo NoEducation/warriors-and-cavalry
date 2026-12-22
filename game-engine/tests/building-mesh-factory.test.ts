@@ -165,7 +165,7 @@ const DETAIL_FLOOR: ReadonlyArray<readonly [ObjectKind, number]> = [
   [ObjectKind.Gate, 1000],
   [ObjectKind.Tower, 2000],
   [ObjectKind.Quarry, 1500],
-  [ObjectKind.WheatFarm, 1500],
+  [ObjectKind.WheatFarm, 3000],
   [ObjectKind.Stairs, 400],
   [ObjectKind.Barracks, 3000],
   [ObjectKind.IronMine, 1500],
@@ -218,7 +218,7 @@ describe('building detail', () => {
   it('keeps the Wheat farm field clear at its soil top for the crop', () => {
     const mesh = new BuildingMeshFactory().create(ObjectKind.WheatFarm);
     mesh.updateMatrixWorld();
-    for (const [x, z] of [[2, 2], [0.6, 0.6], [3.4, 3.4]]) {
+    for (const [x, z] of [[2.5, 2], [0.6, 2.2], [2.6, 0.6], [3.4, 3.4]]) {
       const hit = new THREE.Raycaster(new THREE.Vector3(x, 5, z), new THREE.Vector3(0, -1, 0)).intersectObject(mesh)[0];
       expect(hit.point.y, `${x}, ${z}`).toBeCloseTo(WheatFarmShape.soilTop);
     }

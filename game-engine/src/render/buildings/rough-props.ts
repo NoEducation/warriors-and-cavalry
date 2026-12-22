@@ -50,6 +50,15 @@ export function addSplitLogs(shape: ShapeBuilder, x: number, z: number, floor: n
   }
 }
 
+/** Adds a tied, slumping grain sack about `r` in radius on `floor` at (x, z). */
+export function addSack(shape: ShapeBuilder, x: number, z: number, floor: number, r: number, salt: number): void {
+  const color = shadeVariant(SHAPE_COLORS.linen, salt, 0, 0.2);
+  const body = new THREE.CylinderGeometry(r * 0.72, r, r * 1.7, 7, 2).rotateX(jitter(salt, 1, 0.12)).rotateZ(jitter(salt, 2, 0.12));
+  shape.add(body.translate(x, floor + r * 0.85, z), color, SHAPE_COLORS.linen);
+  shape.add(new THREE.ConeGeometry(r * 0.72, r * 0.4, 7, 1, true).translate(x, floor + r * 1.86, z), color, SHAPE_COLORS.linen);
+  shape.add(new THREE.CylinderGeometry(r * 0.42, r * 0.2, r * 0.36, 6).translate(x, floor + r * 2.1, z), color, SHAPE_COLORS.linen);
+}
+
 /** Adds flat wisps of straw and flecks of mud scattered over `width` x `depth` of ground from corner (x, z). */
 export function addLitter(shape: ShapeBuilder, x: number, z: number, floor: number, width: number, depth: number, count: number, salt: number): void {
   for (let i = 0; i < count; i++) {
