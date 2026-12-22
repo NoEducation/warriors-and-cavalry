@@ -88,7 +88,7 @@ export class Population {
 
   /**
    * Removes the workers killed this tick, in ascending id order. Their buildings get new workers when there is room,
-   * once the fear of the dead has passed (see `SpawnFear`).
+   * one arrival at a time at the current happiness rate.
    */
   public removeDead(): void {
     let deaths = 0;

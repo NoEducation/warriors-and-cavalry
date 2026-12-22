@@ -46,6 +46,7 @@ export class Army {
   private readonly buildings = new Map<number, MapObject>();
   private readonly raids: RaidSchedule;
   private readonly waveOf = new Map<number, number>();
+  private deployment = 0;
   private readonly waveSizes = new Map<number, number>();
   public clearedWaves = 0;
   private readonly spawner: RaidSpawner;
@@ -213,7 +214,8 @@ export class Army {
     const strength = this.raids.strength;
     const archers = waveArchers(wave, strength);
     const size = waveSize(wave, strength);
-    this.waveSizes.set(wave, size);
+    const deployment = ++this.deployment;
+    this.waveSizes.set(deployment, size);
     const event = waveEvent(wave);
     const flank = event === 'pincer' ? this.spawner.tileFor(keep, wave, tile) : null;
     const fronts = flank ? [tile, flank] : [tile];
@@ -225,7 +227,7 @@ export class Army {
         const pos = ranks[i % ranks.length];
         const melee = event !== 'raid' || i % 3 === 0 ? UnitKind.Berserker : UnitKind.Spearman;
         const unit = this.spawn(RAIDERS, i >= count - bows ? UnitKind.Archer : melee, pos.tx, pos.ty);
-        this.waveOf.set(unit.id, wave);
+        this.waveOf.set(unit.id, deployment);
         unit.waitTicks = -80 - Math.floor(i * 20 / count);
       }
     }

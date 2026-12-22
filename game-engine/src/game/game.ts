@@ -267,7 +267,7 @@ export class Game {
       this.end.frame(this.world, this.rig, time, this.texts,
         () => Effect.runFork(this.loadMap(this.world.map.seed)), this.exit, (won) => this.audio.finale(won));
       this.rig.followGround((x, z) => groundHeightAt(this.world.map, x, z), dt);
-      this.worldView.update(this.world, 1);
+      this.worldView.finale(this.world, this.end.seconds(time), this.end.centre);
       this.pixelRenderer.render(this.worldView.scene, this.rig.camera);
       requestAnimationFrame(this.onFrame);
       return;

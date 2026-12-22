@@ -38,6 +38,7 @@ export class KingdomEnd {
     this.stop = world.onChange(({ object: o }) => track(o.kind, o.owner, o.tx, o.ty));
     if (this.dialog.open) this.dialog.close();
     this.dialog.remove();
+    this.dialog.replaceChildren();
     window.removeEventListener('keydown', this.block, true);
   }
 
