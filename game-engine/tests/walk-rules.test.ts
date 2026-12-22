@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canStep, isTopLevel, WalkClass, WalkMode } from '../src/sim/walk-rules';
 
 const { Blocked, Ground, Stairs, Top } = WalkClass;
-const MODES = [WalkMode.Ground, WalkMode.Climb, WalkMode.Down];
+const MODES = [WalkMode.Ground, WalkMode.Climb];
 
 /** A straight step from `from` to `to` in `mode`. */
 const straight = (from: WalkClass, to: WalkClass, mode: WalkMode): boolean => canStep(from, to, false, Ground, Ground, mode);
@@ -28,7 +28,6 @@ describe('canStep', () => {
   it('climbs from stairs onto a wall top only in Climb mode, and only straight', () => {
     expect(straight(Stairs, Top, WalkMode.Climb)).toBe(true);
     expect(straight(Stairs, Top, WalkMode.Ground)).toBe(false);
-    expect(straight(Stairs, Top, WalkMode.Down)).toBe(false);
     expect(canStep(Stairs, Top, true, Top, Stairs, WalkMode.Climb)).toBe(false);
   });
 
@@ -50,11 +49,9 @@ describe('canStep', () => {
     }
   });
 
-  it('steps off a wall top onto the ground only in Down mode, and only straight', () => {
-    expect(straight(Top, Ground, WalkMode.Down)).toBe(true);
+  it('cannot step off a wall onto ground', () => {
     expect(straight(Top, Ground, WalkMode.Ground)).toBe(false);
     expect(straight(Top, Ground, WalkMode.Climb)).toBe(false);
-    expect(canStep(Top, Ground, true, Ground, Ground, WalkMode.Down)).toBe(false);
   });
 
   it('walks off a tile built over as if it were ground', () => {
@@ -66,9 +63,9 @@ describe('canStep', () => {
 describe('canStep with lookouts (towers and the keep roof)', () => {
   const { Lookout } = WalkClass;
 
-  it('climbs from the ground or stairs straight into a lookout only in Climb mode', () => {
+  it('climbs only from stairs straight into a lookout only in Climb mode', () => {
     for (const from of [Ground, Stairs]) {
-      expect(straight(from, Lookout, WalkMode.Climb)).toBe(true);
+      expect(straight(from, Lookout, WalkMode.Climb)).toBe(from === Stairs);
       expect(straight(from, Lookout, WalkMode.Ground)).toBe(false);
       expect(canStep(from, Lookout, true, Ground, Ground, WalkMode.Climb)).toBe(false);
     }
@@ -82,9 +79,9 @@ describe('canStep with lookouts (towers and the keep roof)', () => {
     }
   });
 
-  it('climbs down from a lookout straight onto the ground in every mode', () => {
+  it('cannot descend from a lookout straight onto the ground in every mode', () => {
     for (const mode of MODES) {
-      expect(straight(Lookout, Ground, mode)).toBe(true);
+      expect(straight(Lookout, Ground, mode)).toBe(false);
       expect(canStep(Lookout, Ground, true, Ground, Ground, mode)).toBe(false);
     }
   });

@@ -46,14 +46,13 @@ export class UnitWalks {
 
   /**
    * Plans `unit`'s walk to the nearest of `goals` over its owner's walk classes: raiders on the ground only, player
-   * soldiers also up stairs (and, stranded on a wall top, straight down). False, and no walk, when none is reachable within `maxExpanded`.
+   * soldiers also up stairs. False, and no walk, when none is reachable within `maxExpanded`.
    */
   public plan(unit: Unit, goals: readonly TileCoord[], maxExpanded: number = PATH_CONFIG.maxExpanded): boolean {
     if (unit.owner === RAIDERS) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, this.raiderWalkClass);
     const classes = this.classesFor(unit);
     if (isSiege(unit.kind)) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, classes);
-    if (this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Climb, classes)) return true;
-    return this.field.isTop(unit.nextTx, unit.nextTy) && this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Down, classes);
+    return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Climb, classes);
   }
 
   /** Advances `unit`'s current walk by one tick. */
