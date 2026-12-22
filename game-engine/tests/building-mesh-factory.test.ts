@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BuildingMeshFactory } from '../src/render/building-mesh-factory';
+import { keepRoofAt } from '../src/render/buildings/keep-shape';
 import { WheatFarmShape } from '../src/render/buildings/wheat-farm-shape';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
 import { EN } from '../src/i18n/messages';
@@ -11,10 +12,9 @@ const BUILDABLE_KINDS = Object.values(ObjectKind).filter((kind) => OBJECT_KINDS[
 
 /** Most triangles a building may have: walls get built by the hundred, so they stay lean. */
 function triangleBudget(kind: ObjectKind): number {
-  if (kind === ObjectKind.Wall) return 320; // a lone wall: battlements on all four sides
-  if (kind === ObjectKind.Gate) return 400;
-  if (kind === ObjectKind.Keep) return 2000; // one per player: the walls' battlements round all three roofs
-  return 1500;
+  if (kind === ObjectKind.Wall) return 640; // a lone wall: battlements on all four sides
+  if (kind === ObjectKind.Keep) return 6500; // one per player: separate stones and battlements round every roof
+  return 5000;
 }
 
 function meshCount(group: THREE.Object3D): number {
@@ -145,10 +145,9 @@ describe('BuildingMeshFactory', () => {
 
 /** Fewest triangles each building must have, so none stays a handful of plain boxes. */
 const DETAIL_FLOOR: ReadonlyArray<readonly [ObjectKind, number]> = [
-  [ObjectKind.Hovel, 300],
+  [ObjectKind.Hovel, 1500],
   [ObjectKind.WoodcutterHut, 300],
-  [ObjectKind.Hovel, 300],
-  [ObjectKind.Keep, 600],
+  [ObjectKind.Keep, 3500],
   [ObjectKind.Wall, 90],
   [ObjectKind.Gate, 200],
   [ObjectKind.Tower, 400],
@@ -158,6 +157,31 @@ const DETAIL_FLOOR: ReadonlyArray<readonly [ObjectKind, number]> = [
 ];
 
 describe('building detail', () => {
+  it('keeps an upgraded Keep in its footprint and within 9000 triangles', () => {
+    const keep = new BuildingMeshFactory().create(ObjectKind.Keep, undefined, {}, undefined, true);
+    expect(triangleCount(keep)).toBeLessThanOrEqual(9000);
+    const box = new THREE.Box3().setFromObject(keep);
+    expect(Math.min(box.min.x, box.min.z)).toBeGreaterThanOrEqual(-EPSILON);
+    expect(Math.max(box.max.x, box.max.z)).toBeLessThanOrEqual(4 + EPSILON);
+  });
+
+  it('leaves both roof walks of the Keep clear at the height soldiers stand', () => {
+    for (const upgraded of [false, true]) {
+      const keep = new BuildingMeshFactory().create(ObjectKind.Keep, undefined, {}, undefined, upgraded);
+      keep.updateMatrixWorld();
+      for (const [dx, dy] of [[0, 0], [3, 3]]) {
+        const roof = keepRoofAt(dx, dy, upgraded);
+        for (const x of [roof.x0, (roof.x0 + roof.x1) / 2, roof.x1]) {
+          for (const z of [roof.z0, (roof.z0 + roof.z1) / 2, roof.z1]) {
+            if (upgraded && dx === 3 && x < 1.8 && z < 1.8) continue; // under the corner tower
+            const hit = new THREE.Raycaster(new THREE.Vector3(x, 9, z), new THREE.Vector3(0, -1, 0)).intersectObject(keep)[0];
+            expect(Math.abs(hit.point.y - roof.height), `${x}, ${z}`).toBeLessThan(0.06);
+          }
+        }
+      }
+    }
+  });
+
   for (const [kind, floor] of DETAIL_FLOOR) {
     it(`gives the ${EN.names.objects[kind]} at least ${floor} triangles of detail`, () => {
       expect(triangleCount(new BuildingMeshFactory().create(kind))).toBeGreaterThanOrEqual(floor);
