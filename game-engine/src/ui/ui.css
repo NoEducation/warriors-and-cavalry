@@ -1242,3 +1242,5 @@ body.in-menu .online-badge {
 @keyframes drift { from { opacity: 0; } 55% { opacity: .8; } to { transform: translateY(-20%); opacity: 0; } }
 @keyframes unfurl { from { opacity: 0; transform: translateY(-40px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .kingdom-end.intro section, .kingdom-end.intro::before { animation: none; } }
+
+body.finished :is(#hud, #resources, #build-bar) { visibility: hidden; }

@@ -9,6 +9,14 @@ export class KingdomEnd {
   private from = { x: 0, z: 0, distance: 0 };
   private keep?: { x: number; z: number };
   private win = false;
+
+  /** Last known Keep centre for the fire effect. */
+  public get centre(): { x: number; z: number } | undefined { return this.keep; }
+
+  /** Cinematic clock independent of simulation ticks. */
+  public seconds(time: number): number {
+    return this.dialog.classList.contains('intro') ? (time - this.start) / 1000 : 7;
+  }
   private stop?: () => void;
   private readonly block = (event: KeyboardEvent): void => {
     event.stopImmediatePropagation();
@@ -21,6 +29,7 @@ export class KingdomEnd {
   /** Track the Keep even after the final blow removes it. */
   public watch(world: World): void {
     this.stop?.();
+    document.body.classList.remove('finished');
     this.keep = undefined;
     const track = (kind: number, owner: number | undefined, tx: number, ty: number): void => {
       if (kind === ObjectKind.Keep && owner === world.homeSlot) this.keep = { x: tx + 2, z: ty + 2 };
@@ -38,6 +47,7 @@ export class KingdomEnd {
     const d = this.dialog;
     if (!d.open) {
       this.start = time;
+      document.body.classList.add('finished');
       this.from = { ...rig.focusPoint, distance: rig.viewDistance };
       const m = texts.messages.hud;
       const k = m.kingdom;

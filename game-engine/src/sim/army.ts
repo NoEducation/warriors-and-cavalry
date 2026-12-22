@@ -45,6 +45,9 @@ export class Army {
   /** Standing buildings raiders may attack, by id (ascending). */
   private readonly buildings = new Map<number, MapObject>();
   private readonly raids: RaidSchedule;
+  private readonly waveOf = new Map<number, number>();
+  private readonly waveSizes = new Map<number, number>();
+  public clearedWaves = 0;
   private readonly spawner: RaidSpawner;
   /** True while a raider's strike is wrecking a building, so the loss of the last Keep counts as a defeat. */
   private wrecking = false;
@@ -210,6 +213,7 @@ export class Army {
     const strength = this.raids.strength;
     const archers = waveArchers(wave, strength);
     const size = waveSize(wave, strength);
+    this.waveSizes.set(wave, size);
     const event = waveEvent(wave);
     const flank = event === 'pincer' ? this.spawner.tileFor(keep, wave, tile) : null;
     const fronts = flank ? [tile, flank] : [tile];
@@ -221,6 +225,7 @@ export class Army {
         const pos = ranks[i % ranks.length];
         const melee = event !== 'raid' || i % 3 === 0 ? UnitKind.Berserker : UnitKind.Spearman;
         const unit = this.spawn(RAIDERS, i >= count - bows ? UnitKind.Archer : melee, pos.tx, pos.ty);
+        this.waveOf.set(unit.id, wave);
         unit.waitTicks = -80 - Math.floor(i * 20 / count);
       }
     }
@@ -255,6 +260,16 @@ export class Army {
   /** Removes the units and peasants killed this tick, in ascending id order. */
   private removeDead(): void {
     for (const unit of this.byId.values()) if (!unit.alive) {
+      const wave = this.waveOf.get(unit.id);
+      if (wave !== undefined) {
+        this.waveOf.delete(unit.id);
+        const left = this.waveSizes.get(wave)! - 1;
+        if (left) this.waveSizes.set(wave, left);
+        else {
+          this.waveSizes.delete(wave);
+          this.clearedWaves++;
+        }
+      }
       this.losses.set(unit.owner, (this.losses.get(unit.owner) ?? 0) + 1);
       this.byId.delete(unit.id);
     }

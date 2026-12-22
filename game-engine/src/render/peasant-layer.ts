@@ -4,6 +4,7 @@ import { TICKS_PER_SECOND } from '../sim/game-time';
 import type { PeasantView } from '../sim/peasant-view';
 import { ResourceKind } from '../sim/resource-kind';
 import type { World } from '../sim/world';
+import { groundHeightAt } from './ground-height-at';
 import { PeasantMeshes } from './peasant-meshes';
 import { peasantLook, toolFor } from './peasant-look';
 import { PeasantPart } from './peasant-parts';
@@ -34,6 +35,7 @@ const ONE = new THREE.Vector3(1, 1, 1);
 
 export class PeasantLayer implements WorldLayer {
   /** Add this to the scene; holds one instanced mesh per body part. */
+  public finaleTime: number | null = null;
   public readonly object = new THREE.Group();
   private readonly meshes = new PeasantMeshes(this.object, PEASANT_RENDER_CONFIG.initialCapacity);
   /** Each peasant's positions at the last two ticks, the way it last walked and how far it has walked. */
@@ -83,6 +85,24 @@ export class PeasantLayer implements WorldLayer {
       },
       this.pose,
     );
+    if (this.finaleTime !== null && peasant.owner === world.homeSlot) {
+      if (world.outcome.winner === peasant.owner) {
+        const cheer = Math.sin(this.finaleTime * 6 + peasant.id);
+        this.pose.leftArm = this.pose.rightArm = 2.4 + 0.3 * cheer;
+        this.pose.bob = Math.max(0, 0.16 * cheer);
+      } else {
+        const distance = this.finaleTime * 1.65;
+        const direction = peasant.id * 2.4;
+        heading = direction;
+        for (let step = 0; step < distance; step += 0.2) {
+          const x = this.position.x + Math.sin(direction) * Math.min(0.2, distance - step);
+          const z = this.position.z + Math.cos(direction) * Math.min(0.2, distance - step);
+          if (!world.isWalkable(Math.floor(x), Math.floor(z))) break;
+          this.position.set(x, groundHeightAt(world.map, x, z), z);
+        }
+        peasantPose({ activity: 'walk', distance, time, phase: workPhase(peasant.id) }, this.pose);
+      }
+    }
     this.position.y += this.pose.bob;
     this.body.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);
     this.rig.pose(this.body, this.pose, this.parts);

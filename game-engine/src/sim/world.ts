@@ -169,10 +169,11 @@ export class World {
     this.match.tick();
     this.realms.tick((felled) => this.felling.chop(felled));
     this.felling.tick();
-    const defending = !this.isWar && this.raids.raidersAlive > 0;
+    const cleared = this.army.clearedWaves;
     this.army.tick();
-    if (defending && !this.raids.raidersAlive && this.raids.wave && !this.raids.keepFallen) {
-      for (const realm of this.realms.all()) realm.population.happiness.change(5);
+    const bonus = 5 * (this.army.clearedWaves - cleared);
+    if (bonus && !this.army.keepFallen) {
+      for (const realm of this.realms.all()) realm.population.happiness.change(bonus);
     }
     this.captures.tick(this.army.units(), (object, owner) => this.lifecycle.transfer(object, owner));
     this.wildlife.tick();
@@ -337,7 +338,7 @@ export class World {
     let enemies = 0;
     for (const [owner, count] of this.army.losses) if (owner !== this.homeSlot) enemies += count;
     return { enemies, casualties: losses + population.happiness.deaths, collected: this.realms.of(this.homeSlot)!.economy.collected,
-      waves: Math.max(0, this.raids.wave - (this.raids.raidersAlive || this.raids.keepFallen ? 1 : 0)) };
+      waves: this.army.clearedWaves };
   }
 
   /** Number of objects currently in the world. */
