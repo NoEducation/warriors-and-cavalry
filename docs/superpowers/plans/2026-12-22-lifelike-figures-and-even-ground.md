@@ -69,7 +69,7 @@ split into an upper and a lower part and profiles get smooth normals. Grass is o
 
 ### Task 6: Show the samples
 
-- [ ] Screenshots of each sample in the game; frame time before and after; full tests and build. **Stop for the owner's yes.**
+- [x] Screenshots of each sample in the game; frame time before and after; full tests and build. **Stop for the owner's yes.**
 
 Measured in the dev build, 200 soldiers in view, median time to draw a frame and read it back (before → after): camera
 at 12: 11–13 → 17–21 ms; at 30: about 10.5 → 13–16 ms; at 60: 12–13 → 12 ms. Updating the layers: 6–7 → 5–6 ms. To get
@@ -78,5 +78,9 @@ camera distance of 24.
 
 ### Task 7: The rest
 
-- [ ] Knight, Berserker, tools and bundles, wolf, in the approved look. Same tests as Tasks 2 and 3.
-- [ ] Screenshots, frame time, full gate, spec's measured numbers.
+- [x] Knight, Berserker, tools and bundles, wolf, in the approved look. Same tests as Tasks 2 and 3.
+- [x] Screenshots, frame time, full gate, spec's measured numbers.
+
+The owner approved the look on 2026-12-22. An army of all four kinds of soldier costs the same to draw as Spearmen and
+Archers alone (200 soldiers: 8–9 against 9–12 ms at camera distance 12, 6.5–7 against 6–6.5 ms at 30, in a small pane, so
+not comparable with the numbers of Task 6).
