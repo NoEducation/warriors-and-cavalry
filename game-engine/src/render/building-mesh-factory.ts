@@ -7,6 +7,7 @@ import { BarracksShape } from './buildings/barracks-shape';
 import { buildingMaterial } from './buildings/building-material';
 import type { ImprovableShape } from './buildings/building-shape';
 import { GateShape } from './buildings/gate-shape';
+import { GreatGateShape } from './buildings/great-gate-shape';
 import { HovelShape } from './buildings/hovel-shape';
 import { ArmourerShape } from './buildings/armourer-shape';
 import { BlacksmithShape } from './buildings/blacksmith-shape';
@@ -35,6 +36,7 @@ export class BuildingMeshFactory {
   private readonly made = new Map<string, THREE.BufferGeometry>();
   /** Gates, stairs and walls are built apart from `shapes`: their shapes also take a direction or joins. */
   private readonly gate = new GateShape();
+  private readonly greatGate = new GreatGateShape();
   private readonly stairs = new StairsShape();
   private readonly wall = new WallShape();
   private readonly shapes = new Map<ObjectKind, ImprovableShape>([
@@ -53,9 +55,9 @@ export class BuildingMeshFactory {
   /**
    * Creates a new single mesh (one draw call) for a building of `kind`. Local origin is the footprint's
    * lowest-coordinate corner, y = 0 is the floor. The caller owns the result and disposes it (`disposeObject`).
-   * `facing` turns a Gate (north or south: a north–south passage; east–west when left out), Stairs (the side they
+   * `facing` turns a gate of either size (north or south: a north–south passage; east–west when left out), Stairs (the side they
    * climb toward; north when left out) and a Tower (the side its door faces; south when left out); it is ignored for
-   * other kinds. `joins` reaches a Wall or Gate past its tile to meet a Tower; `parapets` are the sides a Wall has
+   * other kinds. `joins` reaches a Wall or gate past its tile to meet a Tower; `parapets` are the sides a Wall has
    * battlements on (all round when left out). `level` counts
    * the improvements research has given the building (see `ImprovableShape.build`). Throws for kinds that are not buildings (trees).
    */
@@ -71,11 +73,11 @@ export class BuildingMeshFactory {
   /** Shapes a variant for the first time (see `create`). */
   private shape(kind: ObjectKind, facing: Facing | undefined, joins: WallJoins, parapets: readonly Facing[] | undefined, upgraded: boolean, level: number): THREE.Mesh {
     if (kind === ObjectKind.Keep) return new KeepShape().build(upgraded);
-    if (kind === ObjectKind.Gate) {
-      return this.gate.build(facing !== undefined && facesNorthSouth(facing) ? 'northSouth' : 'eastWest', joins);
-    }
+    const passage = facing !== undefined && facesNorthSouth(facing) ? 'northSouth' : 'eastWest';
+    if (kind === ObjectKind.Gate) return this.gate.build(passage, joins, level);
+    if (kind === ObjectKind.GreatGate) return this.greatGate.build(passage, joins);
     if (kind === ObjectKind.Stairs) return this.stairs.build(facing);
-    if (kind === ObjectKind.Wall) return this.wall.build(joins, parapets);
+    if (kind === ObjectKind.Wall) return this.wall.build(joins, parapets, level);
     const shape = this.shapes.get(kind);
     if (!shape) throw new Error(`object kind ${kind} is not a building`);
     const mesh = shape.build(level);

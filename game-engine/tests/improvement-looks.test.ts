@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BuildingMeshFactory } from '../src/render/building-mesh-factory';
 import { outfit } from '../src/render/soldier-outfits';
 import { UnitLayer } from '../src/render/unit-layer';
-import { OBJECT_KINDS } from '../src/sim/object-kind';
+import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
 import { TECHNOLOGIES, TECHNOLOGY_LIST } from '../src/sim/technology';
 import { UnitKind } from '../src/sim/unit-kind';
 import { EN } from '../src/i18n/messages';
@@ -32,13 +32,16 @@ describe('the look of improvements', () => {
       it.each(effect.kinds.map((kind) => [EN.names.objects[kind], kind] as const))(`${name} changes the %s within its footprint and budget`, (_, kind) => {
         const before = factory.create(kind, undefined, {}, undefined, false, effect.level - 1);
         const after = factory.create(kind, undefined, {}, undefined, false, effect.level);
-        expect(triangles(after)).toBeGreaterThan(triangles(before) + 100);
+        // Walls stand by the hundred, so theirs is lean, and buttresses stand out past the tile.
+        const wall = kind === ObjectKind.Wall;
+        const reach = wall ? 0.2 : EPSILON;
+        expect(triangles(after)).toBeGreaterThan(triangles(before) + (wall ? 50 : 100));
         expect(triangles(after)).toBeLessThanOrEqual(8000);
         const box = new THREE.Box3().setFromObject(after);
-        expect(box.min.x).toBeGreaterThanOrEqual(-EPSILON);
-        expect(box.min.z).toBeGreaterThanOrEqual(-EPSILON);
-        expect(box.max.x).toBeLessThanOrEqual(OBJECT_KINDS[kind].width + EPSILON);
-        expect(box.max.z).toBeLessThanOrEqual(OBJECT_KINDS[kind].height + EPSILON);
+        expect(box.min.x).toBeGreaterThanOrEqual(-reach);
+        expect(box.min.z).toBeGreaterThanOrEqual(-reach);
+        expect(box.max.x).toBeLessThanOrEqual(OBJECT_KINDS[kind].width + reach);
+        expect(box.max.z).toBeLessThanOrEqual(OBJECT_KINDS[kind].height + reach);
       });
     } else if (effect.type === 'unit') {
       it(`${name} changes the ${EN.names.units[effect.kind]}'s gear`, () => {

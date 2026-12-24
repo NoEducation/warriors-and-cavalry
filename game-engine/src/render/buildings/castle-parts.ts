@@ -32,17 +32,17 @@ const JOIN_SALT = 0x6b7;
 
 /**
  * Adds a block of wall from each side of the tile `joins` names out by its reach, as tall as the wall walk, from the
- * foundation's bottom: it closes the strip of ground between a wall and a Tower.
+ * foundation's bottom: it closes the strip of ground between a wall and a Tower. `size` is the piece's tiles along a side.
  */
-export function addJoins(shape: ShapeBuilder, joins: WallJoins): void {
+export function addJoins(shape: ShapeBuilder, joins: WallJoins, size = 1): void {
   const reach = (side: Facing): number => joins[side] ?? 0;
   const p = WALL_STONES.proud;
   const add = (box: Omit<BoxSpec, 'y0' | 'y1'>, faces: readonly Facing[]): void => {
     shape.addBox({ ...box, y0: -FOUNDATION_DEPTH, y1: WALL_SIZES.walkHeight }, SHAPE_COLORS.mortar);
     addMasonry(shape, { ...box, y0: 0, y1: WALL_SIZES.walkHeight }, { ...WALL_STONES, salt: JOIN_SALT, faces, mortar: false });
   };
-  if (reach('north') > 0) add({ x0: p, x1: 1 - p, z0: -reach('north'), z1: 0 }, ['east', 'west']);
-  if (reach('south') > 0) add({ x0: p, x1: 1 - p, z0: 1, z1: 1 + reach('south') }, ['east', 'west']);
-  if (reach('west') > 0) add({ x0: -reach('west'), x1: 0, z0: p, z1: 1 - p }, ['north', 'south']);
-  if (reach('east') > 0) add({ x0: 1, x1: 1 + reach('east'), z0: p, z1: 1 - p }, ['north', 'south']);
+  if (reach('north') > 0) add({ x0: p, x1: size - p, z0: -reach('north'), z1: 0 }, ['east', 'west']);
+  if (reach('south') > 0) add({ x0: p, x1: size - p, z0: size, z1: size + reach('south') }, ['east', 'west']);
+  if (reach('west') > 0) add({ x0: -reach('west'), x1: 0, z0: p, z1: size - p }, ['north', 'south']);
+  if (reach('east') > 0) add({ x0: size, x1: size + reach('east'), z0: p, z1: size - p }, ['north', 'south']);
 }
