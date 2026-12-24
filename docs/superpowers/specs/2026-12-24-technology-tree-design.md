@@ -97,6 +97,34 @@ owner's people through; it closes to others, turns, joins walls and towers and i
 is standing when its technology finishes gains the added health, damaged or not. A captured building keeps a level
 higher than its new owner has researched. Building a locked kind fails with `NotResearched`.
 
+## Second extension: the keep's promise, light cavalry, all soldiers, the keep
+
+Asked for by the owner: make it clear that the tree opens with the keep's upgrade; a light cavalry branch for spearmen; a
+general path for all soldiers; technologies for the keep. Details are *(call)*s.
+
+**Before the upgrade.** The keep's panel says that upgrading unlocks the technology tree and has a button to look at it.
+The tree can be read before the upgrade (button or U), with a notice across its top and research held back. When the
+keep is upgraded, a message says that the tree is open.
+
+| Path | Technology | Needs | Cost | Time | Does |
+| --- | --- | --- | --- | --- | --- |
+| War | Light horse | Tempered spears | 60 wood, 100 food, 20 iron | 60 s | Trains light cavalry |
+| War | Veteran riders | Light horse | 40 wood, 120 food, 40 iron | 60 s | Light cavalry health 95 → 125, damage 14 → 18; mail and a winged spear |
+| Army | Padded collars | – | 40 wood, 80 food | 40 s | Every soldier's health +15%; a thick padded collar |
+| Army | Steel shoulders | Padded collars | 60 food, 60 iron | 80 s | Health +30% in all; steel shoulder plates |
+| Army | Whetstones | – | 30 wood, 40 stone, 10 iron | 40 s | Every soldier's damage +15%; a pouch and whetstone on the belt |
+| Army | Weapon masters | Whetstones | 100 food, 50 iron | 80 s | Damage +30% in all; a sash in the owner's colour |
+| Army | Drill yard | – | 100 wood, 60 stone, 60 food | 60 s | The Barracks trains a quarter faster; more pells and targets in the yard |
+| Defence | Thicker keep walls | – | 40 wood, 100 stone | 40 s | Keep health 600 → 900; buttresses |
+| Defence | Stone cladding | Thicker keep walls | 60 wood, 150 stone, 20 iron | 80 s | Keep health 900 → 1200; bands of dressed stone |
+| Defence | Ironbound keep | Stone cladding | 60 wood, 120 stone, 60 iron | 90 s | Every blow does a quarter less to the keep; iron bands and spikes |
+
+**Light cavalry** (unit kind 9): 10 wood, 30 food, trained in 13 s; 95 health, damage 14, sees 10 tiles; the pace and the
+limits of a horse, without the mounted knight's price or armour.
+
+**Army improvements** apply on top of a soldier's own level, to every kind trained at the Barracks, living and future.
+Percentages round up, so even an archer's small damage grows. Raiders and siege engines get none.
+
 ## Left to the builder
 
 The exact shapes and icons, and small changes to the numbers after playing.
