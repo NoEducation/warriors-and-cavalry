@@ -40,8 +40,16 @@ jobs:
           TAG: ${{ inputs.tag }}
           GAME_ID: ${{ vars.OPENGAME_GAME_ID }}
           HAS_TOKEN: ${{ secrets.OPENGAME_TOKEN != '' }}
+          ID_IS_SECRET: ${{ secrets.OPENGAME_GAME_ID != '' }}
         run: |
-          [[ -n "$GAME_ID" && "$HAS_TOKEN" == true ]] || { echo "::error::set OPENGAME_GAME_ID and OPENGAME_TOKEN in the GitHub environment opengame (deploy/README.md)"; exit 1; }
+          missing=0
+          [[ "$HAS_TOKEN" == true ]] || { echo "::error::no OPENGAME_TOKEN: add it to the GitHub environment opengame, under Environment secrets"; missing=1; }
+          if [[ -z "$GAME_ID" && "$ID_IS_SECRET" == true ]]; then
+            echo "::error::OPENGAME_GAME_ID is a secret: add it to the GitHub environment opengame under Environment variables instead"; missing=1
+          elif [[ -z "$GAME_ID" ]]; then
+            echo "::error::no OPENGAME_GAME_ID: add it to the GitHub environment opengame, under Environment variables, with exactly this name"; missing=1
+          fi
+          (( missing == 0 )) || exit 1
           tag="${TAG:-$(git rev-parse HEAD)}"
           [[ "$tag" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::give a commit (7 to 40 hex characters)"; exit 1; }
           git merge-base --is-ancestor "$tag" origin/main || { echo "::error::$tag is not on main"; exit 1; }
