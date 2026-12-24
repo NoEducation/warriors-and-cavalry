@@ -15,7 +15,7 @@ describe('BUILD_CATEGORIES', () => {
   });
 
   it('puts each building in its category', () => {
-    expect(labelsIn(BuildCategory.Castle)).toEqual(['Keep', 'Wall', 'Gate', 'Tower', 'Stairs', 'Barracks', 'Siege Workshop']);
+    expect(labelsIn(BuildCategory.Castle)).toEqual(['Keep', 'Wall', 'Gate', 'Great gate', 'Tower', 'Stairs', 'Barracks', 'Siege Workshop']);
     expect(labelsIn(BuildCategory.Industry)).toEqual(['Woodcutter', 'Quarry', 'Iron mine', 'Blacksmith', 'Armourer']);
     expect(labelsIn(BuildCategory.Food)).toEqual(['Farm']);
     expect(labelsIn(BuildCategory.Town)).toEqual(['Hovel']);

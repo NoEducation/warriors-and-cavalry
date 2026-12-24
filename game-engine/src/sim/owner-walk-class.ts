@@ -1,7 +1,7 @@
 // The walk classes one owner's units see: stairs serve everyone, a gate opens only for its owner, and another
 // player's tower is reached along the wall walk but never climbed from the ground.
 import type { MapObject } from './map-object';
-import { ObjectKind } from './object-kind';
+import { isGate, ObjectKind } from './object-kind';
 import { type Owner, RAIDERS } from './owner';
 import { WalkClass, type WalkClassOf } from './walk-rules';
 
@@ -22,9 +22,9 @@ export function ownerWalkClass(host: OwnerWalkHost, owner: Owner): WalkClassOf {
     if (c !== WalkClass.Stairs && c !== WalkClass.Lookout) return c;
     const object = host.objectAt(tx, ty);
     if (object === undefined) return c;
-    if (owner === RAIDERS) return object.kind === ObjectKind.Gate ? WalkClass.Blocked : c;
+    if (owner === RAIDERS) return isGate(object.kind) ? WalkClass.Blocked : c;
     if (object.owner === undefined || object.owner === owner || object.owner === RAIDERS) return c;
-    if (object.kind === ObjectKind.Gate || object.kind === ObjectKind.Keep) return WalkClass.Blocked;
+    if (isGate(object.kind) || object.kind === ObjectKind.Keep) return WalkClass.Blocked;
     if (object.kind === ObjectKind.Tower) return WalkClass.Top;
     return c;
   };

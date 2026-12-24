@@ -19,7 +19,8 @@ import { FNV_OFFSET_BASIS, feedBytes } from './checksum-feed';
  * each producing building's cycle progress (and, for one that takes an input, whether it holds it) in id order, the id and remaining skip ticks of each building skipped by
  * worker spawning in id order, the id, deaths, wait and memory of each building whose worker was killed lately in id order, the id and ticks left of each stump in id order, the id and rounds taken of each
  * chopped tree in id order, each peasant in ascending id order (see `feedPeasant`), the id the next peasant will get, then the army (see `feedArmy`), then the animals (see
- * `feedAnimals`), then the match (see `feedMatch`), then the holds on Gates and Towers (see `feedCaptures`).
+ * `feedAnimals`), then the match (see `feedMatch`), then the holds on Gates and Towers (see `feedCaptures`),
+ * then the research (see `feedResearch`).
  * Use to compare worlds cheaply, e.g. between peers.
  */
 export function worldChecksum(world: World): number {
@@ -61,7 +62,7 @@ export function worldChecksum(world: World): number {
   }
   for (const p of world.peasants()) hash = feedPeasant(hash, p);
   hash = feedInt32(hash, world.nextPeasantId);
-  return feedCaptures(feedMatch(feedAnimals(feedArmy(hash, world), world), world), world.captureHolds()) >>> 0;
+  return feedResearch(feedCaptures(feedMatch(feedAnimals(feedArmy(hash, world), world), world), world.captureHolds()), world) >>> 0;
 }
 
 /** Feeds nothing without holds (so worlds without one hash as before), else their count and each id, holder, ticks. */
@@ -73,6 +74,16 @@ export function feedCaptures(hash: number, holds: Iterable<CaptureHold>): number
   return hash;
 }
 
+/** Feeds, for each slot with any research (so worlds without it hash as before), the slot, its finished technologies, the current one (0 for none) and its progress. */
+export function feedResearch(hash: number, world: World): number {
+  for (const slot of world.players) {
+    const { finished, current, progress } = world.researchOf(slot)!;
+    if (finished.length === 0 && current === null) continue;
+    for (const value of [slot, finished.length, ...finished, current ?? 0, progress]) hash = feedInt32(hash, value);
+  }
+  return hash;
+}
+
 /** Feeds `object`'s id, kind, tx, ty, facing (its index in `FACINGS`, -1 without one) and owner (-1 without one). */
 export function feedObject(hash: number, object: MapObject): number {
   hash = feedInt32(hash, object.id);
@@ -81,6 +92,7 @@ export function feedObject(hash: number, object: MapObject): number {
   hash = feedInt32(hash, object.ty);
   hash = feedInt32(hash, object.facing === undefined ? -1 : FACINGS.indexOf(object.facing));
   if (object.upgraded) hash = feedInt32(hash, 1);
+  if (object.level) hash = feedInt32(hash, object.level);
   return feedInt32(hash, object.owner ?? -1);
 }
 

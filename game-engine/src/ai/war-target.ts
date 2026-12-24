@@ -9,7 +9,7 @@ import { centreOf } from './rally-point';
 import type { RealmSnapshot } from './realm-snapshot';
 
 /** Kinds that guard a gathering building: an enemy one within `AI_CONFIG.exposedRadius` tiles makes it not exposed. */
-const GUARDS: readonly ObjectKind[] = Object.freeze([ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower]);
+const GUARDS: readonly ObjectKind[] = Object.freeze([ObjectKind.Wall, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower]);
 
 /** Max of |dx|, |dy| between the footprints of `a` and `b` (0 when they touch or overlap). */
 function footprintGap(a: MapObject, b: MapObject): number {

@@ -16,6 +16,7 @@ const VOICED: Readonly<Record<UnitKind, VoicedKind>> = Object.freeze({
   [UnitKind.Catapult]: 'spearman',
   [UnitKind.BatteringRam]: 'spearman',
   [UnitKind.Berserker]: 'spearman', [UnitKind.Knight]: 'spearman',
+  [UnitKind.Crossbowman]: 'archer', [UnitKind.MountedKnight]: 'spearman',
 });
 
 export class Voices {

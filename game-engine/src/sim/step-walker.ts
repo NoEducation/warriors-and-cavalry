@@ -70,19 +70,22 @@ export class StepWalker {
     return !allowed;
   }
 
-  /** Advances `p`'s walk by one tick, starting its next step first when it is between steps and the way is open. */
-  public tick(p: Walker, of: WalkClassOf = this.walkClassOf): void {
-    if (p.stepTicks === 0 && !this.startStep(p, of)) return;
+  /**
+   * Advances `p`'s walk by one tick, starting its next step first when it is between steps and the way is open. `pace`
+   * replaces the walker's usual pace (a horse is faster).
+   */
+  public tick(p: Walker, of: WalkClassOf = this.walkClassOf, pace: StepPace = this.pace): void {
+    if (p.stepTicks === 0 && !this.startStep(p, of, pace)) return;
     p.advanceStep();
   }
 
   /** Starts the step onto the next tile of the walk. False when there is none, or it is no longer allowed. */
-  private startStep(p: Walker, of: WalkClassOf): boolean {
+  private startStep(p: Walker, of: WalkClassOf, pace: StepPace): boolean {
     if (p.pathIndex >= p.path.length || this.isNextStepBlocked(p, of)) return false;
     const { tx, ty } = p.path[p.pathIndex];
     const diagonal = tx !== p.tx && ty !== p.ty;
     const climb = isLookoutClimb(of(p.tx, p.ty), of(tx, ty));
-    const { straightStepTicks, diagonalStepTicks, climbStepTicks = straightStepTicks } = this.pace;
+    const { straightStepTicks, diagonalStepTicks, climbStepTicks = straightStepTicks } = pace;
     p.stepToNextTile(climb ? climbStepTicks : diagonal ? diagonalStepTicks : straightStepTicks);
     return true;
   }

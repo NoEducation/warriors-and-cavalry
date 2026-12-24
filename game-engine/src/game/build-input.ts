@@ -7,6 +7,7 @@ import { BuildBar } from '../ui/build-bar';
 import { FacingPanel } from '../ui/facing-panel';
 import { BUILD_TOOLS, type BuildTool } from '../ui/build-tool';
 import type { OpeningView } from '../sim/opening';
+import type { ResearchView } from '../sim/research';
 import { toolAllowed } from '../ui/tool-allowed';
 import type { BuildController } from './build-controller';
 import type { TextScope } from '../i18n/text-scope';
@@ -64,13 +65,13 @@ export class BuildInput {
   }
 
   /**
-   * Locks the build bar tools the opening's phase does not allow and drops a selected tool that became locked
+   * Locks the build bar tools the opening's phase does not allow or `research` has not unlocked and drops a selected tool that became locked
    * (null: no match, nothing locked). Cheap; call every frame.
    */
-  public showOpening(opening: OpeningView | null): void {
-    this.bar.setAllowed(opening);
+  public showOpening(opening: OpeningView | null, research: ResearchView | null = null): void {
+    this.bar.setAllowed(opening, research);
     const { tool } = this.builder;
-    if (tool && !toolAllowed(tool, opening)) this.select(null);
+    if (tool && !toolAllowed(tool, opening, research)) this.select(null);
   }
 
   /**

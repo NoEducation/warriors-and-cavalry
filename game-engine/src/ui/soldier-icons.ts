@@ -50,6 +50,14 @@ export const PORTRAITS = {
     path('M11 16L24 19 36 16V21L24 24 11 21Z', '#141619') +
     line(24, 9, 24, 35, 3, C.gold) + [16, 20, 28, 32].map(x => rect(x, 25, 2, 5, C.ore)).join('') +
     path('M6 32L18 36 24 46H14Z M42 32L30 36 24 46H34Z', '#b52b22')),
+  crossbowman: relief(cloak('#c08a4a', '#5a3517') + face + helm + line(24, 47, 24, 22, 4, C.wood) + line(24, 36, 24, 20, 1.5, C.parchment) +
+    '<path d="M5 34Q24 14 43 34" fill="none" stroke="#dce4e7" stroke-width="3.5"/>' +
+    line(5, 34, 24, 39, 1, C.parchment) + line(43, 34, 24, 39, 1, C.parchment) + path('M24 13L28 21H20Z', '#f5f0d9')),
+  mountedKnight: relief(path('M12 46L16 27 9 31 3 28 4 22 14 11 16 5 20 9Q32 11 36 24L41 46Z', '#6e4629') +
+    path('M20 9Q32 11 36 24L41 46H34Q33 22 18 13Z', '#2e1c10') + path('M12 46L16 27 24 32 27 46Z', '#b52b22') +
+    disc(14, 17, 1.5, C.dark) + line(5, 25, 20, 23, 1.5, C.gold) + line(12, 14, 17, 28, 1.5, C.gold) +
+    path('M29 4L36 1 43 4 42 15 36 18 30 15Z', '#c8d0d6') + path('M30 7H42V9H30Z', '#141619') +
+    path('M36 1Q40 -4 46 2 41 1 40 4Z', '#ef402c') + path('M27 20L36 17 46 21 46 40 36 34Z', '#8291a3')),
   catapult: relief(line(9, 33, 24, 13, 6, C.wood) + line(38, 34, 24, 13, 5, C.ring) +
     line(5, 7, 37, 32, 6, C.wood) + line(6, 5, 38, 30, 2, C.ring) +
     disc(9, 8, 7, C.stoneLight) + path('M0 5L18 13 14 17 3 12Z', C.woodDark) + disc(24, 20, 4, C.iron) + cart),

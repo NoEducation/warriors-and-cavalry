@@ -6,7 +6,8 @@ import { ObjectKind } from './object-kind';
 import type { Owner } from './owner';
 import type { TileCoord } from './tile-coord';
 import type { Unit } from './unit';
-import { isSiege, UnitKind, UNIT_KINDS } from './unit-kind';
+import { isRanged, isSiege, UnitKind, UNIT_KINDS } from './unit-kind';
+import { unitStats } from './unit-levels';
 import type { StrikeAim, UnitTarget } from './unit-view';
 import { standHeight } from './stand-height';
 import { isTopLevel } from './walk-rules';
@@ -31,19 +32,19 @@ export function distanceTo(tx: number, ty: number, place: TargetPlace): number {
 }
 
 /**
- * How far a unit of `kind` strikes at a target `drop` world units below it: its kind's reach, and for an Archer more
+ * How far a unit of `kind` at `level` strikes at a target `drop` world units below it: its reach, and for a shooter more
  * the higher it stands (see `COMBAT_CONFIG.heightReachFactor`); standing level with it or below changes nothing.
  */
-export function reachFor(kind: UnitKind, drop: number): number {
-  const { reach } = UNIT_KINDS[kind];
-  if (kind !== UnitKind.Archer || drop <= 0) return reach;
+export function reachFor(kind: UnitKind, drop: number, level = 0): number {
+  const { reach } = unitStats(kind, level);
+  if (!isRanged(kind) || drop <= 0) return reach;
   const { heightReachFactor, heightReachMax } = COMBAT_CONFIG;
   return reach + Math.min(heightReachMax, Math.floor(heightReachFactor * Math.sqrt(drop)));
 }
 
-/** The most `kind` can reach from anywhere: its reach with the whole height bonus. Bounds searches for targets. */
-export function maxReach(kind: UnitKind): number {
-  return kind === UnitKind.Archer ? UNIT_KINDS[kind].reach + COMBAT_CONFIG.heightReachMax : UNIT_KINDS[kind].reach;
+/** The most `kind` at `level` can reach from anywhere: its reach with the whole height bonus. Bounds searches for targets. */
+export function maxReach(kind: UnitKind, level = 0): number {
+  return unitStats(kind, level).reach + (isRanged(kind) ? COMBAT_CONFIG.heightReachMax : 0);
 }
 
 export interface FlyingRock {
@@ -106,19 +107,19 @@ export class Battlefield {
     return this.world.objectById(id)?.owner;
   }
 
-  /** How far `unit` strikes at `place` standing on tile (tx, ty): more for an Archer the higher it is above it. */
+  /** How far `unit` strikes at `place` standing on tile (tx, ty): more for a shooter the higher it is above it. */
   public reachAt(unit: Unit, tx: number, ty: number, place: TargetPlace): number {
     if (place.building && unit.kind !== UnitKind.Catapult) return 1;
-    if (unit.kind !== UnitKind.Archer) return UNIT_KINDS[unit.kind].reach;
+    if (!isRanged(unit.kind)) return unit.stats.reach;
     const nx = Math.min(Math.max(tx, place.tx), place.tx + place.width - 1);
     const ny = Math.min(Math.max(ty, place.ty), place.ty + place.height - 1);
-    return reachFor(unit.kind, standHeight(this.world, tx, ty) - standHeight(this.world, nx, ny));
+    return reachFor(unit.kind, standHeight(this.world, tx, ty) - standHeight(this.world, nx, ny), unit.level);
   }
 
   /** True when `unit` may strike something at `place`: melee soldiers only strike on their own level (wall top or ground). */
   public canStrike(unit: Unit, place: TargetPlace): boolean {
     if (isSiege(unit.kind)) return !!place.building;
-    return (unit.kind === UnitKind.Archer && !place.building) || place.onTop === this.isTop(unit.tx, unit.ty);
+    return (isRanged(unit.kind) && !place.building) || place.onTop === this.isTop(unit.tx, unit.ty);
   }
 
   /** True when `place` is within `unit`'s reach from where it stands, it may strike there and its shot is clear. */
@@ -131,12 +132,12 @@ export class Battlefield {
   }
 
   /**
-   * True when `unit` standing on tile (tx, ty) has a clear shot at `place`. Only an Archer on the ground shooting at a
+   * True when `unit` standing on tile (tx, ty) has a clear shot at `place`. Only a shooter on the ground shooting at a
    * target on the ground can be blocked: by a wall, gate, tower or building on a tile between them (never the target's
-   * own). An Archer up on a wall or tower shoots over everything, and a target up on one stands above it all.
+   * own). A shooter up on a wall or tower shoots over everything, and a target up on one stands above it all.
    */
   public hasClearShot(unit: Unit, tx: number, ty: number, place: TargetPlace): boolean {
-    if (place.building || unit.kind !== UnitKind.Archer || place.onTop || this.isTop(tx, ty)) return true;
+    if (place.building || !isRanged(unit.kind) || place.onTop || this.isTop(tx, ty)) return true;
     const nx = Math.min(Math.max(tx, place.tx), place.tx + place.width - 1);
     const ny = Math.min(Math.max(ty, place.ty), place.ty + place.height - 1);
     return clearShot(tx, ty, nx, ny, (x, y) => {
@@ -151,11 +152,11 @@ export class Battlefield {
    * reach from where it stands): units of any other owner, then (with `peasants`) workers of any other owner; ties go
    * to units, then to the lowest id. Its ignored target is skipped.
    */
-  public nearestEnemy(unit: Unit, peasants: boolean, range: number | 'reach' = UNIT_KINDS[unit.kind].sight): UnitTarget | null {
+  public nearestEnemy(unit: Unit, peasants: boolean, range: number | 'reach' = unit.stats.sight): UnitTarget | null {
     if (isSiege(unit.kind)) return null;
     const inReach = range === 'reach';
     let best: UnitTarget | null = null;
-    let bestDistance = (inReach ? maxReach(unit.kind) : range) + 1;
+    let bestDistance = (inReach ? maxReach(unit.kind, unit.level) : range) + 1;
     for (const other of this.units.values()) {
       if (other.owner === unit.owner || !other.alive || other.id === unit.ignoreId) continue;
       const d = this.closer(unit, other, bestDistance, inReach);
@@ -172,16 +173,16 @@ export class Battlefield {
 
   /** `unit` strikes `target` now: the damage lands, and a building at 0 falls. */
   public strike(unit: Unit, target: UnitTarget, place: TargetPlace): void {
-    const { damage } = UNIT_KINDS[unit.kind];
+    const { damage } = unit.stats;
     const aim: StrikeAim = {
       fromTx: unit.tx, fromTy: unit.ty, tx: place.tx, ty: place.ty, width: place.width, height: place.height,
       unitId: target.type === 'unit' ? target.id : null,
     };
-    unit.strike(this.tick, unit.kind === UnitKind.Archer && target.type === 'building', aim);
+    unit.strike(this.tick, isRanged(unit.kind) && target.type === 'building', aim);
     if (target.type === 'unit') {
       const other = this.units.get(target.id);
       if (!other) return;
-      const resisted = other.kind === UnitKind.BatteringRam && unit.kind === UnitKind.Archer;
+      const resisted = other.kind === UnitKind.BatteringRam && isRanged(unit.kind);
       other.hitPoints -= resisted ? COMBAT_CONFIG.arrowDamageToRam : damage;
     } else if (target.type === 'peasant') {
       this.world.damagePeasant(target.id, damage);

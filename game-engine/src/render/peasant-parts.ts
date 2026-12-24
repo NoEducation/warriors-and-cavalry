@@ -3,6 +3,11 @@ import { BODY_PARTS } from './figure/body-parts';
 import { BUNDLE_PARTS } from './figure/bundle-parts';
 import { GARB_PARTS } from './figure/garb-parts';
 import { HEAVY_PARTS } from './figure/heavy-parts';
+import { HORSE_HEAD_PARTS } from './figure/horse-head-parts';
+import { HORSE_PARTS } from './figure/horse-parts';
+import { RIDER_PARTS } from './figure/rider-parts';
+import { IMPROVED_PARTS } from './figure/improved-parts';
+import { MARKSMAN_PARTS } from './figure/marksman-parts';
 import type { PartShape } from './figure/part-piece';
 import type { PeasantPart } from './figure/peasant-part';
 import { SOLDIER_PARTS } from './figure/soldier-parts';
@@ -20,4 +25,9 @@ export const PEASANT_PART_PIECES: Readonly<Record<PeasantPart, PartShape>> = Obj
   ...BUNDLE_PARTS,
   ...SOLDIER_PARTS,
   ...HEAVY_PARTS,
+  ...IMPROVED_PARTS,
+  ...MARKSMAN_PARTS,
+  ...HORSE_PARTS,
+  ...HORSE_HEAD_PARTS,
+  ...RIDER_PARTS,
 });

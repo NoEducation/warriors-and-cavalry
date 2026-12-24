@@ -26,6 +26,7 @@ export const names: Names = {
     [ObjectKind.WheatFarm]: 'Wheat farm',
     [ObjectKind.Wall]: 'Wall',
     [ObjectKind.Gate]: 'Gate',
+    [ObjectKind.GreatGate]: 'Great gate',
     [ObjectKind.Tower]: 'Tower',
     [ObjectKind.Stump]: 'Stump',
     [ObjectKind.Stairs]: 'Stairs',
@@ -37,7 +38,8 @@ export const names: Names = {
   },
   units: {
     [UnitKind.Catapult]: 'Catapult', [UnitKind.BatteringRam]: 'Battering ram',
-    [UnitKind.Spearman]: 'Spearman', [UnitKind.Archer]: 'Archer', [UnitKind.Berserker]: 'Berserker', [UnitKind.Knight]: 'Knight' },
+    [UnitKind.Spearman]: 'Spearman', [UnitKind.Archer]: 'Archer', [UnitKind.Berserker]: 'Berserker', [UnitKind.Knight]: 'Knight',
+    [UnitKind.Crossbowman]: 'Crossbowman', [UnitKind.MountedKnight]: 'Mounted knight' },
   animals: { [AnimalKind.Deer]: 'Deer', [AnimalKind.Wolf]: 'Wolf' },
   resources: {
     [ResourceKind.Wood]: 'wood',

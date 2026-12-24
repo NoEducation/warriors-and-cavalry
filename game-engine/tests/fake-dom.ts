@@ -16,6 +16,8 @@ export class FakeElement extends EventTarget {
   public readonly dataset: Record<string, string> = {};
   public readonly children: FakeElement[] = [];
   public readonly classList = { add: (): void => {}, toggle: (): void => {} };
+  public readonly style: Record<string, string> = {};
+  public max = 0;
   public focused = false;
   public open = false;
 

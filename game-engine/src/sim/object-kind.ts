@@ -21,8 +21,14 @@ export const ObjectKind = {
   Blacksmith: 16,
   Armourer: 17,
   SiegeWorkshop: 18,
+  GreatGate: 19,
 } as const;
 export type ObjectKind = (typeof ObjectKind)[keyof typeof ObjectKind];
+
+/** A gate of either size: its owner's people walk through it, and it can be captured. */
+export function isGate(kind: ObjectKind | undefined): boolean {
+  return kind === ObjectKind.Gate || kind === ObjectKind.GreatGate;
+}
 
 /** How a building adds a resource: `yield` of `resource` every `cycleTicks` ticks while it can work. */
 export interface ProductionInfo {
@@ -139,6 +145,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
   },
   [ObjectKind.Wall]: { ...CASTLE, hitPoints: 150, width: 1, height: 1, cost: resources(0, 2, 0) },
   [ObjectKind.Gate]: { ...CASTLE, hitPoints: 200, width: 1, height: 1, cost: resources(0, 6, 0) },
+  [ObjectKind.GreatGate]: { ...CASTLE, hitPoints: 600, width: 2, height: 2, cost: resources(20, 30, 0) },
   [ObjectKind.Tower]: { ...CASTLE, hitPoints: 400, width: 2, height: 2, cost: resources(0, 20, 0) },
   [ObjectKind.Stump]: { ...PLAIN, hitPoints: 0, width: 1, height: 1, buildable: false, cost: NO_RESOURCES },
   [ObjectKind.SiegeWorkshop]: {

@@ -21,6 +21,7 @@ import { GAME_CONFIG } from './game-config';
 import { SelectionController, type SoldierVoice } from './selection-controller';
 import { SelectionInput } from './selection-input';
 import type { SimulationRunner } from './simulation-runner';
+import { TechnologyInput } from './technology-input';
 import { TileHover } from './tile-hover';
 import { TimeInput } from './time-input';
 import { WallTargetHover } from './wall-target-hover';
@@ -60,6 +61,8 @@ export class GameInput {
   public readonly selection: SelectionController;
   /** The building panel (with a Barracks' training buttons); refresh it every frame. */
   public readonly buildings: BuildingInput;
+  /** The technology tree; refresh it every frame. */
+  public readonly technology: TechnologyInput;
   private readonly selectionInput: SelectionInput;
   private readonly selectionSummary: SelectionSummary;
   private readonly cameraDragInput: CameraDragInput;
@@ -82,7 +85,9 @@ export class GameInput {
     this.tileHover = new TileHover(pointer, picker, highlight, ghost, wallGhost, hud, builder);
     const commanding = (): boolean => !this.selection.isEmpty && builder.tool === null;
     this.wallTargetHover = new WallTargetHover(pointer, picker, targets.wallTarget, highlight, commanding);
-    this.buildings = new BuildingInput(canvas.parentElement ?? document.body, targets.currentWorld, message, targets.send, targets.texts);
+    const parent = canvas.parentElement ?? document.body;
+    this.technology = new TechnologyInput(parent, window, targets.currentWorld, message, targets.send, targets.texts);
+    this.buildings = new BuildingInput(parent, targets.currentWorld, message, targets.send, targets.texts, () => this.technology.show());
     this.selectionSummary = new SelectionSummary(canvas.parentElement ?? document.body, targets.texts);
     // Before BuildInput, so a right press that drops a build tool is seen with the tool still chosen.
     this.selectionInput = new SelectionInput(canvas, pointer, window, {
@@ -108,6 +113,7 @@ export class GameInput {
     this.buildInput.resetForNewMap();
     this.selectionInput.resetForNewMap();
     this.wallTargetHover.reset();
+    this.technology.close();
   }
 
   /** Forgets dead selected soldiers and shows how many of each kind are selected. Call once per frame, after ticking. */

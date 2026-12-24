@@ -14,6 +14,7 @@ export const build = {
     farm: 'Farm',
     wall: 'Wall',
     gate: 'Gate',
+    greatGate: 'Great gate',
     tower: 'Tower',
     stairs: 'Stairs',
     siegeWorkshop: 'Siege Workshop',

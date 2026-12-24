@@ -6,6 +6,7 @@ export const failures: Messages['failures'] = {
   cannotBuild: (why) => `Nie można budować: ${why}`,
   cannotDemolish: (why) => `Nie można zburzyć: ${why}`,
   cannotTrain: (why) => `Nie można szkolić: ${why}`,
+  cannotResearch: (why) => `Nie można opracować: ${why}`,
   cannotOrder: 'Nie można wydać rozkazu: nie ma tam drogi',
   wallPartial: (placed, total, shortfall) => `Mur: zbudowano ${placed} z ${total}, ${shortfall}`,
   notEnough: {
@@ -18,6 +19,11 @@ export const failures: Messages['failures'] = {
   },
   train: { NotEnoughResources: 'za mało żywności lub drewna', NoSoldierRoom: 'osiągnięto limit żołnierzy' },
   reasons: {
+    NeedsUpgradedKeep: 'badania wymagają ulepszonej twierdzy',
+    AlreadyResearched: 'już opracowano',
+    ResearchBusy: 'trwają prace nad inną technologią',
+    NeedsTechnology: 'najpierw potrzebna jest wcześniejsza technologia',
+    NotResearched: 'najpierw opracuj jego technologię',
     CannotUpgradeKeep: 'można ulepszyć tylko podstawową twierdzę',
     NotBuildable: 'tu nie można budować',
     OutOfBounds: 'poza mapą',

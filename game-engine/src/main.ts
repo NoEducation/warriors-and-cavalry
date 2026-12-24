@@ -7,6 +7,7 @@ import './ui/build-bar.css';
 import './ui/resource-bar.css';
 import './ui/minimap.css';
 import './ui/building-panel.css';
+import './ui/technology.css';
 import { installMetalwork } from './ui/metalwork';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';

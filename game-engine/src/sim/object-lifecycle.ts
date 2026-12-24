@@ -45,6 +45,7 @@ export class ObjectLifecycle implements WallSite {
     const matchFailure = match.placeFailure(kind, slot);
     if (matchFailure) return { ok: false, reason: matchFailure };
     const realm = this.parts.realms.of(slot);
+    if (realm && !realm.research.canBuild(kind)) return { ok: false, reason: 'NotResearched' };
     const limit = realm?.limits.buildings[kind];
     if (limit !== undefined && (realm?.counts.get(kind) ?? 0) >= limit) {
       return { ok: false, reason: 'BuildingLimit' };
@@ -82,6 +83,19 @@ export class ObjectLifecycle implements WallSite {
     realm.upgradedKeeps.add(objectId);
     listeners.notify({ type: 'upgraded', object });
     return { ok: true, object };
+  }
+
+  /** Raises every standing building of `kinds` owned by `slot` to `level`; one captured at a higher level keeps it. Call when a technology is finished. */
+  public improve(kinds: readonly ObjectKind[], level: number, slot: Owner): void {
+    const { index, realms, structures, listeners } = this.parts;
+    const standing = [...index.objects()].filter((object) => object.owner === slot && kinds.includes(object.kind) && (object.level ?? 0) < level);
+    for (const old of standing) {
+      const object: MapObject = Object.freeze({ ...old, level });
+      index.replace(object);
+      structures.improved(object);
+      realms.of(slot)?.production.improved(object);
+      listeners.notify({ type: 'upgraded', object });
+    }
   }
 
   /**
@@ -173,10 +187,11 @@ export class ObjectLifecycle implements WallSite {
     listeners.notify({ type: 'removed', object });
   }
 
-  /** The plain data of a new object; `facing` only on turnable kinds, `owner` only on buildable ones. */
+  /** The plain data of a new object; `facing` only on turnable kinds, `owner` only on buildable ones, `level` only above 0. */
   private describe(kind: ObjectKind, tx: number, ty: number, facing: Facing | undefined, owner: Owner | undefined): MapObject {
     const id = this.nextId++;
-    const owned = OBJECT_KINDS[kind].buildable ? { owner: owner ?? 0 } : {};
+    const level = this.parts.realms.of(owner ?? 0)?.research.buildingLevel(kind) ?? 0;
+    const owned = OBJECT_KINDS[kind].buildable ? { owner: owner ?? 0, ...(level > 0 ? { level } : {}) } : {};
     if (!isTurnable(kind)) return { id, kind, tx, ty, ...owned };
     const kindAt = (x: number, y: number): ObjectKind | undefined => this.parts.index.objectAt(x, y)?.kind;
     return { id, kind, tx, ty, facing: facing ?? autoFacing(kind, tx, ty, kindAt), ...owned };

@@ -36,6 +36,8 @@ export interface StrikeAim extends TileCoord {
 export interface UnitView extends WalkerView {
   readonly owner: Owner;
   readonly kind: UnitKind;
+  /** How far its kind has been improved by research: 0 for a plain soldier; see `unitStats`. */
+  readonly level: number;
   /** At 0 or below it is dead (it is removed at the end of the tick). */
   readonly hitPoints: number;
   /** Ticks until it may strike again; 0 when ready. */

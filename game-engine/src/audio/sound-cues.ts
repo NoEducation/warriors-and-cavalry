@@ -3,7 +3,7 @@
 import { ARROW_TIMING, arrowFlightTicks } from '../sim/arrow-timing';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
-import { UnitKind } from '../sim/unit-kind';
+import { isRanged } from '../sim/unit-kind';
 import type { World } from '../sim/world';
 import type { WorldChange } from '../sim/world-command';
 import { AUDIO_CONFIG } from './audio-config';
@@ -12,7 +12,7 @@ import type { GroundSpot, SoundEvent } from './sound-event';
 import { WorkerSounds } from './worker-sounds';
 
 /** Kinds that sound like stone and timber walls when they go up. */
-const WALL_KINDS: ReadonlySet<ObjectKind> = new Set<ObjectKind>([ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower, ObjectKind.Stairs]);
+const WALL_KINDS: ReadonlySet<ObjectKind> = new Set<ObjectKind>([ObjectKind.Wall, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower, ObjectKind.Stairs]);
 
 interface ArrowSound {
   readonly tick: number;
@@ -78,7 +78,7 @@ export class SoundCues {
       if (!aim || this.strikes.get(unit.id) === unit.lastStrikeTick) continue;
       if (unit.owner === world.homeSlot) this.homeStrikeTick = unit.lastStrikeTick;
       const target = { x: aim.tx + aim.width / 2, z: aim.ty + aim.height / 2 };
-      if (unit.kind === UnitKind.Archer && !unit.lastStrikeWithKnife) {
+      if (isRanged(unit.kind) && !unit.lastStrikeWithKnife) {
         const tick = unit.lastStrikeTick + ARROW_TIMING.releaseTicks;
         const at = { x: aim.fromTx + 0.5, z: aim.fromTy + 0.5 };
         this.arrows.push({ tick, event: { cue: SoundCue.BowLoose, at, delaySeconds: 0 } });

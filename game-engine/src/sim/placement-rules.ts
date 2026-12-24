@@ -50,14 +50,14 @@ export function checkPlacement(
   return { ok: true };
 }
 
-/** On rock, one-tile castle pieces fit wherever a soldier could stand. Towers also need a sound base across all four tiles. */
+/** On rock, one-tile castle pieces fit wherever a soldier could stand. Towers and great gates also need a sound base across all four tiles. */
 function slopeAllows(map: GameMap, kind: ObjectKind, footprint: Footprint): boolean {
   const { tx, ty, width, height } = footprint;
   const c = PLACEMENT_CONFIG;
   let limit = Math.max(c.minSlopeLimit, c.slopePerTile * Math.max(width, height));
-  if (kind === ObjectKind.Tower) {
+  if (kind === ObjectKind.Tower || kind === ObjectKind.GreatGate) {
     for (const tile of footprint.tiles()) if (isCliff(map, tile.tx, tile.ty)) return false;
-    limit = c.towerRise;
+    if (kind === ObjectKind.Tower) limit = c.towerRise;
   } else if (OBJECT_KINDS[kind].rockAllowed && map.tileAt(tx, ty) === TileType.Rock) {
     return !isCliff(map, tx, ty);
   }

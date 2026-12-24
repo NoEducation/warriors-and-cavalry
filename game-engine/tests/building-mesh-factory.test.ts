@@ -14,6 +14,7 @@ const BUILDABLE_KINDS = Object.values(ObjectKind).filter((kind) => OBJECT_KINDS[
 function triangleBudget(kind: ObjectKind): number {
   if (kind === ObjectKind.Wall) return 640; // a lone wall: battlements on all four sides
   if (kind === ObjectKind.Keep) return 6500; // one per player: separate stones and battlements round every roof
+  if (kind === ObjectKind.GreatGate) return 6500; // one or two per castle: a keep's detail over 2 x 2 tiles
   return 5000;
 }
 
@@ -48,8 +49,8 @@ function hits(mesh: THREE.Mesh, origin: THREE.Vector3, direction: THREE.Vector3)
 describe('BuildingMeshFactory', () => {
   const factory = new BuildingMeshFactory();
 
-  it('has sixteen buildable kinds', () => {
-    expect(BUILDABLE_KINDS).toHaveLength(14);
+  it('has fifteen buildable kinds', () => {
+    expect(BUILDABLE_KINDS).toHaveLength(15);
   });
 
   it('creates a non-empty group within its triangle budget and within the footprint for every buildable kind', () => {
@@ -164,6 +165,7 @@ const DETAIL_FLOOR: ReadonlyArray<readonly [ObjectKind, number]> = [
   [ObjectKind.Wall, 400],
   [ObjectKind.Gate, 1000],
   [ObjectKind.Tower, 2000],
+  [ObjectKind.GreatGate, 2500],
   [ObjectKind.Quarry, 1500],
   [ObjectKind.WheatFarm, 3000],
   [ObjectKind.Stairs, 400],
@@ -213,6 +215,16 @@ describe('building detail', () => {
     const northSouth = factory.create(ObjectKind.Gate, 'north');
     expect(hits(eastWest, new THREE.Vector3(-1, 0.8, 0.5), new THREE.Vector3(1, 0, 0))).toBe(false);
     expect(hits(northSouth, new THREE.Vector3(0.5, 0.8, -1), new THREE.Vector3(0, 0, 1))).toBe(false);
+  });
+
+  it('keeps both lanes of a Great gate open to a rider, both ways, and its sides closed', () => {
+    const factory = new BuildingMeshFactory();
+    const [eastWest, northSouth] = [factory.create(ObjectKind.GreatGate, 'east'), factory.create(ObjectKind.GreatGate, 'north')];
+    for (const lane of [0.5, 1.5]) {
+      expect(hits(eastWest, new THREE.Vector3(-1, 0.9, lane), new THREE.Vector3(1, 0, 0))).toBe(false);
+      expect(hits(northSouth, new THREE.Vector3(lane, 0.9, -1), new THREE.Vector3(0, 0, 1))).toBe(false);
+    }
+    expect(hits(eastWest, new THREE.Vector3(1, 0.5, -1), new THREE.Vector3(0, 0, 1))).toBe(true);
   });
 
   it('keeps the Wheat farm field clear at its soil top for the crop', () => {

@@ -136,11 +136,16 @@ export class Army {
     this.training.buildingRemoved(object);
   }
 
-  /** Adds a unit without any rule or cost; for setting up worlds (tests, scenarios). */
+  /** Adds a unit at its owner's researched level without any rule or cost; for setting up worlds (tests, scenarios). */
   public spawn(owner: Owner, kind: UnitKind, tx: number, ty: number): Unit {
-    const unit = new Unit(this.nextId++, owner, kind, tx, ty);
+    const unit = new Unit(this.nextId++, owner, kind, tx, ty, this.world.unitLevel(owner, kind));
     this.byId.set(unit.id, unit);
     return unit;
+  }
+
+  /** Raises `owner`'s living soldiers of `kind` to `level`. Call when a technology is finished. */
+  public improve(kind: UnitKind, level: number, owner: Owner): void {
+    for (const unit of this.byId.values()) if (unit.owner === owner && unit.kind === kind && unit.alive) unit.improve(level);
   }
 
   /**
@@ -162,6 +167,7 @@ export class Army {
     }
     const { unitKind } = command;
     if (unitKind === UnitKind.Berserker || trainedAt(unitKind) !== building.kind) return { ok: false, reason: 'NotABarracks' };
+    if (!this.world.canTrain(slot, unitKind)) return { ok: false, reason: 'NotResearched' };
     if (!training.hasQueueRoom(barracksId)) return { ok: false, reason: 'QueueFull' };
     const soldiers = livingUnitsOf(this.byId.values(), slot) + training.queuedOf(slot);
     if (soldiers >= this.world.soldierLimit(slot)) return { ok: false, reason: 'NoSoldierRoom' };

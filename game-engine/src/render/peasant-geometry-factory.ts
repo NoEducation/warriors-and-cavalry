@@ -2,12 +2,18 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { profileGeometry, type FigureProfile } from './figure-profile';
-import type { PartPiece } from './figure/part-piece';
+import { type ClothDrape, drapeGeometry } from './cloth-drape';
+import type { PartPiece, PartShape } from './figure/part-piece';
 import { PEASANT_PART_PIECES, type PeasantPart } from './peasant-parts';
 
 /** `profile` with half the sides and no cloth folds, which too few sides could not show. */
 function lighter(profile: FigureProfile): FigureProfile {
   return { ...profile, sides: Math.max(4, Math.ceil(profile.sides / 2)), folds: 0 };
+}
+
+/** `drape` cut into half as many strips. */
+function plainer(drape: ClothDrape): ClothDrape {
+  return { ...drape, strips: Math.ceil(drape.strips / 2) };
 }
 
 export class PeasantGeometryFactory {
@@ -21,8 +27,11 @@ export class PeasantGeometryFactory {
   }
 
   /** Merges `pieces` into one geometry as `create` does; `what` names it in the error when merging fails. */
-  public merge(pieces: readonly (PartPiece | FigureProfile)[], what: string, light = false): THREE.BufferGeometry {
-    const parts = pieces.map((piece) => 'rings' in piece ? profileGeometry(light ? lighter(piece) : piece) : this.box(piece));
+  public merge(pieces: PartShape, what: string, light = false): THREE.BufferGeometry {
+    const parts = pieces.map((piece) => {
+      if ('rings' in piece) return profileGeometry(light ? lighter(piece) : piece);
+      return 'stations' in piece ? drapeGeometry(light ? plainer(piece) : piece) : this.box(piece);
+    });
     const geometry = mergeGeometries(parts);
     for (const part of parts) part.dispose();
     if (!geometry) throw new Error(`${what} could not be merged`);

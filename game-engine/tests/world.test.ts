@@ -54,6 +54,7 @@ describe('OBJECT_KINDS', () => {
       ['Blacksmith', 2, 2, true],
       ['Armourer', 2, 2, true],
       ['Siege Workshop', 3, 3, true],
+      ['Great gate', 2, 2, true],
     ]);
   });
 
@@ -82,6 +83,7 @@ describe('OBJECT_KINDS', () => {
       [[40, 10, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], true, null, false, 0, { resource: swords, cycleTicks: 300, yield: 1, input: { resource: iron, amount: 2 } }],
       [[40, 10, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], true, null, false, 0, { resource: armour, cycleTicks: 400, yield: 1, input: { resource: iron, amount: 3 } }],
       [[40, 15, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, false, 0, null],
+      [[20, 30, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, true, 0, null],
     ]);
   });
 });

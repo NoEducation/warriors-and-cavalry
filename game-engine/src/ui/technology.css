@@ -1,0 +1,202 @@
+/* The technology tree dialog: a tab for each path, its board of plaques joined by gilded rods, and the selected one's details. */
+.technology-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.technology-dialog:modal { overscroll-behavior: contain; }
+.technology-dialog::backdrop {
+  background: var(--shadow-60);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.technology-dialog {
+  box-sizing: border-box;
+  width: min(1080px, 96vw);
+  max-height: 94dvh;
+  padding: 12px 18px 18px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bronze) var(--oak-darkest);
+  outline: none;
+}
+.technology-dialog :is(h1, h2, h3, p, ul) { margin: 0; font-weight: normal; }
+.technology-dialog header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 8px;
+}
+.technology-dialog .tabs {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  overflow-x: auto;
+  border-bottom: 2px solid var(--bronze);
+}
+.technology-dialog .tab {
+  position: relative;
+  flex: 1 0 0;
+  min-width: max-content;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 17px;
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+}
+.technology-dialog .tab .icon { width: 26px; height: 26px; }
+.technology-dialog .tab .count { font-size: 13px; color: var(--parchment-dim); font-variant-numeric: tabular-nums; }
+.technology-dialog .tab[aria-selected='true'] { color: var(--gold); background: var(--velvet); }
+.technology-dialog .tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  border-bottom: 3px solid var(--gold);
+}
+.technology-dialog .tab:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; }
+.technology-dialog h1 { flex: 1; font-size: 26px; color: var(--gold); }
+.technology-dialog :where(.stores, .stores > span, .costs, .costs > span) { display: flex; align-items: center; gap: 4px; }
+.technology-dialog .stores { flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; }
+.technology-dialog :is(.stores, .costs) .icon { width: 20px; height: 20px; }
+.technology-dialog .close {
+  padding: 4px 9px;
+  font-size: 18px;
+  color: var(--parchment-dim);
+  background: none;
+  border: 0;
+}
+.technology-dialog .close:hover { color: var(--gold); }
+.technology-dialog .body { display: flex; align-items: stretch; gap: 16px; padding-top: 12px; }
+/* The paths share one cell, so the dialog keeps its size when another is opened. */
+.technology-dialog .tree { flex: 1; display: grid; min-width: 0; padding: 4px; }
+.technology-dialog .tree > * { grid-area: 1 / 1; }
+.technology-dialog .grid[hidden] { visibility: hidden; }
+
+.technology-dialog .grid {
+  --gap: 34px;
+  --row-gap: 18px;
+  display: grid;
+  grid-auto-rows: minmax(84px, auto);
+  grid-auto-columns: minmax(0, 220px);
+  align-content: start;
+  justify-content: center;
+  gap: var(--row-gap) var(--gap);
+}
+.technology-dialog .node {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+  min-height: 84px;
+  padding: 7px 8px;
+  text-align: left;
+}
+.technology-dialog .node .icon { width: 38px; height: 38px; }
+.technology-dialog .words { display: grid; gap: 2px; min-width: 0; }
+.technology-dialog .words strong { font-size: 14px; line-height: 1.15; }
+.technology-dialog .state { font-size: 12px; color: var(--parchment-dim); }
+.technology-dialog .marks { position: absolute; top: 2px; right: 6px; font-size: 9px; letter-spacing: 1px; color: var(--gold); }
+.technology-dialog progress {
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  height: 7px;
+  overflow: hidden;
+  background: var(--oak-darkest);
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+}
+.technology-dialog progress[hidden] { display: none; }
+.technology-dialog progress::-webkit-progress-bar { background: var(--oak-darkest); }
+.technology-dialog progress::-webkit-progress-value { background: var(--gold); }
+.technology-dialog progress::-moz-progress-bar { background: var(--gold); }
+
+.technology-dialog .node.finished { background: linear-gradient(var(--moss), var(--plaque-bottom)); border-color: var(--jade); }
+.technology-dialog .node.finished .state { color: var(--parchment); }
+.technology-dialog .node.current { background: var(--amber); border-color: var(--gold); }
+.technology-dialog .node.available .state { color: var(--gold); }
+.technology-dialog .node.locked .picture { filter: grayscale(1); opacity: 0.55; }
+.technology-dialog .node.locked strong { color: var(--parchment-dim); }
+.technology-dialog .node[aria-pressed='true'] { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* The rod from the plaque it needs; gilded once that one is finished. */
+.technology-dialog .rod {
+  position: absolute;
+  right: 100%;
+  top: calc(50% - 2px);
+  width: var(--gap);
+  height: 4px;
+  pointer-events: none;
+  background: var(--gold);
+}
+.technology-dialog .rod.down {
+  top: auto;
+  bottom: calc(50% - 2px);
+  width: calc(50% + var(--gap));
+  height: calc(50% + var(--row-gap));
+  background: none;
+  border: solid var(--gold);
+  border-width: 0 0 4px 4px;
+}
+.technology-dialog .node.locked .rod { background-color: var(--bronze); border-color: var(--bronze); }
+.technology-dialog .node.locked .rod.down { background: none; }
+
+.technology-dialog .detail {
+  box-sizing: border-box;
+  flex: 0 0 270px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: var(--shadow-50);
+  border: 1px solid var(--bronze-faint);
+  border-radius: 5px;
+}
+.technology-dialog :is(.intro, .terms) { display: flex; flex-direction: column; gap: 8px; }
+.technology-dialog .terms { flex: 1; }
+.technology-dialog .detail .picture { align-self: center; }
+.technology-dialog .detail .picture .icon { width: 84px; height: 84px; }
+.technology-dialog .detail h2 { font-size: 21px; color: var(--gold); text-align: center; }
+.technology-dialog .detail p { font-size: 14px; line-height: 1.4; }
+.technology-dialog .detail h3 { font-size: 13px; color: var(--parchment-dim); }
+.technology-dialog .detail ul { min-height: 7.25em; padding-left: 16px; font-size: 14px; line-height: 1.45; }
+.technology-dialog .detail li[hidden], .technology-dialog .costs > span[hidden] { display: none; }
+.technology-dialog .costs { flex-wrap: wrap; gap: 6px 12px; }
+.technology-dialog .costs .short { color: var(--danger); }
+.technology-dialog .detail .note { margin-top: auto; min-height: 1.4em; color: var(--danger); text-align: center; }
+.technology-dialog .detail .primary { min-height: 40px; font-size: 16px; }
+.technology-dialog .detail .primary:disabled { cursor: default; opacity: 0.6; }
+
+/* Too narrow for the details beside the tree: they go below, in two columns, and stay in view while the tree scrolls. */
+@media (max-width: 860px) {
+  .technology-dialog .body { flex-direction: column; }
+  .technology-dialog .grid { --row-gap: 10px; grid-auto-rows: minmax(65px, auto); }
+  .technology-dialog .node { min-height: 65px; }
+  .technology-dialog .detail {
+    position: sticky;
+    bottom: -18px;
+    flex: none;
+    flex-direction: row;
+    background: var(--oak-darkest);
+  }
+  .technology-dialog :is(.intro, .terms) { flex: 1; min-width: 0; }
+  .technology-dialog .detail .picture .icon { width: 56px; height: 56px; }
+}
+@media (max-width: 760px) {
+  .technology-dialog .tab { padding: 8px 6px; gap: 5px; font-size: 14px; }
+  .technology-dialog .tab .icon { display: none; }
+  .technology-dialog .grid { --gap: 12px; }
+  .technology-dialog .node { grid-template-columns: 1fr; min-height: 96px; }
+  .technology-dialog .stores { font-size: 13px; }
+}
+
+/* The tree's button on an upgraded keep's panel, and a soldier that still needs its technology. */
+.building-panel .research { padding: 7px 10px; font-size: 14px; color: var(--gold); }
+.building-panel .research[hidden] { display: none; }
+.train .needed { margin-left: auto; font-size: 11px; color: var(--parchment-dim); text-align: right; }
+.train .needed[hidden], .train .training-cost[hidden] { display: none; }
+.train.locked .portrait { filter: grayscale(1); opacity: 0.6; }

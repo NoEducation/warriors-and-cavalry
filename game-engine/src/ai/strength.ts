@@ -1,12 +1,12 @@
 // How much fighting a unit is worth: hit points times damage per strike over ticks per strike.
 import type { TileCoord } from '../sim/tile-coord';
-import { UNIT_KINDS } from '../sim/unit-kind';
+import { unitStats } from '../sim/unit-levels';
 import type { UnitView } from '../sim/unit-view';
 import { AI_CONFIG } from './ai-config';
 
 /** The strength of one unit at its current hit points, as a whole number. */
 export function unitStrength(unit: UnitView): number {
-  const info = UNIT_KINDS[unit.kind];
+  const info = unitStats(unit.kind, unit.level);
   return Math.floor((Math.max(0, unit.hitPoints) * info.damage) / info.strikeTicks);
 }
 
@@ -14,7 +14,7 @@ export function unitStrength(unit: UnitView): number {
 export function strengthOf(units: Iterable<UnitView>): number {
   let total = 0;
   for (const unit of units) {
-    const info = UNIT_KINDS[unit.kind];
+    const info = unitStats(unit.kind, unit.level);
     total += (Math.max(0, unit.hitPoints) * info.damage) / info.strikeTicks;
   }
   return Math.floor(total);

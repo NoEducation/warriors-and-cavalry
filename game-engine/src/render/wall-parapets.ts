@@ -13,7 +13,7 @@ const SIDES: ReadonlyArray<readonly [Facing, number, number]> = [
 ];
 
 /** Kinds the wall walk goes on into: a Wall beside one of these has no battlements on that side. */
-export const WALK_KINDS: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower, ObjectKind.Stairs];
+export const WALK_KINDS: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower, ObjectKind.Stairs];
 
 /**
  * The sides of Wall `object` in `world` that face no other castle piece the walk goes on into, in north, east, south,

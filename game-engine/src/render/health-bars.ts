@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { wallScale, STAND_HEIGHTS } from '../sim/stand-height';
 import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import { RAIDERS } from '../sim/owner';
-import { UNIT_KINDS } from '../sim/unit-kind';
+import { isMounted } from '../sim/unit-kind';
+import { unitStats } from '../sim/unit-levels';
 import type { World } from '../sim/world';
 import { floorHeight } from './floor-height';
 import type { UnitLayer } from './unit-layer';
@@ -16,6 +17,8 @@ export const HEALTH_BAR_CONFIG = Object.freeze({
   unitWidth: 0.5,
   /** Height of a unit's bar above its feet. */
   unitHeight: 1.05,
+  /** How much higher a horseman's bar is. */
+  horseHeight: 0.5,
   /** A building's bar is this share of its footprint's width, at `buildingHeight` per footprint tile above its floor. */
   buildingShare: 0.8,
   buildingHeight: 0.7,
@@ -48,10 +51,10 @@ export class HealthBars implements WorldLayer {
   public update(world: World, tickFraction: number): void {
     this.count = 0;
     for (const unit of world.units()) {
-      const max = UNIT_KINDS[unit.kind].hitPoints;
+      const max = unitStats(unit.kind, unit.level).hitPoints;
       if (unit.hitPoints >= max || unit.hitPoints <= 0 || this.units.isHidden(unit.id)) continue;
       this.units.placeOf(world, unit, tickFraction, this.feet);
-      this.feet.y += HEALTH_BAR_CONFIG.unitHeight;
+      this.feet.y += HEALTH_BAR_CONFIG.unitHeight + (isMounted(unit.kind) ? HEALTH_BAR_CONFIG.horseHeight : 0);
       this.add(this.feet, HEALTH_BAR_CONFIG.unitWidth, unit.hitPoints / max, unit.owner !== RAIDERS);
     }
     for (const object of world.objects()) {

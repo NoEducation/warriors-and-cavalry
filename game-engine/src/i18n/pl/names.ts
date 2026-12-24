@@ -22,6 +22,7 @@ export const names: Messages['names'] = {
     [ObjectKind.WheatFarm]: 'Pole pszenicy',
     [ObjectKind.Wall]: 'Mur',
     [ObjectKind.Gate]: 'Brama',
+    [ObjectKind.GreatGate]: 'Wielka brama',
     [ObjectKind.Tower]: 'Wieża',
     [ObjectKind.Stump]: 'Pniak',
     [ObjectKind.Stairs]: 'Schody',
@@ -33,7 +34,8 @@ export const names: Messages['names'] = {
   },
   units: {
     [UnitKind.Catapult]: 'Katapulta', [UnitKind.BatteringRam]: 'Taran',
-    [UnitKind.Spearman]: 'Włócznik', [UnitKind.Archer]: 'Łucznik', [UnitKind.Berserker]: 'Berserker', [UnitKind.Knight]: 'Rycerz' },
+    [UnitKind.Spearman]: 'Włócznik', [UnitKind.Archer]: 'Łucznik', [UnitKind.Berserker]: 'Berserker', [UnitKind.Knight]: 'Rycerz',
+    [UnitKind.Crossbowman]: 'Kusznik', [UnitKind.MountedKnight]: 'Konny rycerz' },
   animals: { [AnimalKind.Deer]: 'Jeleń', [AnimalKind.Wolf]: 'Wilk' },
   resources: {
     [ResourceKind.Wood]: 'drewno',

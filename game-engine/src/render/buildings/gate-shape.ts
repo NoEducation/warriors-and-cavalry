@@ -4,6 +4,7 @@ import type * as THREE from 'three';
 import type { BuildingShape } from './building-shape';
 import { addJoins, castleFoundation, WALL_SIZES, WALL_STONES, type WallJoins } from './castle-parts';
 import type { FaceSpot } from './detail-parts';
+import { addGateWorks } from './improvements/castle-works';
 import { facetGeometry, faceFrame, jitter } from './rough-geometry';
 import { addMasonry } from './rough-masonry';
 import { addRoundArch, openingHole, rect, slab } from './rough-openings';
@@ -26,18 +27,22 @@ const BODY: BoxSpec = { x0: WALL_STONES.proud, x1: 1 - WALL_STONES.proud, z0: 0,
 /** The boarded gallery on top. */
 const GALLERY: BoxSpec = { x0: 0.07, x1: 0.93, z0: 0.07, z1: 0.93, y0: WALL_SIZES.walkHeight, y1: 1.74 };
 
+const ROOF_RISE = 0.56;
+
 export class GateShape implements BuildingShape {
   /**
    * Creates a new Gate model (see `BuildingShape.build`) whose opening runs along `passage`; it fills the tile with no
    * margin, like a Wall, and reaches past it where `joins` says (on its pier sides only), to meet a Tower.
+   * From `level` 1 it is bound in iron.
    */
-  public build(passage: GatePassage = 'eastWest', joins: WallJoins = {}): THREE.Mesh {
+  public build(passage: GatePassage = 'eastWest', joins: WallJoins = {}, level = 0): THREE.Mesh {
     const turned = passage === 'northSouth';
     const shape = new ShapeBuilder().addBox(castleFoundation(0, 0, 1, 1), SHAPE_COLORS.foundation);
     this.addStonework(shape);
     this.addDoors(shape);
     this.addPortcullis(shape);
     this.addGallery(shape);
+    if (level > 0) addGateWorks(shape, GALLERY, GALLERY.y1 + ROOF_RISE);
     // The model is built east–west and turned: its north and south sides end up west and east.
     addJoins(shape, turned ? { north: joins.west, south: joins.east } : joins);
     const mesh = shape.build();
@@ -107,6 +112,6 @@ export class GateShape implements BuildingShape {
         shape.add(facetGeometry(slab(frame, rect(a, b, foot, top), 0.03)), shadeVariant(SHAPE_COLORS.oldWood, SALT + f, i, 0.24));
       }
     });
-    addBoardGable(shape, GALLERY, 0.56, 0.05, SALT + 600);
+    addBoardGable(shape, GALLERY, ROOF_RISE, 0.05, SALT + 600);
   }
 }

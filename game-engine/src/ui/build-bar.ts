@@ -7,6 +7,7 @@ import { OBJECT_KINDS } from '../sim/object-kind';
 import { BuildButton } from './build-button';
 import { iconSvg } from './icons';
 import { OPENING_KINDS, type OpeningView } from '../sim/opening';
+import type { ResearchView } from '../sim/research';
 import { toolAllowed } from './tool-allowed';
 import type { TextScope } from '../i18n/text-scope';
 
@@ -89,18 +90,19 @@ export class BuildBar {
   }
 
   /**
-   * Disables the buttons whose tool may not be used in the opening's current phase (see `toolAllowed`) and, during
+   * Disables the buttons whose tool may not be used in the opening's current phase or that `research` has not unlocked (see `toolAllowed`) and, during
    * the opening, highlights the buildings still to place and opens the tab of the next one whenever that changes.
    * Cheap to call every frame.
    */
-  public setAllowed(opening: OpeningView | null): void {
+  public setAllowed(opening: OpeningView | null, research: ResearchView | null = null): void {
     // The next building is the first the opening still asks for, in the panel's order.
     const nextKind = opening?.phase === 'opening' ? OPENING_KINDS.find((_, i) => !opening.placed[i]) : undefined;
     let next: BuildCategory | null = null;
     for (const button of this.buttons) {
       const { tool } = button.entry;
-      const allowed = toolAllowed(tool, opening);
+      const allowed = toolAllowed(tool, opening, research);
       button.setAllowed(allowed);
+      button.setResearched(tool.type !== 'build' || !research || research.canBuild(tool.kind));
       button.setSuggested(allowed && opening?.phase === 'opening' && tool.type === 'build');
       if (tool.type === 'build' && tool.kind === nextKind) next = button.entry.category ?? null;
     }

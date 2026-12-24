@@ -3,6 +3,7 @@
 import * as Schema from 'effect/Schema';
 import { FACINGS } from './facing';
 import { ObjectKind } from './object-kind';
+import { TECHNOLOGY_LIST } from './technology';
 import { UNIT_KIND_LIST } from './unit-kind';
 
 /** A whole number a command may carry: tile coordinates, object, unit and slot ids (safe integers, no NaN). */
@@ -18,6 +19,8 @@ const PlaceBuilding = Schema.Struct({
 });
 
 const UpgradeKeep = Schema.Struct({ type: Schema.Literal('upgradeKeep'), objectId: Whole });
+
+const Research = Schema.Struct({ type: Schema.Literal('research'), technology: Schema.Literals(TECHNOLOGY_LIST) });
 
 const Demolish = Schema.Struct({ type: Schema.Literal('demolish'), objectId: Whole });
 
@@ -65,7 +68,7 @@ const OrderAttack = Schema.Union([
 ]);
 
 /** Every command that changes a World. */
-export const WorldCommandSchema = Schema.Union([PlaceBuilding, UpgradeKeep, Demolish, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack]);
+export const WorldCommandSchema = Schema.Union([PlaceBuilding, UpgradeKeep, Research, Demolish, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack]);
 
 /** A command and the player slot that issued it. */
 export const PlayerCommandSchema = Schema.Struct({ slot: Whole, command: WorldCommandSchema });

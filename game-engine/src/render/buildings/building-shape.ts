@@ -10,3 +10,9 @@ export interface BuildingShape {
    */
   build(): THREE.Mesh;
 }
+
+/** A building kind that research improves. */
+export interface ImprovableShape extends BuildingShape {
+  /** As `BuildingShape.build`, with what `level` improvements have added; 0 when left out. */
+  build(level?: number): THREE.Mesh;
+}

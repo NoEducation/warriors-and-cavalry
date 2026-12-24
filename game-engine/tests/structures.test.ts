@@ -20,7 +20,7 @@ describe('building hit points', () => {
     const expected: Record<number, number> = {
       [ObjectKind.Keep]: 600, [ObjectKind.Hovel]: 80, [ObjectKind.WoodcutterHut]: 80,
       [ObjectKind.Quarry]: 120, [ObjectKind.WheatFarm]: 80, [ObjectKind.Barracks]: 200, [ObjectKind.IronMine]: 100, [ObjectKind.Blacksmith]: 120, [ObjectKind.Armourer]: 120,
-      [ObjectKind.Wall]: 150, [ObjectKind.Gate]: 200, [ObjectKind.Tower]: 400, [ObjectKind.Stairs]: 60,
+      [ObjectKind.Wall]: 150, [ObjectKind.Gate]: 200, [ObjectKind.GreatGate]: 600, [ObjectKind.Tower]: 400, [ObjectKind.Stairs]: 60,
       [ObjectKind.SiegeWorkshop]: 200, [ObjectKind.Tree]: 0, [ObjectKind.Stump]: 0,
     };
     for (const kind of Object.values(ObjectKind)) expect(OBJECT_KINDS[kind].hitPoints, EN.names.objects[kind]).toBe(expected[kind]);
