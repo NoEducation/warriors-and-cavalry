@@ -4,9 +4,8 @@ import type { Messages } from '../messages';
 
 export const technology: Messages['technology'] = {
   title: 'Drzewo technologii',
-  open: 'Drzewo technologii',
-  preview: 'Zobacz drzewo technologii',
-  openBusy: (name, percent) => `${name} · ${percent}%`,
+  button: 'Technologie',
+  underwayWith: (name, percent) => `${name} · ${percent}%`,
   close: 'Zamknij',
   paths: { economy: 'Gospodarka', war: 'Wojna', army: 'Armia', defence: 'Obrona' },
   names: {
@@ -101,7 +100,7 @@ export const technology: Messages['technology'] = {
   tiles: (width, height) => `${width} × ${height}`,
   paused: 'Ulepszona twierdza upadła: badania czekają, aż znów ją zdobędziesz.',
   needsKeep: 'Ulepsz twierdzę, aby rozpocząć badania',
-  unlocked: 'Drzewo technologii jest otwarte: naciśnij U albo wybierz twierdzę',
+  unlocked: 'Drzewo technologii jest otwarte: wybierz Technologie na dolnym pasku albo naciśnij U',
   finished: (name) => `Opracowano: ${name}`,
   lockedUnit: (name) => `Wymaga technologii: ${name}`,
 };

@@ -36,6 +36,7 @@ export type IconName =
   | 'stairs'
   | 'barracks'
   | 'soldier'
+  | 'technology'
   | 'lightCavalry'
   | 'spearman'
   | 'archer'
@@ -81,6 +82,9 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
   map: MAP,
   dice: DICE,
   crest: CREST,
+  // Three plaques joined like the nodes of the tree.
+  technology: line(8, 5, 8, 8, 1.5, C.gold) + line(3.5, 8, 12.5, 8, 1.5, C.gold) + line(3.5, 8, 3.5, 11, 1.5, C.gold) + line(12.5, 8, 12.5, 11, 1.5, C.gold) +
+    rect(5, 1, 6, 5, C.gold) + rect(6, 2, 4, 3, C.red) + rect(1, 10, 5, 5, C.gold) + rect(2, 11, 3, 3, C.wood) + rect(10, 10, 5, 5, C.gold) + rect(11, 11, 3, 3, C.wood),
   speaker: SPEAKER,
 });
 

@@ -1,5 +1,5 @@
 import { BUILDING_LIMITS, type BuildingLimits } from '../sim/building-limits';
-// HTML build bar: category tabs (with Demolish at their end) above a tray with the open category's buttons.
+// HTML build bar: category tabs (with the technology tree and Demolish at their end) above a tray with the open category's buttons.
 // Shows the active tool, opening its category, and dims what cannot be paid.
 import { BUILD_CATEGORIES, BUILD_TOOLS, type BuildCategory, type BuildTool, categoryOf, sameTool } from './build-tool';
 import type { EconomyView } from '../sim/economy';
@@ -8,6 +8,7 @@ import { BuildButton } from './build-button';
 import { iconSvg } from './icons';
 import { OPENING_KINDS, type OpeningView } from '../sim/opening';
 import type { ResearchView } from '../sim/research';
+import { TechnologyButton } from './technology-button';
 import { toolAllowed } from './tool-allowed';
 import type { TextScope } from '../i18n/text-scope';
 
@@ -15,6 +16,7 @@ export class BuildBar {
   private limits = BUILDING_LIMITS;
   private readonly buttons: BuildButton[] = [];
   private readonly tabs = new Map<BuildCategory, HTMLButtonElement>();
+  private readonly technology: TechnologyButton;
   private active: BuildTool = null;
   private open: BuildCategory | null = null;
   /** The tab of the first building the opening still asks for; null outside the opening. */
@@ -22,9 +24,9 @@ export class BuildBar {
 
   /**
    * Builds the tabs and buttons inside `root`, their words bound in `texts`; `onSelect` receives the clicked tool, or
-   * null when the active one is clicked.
+   * null when the active one is clicked; `onTechnology` opens the technology tree.
    */
-  public constructor(root: HTMLElement, texts: TextScope, onSelect: (tool: BuildTool) => void) {
+  public constructor(root: HTMLElement, texts: TextScope, onSelect: (tool: BuildTool) => void, onTechnology: () => void) {
     const tabRow = root.appendChild(document.createElement('div'));
     tabRow.className = 'tabs';
     tabRow.insertAdjacentHTML('beforeend', iconSvg('crest'));
@@ -45,6 +47,7 @@ export class BuildBar {
       });
       this.tabs.set(category.id, tab);
     }
+    this.technology = new TechnologyButton(tabRow, texts, onTechnology);
     for (const entry of BUILD_TOOLS) {
       const parent = entry.category === undefined ? tabRow : tray;
       const button = new BuildButton(entry, parent, texts, () =>
@@ -91,10 +94,12 @@ export class BuildBar {
 
   /**
    * Disables the buttons whose tool may not be used in the opening's current phase or that `research` has not unlocked (see `toolAllowed`) and, during
-   * the opening, highlights the buildings still to place and opens the tab of the next one whenever that changes.
+   * the opening, highlights the buildings still to place and opens the tab of the next one whenever that changes. The
+   * technology button shows how `research` stands.
    * Cheap to call every frame.
    */
   public setAllowed(opening: OpeningView | null, research: ResearchView | null = null): void {
+    this.technology.update(research);
     // The next building is the first the opening still asks for, in the panel's order.
     const nextKind = opening?.phase === 'opening' ? OPENING_KINDS.find((_, i) => !opening.placed[i]) : undefined;
     let next: BuildCategory | null = null;

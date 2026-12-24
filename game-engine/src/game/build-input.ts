@@ -28,7 +28,7 @@ export class BuildInput {
   /**
    * Builds the bar in `barRoot` and listens for keys on `keyTarget` (usually `window`) and presses, releases, clicks
    * and cancels on `pointer`; `clickTarget` returns the world and tile under the cursor; words are bound in `texts`.
-   * Create once at setup.
+   * `onTechnology` opens the technology tree from the bar. Create once at setup.
    */
   public constructor(
     private readonly builder: BuildController,
@@ -37,8 +37,9 @@ export class BuildInput {
     pointer: Pointer,
     private readonly clickTarget: () => MapClickTarget,
     texts: TextScope,
+    onTechnology: () => void,
   ) {
-    this.bar = new BuildBar(barRoot, texts, (tool) => this.select(tool));
+    this.bar = new BuildBar(barRoot, texts, (tool) => this.select(tool), onTechnology);
     this.facingPanel = new FacingPanel(
       barRoot.parentElement ?? barRoot,
       texts,

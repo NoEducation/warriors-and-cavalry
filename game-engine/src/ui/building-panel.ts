@@ -4,8 +4,6 @@ import { KEEP_CONFIG } from '../sim/keep-config';
 import { ResourceKind } from '../sim/resource-kind';
 import type { ObjectKind } from '../sim/object-kind';
 import type { UnitKind } from '../sim/unit-kind';
-import type { ResearchView } from '../sim/research';
-import { awaitsKeep, researchPercent } from './technology-text';
 import { showGauge } from './building-gauge';
 import { BUILD_TOOLS } from './build-tool';
 import { type BuildingInfoView, buildingInfoLines } from './building-text';
@@ -19,8 +17,6 @@ export interface BuildingPanelView {
   /** Whether the upgrade is affordable, or null when unavailable. */
   readonly upgrade: boolean | null;
   readonly training: TrainingView | null;
-  /** The realm's research, on its own keep; nothing shown when left out. */
-  readonly research?: ResearchView | null;
 }
 
 export class BuildingPanel {
@@ -29,14 +25,13 @@ export class BuildingPanel {
   private readonly name: HTMLSpanElement;
   private readonly lines: HTMLDivElement;
   private readonly upgrade: HTMLButtonElement;
-  private readonly research: HTMLButtonElement;
   private readonly training: TrainingSection;
   /** The kind whose picture and name the title shows; null before the first `show`. */
   private shownKind: ObjectKind | null = null;
 
   /**
    * Builds the hidden panel inside `parent`, its words bound in `texts`; `onTrain` runs when a soldier button is
-   * clicked, `onClose` on ✕, `onResearch` on the technology tree's button.
+   * clicked, `onClose` on ✕.
    */
   public constructor(
     parent: HTMLElement,
@@ -45,7 +40,6 @@ export class BuildingPanel {
     onCancel: (entryId: number) => void,
     onClose: () => void,
     onUpgrade: () => void,
-    onResearch: () => void = () => {},
   ) {
     this.root = parent.appendChild(document.createElement('div'));
     this.root.className = 'panel building-panel';
@@ -70,11 +64,6 @@ export class BuildingPanel {
     const { cost } = KEEP_CONFIG;
     texts.bind(this.upgrade, (m) => m.panel.upgrade(cost[ResourceKind.Wood], cost[ResourceKind.Stone]));
     this.upgrade.addEventListener('click', onUpgrade);
-    this.research = this.root.appendChild(document.createElement('button'));
-    this.research.type = 'button';
-    this.research.className = 'research';
-    this.research.hidden = true;
-    this.research.addEventListener('click', onResearch);
     this.training = new TrainingSection(this.root, texts, onTrain, onCancel);
   }
 
@@ -99,15 +88,6 @@ export class BuildingPanel {
     this.root.hidden = true;
   }
 
-  /** The technology tree's button, naming what is researched now. */
-  private showResearch(research: ResearchView | null): void {
-    this.research.hidden = research === null;
-    if (!research) return;
-    const { current } = research;
-    const percent = researchPercent(research);
-    this.texts.bind(this.research, (m) => current === null ? (awaitsKeep(research) ? m.technology.preview : m.technology.open) : m.technology.openBusy(m.technology.names[current], percent));
-  }
-
   /** Shows `view`. Cheap to call every frame: the DOM changes only when the text does. */
   public update(view: BuildingPanelView): void {
     const lines = buildingInfoLines(view.info);
@@ -125,7 +105,6 @@ export class BuildingPanel {
     });
     this.upgrade.hidden = view.upgrade === null;
     this.upgrade.disabled = !view.upgrade;
-    this.showResearch(view.research ?? null);
     this.training.update(view.training);
   }
 }

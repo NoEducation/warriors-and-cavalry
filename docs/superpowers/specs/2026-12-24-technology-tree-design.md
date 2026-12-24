@@ -72,7 +72,7 @@ New soldiers, both trained at the Barracks:
 
 ## The dialog
 
-It opens with a button on the panel of an upgraded keep, or with the U key once a keep is upgraded. The two paths lie side
+It opens with the Technology button on the build bar, or with the U key. The two paths lie side
 by side (one under the other on a narrow window), each a set of branches read from left to right. Every technology shows an
 icon, its name and its state: researched, under way (with a progress bar), available, or locked. Choosing one shows what it
 does with the numbers before and after, its cost, its time, what it needs, and the Research button or the reason it cannot
@@ -102,7 +102,8 @@ higher than its new owner has researched. Building a locked kind fails with `Not
 Asked for by the owner: make it clear that the tree opens with the keep's upgrade; a light cavalry branch for spearmen; a
 general path for all soldiers; technologies for the keep. Details are *(call)*s.
 
-**Before the upgrade.** The keep's panel says that upgrading unlocks the technology tree and has a button to look at it.
+**Before the upgrade.** The keep's panel says that upgrading unlocks the technology tree. The tree is
+not reached from the keep: it has its own button on the build bar, which also shows how far the current research is.
 The tree can be read before the upgrade (button or U), with a notice across its top and research held back. When the
 keep is upgraded, a message says that the tree is open.
 

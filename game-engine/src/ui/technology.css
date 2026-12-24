@@ -207,8 +207,6 @@
 }
 
 /* The tree's button on an upgraded keep's panel, and a soldier that still needs its technology. */
-.building-panel .research { padding: 7px 10px; font-size: 14px; color: var(--gold); }
-.building-panel .research[hidden] { display: none; }
 .train .needed { margin-left: auto; font-size: 11px; color: var(--parchment-dim); text-align: right; }
 .train .needed[hidden], .train .training-cost[hidden] { display: none; }
 .train.locked .portrait { filter: grayscale(1); opacity: 0.6; }
