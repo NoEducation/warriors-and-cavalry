@@ -1,6 +1,7 @@
 // Low-poly meshes for each buildable object kind, each built by its own shape class.
 import * as THREE from 'three';
 import { type Facing, facesNorthSouth } from '../sim/facing';
+import type { KeepStage } from '../sim/keep-stage';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import { SiegeWorkshopShape } from './buildings/siege-workshop-shape';
 import { BarracksShape } from './buildings/barracks-shape';
@@ -58,21 +59,21 @@ export class BuildingMeshFactory {
    * `facing` turns a gate of either size (north or south: a north–south passage; east–west when left out), Stairs (the side they
    * climb toward; north when left out) and a Tower (the side its door faces; south when left out); it is ignored for
    * other kinds. `joins` reaches a Wall or gate past its tile to meet a Tower; `parapets` are the sides a Wall has
-   * battlements on (all round when left out). `level` counts
+   * battlements on (all round when left out); `stage` is how far a Keep has been built up. `level` counts
    * the improvements research has given the building (see `ImprovableShape.build`). Throws for kinds that are not buildings (trees).
    */
-  public create(kind: ObjectKind, facing?: Facing, joins: WallJoins = {}, parapets?: readonly Facing[], upgraded = false, level = 0): THREE.Mesh {
-    const variant = JSON.stringify([kind, facing, joins, parapets, upgraded, level]);
+  public create(kind: ObjectKind, facing?: Facing, joins: WallJoins = {}, parapets?: readonly Facing[], stage: KeepStage = 0, level = 0): THREE.Mesh {
+    const variant = JSON.stringify([kind, facing, joins, parapets, stage, level]);
     const known = this.made.get(variant);
     if (known) return new THREE.Mesh(known.clone(), buildingMaterial());
-    const mesh = this.shape(kind, facing, joins, parapets, upgraded, level);
+    const mesh = this.shape(kind, facing, joins, parapets, stage, level);
     this.made.set(variant, mesh.geometry.clone());
     return mesh;
   }
 
   /** Shapes a variant for the first time (see `create`). */
-  private shape(kind: ObjectKind, facing: Facing | undefined, joins: WallJoins, parapets: readonly Facing[] | undefined, upgraded: boolean, level: number): THREE.Mesh {
-    if (kind === ObjectKind.Keep) return new KeepShape().build(upgraded, level);
+  private shape(kind: ObjectKind, facing: Facing | undefined, joins: WallJoins, parapets: readonly Facing[] | undefined, stage: KeepStage, level: number): THREE.Mesh {
+    if (kind === ObjectKind.Keep) return new KeepShape().build(stage, level);
     const passage = facing !== undefined && facesNorthSouth(facing) ? 'northSouth' : 'eastWest';
     if (kind === ObjectKind.Gate) return this.gate.build(passage, joins, level);
     if (kind === ObjectKind.GreatGate) return this.greatGate.build(passage, joins);

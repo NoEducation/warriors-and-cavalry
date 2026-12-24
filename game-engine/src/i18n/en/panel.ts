@@ -12,6 +12,11 @@ export const panel = {
   houses: (housing: number, peasants: string): string => `Houses ${housing} · Peasants ${peasants}`,
   stores: (list: string): string => `Stores ${list}`,
   upgrade: (wood: number, stone: number): string => `Upgrade keep · ${wood} wood, ${stone} stone`,
+  upgradeGothic: (wood: number, stone: number, iron: number): string => `Build the gothic keep · ${wood} wood, ${stone} stone, ${iron} iron`,
+  /** Under an upgraded keep: `technology` is what has to be researched for the next upgrade. */
+  gothicNeeds: (technology: string): string => `Next: the gothic keep. Research ${technology} in the technology tree first`,
+  gothicReady: 'The masons are ready: rebuild the keep in the gothic style',
+  gothic: 'Gothic keep · Limits',
   upgradeBenefits: 'After upgrade · More storage',
   upgradeUnlocks: 'Upgrading the keep unlocks the technology tree: richer buildings, new soldiers and a stronger castle',
   upgraded: 'Upgraded keep · Limits',

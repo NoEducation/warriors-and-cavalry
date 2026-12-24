@@ -1,7 +1,6 @@
 // HTML panel of an opened building: its picture and name, a line each for health, work, housing and storage, and for
 // a Barracks the training buttons.
-import { KEEP_CONFIG } from '../sim/keep-config';
-import { ResourceKind } from '../sim/resource-kind';
+import { type ResourceAmounts, ResourceKind } from '../sim/resource-kind';
 import type { ObjectKind } from '../sim/object-kind';
 import type { UnitKind } from '../sim/unit-kind';
 import { showGauge } from './building-gauge';
@@ -11,11 +10,18 @@ import { iconSvg } from './icons';
 import { TrainingSection, type TrainingView } from './training-section';
 import type { TextScope } from '../i18n/text-scope';
 
+/** An upgrade of the Keep that can be built now: its price, whether it can be paid, and whether it is the gothic keep. */
+export interface KeepUpgradeView {
+  readonly cost: ResourceAmounts;
+  readonly affordable: boolean;
+  readonly gothic: boolean;
+}
+
 /** What the panel shows of its building; `training` is null for anything but a Barracks. */
 export interface BuildingPanelView {
   readonly info: BuildingInfoView;
-  /** Whether the upgrade is affordable, or null when unavailable. */
-  readonly upgrade: boolean | null;
+  /** The Keep's next upgrade, or null when there is none to build now. */
+  readonly upgrade: KeepUpgradeView | null;
   readonly training: TrainingView | null;
 }
 
@@ -61,8 +67,6 @@ export class BuildingPanel {
     this.upgrade.type = 'button';
     this.upgrade.className = 'upgrade';
     this.upgrade.hidden = true;
-    const { cost } = KEEP_CONFIG;
-    texts.bind(this.upgrade, (m) => m.panel.upgrade(cost[ResourceKind.Wood], cost[ResourceKind.Stone]));
     this.upgrade.addEventListener('click', onUpgrade);
     this.training = new TrainingSection(this.root, texts, onTrain, onCancel);
   }
@@ -103,8 +107,16 @@ export class BuildingPanel {
       showGauge(row, gauge);
       row.classList.toggle('unlocks', unlocks === true);
     });
-    this.upgrade.hidden = view.upgrade === null;
-    this.upgrade.disabled = !view.upgrade;
+    this.showUpgrade(view.upgrade);
     this.training.update(view.training);
+  }
+
+  private showUpgrade(upgrade: KeepUpgradeView | null): void {
+    this.upgrade.hidden = upgrade === null;
+    this.upgrade.disabled = !upgrade?.affordable;
+    if (!upgrade) return;
+    const { cost, gothic } = upgrade;
+    const [wood, stone, iron] = [cost[ResourceKind.Wood], cost[ResourceKind.Stone], cost[ResourceKind.Iron]];
+    this.texts.bind(this.upgrade, (m) => gothic ? m.panel.upgradeGothic(wood, stone, iron) : m.panel.upgrade(wood, stone));
   }
 }

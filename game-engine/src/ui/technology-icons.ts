@@ -12,6 +12,7 @@ export function technologyIcon(technology: Technology): IconName {
   const { effect } = TECHNOLOGIES[technology];
   if (effect.type === 'building') return buildingIcon(effect.kinds[0]);
   if (effect.type === 'army') return SKILL_ICONS[effect.skill];
+  if (effect.type === 'gothicKeep') return 'gothicKeep';
   return effect.type === 'construct' ? buildingIcon(effect.kind) : UNIT_ICONS[effect.kind];
 }
 

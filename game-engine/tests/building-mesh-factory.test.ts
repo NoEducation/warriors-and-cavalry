@@ -178,7 +178,7 @@ const DETAIL_FLOOR: ReadonlyArray<readonly [ObjectKind, number]> = [
 
 describe('building detail', () => {
   it('keeps an upgraded Keep in its footprint and within 9000 triangles', () => {
-    const keep = new BuildingMeshFactory().create(ObjectKind.Keep, undefined, {}, undefined, true);
+    const keep = new BuildingMeshFactory().create(ObjectKind.Keep, undefined, {}, undefined, 1);
     expect(triangleCount(keep)).toBeLessThanOrEqual(9000);
     const box = new THREE.Box3().setFromObject(keep);
     expect(Math.min(box.min.x, box.min.z)).toBeGreaterThanOrEqual(-EPSILON);
@@ -186,15 +186,39 @@ describe('building detail', () => {
   });
 
   it('keeps a fully improved, upgraded Keep in its footprint and within 10500 triangles', () => {
-    const keep = new BuildingMeshFactory().create(ObjectKind.Keep, undefined, {}, undefined, true, 3);
+    const keep = new BuildingMeshFactory().create(ObjectKind.Keep, undefined, {}, undefined, 1, 3);
     expect(triangleCount(keep)).toBeLessThanOrEqual(10500);
     const box = new THREE.Box3().setFromObject(keep);
     expect(Math.min(box.min.x, box.min.z)).toBeGreaterThanOrEqual(-EPSILON);
     expect(Math.max(box.max.x, box.max.z)).toBeLessThanOrEqual(4 + EPSILON);
   });
 
+  it('keeps a fully improved Gothic keep in its footprint, above every other keep, within 14000 triangles', () => {
+    const factory = new BuildingMeshFactory();
+    const keep = factory.create(ObjectKind.Keep, undefined, {}, undefined, 2, 3);
+    expect(triangleCount(keep)).toBeLessThanOrEqual(14000);
+    const box = new THREE.Box3().setFromObject(keep);
+    expect(Math.min(box.min.x, box.min.z)).toBeGreaterThanOrEqual(-EPSILON);
+    expect(Math.max(box.max.x, box.max.z)).toBeLessThanOrEqual(4 + EPSILON);
+    expect(box.max.y).toBeGreaterThan(new THREE.Box3().setFromObject(factory.create(ObjectKind.Keep, undefined, {}, undefined, 1, 3)).max.y + 1);
+  });
+
+  it('leaves the terraces and the great tower of the Gothic keep clear at the height soldiers stand', () => {
+    const keep = new BuildingMeshFactory().create(ObjectKind.Keep, undefined, {}, undefined, 2, 3);
+    keep.updateMatrixWorld();
+    for (const [dx, dy] of [[0, 0], [0, 3], [3, 0]]) {
+      const roof = keepRoofAt(dx, dy, 2);
+      for (const x of [roof.x0, (roof.x0 + roof.x1) / 2, roof.x1]) {
+        for (const z of [roof.z0, (roof.z0 + roof.z1) / 2, roof.z1]) {
+          const hit = new THREE.Raycaster(new THREE.Vector3(x, 9, z), new THREE.Vector3(0, -1, 0)).intersectObject(keep)[0];
+          expect(Math.abs(hit.point.y - roof.height), `${x}, ${z}`).toBeLessThan(0.06);
+        }
+      }
+    }
+  });
+
   it('leaves both roof walks of the Keep clear at the height soldiers stand', () => {
-    for (const [upgraded, level] of [[false, 0], [true, 0], [false, 3], [true, 3]] as const) {
+    for (const [upgraded, level] of [[0, 0], [1, 0], [0, 3], [1, 3]] as const) {
       const keep = new BuildingMeshFactory().create(ObjectKind.Keep, undefined, {}, undefined, upgraded, level);
       keep.updateMatrixWorld();
       for (const [dx, dy] of [[0, 0], [3, 3]]) {

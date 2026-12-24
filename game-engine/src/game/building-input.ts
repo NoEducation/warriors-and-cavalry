@@ -1,12 +1,14 @@
 // The building panel's wiring: opening it for a clicked building, training from a Barracks' buttons, closing it when
 // the building is gone.
-import { KEEP_CONFIG } from '../sim/keep-config';
+import { keepUpgradeCost } from '../sim/keep-config';
+import { keepStage } from '../sim/keep-stage';
+import type { MapObject } from '../sim/map-object';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import type { UnitKind } from '../sim/unit-kind';
 import type { WorldCommand } from '../sim/world-command';
 import type { World } from '../sim/world';
-import { BuildingPanel } from '../ui/building-panel';
+import { BuildingPanel, type KeepUpgradeView } from '../ui/building-panel';
 import type { CommandSender } from './command-sender';
 import type { TextPick } from '../i18n/messages';
 import { commandFailureText } from './failure-text';
@@ -63,17 +65,27 @@ export class BuildingInput {
       info: {
         kind: object.kind,
         level: object.level,
-        upgraded: !!object.upgraded,
+        stage: keepStage(object),
+        gothicReady: research?.gothicKeep,
         hitPoints: world.buildingHitPoints(object.id),
         production: enemy ? null : world.productionState(object.id),
         population: world.population,
         soldiers: world.soldiers,
         enemy,
       },
-      upgrade: !enemy && object.kind === ObjectKind.Keep && !object.upgraded
-        && (!world.opening || world.opening.phase === 'playing') ? world.economy.canAfford(KEEP_CONFIG.cost) : null,
+      upgrade: enemy ? null : this.upgradeOf(world, object),
       training: queue ? { building: object.kind, queue, queued: world.queuedSoldiers, soldiers: world.soldiers, economy: world.economy, canTrain: (kind) => research?.canTrain(kind) ?? true } : null,
     });
+  }
+
+  /** The upgrade the Keep `object` can get now; null for other buildings, in the opening, and before its research. */
+  private upgradeOf(world: World, object: MapObject): KeepUpgradeView | null {
+    const stage = keepStage(object);
+    const cost = object.kind === ObjectKind.Keep ? keepUpgradeCost(stage) : null;
+    if (!cost || (world.opening && world.opening.phase !== 'playing')) return null;
+    const gothic = stage === 1;
+    if (gothic && !world.researchOf(world.homeSlot)?.gothicKeep) return null;
+    return { cost, affordable: world.economy.canAfford(cost), gothic };
   }
 
   private train(kind: UnitKind): void {

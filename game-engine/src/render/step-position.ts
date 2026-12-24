@@ -1,6 +1,7 @@
 // Where a walker stands at the end of a tick: along its step between two tiles, at their walk heights, and, while it
 // climbs up or down inside a tower or the keep, at the foot or the top of the climb or out of sight in between.
-import type * as THREE from 'three';
+import * as THREE from 'three';
+import { ObjectKind } from '../sim/object-kind';
 import type { WalkerView } from '../sim/walker';
 import { isLookoutClimb } from '../sim/walk-rules';
 import type { World } from '../sim/world';
@@ -13,6 +14,10 @@ export const CLIMB_LOOK = Object.freeze({
   /** Share of the step, from its end, spent walking out from the climb after coming back into sight. */
   leave: 0.2,
 });
+
+/** The two ends of a step across a keep; reused, so a step allocates nothing. */
+const here = new THREE.Vector3();
+const there = new THREE.Vector3();
 
 /**
  * Sets `out` to where `walker` stands at the end of the latest tick of `world`: its tile centre moved along its step,
@@ -27,9 +32,14 @@ export function stepPosition(world: World, walker: WalkerView, out: THREE.Vector
   const to = walkHeight(world, nextTx, nextTy);
   if (t > 0 && isLookoutClimb(world.walkClass(tx, ty), world.walkClass(nextTx, nextTy))) return climbPosition(tx, ty, nextTx, nextTy, t, from, to, out);
   out.set(tx + 0.5 + (nextTx - tx) * t, from + (to - from) * t, ty + 0.5 + (nextTy - ty) * t);
-  // Across a keep roof it walks within the roof; climbing on or off, it goes from or to the tile's centre.
-  const sameObject = world.objectAt(tx, ty) === world.objectAt(nextTx, nextTy);
-  if (sameObject) onRoof(world, tx, ty, out);
+  // Across a keep it walks between its places on the roofs of the two tiles; climbing on or off, it goes from or to the tile's centre.
+  const object = world.objectAt(tx, ty);
+  if (object?.kind === ObjectKind.Keep && object === world.objectAt(nextTx, nextTy)) {
+    onRoof(world, tx, ty, here.set(tx + 0.5, 0, ty + 0.5));
+    onRoof(world, nextTx, nextTy, there.set(nextTx + 0.5, 0, nextTy + 0.5));
+    out.x = here.x + (there.x - here.x) * t;
+    out.z = here.z + (there.z - here.z) * t;
+  }
   return true;
 }
 

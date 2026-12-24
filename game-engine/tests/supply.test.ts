@@ -105,11 +105,11 @@ describe('Jobs and the supply chain', () => {
     ticks(world, 98);
     expect(world.productionState(hut.id)).toEqual({ status: 'working', progress: 99, cycleTicks: 100 });
     world.tick();
-    expect(peasant(world)).toMatchObject({ state: 'toStore', load: { resource: WOOD, amount: 3 } });
+    expect(peasant(world)).toMatchObject({ state: 'toStore', load: { resource: WOOD, amount: 2 } });
     expect(world.productionState(hut.id)).toEqual({ status: 'workerDelivering', progress: 0, cycleTicks: 100 });
     expect(wood(world)).toBe(before);
     tickUntil(world, () => wood(world) !== before);
-    expect(wood(world)).toBe(before + 3);
+    expect(wood(world)).toBe(before + 2);
     // The camp's only tree is felled, so back at the hut the worker waits for one.
     tickUntil(world, () => first(world)?.state === 'working');
     expect(onAccess(world, hut.id, peasant(world))).toBe(true);

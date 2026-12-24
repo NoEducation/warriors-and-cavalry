@@ -34,7 +34,7 @@ describe('walkHeight', () => {
     const floor = floorHeight(world.map, ObjectKind.Keep, 4, 4);
     expect(walkHeight(world, 5, 5)).toBeCloseTo(floor + keepRoofAt(1, 1).height);
     expect(walkHeight(world, 7, 7)).toBeCloseTo(floor + keepRoofAt(3, 3).height);
-    expect(keepRoofAt(0, 0, true).height).toBeGreaterThan(keepRoofAt(2, 2).height);
+    expect(keepRoofAt(0, 0, 1).height).toBeGreaterThan(keepRoofAt(2, 2).height);
     expect(keepRoofAt(2, 2).height).toBeGreaterThan(WALL_SIZES.walkHeight);
   });
 

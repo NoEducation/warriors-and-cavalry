@@ -49,12 +49,19 @@ const arch = path('M0 0V-17Q10 -38 20 -17V0Z', '#7d5d40') +
 const turret = battlement(20, 7) + rect(22, 10, 4, 11, C.dark) + rect(6, 14, 3, 10, C.dark);
 const spire = path('M-5 -9L15 -34 39 -12 16 -5Z', '#822916') +
   path('M15 -34L39 -12 16 -5Z', '#de612d') + line(15, -33, 39, -12, 2, '#ffb556');
+/** A plain block of courses, and a tall slate spire with a gilded tip for a tower 17 wide. */
+const masonryBlock = (width: number, rows: number): string => masonry(width, rows) + rect(6, 9, 5, 14, C.dark);
+const slate = path('M-2 0L10 -40 22 0Z', '#3b4f6d') + path('M10 -40L22 0H11Z', '#6d88ad') + line(10, -46, 10, -38, 2, C.gold);
 const curtain = at(6, 48, battlement(60, 5));
 const banner = path('M0 0h12v22l-6 6 -6 -6Z', '#9c1515') + path('M6 4l4 7 -4 7 -4 -7Z', C.gold);
 
 export const CASTLE_ICONS = {
   keep: miniature(at(44, 5, PENNANT) + at(26, 34, turret, 1.2) + curtain +
     at(5, 47, turret + spire, .75) + at(63, 41, turret + spire, .75) + at(36, 76, arch)),
+  gothicKeep: miniature(at(20, 44, masonryBlock(17, 6)) + at(20, 44, slate, .85) + at(61, 44, masonryBlock(17, 6)) + at(61, 44, slate, .85) +
+    path('M35 78V38L48 14 61 38V78Z', '#d0b998') + path('M31 40L48 8 65 40 61 41 48 17 35 41Z', '#4b6283') + line(48, 1, 48, 10, 1.6, C.gold) +
+    `<circle cx="48" cy="39" r="7.5" fill="#f4dfbb"/><circle cx="48" cy="39" r="5.8" fill="#3563b4"/><circle cx="48" cy="39" r="2.6" fill="#d8a93a"/>` +
+    path('M40 79V63Q41 55 48 50Q55 55 56 63V79Z', '#7d5d40') + path('M43 79V64Q44 58 48 54Q52 58 53 64V79Z', '#21160f')),
   tower: miniature(at(45, 4, PENNANT) + at(23, 24, turret, 1.3) + at(46, 80, arch, .67)),
   wall: miniature(curtain + at(42, 48, banner)),
   gate: miniature(curtain + at(4, 45, turret + spire, .8) + at(61, 38, turret + spire, .8) +

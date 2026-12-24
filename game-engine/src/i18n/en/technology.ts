@@ -34,6 +34,7 @@ const names: Readonly<Record<Technology, string>> = {
   [Technology.KeepWalls]: 'Thicker keep walls',
   [Technology.KeepCladding]: 'Stone cladding',
   [Technology.IronboundKeep]: 'Ironbound keep',
+  [Technology.GothicKeep]: 'Gothic masonry',
 };
 
 const about: Readonly<Record<Technology, string>> = {
@@ -69,6 +70,7 @@ const about: Readonly<Record<Technology, string>> = {
   [Technology.KeepWalls]: 'Heavy buttresses brace the hall of the keep.',
   [Technology.KeepCladding]: 'Bands of squared stone cover the old rubble walls.',
   [Technology.IronboundKeep]: 'Iron bands hold the walls together and take the force out of every blow.',
+  [Technology.GothicKeep]: 'Pointed arches, flying buttresses and coloured glass: the masons can rebuild your upgraded keep as a gothic castle.',
 };
 
 export const technology = {
@@ -99,6 +101,9 @@ export const technology = {
   seconds: (value: number): string => `${value} s`,
   newUnit: (unit: string): string => `New soldier at the Barracks: ${unit}`,
   newBuilding: (building: string): string => `New building: ${building}`,
+  /** What the gothic keep brings, once built from the keep's panel. */
+  newKeep: 'New upgrade of the keep: Gothic keep',
+  soldierLimit: 'Soldiers, at most',
   /** What is compared for a stronger building: `Wall, health`. */
   healthOf: (building: string): string => `${building}, health`,
   /** What is compared for a technology of the whole army: `Every soldier, health`. */

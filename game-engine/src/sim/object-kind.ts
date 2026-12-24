@@ -119,7 +119,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     buildable: true,
     cost: resources(20, 0, 0),
     gathering: true,
-    production: { resource: ResourceKind.Wood, cycleTicks: 100, yield: 3 },
+    production: { resource: ResourceKind.Wood, cycleTicks: 100, yield: 2 },
   },
   [ObjectKind.Quarry]: {
     ...PLAIN,
@@ -130,7 +130,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     cost: resources(30, 0, 0),
     ground: TileType.Quarry,
     gathering: true,
-    production: { resource: ResourceKind.Stone, cycleTicks: 150, yield: 6 },
+    production: { resource: ResourceKind.Stone, cycleTicks: 150, yield: 4 },
   },
   [ObjectKind.WheatFarm]: {
     ...PLAIN,

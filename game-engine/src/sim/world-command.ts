@@ -120,7 +120,7 @@ export interface WorldChange {
   /**
    * `chopped`: a round of wood was taken from the tree `object`, which still stands. `captured`: the building
    * `object` (same id and place) now belongs to `object.owner`.
-   * `upgraded`: a keep got its tower, or research raised the building's `level`.
+   * `upgraded`: a keep got its tower or was rebuilt, or research raised the building's `level`.
    */
   readonly type: 'added' | 'removed' | 'chopped' | 'captured' | 'upgraded';
   readonly object: MapObject;

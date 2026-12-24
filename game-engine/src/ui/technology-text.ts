@@ -1,6 +1,7 @@
 // Player-facing text for the technology tree: what a technology changes, in numbers, and where it stands. No DOM.
 import type { TextPick } from '../i18n/messages';
 import { TICKS_PER_SECOND } from '../sim/game-time';
+import { KEEP_CONFIG } from '../sim/keep-config';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import { ARMY_SKILL_PERCENT } from '../sim/army-skills';
 import { blowPercent, hitPointsAt } from '../sim/structure-levels';
@@ -44,6 +45,7 @@ export function effectLines(technology: Technology): TextPick[] {
       return figure.value === old.value ? [] : [(m) => m.technology.change(figure.name(m), old.text(m), figure.text(m))];
     });
   }
+  if (effect.type === 'gothicKeep') return gothicLines();
   const { kind } = effect;
   return [(m) => m.technology.newUnit(m.names.units[kind]), ...figures(kind, 0).map((f): TextPick => (m) => m.technology.fact(f.name(m), f.text(m)))];
 }
@@ -78,6 +80,16 @@ function buildingLines(kind: ObjectKind): TextPick[] {
     (m) => m.technology.newBuilding(m.names.objects[kind]),
     (m) => m.technology.fact(m.technology.size, m.technology.tiles(width, height)),
     (m) => m.technology.fact(m.technology.stats.hitPoints, String(hitPointsAt(kind))),
+  ];
+}
+
+/** What the gothic keep brings over an upgraded one: its health and its room for soldiers. */
+function gothicLines(): TextPick[] {
+  const { gothicHitPoints, upgraded, gothic } = KEEP_CONFIG;
+  return [
+    (m) => m.technology.newKeep,
+    (m) => m.technology.fact(m.technology.healthOf(m.names.objects[ObjectKind.Keep]), `+${gothicHitPoints}`),
+    (m) => m.technology.change(m.technology.soldierLimit, String(upgraded.soldiers), String(gothic.soldiers)),
   ];
 }
 

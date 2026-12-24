@@ -30,12 +30,12 @@ describe('buildingInfoLines', () => {
       hitPoints: { current: 40, max: 80 },
       production: { status: 'working', progress: 25, cycleTicks: 100 },
     });
-    expect(lines).toEqual(['Health 40/80', 'Makes 3 wood every 10 s', 'Worker: working · 25%']);
+    expect(lines).toEqual(['Health 40/80', 'Makes 2 wood every 10 s', 'Worker: working · 25%']);
   });
 
   it('explains a building that has no peasant', () => {
     const lines = buildingInfoLines({ ...base, kind: ObjectKind.Quarry, production: { status: 'noWorker', progress: 0, cycleTicks: 150 } });
-    expect(lines).toEqual(['Makes 6 stone every 15 s', 'Worker: no worker', 'Needs a peasant: build more housing']);
+    expect(lines).toEqual(['Makes 4 stone every 15 s', 'Worker: no worker', 'Needs a peasant: build more housing']);
   });
 
   it('explains a building whose worker was killed', () => {
@@ -62,7 +62,7 @@ describe('buildingInfoLines', () => {
     }).map((line) => line.text(PL));
     expect(lines).toEqual([
       'Wytrzymałość 40/80',
-      'Wytwarza 3 drewna co 10 s',
+      'Wytwarza 2 drewna co 10 s',
       'Pracownik: brak pracownika',
       'Potrzebny chłop: zbuduj więcej chat',
     ]);

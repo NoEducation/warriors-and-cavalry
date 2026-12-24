@@ -2,6 +2,7 @@
 // definition of these heights: the reach of archers is worked out from them, and the castle pieces are drawn to them.
 import { Footprint } from './footprint';
 import type { GameMap } from './game-map';
+import { type KeepStage, keepStage } from './keep-stage';
 import type { MapObject } from './map-object';
 import type { HitPoints } from './structures';
 import { ObjectKind } from './object-kind';
@@ -16,6 +17,9 @@ export const STAND_HEIGHTS = Object.freeze({
   keepTowerRoof: 3.74,
   /** The roof of the keep's hall: the rest of the keep. */
   keepHallRoof: 2.34,
+  /** The roofs of a gothic keep: its great tower, on the same 2 x 2 tiles, and the terraces beside its nave. */
+  gothicTowerRoof: 4.5,
+  gothicTerrace: 2.7,
 });
 
 /** What `standHeight` reads of the world. */
@@ -30,11 +34,17 @@ export function wallScale(hp: HitPoints | null | undefined): number {
   return hp ? 0.3 + 0.7 * (hp.current / hp.max) : 1;
 }
 
+/** The height of a Keep's roof at `stage`: its corner tower's, else its hall's. */
+function keepLift(onTower: boolean, stage: KeepStage): number {
+  if (stage === 2) return onTower ? STAND_HEIGHTS.gothicTowerRoof : STAND_HEIGHTS.gothicTerrace;
+  return onTower ? STAND_HEIGHTS.keepTowerRoof : STAND_HEIGHTS.keepHallRoof;
+}
+
 /** The height of the walk a building of `kind` has on its tile (dx, dy) from its corner, above its floor; 0 for none. */
-export function walkLift(kind: ObjectKind, dx: number, dy: number, upgraded = false): number {
+export function walkLift(kind: ObjectKind, dx: number, dy: number, stage: KeepStage = 0): number {
   if (kind === ObjectKind.Wall) return STAND_HEIGHTS.wallWalk;
   if (kind === ObjectKind.Tower) return STAND_HEIGHTS.towerTop;
-  if (kind === ObjectKind.Keep) return upgraded && dx <= 1 && dy <= 1 ? STAND_HEIGHTS.keepTowerRoof : STAND_HEIGHTS.keepHallRoof;
+  if (kind === ObjectKind.Keep) return keepLift(stage > 0 && dx <= 1 && dy <= 1, stage);
   return 0;
 }
 
@@ -44,7 +54,7 @@ export function walkLift(kind: ObjectKind, dx: number, dy: number, upgraded = fa
  */
 export function standHeight(ground: StandGround, tx: number, ty: number): number {
   const object = ground.objectAt(tx, ty);
-  const lift = object ? walkLift(object.kind, tx - object.tx, ty - object.ty, object.upgraded) : 0;
+  const lift = object ? walkLift(object.kind, tx - object.tx, ty - object.ty, keepStage(object)) : 0;
   if (!object || lift === 0) return ground.map.tileHeight(tx, ty);
   const scale = object.kind === ObjectKind.Wall ? wallScale(ground.buildingHitPoints?.(object.id)) : 1;
   return floorOf(ground.map, object) + lift * scale;
