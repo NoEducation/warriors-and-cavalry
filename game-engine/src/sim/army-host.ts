@@ -1,4 +1,5 @@
 // What the army needs to know about, and may do to, the world it fights in.
+import type { ArmySkills } from './army-skills';
 import type { HomeArea } from './home-area';
 import type { Economy } from './economy';
 import type { MapObject } from './map-object';
@@ -13,6 +14,8 @@ export interface ArmyHost extends PopulationHost {
   isPassable(tx: number, ty: number): boolean;
   /** The level `owner`'s soldiers of `kind` have; 0 for an owner that is not a playing slot. */
   unitLevel(owner: Owner, kind: UnitKind): number;
+  /** What `owner`'s whole army has learned; nothing for an owner that is not a playing slot. */
+  armySkills(owner: Owner): ArmySkills;
   /** Whether `owner` has the technology soldiers of `kind` need, if any. */
   canTrain(owner: Owner, kind: UnitKind): boolean;
   /** Shared limit for living and queued soldiers. */

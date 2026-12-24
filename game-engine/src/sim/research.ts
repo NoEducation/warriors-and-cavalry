@@ -1,4 +1,5 @@
 // One realm's research: the technologies it has finished and the one it is working on.
+import { type ArmySkills, NO_SKILLS } from './army-skills';
 import type { ObjectKind } from './object-kind';
 import { TECHNOLOGIES, Technology, technologyForBuilding, technologyUnlocking } from './technology';
 import type { UnitKind } from './unit-kind';
@@ -29,6 +30,8 @@ export class Research implements ResearchView {
   /** Levels researched so far; a kind without an entry is at level 0. */
   private readonly buildingLevels = new Map<ObjectKind, number>();
   private readonly unitLevels = new Map<UnitKind, number>();
+  /** What the whole army has learned; replaced, never changed, so soldiers may share it. */
+  public skills: ArmySkills = NO_SKILLS;
 
   /** Research that goes on while `hasUpgradedKeep()` is true. One per realm. */
   public constructor(private readonly hasUpgradedKeep: () => boolean) {}
@@ -64,6 +67,7 @@ export class Research implements ResearchView {
     const { effect } = TECHNOLOGIES[done];
     if (effect.type === 'building') for (const kind of effect.kinds) this.buildingLevels.set(kind, effect.level);
     if (effect.type === 'unit') this.unitLevels.set(effect.kind, effect.level);
+    if (effect.type === 'army') this.skills = Object.freeze({ ...this.skills, [effect.skill]: effect.level });
     return done;
   }
 

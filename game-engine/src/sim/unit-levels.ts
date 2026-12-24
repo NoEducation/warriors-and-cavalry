@@ -1,5 +1,6 @@
 // What a soldier can do at each level its realm has researched.
-import { UNIT_KINDS, UnitKind, type UnitKindInfo } from './unit-kind';
+import { ARMY_SKILL_LEVELS, type ArmySkills, NO_SKILLS, skilled } from './army-skills';
+import { isSiege, UNIT_KINDS, UnitKind, type UnitKindInfo } from './unit-kind';
 
 /** What each level above 0 changes, over the level before it. */
 const GAINS: Partial<Record<UnitKind, readonly Partial<UnitKindInfo>[]>> = {
@@ -10,6 +11,7 @@ const GAINS: Partial<Record<UnitKind, readonly Partial<UnitKindInfo>[]>> = {
     { damage: 10, hitPoints: 55, strikeTicks: 13 },
   ],
   [UnitKind.Knight]: [{ damage: 23, hitPoints: 220 }],
+  [UnitKind.LightCavalry]: [{ damage: 18, hitPoints: 125 }],
 };
 
 /** The numbers of each kind at level 0, 1, 2…; made once, so looking one up allocates nothing. */
@@ -21,8 +23,23 @@ const LEVELS = new Map<UnitKind, readonly UnitKindInfo[]>(
   }),
 );
 
-/** What a soldier of `kind` at `level` costs and can do; a level past the kind's last counts as the last. */
-export function unitStats(kind: UnitKind, level: number): UnitKindInfo {
+const SKILLS = Array.from({ length: ARMY_SKILL_LEVELS + 1 }, (_, i) => i);
+
+/** Each level's numbers with every mix of army skills, by toughness and then arms. */
+const SKILLED = new Map<UnitKindInfo, readonly (readonly UnitKindInfo[])[]>(
+  [...LEVELS.values()].flat().map((info) => [
+    info,
+    SKILLS.map((toughness) => SKILLS.map((arms) =>
+      Object.freeze({ ...info, hitPoints: skilled(info.hitPoints, toughness), damage: skilled(info.damage, arms) }))),
+  ]),
+);
+
+/**
+ * What a soldier of `kind` at `level` costs and can do in an army with `skills`; a level past the kind's last counts as
+ * the last. Siege engines learn nothing.
+ */
+export function unitStats(kind: UnitKind, level: number, skills: ArmySkills = NO_SKILLS): UnitKindInfo {
   const levels = LEVELS.get(kind)!;
-  return levels[Math.min(level, levels.length - 1)];
+  const own = levels[Math.min(level, levels.length - 1)];
+  return isSiege(kind) ? own : SKILLED.get(own)![skills.toughness][skills.arms];
 }

@@ -87,13 +87,14 @@ export class ObjectLifecycle implements WallSite {
 
   /** Raises every standing building of `kinds` owned by `slot` to `level`; one captured at a higher level keeps it. Call when a technology is finished. */
   public improve(kinds: readonly ObjectKind[], level: number, slot: Owner): void {
-    const { index, realms, structures, listeners } = this.parts;
+    const { index, realms, structures, army, listeners } = this.parts;
     const standing = [...index.objects()].filter((object) => object.owner === slot && kinds.includes(object.kind) && (object.level ?? 0) < level);
     for (const old of standing) {
       const object: MapObject = Object.freeze({ ...old, level });
       index.replace(object);
       structures.improved(object);
       realms.of(slot)?.production.improved(object);
+      army.buildingImproved(object);
       listeners.notify({ type: 'upgraded', object });
     }
   }

@@ -1,5 +1,6 @@
 // The world as its army sees it: the world's read-only questions plus the damage the army may deal.
 import type { ArmyHost } from './army-host';
+import { type ArmySkills, NO_SKILLS } from './army-skills';
 import type { Economy } from './economy';
 import type { HomeArea } from './home-area';
 import type { MapObject } from './map-object';
@@ -8,6 +9,7 @@ import type { Owner } from './owner';
 import type { UnitKind } from './unit-kind';
 import type { PeasantView } from './peasant-view';
 import type { Realms } from './realms';
+import { blowTaken } from './structure-levels';
 import type { Structures } from './structures';
 import type { TileCoord } from './tile-coord';
 import type { UnitView } from './unit-view';
@@ -40,6 +42,8 @@ export class WorldArmyHost implements ArmyHost {
 
   /** See `Research.unitLevel`. */
   public unitLevel(owner: Owner, kind: UnitKind): number { return this.targets.realms.of(owner)?.research.unitLevel(kind) ?? 0; }
+  /** See `Research.skills`. */
+  public armySkills(owner: Owner): ArmySkills { return this.targets.realms.of(owner)?.research.skills ?? NO_SKILLS; }
   /** See `Research.canTrain`. */
   public canTrain(owner: Owner, kind: UnitKind): boolean { return this.targets.realms.of(owner)?.research.canTrain(kind) ?? false; }
   /** Shared limit for living and queued soldiers. */
@@ -74,10 +78,10 @@ export class WorldArmyHost implements ArmyHost {
     this.targets.realms.damagePeasant(id, amount);
   }
 
-  /** Takes `amount` hit points from building `id`; one that falls is removed without a refund. True when it fell. */
+  /** A blow of `amount` on building `id`, which an improved one may partly shrug off; one that falls is removed without a refund. True when it fell. */
   public damageBuilding(id: number, amount: number): boolean {
     const object = this.world.objectById(id);
-    if (!object || !this.targets.structures.damage(id, amount)) return false;
+    if (!object || !this.targets.structures.damage(id, blowTaken(object.kind, object.level, amount))) return false;
     this.targets.destroy(object);
     return true;
   }
