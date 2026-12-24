@@ -40,10 +40,10 @@ describe('the computer economy', () => {
     expect(world.openingOf(1)?.phase).toBe('playing');
   });
 
-  it('by tick 3000 owns 2+ woodcutter huts, a wheat farm, 1 quarry and a hovel', () => {
+  it('by tick 4500 owns 2+ woodcutter huts, a wheat farm, 1 quarry and a hovel', () => {
     const world = aiWorld();
     const { player, inbox } = medium();
-    runWithComputers(world, inbox, [player], 3000);
+    runWithComputers(world, inbox, [player], 4500);
     expect(owned(world, ObjectKind.WoodcutterHut)).toBeGreaterThanOrEqual(2);
     expect(owned(world, ObjectKind.WheatFarm)).toBeGreaterThanOrEqual(1);
     expect(owned(world, ObjectKind.Quarry)).toBe(1);

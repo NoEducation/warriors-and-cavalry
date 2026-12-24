@@ -5,7 +5,7 @@ import type { TreeSlot } from './tree-shadow-layer';
 /** Tree stage tuning. Frozen; tune by editing the values here. */
 export const TREE_STAGE_CONFIG = Object.freeze({
   /** Size of a tree (and its shadow) by rounds already taken from it, as a share of its full size. */
-  scales: Object.freeze([1, 0.85, 0.7, 0.55]),
+  scales: Object.freeze([1, 0.91, 0.82, 0.73, 0.64, 0.55]),
 });
 
 const stretch = new THREE.Matrix4();

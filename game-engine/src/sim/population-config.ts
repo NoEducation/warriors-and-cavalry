@@ -17,7 +17,7 @@ export const POPULATION_CONFIG = Object.freeze({
   /** Ticks a felled tree's stump stands before it is cleared away. */
   stumpTicks: 600,
   /** Rounds of wood (one woodcutter batch each) a tree gives; it falls on the last. */
-  treeChops: 4,
+  treeChops: 6,
   recoveryDelay: 150,
   recoveryTicks: 40,
   hungerTicks: 50,

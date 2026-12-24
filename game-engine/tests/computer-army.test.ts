@@ -57,8 +57,10 @@ describe('the computer army', () => {
 
   it('raises recruitment by two after the first launch', () => {
     const world = aiWorld();
-    const { player, inbox } = computer('medium');
-    const initial = AI_CONFIG.levels.medium.wantedArmy;
+    // It wants just the army of its first launch, so the match lasts long enough to see it grow.
+    const initial = AI_CONFIG.levels.medium.attackMinSoldiers + AI_CONFIG.levels.medium.homeGuard;
+    const player = new ComputerPlayer(1, { ...AI_CONFIG.levels.medium, wantedArmy: initial }, 7);
+    const inbox = new LocalInbox();
     let launched = false;
     let peak = 0;
     for (let i = 0; i < 9000; i += 20) {

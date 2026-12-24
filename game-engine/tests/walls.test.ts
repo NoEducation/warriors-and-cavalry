@@ -250,7 +250,7 @@ describe('walls and peasants', () => {
     const { world, hut } = walledCamp(true);
     const before = world.economy.amount(ResourceKind.Wood);
     tickUntil(world, () => world.economy.amount(ResourceKind.Wood) > before);
-    expect(world.economy.amount(ResourceKind.Wood)).toBe(before + 3);
+    expect(world.economy.amount(ResourceKind.Wood)).toBe(before + 2);
     expect(first(world)?.workplaceId).toBe(hut.id);
   });
 

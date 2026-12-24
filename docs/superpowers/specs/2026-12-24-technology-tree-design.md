@@ -153,3 +153,8 @@ Computer players do not research, so they grow more slowly too.
 ## Left to the builder
 
 The exact shapes and icons, and small changes to the numbers after playing.
+
+**Trees.** A basic hut now takes 2 wood per round, so a tree gives six rounds instead of four and still holds 12 wood.
+Without this, scarce forests ran out a third sooner and the Hard computer stopped growing its army. The computer
+players do not research, so they earn the lower basic incomes for the whole match: Hard strikes about 1000 to 1300
+ticks later than before on the test world, Easy and Medium at the same time.

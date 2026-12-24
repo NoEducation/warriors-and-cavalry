@@ -80,9 +80,9 @@ describe('felling, as drawn', () => {
     tickUntilChops(world, treeId, 1);
     trees.update(world, 0);
     shadows.update(world);
-    expect(widthOf(matrixOf(tree))).toBeCloseTo(full * 0.85, 5);
-    expect(widthOf(matrixOf(shadow))).toBeCloseTo(fullShadow * 0.85, 5);
-    tickUntilChops(world, treeId, 3);
+    expect(widthOf(matrixOf(tree))).toBeCloseTo(full * 0.91, 5);
+    expect(widthOf(matrixOf(shadow))).toBeCloseTo(fullShadow * 0.91, 5);
+    tickUntilChops(world, treeId, 5);
     trees.update(world, 0);
     shadows.update(world);
     expect(widthOf(matrixOf(tree))).toBeCloseTo(full * 0.55, 5);

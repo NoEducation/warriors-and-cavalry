@@ -63,7 +63,7 @@ describe('Woodcutters', () => {
     const far = world.spawn(ObjectKind.Tree, 511, 511);
     const before = wood(world);
     tickUntil(world, () => wood(world) > before, 8000);
-    expect(wood(world)).toBe(before + 3);
+    expect(wood(world)).toBe(before + 2);
     expect(world.treeChopsTaken(near.id)).toBe(0);
     expect(world.treeChopsTaken(far.id)).toBe(1);
   });
@@ -80,14 +80,14 @@ describe('Woodcutters', () => {
     tickUntil(world, () => first(world).load !== null);
     expect(world.objectAt(24, 7)).toBe(tree);
     expect(world.treeChopsTaken(tree.id)).toBe(1);
-    expect(first(world)).toMatchObject({ state: 'toStore', treeId: null, load: { resource: ResourceKind.Wood, amount: 3 } });
+    expect(first(world)).toMatchObject({ state: 'toStore', treeId: null, load: { resource: ResourceKind.Wood, amount: 2 } });
     tickUntil(world, () => first(world).load === null);
-    expect(wood(world)).toBe(before + 3);
+    expect(wood(world)).toBe(before + 2);
     const atHut = world.accessTiles(huts[0].id).some((t) => t.tx === first(world).tx && t.ty === first(world).ty);
     expect(atHut).toBe(true);
   });
 
-  it('take four rounds of wood from a tree, 12 wood in all, before it falls into a stump', () => {
+  it('take six rounds of wood from a tree, 12 wood in all, before it falls into a stump', () => {
     const { world, trees } = camp([[24, 7]]);
     const [tree] = trees;
     const chopped: number[] = [];
@@ -96,7 +96,7 @@ describe('Woodcutters', () => {
     });
     const before = wood(world);
     tickUntil(world, () => world.objectAt(24, 7)?.kind === ObjectKind.Stump, 8000);
-    expect(chopped).toEqual([1, 2, 3]);
+    expect(chopped).toEqual([1, 2, 3, 4, 5]);
     expect(world.treeChopsTaken(tree.id)).toBe(0);
     tickUntil(world, () => first(world).state === 'working');
     expect(wood(world)).toBe(before + 12);
@@ -163,7 +163,7 @@ describe('Woodcutters', () => {
     expect(world.treeChopsTaken(trees[0].id)).toBe(2);
     const other = huts.find((h) => h.id !== hutId)!;
     tickUntil(world, () => world.objectAt(24, 8)?.kind === ObjectKind.Stump, 8000);
-    expect(rounds).toBe(4);
+    expect(rounds).toBe(6);
     expect(peasants(world).find((p) => p.workplaceId === other.id)).toBeDefined();
   });
 

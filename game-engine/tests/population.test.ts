@@ -64,7 +64,7 @@ describe('POPULATION_CONFIG', () => {
       diagonalStepTicks: 6,
       climbStepTicks: 20,
       stumpTicks: 600,
-      treeChops: 4,
+      treeChops: 6,
       recoveryDelay: 150,
       recoveryTicks: 40,
       hungerTicks: 50,
