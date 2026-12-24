@@ -84,6 +84,18 @@ export class ObjectLifecycle implements WallSite {
     return { ok: true, object };
   }
 
+  /** Raises every standing building of `kinds` owned by `slot` to `level`. Call when a technology is finished. */
+  public improve(kinds: readonly ObjectKind[], level: number, slot: Owner): void {
+    const { index, realms, listeners } = this.parts;
+    const standing = [...index.objects()].filter((object) => object.owner === slot && kinds.includes(object.kind));
+    for (const old of standing) {
+      const object: MapObject = Object.freeze({ ...old, level });
+      index.replace(object);
+      realms.of(slot)?.production.improved(object);
+      listeners.notify({ type: 'upgraded', object });
+    }
+  }
+
   /**
    * Removes a building of `slot`, then refunds part of its cost into its owner's capacity that remains. A building of
    * another slot is `NotYours` and stays. Call for `demolish`.
@@ -173,10 +185,11 @@ export class ObjectLifecycle implements WallSite {
     listeners.notify({ type: 'removed', object });
   }
 
-  /** The plain data of a new object; `facing` only on turnable kinds, `owner` only on buildable ones. */
+  /** The plain data of a new object; `facing` only on turnable kinds, `owner` only on buildable ones, `level` only above 0. */
   private describe(kind: ObjectKind, tx: number, ty: number, facing: Facing | undefined, owner: Owner | undefined): MapObject {
     const id = this.nextId++;
-    const owned = OBJECT_KINDS[kind].buildable ? { owner: owner ?? 0 } : {};
+    const level = this.parts.realms.of(owner ?? 0)?.research.buildingLevel(kind) ?? 0;
+    const owned = OBJECT_KINDS[kind].buildable ? { owner: owner ?? 0, ...(level > 0 ? { level } : {}) } : {};
     if (!isTurnable(kind)) return { id, kind, tx, ty, ...owned };
     const kindAt = (x: number, y: number): ObjectKind | undefined => this.parts.index.objectAt(x, y)?.kind;
     return { id, kind, tx, ty, facing: facing ?? autoFacing(kind, tx, ty, kindAt), ...owned };

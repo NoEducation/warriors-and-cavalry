@@ -1,8 +1,9 @@
 // Production buildings: per-building cycle progress, whether each can work, and the batches finished every tick.
 import type { Economy } from './economy';
 import type { MapObject } from './map-object';
-import { OBJECT_KINDS, ObjectKind, type ProductionInfo } from './object-kind';
+import { ObjectKind, type ProductionInfo } from './object-kind';
 import type { Load } from './peasant-view';
+import { productionAt } from './production-levels';
 import type { ResourceKind } from './resource-kind';
 
 /**
@@ -39,8 +40,8 @@ export interface ProductionState {
 
 /** One producing building and its mutable progress. */
 interface Producer {
-  readonly object: MapObject;
-  readonly info: ProductionInfo;
+  object: MapObject;
+  info: ProductionInfo;
   progress: number;
   /** True while it holds the input of its next cycle (buildings without an input never do). */
   holds: boolean;
@@ -58,8 +59,18 @@ export class Production {
   /** Register a producer or a standing tree when it enters the world. */
   public added(object: MapObject): void {
     if (object.kind === ObjectKind.Tree) this.trees++;
-    const info = OBJECT_KINDS[object.kind].production;
+    const info = productionAt(object.kind, object.level);
     if (info) this.producers.set(object.id, { object, info, progress: 0, holds: false });
+  }
+
+  /** `object` was raised to a new level: it goes on with its cycle at the new rate. Call after the world holds it. */
+  public improved(object: MapObject): void {
+    const p = this.producers.get(object.id);
+    const info = productionAt(object.kind, object.level);
+    if (!p || !info) return;
+    p.object = object;
+    p.info = info;
+    p.progress = Math.min(p.progress, info.cycleTicks - 1);
   }
 
   /** Forget a removed producer or felled tree. */

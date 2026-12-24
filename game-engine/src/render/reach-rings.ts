@@ -1,10 +1,11 @@
-// A faint, feathered band on the ground around each selected Archer, about where its arrows stop: shaped by the
+// A faint, feathered band on the ground around each selected shooter, about where its shots stop: shaped by the
 // reach its height above the ground around it gives it, wider on a wall or tower, longer down a slope. It has no
 // hard edge: the band fades in from inside and out past the reach, a hint of the distance rather than a line.
 import * as THREE from 'three';
 import type { GameMap } from '../sim/game-map';
 import { RAIDERS } from '../sim/owner';
-import { UnitKind } from '../sim/unit-kind';
+import { isRanged } from '../sim/unit-kind';
+import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import { groundAt } from './ground-height-at';
 import { reachOutline } from './reach-outline';
@@ -89,17 +90,17 @@ export class ReachRings {
   }
 
   /**
-   * Bands the player's Archers among the units `ids` of `world`, centred where `units` draws them this frame and
+   * Bands the player's shooters among the units `ids` of `world`, centred where `units` draws them this frame and
    * shaped by how far they reach from the tile they stand on. Call once per frame, after the world view update.
    */
   public update(world: World, ids: readonly number[], units: UnitLayer | null, tickFraction: number): void {
     let count = 0;
     for (const id of ids) {
       const unit = world.unitById(id);
-      if (!unit || !units || unit.kind !== UnitKind.Archer || unit.owner === RAIDERS) continue;
+      if (!unit || !units || !isRanged(unit.kind) || unit.owner === RAIDERS) continue;
       if (count >= REACH_RING_CONFIG.capacity) break;
       units.placeOf(world, unit, tickFraction, this.feet);
-      this.fill(world.map, count++, this.feet.x, this.feet.z, this.outlineOf(world, id, unit.tx, unit.ty).radii);
+      this.fill(world.map, count++, this.feet.x, this.feet.z, this.outlineOf(world, unit).radii);
     }
     for (const id of this.outlines.keys()) if (!ids.includes(id)) this.outlines.delete(id);
     this.geometry.setDrawRange(0, count * REACH_RING_CONFIG.segments * (ROWS - 1) * 6);
@@ -113,8 +114,9 @@ export class ReachRings {
     (this.object.material as THREE.Material).dispose();
   }
 
-  /** Archer `id`'s outline from tile (tx, ty), worked out again when it moved or the last one is old. */
-  private outlineOf(world: World, id: number, tx: number, ty: number): Outline {
+  /** The shooter `unit`'s outline from its tile, worked out again when it moved or the last one is old. */
+  private outlineOf(world: World, unit: UnitView): Outline {
+    const { id, tx, ty } = unit;
     let outline = this.outlines.get(id);
     if (!outline) {
       outline = { tx: -1, ty: -1, tick: 0, radii: new Float32Array(REACH_RING_CONFIG.segments) };
@@ -122,7 +124,7 @@ export class ReachRings {
     }
     const stale = world.tickCount - outline.tick >= REACH_RING_CONFIG.refreshTicks || world.tickCount < outline.tick;
     if (outline.tx !== tx || outline.ty !== ty || stale) {
-      reachOutline(world, tx, ty, outline.radii);
+      reachOutline(world, tx, ty, outline.radii, unit.kind, unit.level);
       [outline.tx, outline.ty, outline.tick] = [tx, ty, world.tickCount];
     }
     return outline;

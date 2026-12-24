@@ -3,7 +3,7 @@
 import type { Battlefield, TargetPlace } from './battlefield';
 import type { Breach } from './breach';
 import type { Unit } from './unit';
-import { UnitKind, UNIT_KINDS } from './unit-kind';
+import { isRanged } from './unit-kind';
 import type { UnitWalks } from './unit-walks';
 
 export class SoldierBrain {
@@ -84,13 +84,13 @@ export class SoldierBrain {
 
   /**
    * Fights what comes near: a Spearman goes for the nearest enemy unit in sight it may strike (only within reach for a
-   * while after one was out of every way), an Archer only shoots the nearest in reach and never walks on its own (so
+   * while after one was out of every way), a shooter only shoots the nearest in reach and never walks on its own (so
    * archers stay on the walls). With no enemy unit, either strikes an enemy peasant in reach but never walks after one.
    * With none it stands.
    */
   private stand(unit: Unit): void {
-    const chases = unit.kind !== UnitKind.Archer && unit.ignoreTicks === 0;
-    const sight = UNIT_KINDS[unit.kind].sight;
+    const chases = !isRanged(unit.kind) && unit.ignoreTicks === 0;
+    const sight = unit.stats.sight;
     const kept = unit.target ? this.field.place(unit.target) : null;
     const walksAfter = chases && unit.target?.type === 'unit';
     const keep =

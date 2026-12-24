@@ -37,7 +37,8 @@ export const names: Names = {
   },
   units: {
     [UnitKind.Catapult]: 'Catapult', [UnitKind.BatteringRam]: 'Battering ram',
-    [UnitKind.Spearman]: 'Spearman', [UnitKind.Archer]: 'Archer', [UnitKind.Berserker]: 'Berserker', [UnitKind.Knight]: 'Knight' },
+    [UnitKind.Spearman]: 'Spearman', [UnitKind.Archer]: 'Archer', [UnitKind.Berserker]: 'Berserker', [UnitKind.Knight]: 'Knight',
+    [UnitKind.Crossbowman]: 'Crossbowman', [UnitKind.MountedKnight]: 'Mounted knight' },
   animals: { [AnimalKind.Deer]: 'Deer', [AnimalKind.Wolf]: 'Wolf' },
   resources: {
     [ResourceKind.Wood]: 'wood',

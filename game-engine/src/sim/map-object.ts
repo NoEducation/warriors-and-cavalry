@@ -16,4 +16,6 @@ export interface MapObject {
   readonly owner?: Owner;
   /** Present only on a keep with its corner tower built. */
   readonly upgraded?: true;
+  /** How far its kind has been improved by research (see `productionAt`); absent on a plain building. */
+  readonly level?: number;
 }

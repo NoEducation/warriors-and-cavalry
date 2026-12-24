@@ -3,6 +3,7 @@ import type { HomeArea } from './home-area';
 import type { Economy } from './economy';
 import type { MapObject } from './map-object';
 import type { Owner } from './owner';
+import type { UnitKind } from './unit-kind';
 import type { PeasantView } from './peasant-view';
 import type { PopulationHost } from './population-host';
 
@@ -10,6 +11,10 @@ import type { PopulationHost } from './population-host';
 export interface ArmyHost extends PopulationHost {
   /** Whether the ground would be passable without buildings. */
   isPassable(tx: number, ty: number): boolean;
+  /** The level `owner`'s soldiers of `kind` have; 0 for an owner that is not a playing slot. */
+  unitLevel(owner: Owner, kind: UnitKind): number;
+  /** Whether `owner` has the technology soldiers of `kind` need, if any. */
+  canTrain(owner: Owner, kind: UnitKind): boolean;
   /** Shared limit for living and queued soldiers. */
   soldierLimit(owner: Owner): number;
   /** Slot `owner`'s economy, which its training pays from; null for an owner that is not a playing slot. */

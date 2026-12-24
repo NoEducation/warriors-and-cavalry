@@ -17,6 +17,6 @@ test-first where it has rules, and committed on its own.
    - Soldier gear by kind and level; new parts for the crossbowman, the horse and its rider; poses for both.
    - Tests: each level differs, stays inside its footprint and under the triangle limit.
 3. **Dialog (`src/ui/`, `src/i18n/`, `src/game/`)**
-   - Names and texts in both languages, icons, `technology-dialog.ts`, the keep's button, the T key, failure texts, and
+   - Names and texts in both languages, icons, `technology-dialog.ts`, the keep's button, the U key, failure texts, and
      training buttons that show what is still locked.
 4. **Check**: play it in the browser, then `npm test` and `npm run build` on the committed HEAD.

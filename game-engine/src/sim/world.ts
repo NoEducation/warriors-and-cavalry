@@ -26,6 +26,8 @@ import { isWorldCommand } from './command-schema';
 import type { RaidView } from './raid-schedule';
 import { RAID_STRENGTHS } from './raid-strength';
 import { Realms } from './realms';
+import type { ResearchView } from './research';
+import { Researches } from './researches';
 import { type HitPoints, Structures } from './structures';
 import { Stumps } from './stumps';
 import { TreeFelling } from './tree-felling';
@@ -58,6 +60,7 @@ export class World {
   private readonly structures = new Structures();
   private readonly felling: TreeFelling;
   private readonly army: Army;
+  private readonly researches: Researches;
   private readonly wildlife: Wildlife;
   private readonly match: MatchRules;
   private readonly captures = new Captures(this);
@@ -93,6 +96,7 @@ export class World {
     );
     const followers = { index, realms, structures, army: this.army, stumps, listeners, match };
     this.lifecycle = new ObjectLifecycle(map, followers);
+    this.researches = new Researches(realms, this.lifecycle, this.army);
     this.walls = new WallBuilder(this.lifecycle, realms);
     this.felling = new TreeFelling(index, this.lifecycle, stumps, listeners);
     this.wildlife = new Wildlife(this);
@@ -118,6 +122,11 @@ export class World {
   /** Slot `slot`'s workers and worker limit; null for a slot that is not playing. */
   public populationOf(slot: number): PopulationSummary | null {
     return this.realms.populationOf(slot);
+  }
+
+  /** Slot `slot`'s technologies; null for a slot that is not playing. */
+  public researchOf(slot: number): ResearchView | null {
+    return this.realms.of(slot)?.research ?? null;
   }
 
   /** Every player slot's home area in slot order; [] for a world without a match. */
@@ -159,7 +168,7 @@ export class World {
   }
 
   /**
-   * Advances the world by one simulation tick: the openings' countdowns, then realm by realm in slot order its
+   * Advances the world by one simulation tick: the openings' countdowns, every realm's research, then realm by realm in slot order its
    * peasants, then its production, whose batches the workers pick up (the trees woodcutters finished a round on give
    * it up, the last round fells them into stumps), then stumps whose time is up are cleared away, then the army:
    * training, raids and every unit's fighting, then the holds on Gates and Towers (a held one changes owner), then
@@ -168,6 +177,7 @@ export class World {
   public tick(): void {
     this.ticks++;
     this.match.tick();
+    this.researches.tick();
     this.realms.tick((felled) => this.felling.chop(felled));
     this.felling.tick();
     const cleared = this.army.clearedWaves;
@@ -424,6 +434,7 @@ export class World {
       case 'placeBuilding':
         return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing, slot);
       case 'upgradeKeep': return this.lifecycle.upgradeKeep(command.objectId, slot);
+      case 'research': return this.researches.start(command.technology, slot);
       case 'demolish': return this.lifecycle.demolish(command.objectId, slot);
       case 'placeWallLine': return this.walls.build(command, slot);
       case 'cancelTraining':

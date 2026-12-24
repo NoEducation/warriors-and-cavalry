@@ -1,0 +1,81 @@
+// One realm's research: the technologies it has finished and the one it is working on.
+import type { ObjectKind } from './object-kind';
+import { TECHNOLOGIES, Technology, technologyUnlocking } from './technology';
+import type { UnitKind } from './unit-kind';
+
+/** What render, UI and the checksum may read of a realm's research. */
+export interface ResearchView {
+  /** Finished technologies, in the order they were finished. */
+  readonly finished: readonly Technology[];
+  /** The technology being researched; null for none. */
+  readonly current: Technology | null;
+  /** Ticks done on `current`; 0 without one. */
+  readonly progress: number;
+  /** True while an upgraded keep stands; without one nothing can be started and `current` waits. */
+  readonly open: boolean;
+}
+
+/** Why a technology cannot be started, whatever the stores hold. */
+export type ResearchFailure = 'NeedsUpgradedKeep' | 'AlreadyResearched' | 'ResearchBusy' | 'NeedsTechnology';
+
+export class Research implements ResearchView {
+  public readonly finished: Technology[] = [];
+  public current: Technology | null = null;
+  public progress = 0;
+  /** Levels researched so far; a kind without an entry is at level 0. */
+  private readonly buildingLevels = new Map<ObjectKind, number>();
+  private readonly unitLevels = new Map<UnitKind, number>();
+
+  /** Research that goes on while `hasUpgradedKeep()` is true. One per realm. */
+  public constructor(private readonly hasUpgradedKeep: () => boolean) {}
+
+  /** See `ResearchView.open`. */
+  public get open(): boolean {
+    return this.hasUpgradedKeep();
+  }
+
+  /** Why `technology` cannot be started now; null when it can (its cost is not looked at). */
+  public failure(technology: Technology): ResearchFailure | null {
+    if (this.finished.includes(technology)) return 'AlreadyResearched';
+    if (!this.open) return 'NeedsUpgradedKeep';
+    const { needs } = TECHNOLOGIES[technology];
+    if (needs !== null && !this.finished.includes(needs)) return 'NeedsTechnology';
+    return this.current === null ? null : 'ResearchBusy';
+  }
+
+  /** Starts `technology`, already paid for. Call only when `failure` is null. */
+  public start(technology: Technology): void {
+    this.current = technology;
+    this.progress = 0;
+  }
+
+  /** One tick of research; returns the technology it finished, or null. */
+  public tick(): Technology | null {
+    if (this.current === null || !this.open) return null;
+    if (++this.progress < TECHNOLOGIES[this.current].ticks) return null;
+    const done = this.current;
+    this.finished.push(done);
+    this.current = null;
+    this.progress = 0;
+    const { effect } = TECHNOLOGIES[done];
+    if (effect.type === 'building') for (const kind of effect.kinds) this.buildingLevels.set(kind, effect.level);
+    if (effect.type === 'unit') this.unitLevels.set(effect.kind, effect.level);
+    return done;
+  }
+
+  /** The level buildings of `kind` have. */
+  public buildingLevel(kind: ObjectKind): number {
+    return this.buildingLevels.get(kind) ?? 0;
+  }
+
+  /** The level soldiers of `kind` have. */
+  public unitLevel(kind: UnitKind): number {
+    return this.unitLevels.get(kind) ?? 0;
+  }
+
+  /** Whether soldiers of `kind` may be trained. */
+  public canTrain(kind: UnitKind): boolean {
+    const needed = technologyUnlocking(kind);
+    return needed === null || this.finished.includes(needed);
+  }
+}

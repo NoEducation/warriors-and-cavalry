@@ -2,7 +2,9 @@
 import type { FailureReason } from '../i18n/en/failures';
 import type { TextPick } from '../i18n/messages';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
-import { isSiege, UNIT_KINDS } from '../sim/unit-kind';
+import { ResourceKind } from '../sim/resource-kind';
+import { TECHNOLOGIES } from '../sim/technology';
+import { type UnitKind, UNIT_KINDS } from '../sim/unit-kind';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 
@@ -12,6 +14,12 @@ export type { FailureReason } from '../i18n/en/failures';
 export function buildFailureText(world: World, kind: ObjectKind, reason: FailureReason): TextPick {
   const missing = reason === 'NotEnoughResources' ? world.economy.missing(OBJECT_KINDS[kind].cost) : null;
   return missing === null ? (m) => m.failures.reasons[reason] : (m) => m.failures.notEnough[missing];
+}
+
+/** Soldiers paid with food and wood alone, whose shortage has its own wording. */
+function isPlainRecruit(kind: UnitKind): boolean {
+  const { cost } = UNIT_KINDS[kind];
+  return cost[ResourceKind.Food] > 0 && cost[ResourceKind.Iron] + cost[ResourceKind.Swords] + cost[ResourceKind.Armour] === 0;
 }
 
 /** The text after `Cannot train:` for `reason`. */
@@ -30,7 +38,7 @@ export function demolishFailureText(reason: FailureReason): TextPick {
  */
 export function commandFailureText(world: World, command: WorldCommand, reason: FailureReason): TextPick {
   if (reason === 'StructuresOnly') return m => m.failures.reasons.StructuresOnly;
-  if (command.type === 'trainUnit' && isSiege(command.unitKind) && reason === 'NotEnoughResources') {
+  if (command.type === 'trainUnit' && !isPlainRecruit(command.unitKind) && reason === 'NotEnoughResources') {
     const missing = world.economy.missing(UNIT_KINDS[command.unitKind].cost);
     if (missing !== null) return m => m.failures.notEnough[missing];
   }
@@ -41,6 +49,10 @@ export function commandFailureText(world: World, command: WorldCommand, reason: 
       return cannotBuild(buildFailureText(world, ObjectKind.Wall, reason));
     case 'demolish':
       return cannotDemolish(demolishFailureText(reason));
+    case 'research': {
+      const missing = reason === 'NotEnoughResources' ? world.economy.missing(TECHNOLOGIES[command.technology].cost) : null;
+      return (m) => m.failures.cannotResearch(missing === null ? m.failures.reasons[reason] : m.failures.notEnough[missing]);
+    }
     case 'upgradeKeep':
     case 'cancelTraining':
       return (m) => m.failures.reasons[reason];

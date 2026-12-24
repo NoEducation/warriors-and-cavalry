@@ -9,6 +9,7 @@ export const failures = {
   cannotBuild: (why: string): string => `Cannot build: ${why}`,
   cannotDemolish: (why: string): string => `Cannot demolish: ${why}`,
   cannotTrain: (why: string): string => `Cannot train: ${why}`,
+  cannotResearch: (why: string): string => `Cannot research: ${why}`,
   cannotOrder: 'Cannot order: no way there',
   wallPartial: (placed: number, total: number, shortfall: string): string => `Wall: ${placed} of ${total} built, ${shortfall}`,
   notEnough: {
@@ -22,6 +23,11 @@ export const failures = {
   /** Where training words a reason differently from `reasons`. */
   train: { NotEnoughResources: 'not enough food or wood', NoSoldierRoom: 'soldier limit reached' },
   reasons: {
+    NeedsUpgradedKeep: 'research needs an upgraded keep',
+    AlreadyResearched: 'already researched',
+    ResearchBusy: 'another technology is being researched',
+    NeedsTechnology: 'an earlier technology is needed first',
+    NotResearched: 'research its technology first',
     CannotUpgradeKeep: 'only a standard keep can be upgraded',
     NotBuildable: 'not buildable',
     OutOfBounds: 'out of bounds',

@@ -2,15 +2,27 @@
 import { ObjectKind } from './object-kind';
 import { type ResourceAmounts, resources } from './resource-kind';
 
-export const UnitKind = { Spearman: 1, Archer: 2, Knight: 3, Catapult: 4, BatteringRam: 5, Berserker: 6 } as const;
+export const UnitKind = { Spearman: 1, Archer: 2, Knight: 3, Catapult: 4, BatteringRam: 5, Berserker: 6, Crossbowman: 7, MountedKnight: 8 } as const;
 export type UnitKind = (typeof UnitKind)[keyof typeof UnitKind];
 
 /** Every unit kind, in display and checksum order. */
-export const UNIT_KIND_LIST: readonly UnitKind[] = Object.freeze([UnitKind.Spearman, UnitKind.Archer, UnitKind.Knight, UnitKind.Catapult, UnitKind.BatteringRam]);
+export const UNIT_KIND_LIST: readonly UnitKind[] = Object.freeze([
+  UnitKind.Spearman, UnitKind.Archer, UnitKind.Crossbowman, UnitKind.Knight, UnitKind.MountedKnight, UnitKind.Catapult, UnitKind.BatteringRam,
+]);
 
 /** Siege engines fight structures only. */
 export function isSiege(kind: UnitKind): boolean {
   return kind === UnitKind.Catapult || kind === UnitKind.BatteringRam;
+}
+
+/** Soldiers who shoot: they reach farther from high ground, need a clear shot and never walk after an enemy on their own. */
+export function isRanged(kind: UnitKind): boolean {
+  return kind === UnitKind.Archer || kind === UnitKind.Crossbowman;
+}
+
+/** Soldiers on horseback: faster, but they keep to the ground (no stairs, no towers). */
+export function isMounted(kind: UnitKind): boolean {
+  return kind === UnitKind.MountedKnight;
 }
 
 /** The only building allowed to queue this unit. */
@@ -73,5 +85,25 @@ export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freez
     strikeTicks: 12,
     reach: 1,
     sight: 6,
+  }),
+  // Few, heavy bolts: slower and shorter than a bow, but one goes through a Spearman's guard. Needs `Crossbows`.
+  [UnitKind.Crossbowman]: Object.freeze({
+    cost: resources(15, 0, 15, 5),
+    trainTicks: 150,
+    hitPoints: 45,
+    damage: 16,
+    strikeTicks: 32,
+    reach: 11,
+    sight: 16,
+  }),
+  // A knight on a destrier (see `MOUNTED_PACE`). Needs `Destriers`.
+  [UnitKind.MountedKnight]: Object.freeze({
+    cost: resources(0, 0, 40, 5, 1, 1),
+    trainTicks: 260,
+    hitPoints: 240,
+    damage: 26,
+    strikeTicks: 12,
+    reach: 1,
+    sight: 8,
   }),
 });

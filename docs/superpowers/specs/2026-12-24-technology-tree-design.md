@@ -72,7 +72,7 @@ New soldiers, both trained at the Barracks:
 
 ## The dialog
 
-It opens with a button on the panel of an upgraded keep, or with the T key once a keep is upgraded. The two paths lie side
+It opens with a button on the panel of an upgraded keep, or with the U key once a keep is upgraded. The two paths lie side
 by side (one under the other on a narrow window), each a set of branches read from left to right. Every technology shows an
 icon, its name and its state: researched, under way (with a progress bar), available, or locked. Choosing one shows what it
 does with the numbers before and after, its cost, its time, what it needs, and the Research button or the reason it cannot

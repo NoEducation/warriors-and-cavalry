@@ -2,7 +2,8 @@
 import { POPULATION_CONFIG } from './population-config';
 import type { TileCoord } from './tile-coord';
 import type { Owner } from './owner';
-import { type UnitKind, UNIT_KINDS } from './unit-kind';
+import type { UnitKind, UnitKindInfo } from './unit-kind';
+import { unitStats } from './unit-levels';
 import type { StrikeAim, UnitOrder, UnitTarget, UnitView } from './unit-view';
 import type { Walker } from './walker';
 import { WalkMode } from './walk-rules';
@@ -36,17 +37,34 @@ export class Unit implements UnitView, Walker {
   public ignoreTicks = 0;
   public breachId = 0;
 
-  /** A new, idle unit of `kind` for `owner` at full hit points, standing on tile (tx, ty). */
+  /** How far its kind had been improved for its owner; see `improve`. */
+  public level: number;
+
+  /** A new, idle unit of `kind` at `level` for `owner` at full hit points, standing on tile (tx, ty). */
   public constructor(
     public readonly id: number,
     public readonly owner: Owner,
     public readonly kind: UnitKind,
     tx: number,
     ty: number,
+    level = 0,
   ) {
+    this.level = level;
     this.tx = this.nextTx = this.moveTx = tx;
     this.ty = this.nextTy = this.moveTy = ty;
-    this.hitPoints = UNIT_KINDS[kind].hitPoints;
+    this.hitPoints = this.stats.hitPoints;
+  }
+
+  /** What it can do at its level. */
+  public get stats(): UnitKindInfo {
+    return unitStats(this.kind, this.level);
+  }
+
+  /** Raises it to `level`; it gains the hit points the new level adds. */
+  public improve(level: number): void {
+    const before = this.stats.hitPoints;
+    this.level = level;
+    this.hitPoints += this.stats.hitPoints - before;
   }
 
   /** True while its hit points are above 0. */
@@ -129,7 +147,7 @@ export class Unit implements UnitView, Walker {
   public strike(tick: number, withKnife: boolean, aim: StrikeAim): void {
     this.lastStrikeAim = aim;
     this.lastStrikeWithKnife = withKnife;
-    this.cooldown = UNIT_KINDS[this.kind].strikeTicks;
+    this.cooldown = this.stats.strikeTicks;
     this.lastStrikeTick = tick;
   }
 

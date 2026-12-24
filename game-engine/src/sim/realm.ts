@@ -6,6 +6,7 @@ import type { IdCounter } from './id-counter';
 import { Population } from './population';
 import type { PopulationHost } from './population-host';
 import { Production } from './production';
+import { Research } from './research';
 import type { TreeClaims } from './tree-claims';
 
 /** What every realm of a world shares: the world, the peasant ids and the tree claims. */
@@ -17,6 +18,9 @@ export interface RealmShared {
 
 export class Realm {
   public readonly upgradedKeeps = new Set<number>();
+
+  /** The technologies of this realm; they are researched while an upgraded keep stands. */
+  public readonly research = new Research(() => this.upgradedKeeps.size > 0);
 
   /** The highest standing keep determines the realm's limits. */
   public get limits(): KeepLimits {

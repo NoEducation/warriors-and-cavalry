@@ -5,6 +5,7 @@ import type { HomeArea } from './home-area';
 import type { MapObject } from './map-object';
 import type { ObjectIndex } from './object-index';
 import type { Owner } from './owner';
+import type { UnitKind } from './unit-kind';
 import type { PeasantView } from './peasant-view';
 import type { Realms } from './realms';
 import type { Structures } from './structures';
@@ -37,6 +38,10 @@ export class WorldArmyHost implements ArmyHost {
     return this.world.buildingHitPoints(id);
   }
 
+  /** See `Research.unitLevel`. */
+  public unitLevel(owner: Owner, kind: UnitKind): number { return this.targets.realms.of(owner)?.research.unitLevel(kind) ?? 0; }
+  /** See `Research.canTrain`. */
+  public canTrain(owner: Owner, kind: UnitKind): boolean { return this.targets.realms.of(owner)?.research.canTrain(kind) ?? false; }
   /** Shared limit for living and queued soldiers. */
   public soldierLimit(owner: Owner): number { return this.targets.realms.of(owner)?.limits.soldiers ?? 0; }
   /** Slot `owner`'s economy (from its realm); null for an owner that is not a playing slot. */

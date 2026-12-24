@@ -3,16 +3,19 @@ import type { ArmyHost } from './army-host';
 import { type Battlefield, distanceTo, maxReach, type TargetPlace } from './battlefield';
 import { COMBAT_CONFIG } from './combat-config';
 import { PATH_CONFIG } from './path-config';
-import type { StepWalker } from './step-walker';
+import type { StepPace, StepWalker } from './step-walker';
 import type { TileCoord } from './tile-coord';
 import type { Unit } from './unit';
 import { type Owner, RAIDERS } from './owner';
 import { ownerWalkClass } from './owner-walk-class';
-import { isSiege, UnitKind } from './unit-kind';
+import { isMounted, isRanged, isSiege } from './unit-kind';
 import type { UnitTarget } from './unit-view';
 import { type WalkClassOf, WalkMode } from './walk-rules';
 
 const NO_TILES: readonly TileCoord[] = Object.freeze([]);
+
+/** A horse covers ground twice as fast as a man on foot. */
+export const MOUNTED_PACE: StepPace = Object.freeze({ straightStepTicks: 2, diagonalStepTicks: 3 });
 
 /** What `pursue` did: struck or walked on (`busy`), or found no way to the target (`noWay`). */
 export type PursuitResult = 'busy' | 'noWay';
@@ -45,19 +48,19 @@ export class UnitWalks {
   }
 
   /**
-   * Plans `unit`'s walk to the nearest of `goals` over its owner's walk classes: raiders on the ground only, player
-   * soldiers also up stairs. False, and no walk, when none is reachable within `maxExpanded`.
+   * Plans `unit`'s walk to the nearest of `goals` over its owner's walk classes: raiders, siege engines and horsemen on
+   * the ground only, other player soldiers also up stairs. False, and no walk, when none is reachable within `maxExpanded`.
    */
   public plan(unit: Unit, goals: readonly TileCoord[], maxExpanded: number = PATH_CONFIG.maxExpanded): boolean {
     if (unit.owner === RAIDERS) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, this.raiderWalkClass);
     const classes = this.classesFor(unit);
-    if (isSiege(unit.kind)) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, classes);
+    if (isSiege(unit.kind) || isMounted(unit.kind)) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, classes);
     return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Climb, classes);
   }
 
   /** Advances `unit`'s current walk by one tick. */
   public step(unit: Unit): void {
-    this.walker.tick(unit, this.classesFor(unit));
+    this.walker.tick(unit, this.classesFor(unit), isMounted(unit.kind) ? MOUNTED_PACE : undefined);
   }
 
   /** Stops `unit` after its current step (it finishes the step it is on). */
@@ -100,11 +103,11 @@ export class UnitWalks {
 
   /**
    * The tiles from which `unit` could strike `place` (within its reach, not on it for a building; for a melee soldier
-   * only tiles on the target's own level, wall top or ground; for an Archer only tiles with a clear shot), row by row.
+   * only tiles on the target's own level, wall top or ground; for a shooter only tiles with a clear shot), row by row.
    */
   public reachTiles(unit: Unit, place: TargetPlace): TileCoord[] {
-    const reach = place.building ? this.field.reachAt(unit, unit.tx, unit.ty, place) : maxReach(unit.kind);
-    const melee = place.building || unit.kind !== UnitKind.Archer;
+    const reach = place.building ? this.field.reachAt(unit, unit.tx, unit.ty, place) : maxReach(unit.kind, unit.level);
+    const melee = place.building || !isRanged(unit.kind);
     const { width, height } = this.world.map;
     const tiles: TileCoord[] = [];
     for (let ty = Math.max(0, place.ty - reach); ty <= Math.min(height - 1, place.ty + place.height - 1 + reach); ty++) {

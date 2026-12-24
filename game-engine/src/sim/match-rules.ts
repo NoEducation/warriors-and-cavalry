@@ -17,7 +17,7 @@ import type { CommandFailure, OutcomeView, PlacementFailure, WorldCommand } from
 const NO_OUTCOME: OutcomeView = Object.freeze({ phase: 'playing', winner: null, out: Object.freeze([]) });
 
 /** Commands the opening refuses: everything but building and demolishing. */
-const NOT_IN_OPENING: readonly WorldCommand['type'][] = ['upgradeKeep', 'trainUnit', 'cancelTraining', 'orderMove', 'orderAttack'];
+const NOT_IN_OPENING: readonly WorldCommand['type'][] = ['upgradeKeep', 'research', 'trainUnit', 'cancelTraining', 'orderMove', 'orderAttack'];
 
 export class MatchRules {
   private readonly openings: SlotOpenings | null;

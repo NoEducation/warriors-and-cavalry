@@ -1,4 +1,4 @@
-// How far an Archer standing on a tile shoots in each direction: out until the ground there is beyond the reach its
+// How far a shooter standing on a tile shoots in each direction: out until the ground there is beyond the reach its
 // height above that ground gives it, by the simulation's own rule. Farther down a slope, shorter toward a rise.
 import { reachFor } from '../sim/battlefield';
 import { standHeight } from '../sim/stand-height';
@@ -15,10 +15,10 @@ export const REACH_OUTLINE = Object.freeze({
 
 /**
  * Fills `radii` (one per direction, evenly round from +x toward +z) with how far, in tiles from the centre of tile
- * (tx, ty) of `world`, an Archer standing there reaches before the first tile it cannot strike, smoothed. Call when
- * the archer's tile changes.
+ * (tx, ty) of `world`, a soldier of `kind` at `level` standing there reaches before the first tile it cannot strike, smoothed. Call when
+ * the shooter's tile changes.
  */
-export function reachOutline(world: World, tx: number, ty: number, radii: Float32Array): void {
+export function reachOutline(world: World, tx: number, ty: number, radii: Float32Array, kind: UnitKind = UnitKind.Archer, level = 0): void {
   const { width, height } = world.map;
   const own = standHeight(world, tx, ty);
   const segments = radii.length;
@@ -31,7 +31,7 @@ export function reachOutline(world: World, tx: number, ty: number, radii: Float3
       const y = Math.floor(ty + 0.5 + sin * r);
       if (x < 0 || y < 0 || x >= width || y >= height) break;
       const d = Math.max(Math.abs(x - tx), Math.abs(y - ty));
-      if (d > reachFor(UnitKind.Archer, own - standHeight(world, x, y))) break;
+      if (d > reachFor(kind, own - standHeight(world, x, y), level)) break;
       r += REACH_OUTLINE.step;
     }
     radii[s] = r;

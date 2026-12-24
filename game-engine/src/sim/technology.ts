@@ -1,0 +1,75 @@
+// The technology tree: what a realm can research, in which order, for how much, and what each technology improves.
+import { ObjectKind } from './object-kind';
+import { type ResourceAmounts, resources } from './resource-kind';
+import { UnitKind } from './unit-kind';
+
+export const Technology = {
+  SharpAxes: 1, Sawpit: 2, CropRotation: 3, HeavyPlough: 4, StoneHoist: 5, StoneSaws: 6, DeepShafts: 7, GreatBellows: 8,
+  TemperedSpears: 9, MailHauberks: 10, BodkinArrows: 11, Longbows: 12, MasterArchers: 13, Crossbows: 14,
+  TemperedPlate: 15, Destriers: 16,
+} as const;
+export type Technology = (typeof Technology)[keyof typeof Technology];
+
+/** The two paths of the tree. */
+export type TechnologyPath = 'economy' | 'war';
+
+/**
+ * What a finished technology does: raises every building of `kinds` or every soldier of `kind` to `level`, or lets the
+ * realm train soldiers of `kind`.
+ */
+export type TechnologyEffect =
+  | { readonly type: 'building'; readonly kinds: readonly ObjectKind[]; readonly level: number }
+  | { readonly type: 'unit'; readonly kind: UnitKind; readonly level: number }
+  | { readonly type: 'unlock'; readonly kind: UnitKind };
+
+/** Static description of a technology. */
+export interface TechnologyInfo {
+  readonly path: TechnologyPath;
+  /** Its row in the path and its place along the row, for drawing the tree. */
+  readonly row: number;
+  readonly column: number;
+  /** The technology that must be finished first; null for the first of a branch. */
+  readonly needs: Technology | null;
+  /** Paid when the research starts. */
+  readonly cost: ResourceAmounts;
+  /** Ticks of research. */
+  readonly ticks: number;
+  readonly effect: TechnologyEffect;
+}
+
+const building = (level: number, ...kinds: ObjectKind[]): TechnologyEffect =>
+  Object.freeze({ type: 'building', kinds: Object.freeze(kinds), level });
+const unit = (kind: UnitKind, level: number): TechnologyEffect => Object.freeze({ type: 'unit', kind, level });
+const unlock = (kind: UnitKind): TechnologyEffect => Object.freeze({ type: 'unlock', kind });
+
+const T = Technology;
+/** Frozen; tune by editing the source. A cost must fit the stores of an upgraded keep. */
+export const TECHNOLOGIES: Readonly<Record<Technology, TechnologyInfo>> = Object.freeze({
+  [T.SharpAxes]: { path: 'economy', row: 0, column: 0, needs: null, cost: resources(60, 30, 0), ticks: 300, effect: building(1, ObjectKind.WoodcutterHut) },
+  [T.Sawpit]: { path: 'economy', row: 0, column: 1, needs: T.SharpAxes, cost: resources(90, 50, 0, 20), ticks: 600, effect: building(2, ObjectKind.WoodcutterHut) },
+  [T.CropRotation]: { path: 'economy', row: 1, column: 0, needs: null, cost: resources(60, 30, 0), ticks: 300, effect: building(1, ObjectKind.WheatFarm) },
+  [T.HeavyPlough]: { path: 'economy', row: 1, column: 1, needs: T.CropRotation, cost: resources(90, 40, 0, 30), ticks: 600, effect: building(2, ObjectKind.WheatFarm) },
+  [T.StoneHoist]: { path: 'economy', row: 2, column: 0, needs: null, cost: resources(70, 40, 0), ticks: 300, effect: building(1, ObjectKind.Quarry) },
+  [T.StoneSaws]: { path: 'economy', row: 2, column: 1, needs: T.StoneHoist, cost: resources(80, 60, 0, 30), ticks: 600, effect: building(2, ObjectKind.Quarry) },
+  [T.DeepShafts]: { path: 'economy', row: 3, column: 0, needs: null, cost: resources(80, 50, 0), ticks: 400, effect: building(1, ObjectKind.IronMine) },
+  [T.GreatBellows]: { path: 'economy', row: 3, column: 1, needs: T.DeepShafts, cost: resources(90, 60, 0, 40), ticks: 600, effect: building(1, ObjectKind.Blacksmith, ObjectKind.Armourer) },
+  [T.TemperedSpears]: { path: 'war', row: 0, column: 0, needs: null, cost: resources(50, 0, 0, 20), ticks: 300, effect: unit(UnitKind.Spearman, 1) },
+  [T.MailHauberks]: { path: 'war', row: 0, column: 1, needs: T.TemperedSpears, cost: resources(30, 0, 0, 40), ticks: 600, effect: unit(UnitKind.Spearman, 2) },
+  [T.BodkinArrows]: { path: 'war', row: 1, column: 0, needs: null, cost: resources(60, 0, 0, 20), ticks: 300, effect: unit(UnitKind.Archer, 1) },
+  [T.Longbows]: { path: 'war', row: 1, column: 1, needs: T.BodkinArrows, cost: resources(90, 0, 0, 20), ticks: 600, effect: unit(UnitKind.Archer, 2) },
+  [T.MasterArchers]: { path: 'war', row: 1, column: 2, needs: T.Longbows, cost: resources(100, 0, 60, 40), ticks: 900, effect: unit(UnitKind.Archer, 3) },
+  [T.Crossbows]: { path: 'war', row: 2, column: 1, needs: T.BodkinArrows, cost: resources(100, 0, 0, 40), ticks: 900, effect: unlock(UnitKind.Crossbowman) },
+  [T.TemperedPlate]: { path: 'war', row: 3, column: 0, needs: null, cost: resources(40, 0, 0, 40), ticks: 400, effect: unit(UnitKind.Knight, 1) },
+  [T.Destriers]: { path: 'war', row: 3, column: 1, needs: T.TemperedPlate, cost: resources(80, 0, 150, 40), ticks: 900, effect: unlock(UnitKind.MountedKnight) },
+});
+
+/** Every technology, in display and checksum order. */
+export const TECHNOLOGY_LIST: readonly Technology[] = Object.freeze(Object.values(Technology));
+
+/** The technology that lets a realm train `kind`; null for a kind every realm can train. */
+export function technologyUnlocking(kind: UnitKind): Technology | null {
+  return TECHNOLOGY_LIST.find((id) => {
+    const { effect } = TECHNOLOGIES[id];
+    return effect.type === 'unlock' && effect.kind === kind;
+  }) ?? null;
+}

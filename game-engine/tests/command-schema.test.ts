@@ -32,7 +32,7 @@ describe('isWorldCommand', () => {
     { type: 'placeWallLine', fromTx: 1, fromTy: 2, toTx: 4 },
     { type: 'placeWallLine', fromTx: 1, fromTy: 2, toTx: 4, toTy: Number.NaN },
     { type: 'placeWallLine', fromTx: 1, fromTy: 2, toTx: 4, toTy: 2 ** 60 },
-    { type: 'trainUnit', barracksId: 5, unitKind: 7 },
+    { type: 'trainUnit', barracksId: 5, unitKind: 99 },
     { type: 'orderMove', unitIds: [1.5], tx: 1, ty: 1 },
     { type: 'orderMove', unitIds: 1, tx: 1, ty: 1 },
     { type: 'orderMove', unitIds: [1], tx: 1.5, ty: 8 },

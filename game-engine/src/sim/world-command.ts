@@ -1,6 +1,8 @@
 // Commands that change a World, and what they report back. All plain serialisable data.
 import type { PlayerCommandSchema, WorldCommandSchema } from './command-schema';
 import type { MapObject } from './map-object';
+import type { ResearchFailure } from './research';
+import type { Technology } from './technology';
 
 /** Why an object cannot be placed at a position. */
 export type PlacementFailure =
@@ -50,6 +52,12 @@ export interface OrderSuccess {
   readonly ordered: number;
 }
 
+/** A successful `research`: `technology` is paid for and under way. */
+export interface ResearchSuccess {
+  readonly ok: true;
+  readonly technology: Technology;
+}
+
 /** The command that builds a line of wall pieces. */
 export type PlaceWallLineCommand = Extract<WorldCommand, { type: 'placeWallLine' }>;
 
@@ -79,6 +87,8 @@ export interface CommandFailure {
   readonly ok: false;
   readonly reason:
     | PlacementFailure
+    | ResearchFailure
+    | 'NotResearched'
     | 'NotEnoughResources'
     | 'CannotUpgradeKeep'
     | 'UnknownObject'
@@ -103,13 +113,14 @@ export type ObjectCommandResult = ObjectCommandSuccess | CommandFailure;
  * `UnknownCommand` means the command does not match `WorldCommandSchema` (an unknown `type` or kind, a missing field,
  * a coordinate or id that is not a safe integer, an attack not naming exactly one target), or the slot it was applied as is not a playing player slot.
  */
-export type CommandResult = ObjectCommandSuccess | WallLineSuccess | TrainUnitSuccess | OrderSuccess | CommandFailure;
+export type CommandResult = ObjectCommandSuccess | WallLineSuccess | TrainUnitSuccess | OrderSuccess | ResearchSuccess | CommandFailure;
 
 /** Delivered to World listeners for every object added or removed. */
 export interface WorldChange {
   /**
    * `chopped`: a round of wood was taken from the tree `object`, which still stands. `captured`: the building
    * `object` (same id and place) now belongs to `object.owner`.
+   * `upgraded`: a keep got its tower, or research raised the building's `level`.
    */
   readonly type: 'added' | 'removed' | 'chopped' | 'captured' | 'upgraded';
   readonly object: MapObject;

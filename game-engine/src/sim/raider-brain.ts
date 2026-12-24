@@ -6,7 +6,6 @@ import type { MapObject } from './map-object';
 import { ObjectKind } from './object-kind';
 import type { Unit } from './unit';
 import { RAIDERS } from './owner';
-import { UNIT_KINDS } from './unit-kind';
 import type { UnitTarget } from './unit-view';
 import type { UnitWalks } from './unit-walks';
 
@@ -77,7 +76,7 @@ export class RaiderBrain {
    */
   private choose(unit: Unit): UnitTarget | null {
     const reachOnly = unit.ignoreTicks > 0;
-    const sight = UNIT_KINDS[unit.kind].sight;
+    const sight = unit.stats.sight;
     const current = unit.target;
     const place = current ? this.field.place(current) : null;
     const keeps = place && (reachOnly ? this.field.inReach(unit, place) : distanceTo(unit.tx, unit.ty, place) <= sight);
@@ -107,7 +106,7 @@ export class RaiderBrain {
    * breaking (so a group hacks at one), else the first building on its own way there.
    */
   private holeFor(unit: Unit, goalId: number, goal: TargetPlace): number | null {
-    const sight = UNIT_KINDS[unit.kind].sight;
+    const sight = unit.stats.sight;
     for (const other of this.ground.units.values()) {
       if (other === unit || other.owner !== RAIDERS || !other.alive || other.target?.type !== 'building') continue;
       if (other.target.id === goalId) continue;

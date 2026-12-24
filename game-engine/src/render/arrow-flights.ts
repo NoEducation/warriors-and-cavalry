@@ -1,7 +1,7 @@
 // Render-only. Damage is immediate, while the visible shot follows the archer's release and game clock.
 import * as THREE from 'three';
 import { ARROW_TIMING, arrowFlightTicks } from '../sim/arrow-timing';
-import { UnitKind } from '../sim/unit-kind';
+import { isRanged } from '../sim/unit-kind';
 import type { StrikeAim } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import { arrowGeometry, arrowMaterial } from './arrow-shape';
@@ -59,7 +59,7 @@ export class ArrowFlights implements WorldLayer {
     const c = ARROW_CONFIG;
     for (const unit of world.units()) {
       const aim = unit.lastStrikeAim;
-      if (unit.kind !== UnitKind.Archer || unit.lastStrikeWithKnife || !aim || this.seen.has(aim)) continue;
+      if (!isRanged(unit.kind) || unit.lastStrikeWithKnife || !aim || this.seen.has(aim)) continue;
       this.seen.add(aim);
       const start = unit.lastStrikeTick + ARROW_TIMING.releaseTicks;
       const duration = arrowFlightTicks(aim);
