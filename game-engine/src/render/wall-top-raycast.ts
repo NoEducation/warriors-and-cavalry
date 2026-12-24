@@ -41,27 +41,3 @@ export function raycastWallTop(world: World, origin: Vec3, dir: Vec3, groundDist
   }
   return null;
 }
-
-/**
- * The wall walk tiles joined to (tx, ty), corners included (wall runs join at their corners), nearest first, at most
- * `limit`; [] when (tx, ty) is not a wall top.
- */
-export function wallRun(world: World, tx: number, ty: number, limit: number): TileCoord[] {
-  const isTop = (x: number, y: number): boolean => world.map.inBounds(x, y) && isTopLevel(world.walkClass(x, y));
-  if (!isTop(tx, ty)) return [];
-  const seen = new Set<number>([ty * world.map.width + tx]);
-  const run: TileCoord[] = [{ tx, ty }];
-  for (let i = 0; i < run.length && run.length < limit; i++) {
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const x = run[i].tx + dx;
-        const y = run[i].ty + dy;
-        const key = y * world.map.width + x;
-        if (seen.has(key) || !isTop(x, y) || run.length >= limit) continue;
-        seen.add(key);
-        run.push({ tx: x, ty: y });
-      }
-    }
-  }
-  return run;
-}

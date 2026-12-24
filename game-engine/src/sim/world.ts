@@ -4,6 +4,7 @@ import type { AnimalKind } from './animal-kind';
 import type { AnimalView } from './animal-view';
 import type { FlyingRock } from './battlefield';
 import { Army, type SoldierSummary } from './army';
+import type { MoveSpot } from './move-spot';
 import { Economy, ECONOMY_CONFIG, type EconomyView } from './economy';
 import type { GameMap } from './game-map';
 import type { MapObject } from './map-object';
@@ -219,6 +220,11 @@ export class World {
   /** The unit `id`, or undefined when there is none. */
   public unitById(id: number): UnitView | undefined {
     return this.army.unitById(id);
+  }
+
+  /** Where a move order to (tx, ty) given now would send each of the home slot's soldiers `unitIds`. Changes nothing. */
+  public moveSpots(unitIds: readonly number[], tx: number, ty: number): MoveSpot[] {
+    return this.army.moveSpots(unitIds, tx, ty, this.homeSlot);
   }
 
   /** The home slot's living soldiers, and the soldier limit (trained plus queued soldiers may not exceed it). */

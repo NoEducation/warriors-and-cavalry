@@ -1,4 +1,5 @@
 // A slot's orders to its soldiers: checking an order command and handing a group sent to one tile its tiles.
+import type { MoveSpot } from './move-spot';
 import type { ArmyHost } from './army-host';
 import type { TileCoord } from './tile-coord';
 import type { Unit } from './unit';
@@ -48,6 +49,17 @@ export class ArmyOrders {
       soldiers.forEach((unit, i) => unit.setOrder('move', null, tiles[i].tx, tiles[i].ty));
     }
     return { ok: true, ordered: soldiers.length };
+  }
+
+  /**
+   * The tile each living unit of `slot` among `unitIds` would be sent to by a move order to (tx, ty) given now, in
+   * ascending unit id order; [] off the map. Changes nothing: call to show the player an order before it is given.
+   */
+  public moveSpots(unitIds: readonly number[], tx: number, ty: number, slot: Owner): MoveSpot[] {
+    if (!this.world.map.inBounds(tx, ty)) return [];
+    const soldiers = this.soldiers(unitIds, slot);
+    const tiles = this.spread(soldiers, tx, ty);
+    return soldiers.map((unit, i) => ({ unitId: unit.id, tx: tiles[i].tx, ty: tiles[i].ty }));
   }
 
   /** What an attack order goes for: a living unit of another owner, or an attackable building of another slot. */

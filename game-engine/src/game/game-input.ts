@@ -53,7 +53,7 @@ export class GameInput {
   public readonly keyboard = new Keyboard(window);
   /** Updates the ghosts, highlight and HUD lines; call its `update` every frame. */
   public readonly tileHover: TileHover;
-  /** Lights the wall walk under the cursor while soldiers are selected; call its `update` every frame after `tileHover`. */
+  /** Shows the spots on the wall, tower or keep under the cursor while soldiers are selected; call its `update` every frame after `tileHover`. */
   public readonly wallTargetHover: WallTargetHover;
   /** The build bar and build keys; shows which buildings can be paid. */
   public readonly buildInput: BuildInput;
@@ -83,8 +83,8 @@ export class GameInput {
     const builder = new BuildController(message, targets.send);
     const picker = new TilePicker();
     this.tileHover = new TileHover(pointer, picker, highlight, ghost, wallGhost, hud, builder);
-    const commanding = (): boolean => !this.selection.isEmpty && builder.tool === null;
-    this.wallTargetHover = new WallTargetHover(pointer, picker, targets.wallTarget, highlight, commanding);
+    const commanded = (): readonly number[] => (builder.tool === null ? this.selection.selected : []);
+    this.wallTargetHover = new WallTargetHover(pointer, picker, targets.wallTarget, highlight, commanded);
     const parent = canvas.parentElement ?? document.body;
     this.technology = new TechnologyInput(parent, window, targets.currentWorld, message, targets.send, targets.texts);
     this.buildings = new BuildingInput(parent, targets.currentWorld, message, targets.send, targets.texts, () => this.technology.show());

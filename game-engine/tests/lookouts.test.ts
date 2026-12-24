@@ -48,13 +48,54 @@ describe('lookouts: towers and the keep roof', () => {
     expect(at(world, archer)).toEqual([15, 10]);
   });
 
-  it('lets a soldier climb onto the keep roof', () => {
+  it('lets a soldier climb onto the roof of a keep standing alone, and come down again', () => {
     const world = combatWorld();
     world.spawn(ObjectKind.Keep, 10, 10);
     const archer = world.spawnUnit(0, UnitKind.Archer, 4, 4).id;
-    world.spawn(ObjectKind.Gate, 9, 10);
     walkTo(world, archer, 12, 12);
     expect(at(world, archer)).toEqual([12, 12]);
+    walkTo(world, archer, 4, 4);
+    expect(at(world, archer)).toEqual([4, 4]);
+  });
+
+  it('spreads a group over the keep roof, one per tile, and all of them get there', () => {
+    const world = combatWorld();
+    world.spawn(ObjectKind.Keep, 10, 10);
+    const ids = Array.from({ length: 6 }, (_, i) => world.spawnUnit(0, UnitKind.Archer, 4, 4 + i).id);
+    world.apply({ type: 'orderMove', unitIds: ids, tx: 12, ty: 12 });
+    runUntil(world, () => ids.every((id) => unit(world, id)?.order === 'idle'), 800);
+    expect(new Set(ids.map((id) => at(world, id).join())).size).toBe(6);
+    for (const id of ids) expect(world.objectAt(unit(world, id)!.tx, unit(world, id)!.ty)?.kind).toBe(ObjectKind.Keep);
+  });
+
+  it('keeps horsemen off the keep roof', () => {
+    const world = combatWorld();
+    world.spawn(ObjectKind.Keep, 10, 10);
+    const rider = world.spawnUnit(0, UnitKind.MountedKnight, 4, 4).id;
+    world.apply({ type: 'orderMove', unitIds: [rider], tx: 12, ty: 12 });
+    run(world, 300);
+    expect(world.walkClass(unit(world, rider)!.tx, unit(world, rider)!.ty)).toBe(WalkClass.Ground);
+  });
+
+  it('walks round the keep, not over its roof, to the ground on its other side', () => {
+    const world = combatWorld();
+    world.spawn(ObjectKind.Keep, 10, 10);
+    const archer = world.spawnUnit(0, UnitKind.Archer, 9, 12).id;
+    world.apply({ type: 'orderMove', unitIds: [archer], tx: 15, ty: 12 });
+    runUntil(world, () => {
+      expect(world.walkClass(unit(world, archer)!.tx, unit(world, archer)!.ty)).toBe(WalkClass.Ground);
+      return unit(world, archer)!.order === 'idle';
+    }, 400);
+    expect(at(world, archer)).toEqual([15, 12]);
+  });
+
+  it('tells beforehand the tiles a move order gives a group', () => {
+    const world = combatWorld();
+    world.spawn(ObjectKind.Keep, 10, 10);
+    const ids = Array.from({ length: 4 }, (_, i) => world.spawnUnit(0, UnitKind.Archer, 4, 4 + i).id);
+    const spots = world.moveSpots(ids, 12, 12);
+    world.apply({ type: 'orderMove', unitIds: ids, tx: 12, ty: 12 });
+    expect(spots).toEqual(ids.map((id) => ({ unitId: id, tx: unit(world, id)!.moveTx, ty: unit(world, id)!.moveTy })));
   });
 
   it('gives an Archer on a tower 12 more tiles of reach, and on a wall 8 more', () => {

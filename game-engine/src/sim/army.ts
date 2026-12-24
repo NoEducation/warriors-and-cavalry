@@ -3,6 +3,7 @@ import { firstAccessTile } from './access-order';
 import { livingUnitsOf } from './living-units-of';
 import type { ArmyHost } from './army-host';
 import { ArmyOrders } from './army-orders';
+import type { MoveSpot } from './move-spot';
 import { Battlefield, type FlyingRock } from './battlefield';
 import { Breach } from './breach';
 import type { MapObject } from './map-object';
@@ -178,6 +179,11 @@ export class Army {
   /** Gives `slot`'s soldiers a `move` or `attack` order; see `ArmyOrders.apply`. */
   public order(command: OrderCommand, slot: Owner): OrderSuccess | CommandFailure {
     return this.orders.apply(command, slot);
+  }
+
+  /** Where a move order to (tx, ty) would send `slot`'s soldiers `unitIds`; see `ArmyOrders.moveSpots`. */
+  public moveSpots(unitIds: readonly number[], tx: number, ty: number, slot: Owner): MoveSpot[] {
+    return this.orders.moveSpots(unitIds, tx, ty, slot);
   }
 
   /** Terminal raid result without counting units. */

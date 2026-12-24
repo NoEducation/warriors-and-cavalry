@@ -2,10 +2,11 @@
 // it may climb onto the wall walk or drop off it. Pure, so the path-finder and the walker apply the same rule.
 
 /**
- * What a tile is to a walker: blocked, ground, stairs (joining ground and wall walk), a wall top, or a lookout (a
- * tower or the keep roof: on the top level).
+ * What a tile is to a walker: blocked, ground, stairs (joining ground and wall walk), a wall top, a lookout (a tower
+ * or the keep roof: on the top level), or the walker's own keep (a lookout with a door: also climbed from the ground;
+ * only `ownerWalkClass` gives it).
  */
-export const WalkClass = { Blocked: 0, Ground: 1, Stairs: 2, Top: 3, Lookout: 4 } as const;
+export const WalkClass = { Blocked: 0, Ground: 1, Stairs: 2, Top: 3, Lookout: 4, OwnKeep: 5 } as const;
 export type WalkClass = (typeof WalkClass)[keyof typeof WalkClass];
 
 /**
@@ -25,18 +26,24 @@ export function isGroundLevel(c: WalkClass): boolean {
 
 /** True for the classes on the top level: wall tops and lookouts. */
 export function isTopLevel(c: WalkClass): boolean {
-  return c === WalkClass.Top || c === WalkClass.Lookout;
+  return c === WalkClass.Top || isLookout(c);
+}
+
+/** True for a lookout, the walker's own keep included. */
+function isLookout(c: WalkClass): boolean {
+  return c === WalkClass.Lookout || c === WalkClass.OwnKeep;
 }
 
 /** True for a step between the ground level and a lookout: a climb up or down inside a tower or the keep. */
 export function isLookoutClimb(from: WalkClass, to: WalkClass): boolean {
-  return (from === WalkClass.Lookout) !== (to === WalkClass.Lookout) && !isTopLevel(from === WalkClass.Lookout ? to : from);
+  return (isLookout(from) && !isTopLevel(to)) || (isLookout(to) && !isTopLevel(from));
 }
 
 /**
  * Whether a walker may step from a tile of class `from` to a neighbour of class `to` in `mode`; `sideA` and `sideB`
  * are the classes of the two tiles beside a diagonal step (ignored for a straight one). A `from` of `Blocked` (a tile
- * built over under the walker) counts as ground, so walkers can walk off it.
+ * built over under the walker) counts as ground, so walkers can walk off it. The wall walk joins the ground only by
+ * stairs; the walker's own keep also by its door, on any side.
  */
 export function canStep(
   from: WalkClass,
@@ -51,8 +58,8 @@ export function canStep(
   if (isTopLevel(start)) {
     if (isTopLevel(to)) return true; // along the walk, diagonals too: wall runs join at their corners
     if (diagonal) return false;
-    return to === WalkClass.Stairs;
+    return to === WalkClass.Stairs || start === WalkClass.OwnKeep;
   }
-  if (isTopLevel(to)) return !diagonal && start === WalkClass.Stairs && mode === WalkMode.Climb;
+  if (isTopLevel(to)) return !diagonal && (start === WalkClass.Stairs || to === WalkClass.OwnKeep) && mode === WalkMode.Climb;
   return !diagonal || (isGroundLevel(sideA) && isGroundLevel(sideB));
 }
