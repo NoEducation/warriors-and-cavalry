@@ -78,6 +78,25 @@ icon, its name and its state: researched, under way (with a progress bar), avail
 does with the numbers before and after, its cost, its time, what it needs, and the Research button or the reason it cannot
 be started. The game goes on behind it, so online matches are not held up *(call)*. All text is in English and Polish.
 
+## Defence path
+
+Added at the owner's request after the first version. Every path has its own section (a tab) in the dialog, and a third
+path, Defence, strengthens the castle:
+
+| Technology | Needs | Does |
+| --- | --- | --- |
+| Buttressed walls | – | Wall health 150 → 225; a sloped buttress on every open side |
+| Dressed stone | Buttressed walls | Wall health 225 → 300; bands of squared stone with iron studs |
+| Tower buttresses | – | Tower health 400 → 550; buttresses at the corners |
+| Ironbound towers | Tower buttresses | Tower health 550 → 700; iron bands and spikes |
+| Iron gates | – | Gate health 200 → 320; iron straps and spikes |
+| Great gatehouse | Iron gates | Unlocks the Great gate |
+
+The Great gate is its own kind (19): 2 x 2 tiles, 600 health, 20 wood and 30 stone, key G. All four tiles let its
+owner's people through; it closes to others, turns, joins walls and towers and is captured like a Gate. A building that
+is standing when its technology finishes gains the added health, damaged or not. A captured building keeps a level
+higher than its new owner has researched. Building a locked kind fails with `NotResearched`.
+
 ## Left to the builder
 
 The exact shapes and icons, and small changes to the numbers after playing.
