@@ -45,6 +45,7 @@ export class ObjectLifecycle implements WallSite {
     const matchFailure = match.placeFailure(kind, slot);
     if (matchFailure) return { ok: false, reason: matchFailure };
     const realm = this.parts.realms.of(slot);
+    if (realm && !realm.research.canBuild(kind)) return { ok: false, reason: 'NotResearched' };
     const limit = realm?.limits.buildings[kind];
     if (limit !== undefined && (realm?.counts.get(kind) ?? 0) >= limit) {
       return { ok: false, reason: 'BuildingLimit' };
@@ -84,13 +85,14 @@ export class ObjectLifecycle implements WallSite {
     return { ok: true, object };
   }
 
-  /** Raises every standing building of `kinds` owned by `slot` to `level`. Call when a technology is finished. */
+  /** Raises every standing building of `kinds` owned by `slot` to `level`; one captured at a higher level keeps it. Call when a technology is finished. */
   public improve(kinds: readonly ObjectKind[], level: number, slot: Owner): void {
-    const { index, realms, listeners } = this.parts;
-    const standing = [...index.objects()].filter((object) => object.owner === slot && kinds.includes(object.kind));
+    const { index, realms, structures, listeners } = this.parts;
+    const standing = [...index.objects()].filter((object) => object.owner === slot && kinds.includes(object.kind) && (object.level ?? 0) < level);
     for (const old of standing) {
       const object: MapObject = Object.freeze({ ...old, level });
       index.replace(object);
+      structures.improved(object);
       realms.of(slot)?.production.improved(object);
       listeners.notify({ type: 'upgraded', object });
     }

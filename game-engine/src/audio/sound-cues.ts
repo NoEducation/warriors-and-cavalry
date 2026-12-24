@@ -12,7 +12,7 @@ import type { GroundSpot, SoundEvent } from './sound-event';
 import { WorkerSounds } from './worker-sounds';
 
 /** Kinds that sound like stone and timber walls when they go up. */
-const WALL_KINDS: ReadonlySet<ObjectKind> = new Set<ObjectKind>([ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower, ObjectKind.Stairs]);
+const WALL_KINDS: ReadonlySet<ObjectKind> = new Set<ObjectKind>([ObjectKind.Wall, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower, ObjectKind.Stairs]);
 
 interface ArrowSound {
   readonly tick: number;

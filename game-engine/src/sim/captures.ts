@@ -3,7 +3,7 @@
 import { COMBAT_CONFIG } from './combat-config';
 import { Footprint } from './footprint';
 import type { MapObject } from './map-object';
-import { ObjectKind } from './object-kind';
+import { isGate, ObjectKind } from './object-kind';
 import { isPlayerSlot, type Owner } from './owner';
 import type { UnitView } from './unit-view';
 
@@ -20,6 +20,8 @@ interface HeldNow {
   readonly building: MapObject;
   holder: number;
 }
+
+const isTower = (kind: ObjectKind): boolean => kind === ObjectKind.Tower;
 
 export class Captures {
   /** Holds under way by building id: the holding slot and the ticks held. */
@@ -68,16 +70,16 @@ export class Captures {
   /** The Gates and Towers some other slot's soldier holds: on a Tower's footprint, or on a tile touching a Gate. */
   private heldBuildings(living: readonly UnitView[]): Map<number, HeldNow> {
     const held = new Map<number, HeldNow>();
-    const note = (building: MapObject | undefined, owner: Owner, kind: ObjectKind): void => {
-      if (building?.kind !== kind || !isPlayerSlot(building.owner) || building.owner === owner) return;
+    const note = (building: MapObject | undefined, owner: Owner, fits: (kind: ObjectKind) => boolean): void => {
+      if (!building || !fits(building.kind) || !isPlayerSlot(building.owner) || building.owner === owner) return;
       const now = held.get(building.id);
       if (!now) held.set(building.id, { building, holder: owner });
       else if (now.holder !== owner) now.holder = -1;
     };
     for (const unit of living) {
-      note(this.host.objectAt(unit.tx, unit.ty), unit.owner, ObjectKind.Tower);
+      note(this.host.objectAt(unit.tx, unit.ty), unit.owner, isTower);
       for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) if (dx !== 0 || dy !== 0) note(this.host.objectAt(unit.tx + dx, unit.ty + dy), unit.owner, ObjectKind.Gate);
+        for (let dx = -1; dx <= 1; dx++) if (dx !== 0 || dy !== 0) note(this.host.objectAt(unit.tx + dx, unit.ty + dy), unit.owner, isGate);
       }
     }
     return held;
@@ -85,7 +87,7 @@ export class Captures {
 
   /** True when a soldier of `building`'s owner stands on the Tower, or within `captureGuardRange` of the Gate. */
   private guarded(building: MapObject, living: readonly UnitView[]): boolean {
-    const range = building.kind === ObjectKind.Tower ? 0 : COMBAT_CONFIG.captureGuardRange;
+    const range = isTower(building.kind) ? 0 : COMBAT_CONFIG.captureGuardRange;
     const { width, height } = Footprint.of(building.kind, building.tx, building.ty);
     return living.some((unit) => {
       if (unit.owner !== building.owner) return false;

@@ -18,6 +18,7 @@ export type PlacementFailure =
   | 'InOtherHomeArea'
   | 'NotDuringOpening'
   | 'BuildingLimit'
+  | 'NotResearched'
   | 'AlreadyPlaced'
   | 'OneKeepOnly'
   | 'GameOver';
@@ -88,7 +89,6 @@ export interface CommandFailure {
   readonly reason:
     | PlacementFailure
     | ResearchFailure
-    | 'NotResearched'
     | 'NotEnoughResources'
     | 'CannotUpgradeKeep'
     | 'UnknownObject'

@@ -2,7 +2,7 @@
 import { Footprint } from './footprint';
 import type { GameMap } from './game-map';
 import type { MapObject } from './map-object';
-import { ObjectKind } from './object-kind';
+import { isGate, ObjectKind } from './object-kind';
 import { canCrossTerrain } from './terrain-slope';
 import type { TileCoord } from './tile-coord';
 import { isGroundLevel, WalkClass } from './walk-rules';
@@ -74,7 +74,7 @@ export class ObjectIndex {
     if (id === 0) return WalkClass.Ground;
     const kind = this.byId.get(id)?.kind;
     if (kind === undefined || kind === ObjectKind.Tree || kind === ObjectKind.Stump) return WalkClass.Ground;
-    if (kind === ObjectKind.Stairs || kind === ObjectKind.Gate) return WalkClass.Stairs;
+    if (kind === ObjectKind.Stairs || isGate(kind)) return WalkClass.Stairs;
     if (kind === ObjectKind.Tower || kind === ObjectKind.Keep) return WalkClass.Lookout;
     return kind === ObjectKind.Wall ? WalkClass.Top : WalkClass.Blocked;
   }

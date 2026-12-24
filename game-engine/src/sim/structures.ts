@@ -1,6 +1,6 @@
 // The hit points of every standing building that can be attacked.
 import type { MapObject } from './map-object';
-import { OBJECT_KINDS } from './object-kind';
+import { hitPointsAt } from './structure-levels';
 
 /** A building's current and full hit points. */
 export interface HitPoints {
@@ -11,28 +11,37 @@ export interface HitPoints {
 export class Structures {
   /** Current hit points by object id; ids only increase, so insertion order is ascending id order. */
   private readonly current = new Map<number, number>();
-  private readonly kinds = new Map<number, MapObject['kind']>();
+  /** Full hit points by object id. */
+  private readonly full = new Map<number, number>();
 
   /** Call for every object added to the world: an attackable building starts at its full hit points. */
   public added(object: MapObject): void {
-    const max = OBJECT_KINDS[object.kind].hitPoints;
+    const max = hitPointsAt(object.kind, object.level);
     if (max === 0) return;
     this.current.set(object.id, max);
-    this.kinds.set(object.id, object.kind);
+    this.full.set(object.id, max);
+  }
+
+  /** Call when research has improved the standing building `object`: it gains what its full hit points gain. */
+  public improved(object: MapObject): void {
+    const [current, before] = [this.current.get(object.id), this.full.get(object.id)];
+    if (current === undefined || before === undefined) return;
+    const max = hitPointsAt(object.kind, object.level);
+    this.current.set(object.id, current + max - before);
+    this.full.set(object.id, max);
   }
 
   /** Call for every object removed from the world. */
   public removed(object: MapObject): void {
     this.current.delete(object.id);
-    this.kinds.delete(object.id);
+    this.full.delete(object.id);
   }
 
   /** The building `id`'s hit points; null when it is not a standing attackable building. */
   public hitPoints(id: number): HitPoints | null {
     const current = this.current.get(id);
-    const kind = this.kinds.get(id);
-    if (current === undefined || kind === undefined) return null;
-    return { current, max: OBJECT_KINDS[kind].hitPoints };
+    const max = this.full.get(id);
+    return current === undefined || max === undefined ? null : { current, max };
   }
 
   /** True when `id` is a standing building that can be attacked. */
@@ -55,8 +64,7 @@ export class Structures {
   /** Each damaged building (below its full hit points) as [id, hit points], in ascending id order. */
   public *damaged(): Iterable<readonly [number, number]> {
     for (const [id, hp] of this.current) {
-      const kind = this.kinds.get(id);
-      if (kind !== undefined && hp < OBJECT_KINDS[kind].hitPoints) yield [id, hp];
+      if (hp < (this.full.get(id) ?? 0)) yield [id, hp];
     }
   }
 }

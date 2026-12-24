@@ -26,6 +26,7 @@ export const names: Names = {
     [ObjectKind.WheatFarm]: 'Wheat farm',
     [ObjectKind.Wall]: 'Wall',
     [ObjectKind.Gate]: 'Gate',
+    [ObjectKind.GreatGate]: 'Great gate',
     [ObjectKind.Tower]: 'Tower',
     [ObjectKind.Stump]: 'Stump',
     [ObjectKind.Stairs]: 'Stairs',

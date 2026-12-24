@@ -1,6 +1,6 @@
 // One realm's research: the technologies it has finished and the one it is working on.
 import type { ObjectKind } from './object-kind';
-import { TECHNOLOGIES, Technology, technologyUnlocking } from './technology';
+import { TECHNOLOGIES, Technology, technologyForBuilding, technologyUnlocking } from './technology';
 import type { UnitKind } from './unit-kind';
 
 /** What render, UI and the checksum may read of a realm's research. */
@@ -15,6 +15,8 @@ export interface ResearchView {
   readonly open: boolean;
   /** Whether soldiers of `kind` may be trained. */
   canTrain(kind: UnitKind): boolean;
+  /** Whether buildings of `kind` may be built. */
+  canBuild(kind: ObjectKind): boolean;
 }
 
 /** Why a technology cannot be started, whatever the stores hold. */
@@ -78,6 +80,12 @@ export class Research implements ResearchView {
   /** See `ResearchView.canTrain`. */
   public canTrain(kind: UnitKind): boolean {
     const needed = technologyUnlocking(kind);
+    return needed === null || this.finished.includes(needed);
+  }
+
+  /** See `ResearchView.canBuild`. */
+  public canBuild(kind: ObjectKind): boolean {
+    const needed = technologyForBuilding(kind);
     return needed === null || this.finished.includes(needed);
   }
 }

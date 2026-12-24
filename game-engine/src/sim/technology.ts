@@ -7,20 +7,23 @@ export const Technology = {
   SharpAxes: 1, Sawpit: 2, CropRotation: 3, HeavyPlough: 4, StoneHoist: 5, StoneSaws: 6, DeepShafts: 7, GreatBellows: 8,
   TemperedSpears: 9, MailHauberks: 10, BodkinArrows: 11, Longbows: 12, MasterArchers: 13, Crossbows: 14,
   TemperedPlate: 15, Destriers: 16,
+  ButtressedWalls: 17, DressedWalls: 18, SplayedTowers: 19, IronboundTowers: 20, IronGates: 21, GreatGatehouse: 22,
 } as const;
 export type Technology = (typeof Technology)[keyof typeof Technology];
 
-/** The two paths of the tree. */
-export type TechnologyPath = 'economy' | 'war';
+/** The paths of the tree, in display order. */
+export const TECHNOLOGY_PATHS = ['economy', 'war', 'defence'] as const;
+export type TechnologyPath = (typeof TECHNOLOGY_PATHS)[number];
 
 /**
- * What a finished technology does: raises every building of `kinds` or every soldier of `kind` to `level`, or lets the
- * realm train soldiers of `kind`.
+ * What a finished technology does: raises every building of `kinds` or every soldier of `kind` to `level`, lets the
+ * realm train soldiers of `kind`, or lets it build buildings of `kind`.
  */
 export type TechnologyEffect =
   | { readonly type: 'building'; readonly kinds: readonly ObjectKind[]; readonly level: number }
   | { readonly type: 'unit'; readonly kind: UnitKind; readonly level: number }
-  | { readonly type: 'unlock'; readonly kind: UnitKind };
+  | { readonly type: 'unlock'; readonly kind: UnitKind }
+  | { readonly type: 'construct'; readonly kind: ObjectKind };
 
 /** Static description of a technology. */
 export interface TechnologyInfo {
@@ -42,6 +45,8 @@ const building = (level: number, ...kinds: ObjectKind[]): TechnologyEffect =>
 const unit = (kind: UnitKind, level: number): TechnologyEffect => Object.freeze({ type: 'unit', kind, level });
 const unlock = (kind: UnitKind): TechnologyEffect => Object.freeze({ type: 'unlock', kind });
 
+const construct = (kind: ObjectKind): TechnologyEffect => Object.freeze({ type: 'construct', kind });
+
 const T = Technology;
 /** Frozen; tune by editing the source. A cost must fit the stores of an upgraded keep. */
 export const TECHNOLOGIES: Readonly<Record<Technology, TechnologyInfo>> = Object.freeze({
@@ -61,6 +66,12 @@ export const TECHNOLOGIES: Readonly<Record<Technology, TechnologyInfo>> = Object
   [T.Crossbows]: { path: 'war', row: 2, column: 1, needs: T.BodkinArrows, cost: resources(100, 0, 0, 40), ticks: 900, effect: unlock(UnitKind.Crossbowman) },
   [T.TemperedPlate]: { path: 'war', row: 3, column: 0, needs: null, cost: resources(40, 0, 0, 40), ticks: 400, effect: unit(UnitKind.Knight, 1) },
   [T.Destriers]: { path: 'war', row: 3, column: 1, needs: T.TemperedPlate, cost: resources(80, 0, 150, 40), ticks: 900, effect: unlock(UnitKind.MountedKnight) },
+  [T.ButtressedWalls]: { path: 'defence', row: 0, column: 0, needs: null, cost: resources(20, 80, 0), ticks: 300, effect: building(1, ObjectKind.Wall) },
+  [T.DressedWalls]: { path: 'defence', row: 0, column: 1, needs: T.ButtressedWalls, cost: resources(30, 140, 0, 20), ticks: 600, effect: building(2, ObjectKind.Wall) },
+  [T.SplayedTowers]: { path: 'defence', row: 1, column: 0, needs: null, cost: resources(30, 90, 0), ticks: 300, effect: building(1, ObjectKind.Tower) },
+  [T.IronboundTowers]: { path: 'defence', row: 1, column: 1, needs: T.SplayedTowers, cost: resources(40, 120, 0, 40), ticks: 600, effect: building(2, ObjectKind.Tower) },
+  [T.IronGates]: { path: 'defence', row: 2, column: 0, needs: null, cost: resources(50, 30, 0, 20), ticks: 300, effect: building(1, ObjectKind.Gate) },
+  [T.GreatGatehouse]: { path: 'defence', row: 2, column: 1, needs: T.IronGates, cost: resources(90, 130, 0, 40), ticks: 900, effect: construct(ObjectKind.GreatGate) },
 });
 
 /** Every technology, in display and checksum order. */
@@ -73,3 +84,14 @@ export function technologyUnlocking(kind: UnitKind): Technology | null {
     return effect.type === 'unlock' && effect.kind === kind;
   }) ?? null;
 }
+
+/** The technology that lets a realm build `kind`; null for a kind every realm can build. */
+export function technologyForBuilding(kind: ObjectKind): Technology | null {
+  return CONSTRUCTS.get(kind) ?? null;
+}
+
+/** The technology of each kind that needs one, looked up on every placement check. */
+const CONSTRUCTS = new Map<ObjectKind, Technology>(TECHNOLOGY_LIST.flatMap((id) => {
+  const { effect } = TECHNOLOGIES[id];
+  return effect.type === 'construct' ? [[effect.kind, id] as const] : [];
+}));

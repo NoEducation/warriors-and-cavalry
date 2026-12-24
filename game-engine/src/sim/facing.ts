@@ -1,5 +1,5 @@
 // Which way a turnable building faces: a Gate's passage, the side Stairs climb toward, a Tower's door.
-import { ObjectKind } from './object-kind';
+import { isGate, OBJECT_KINDS, ObjectKind } from './object-kind';
 
 /** The four compass sides, clockwise from north (north is -y, east is +x). */
 export const FACINGS = ['north', 'east', 'south', 'west'] as const;
@@ -11,9 +11,9 @@ export type Facing = (typeof FACINGS)[number];
 export type KindAt = (x: number, y: number) => ObjectKind | undefined;
 
 /** Kinds that carry a facing. */
-const TURNABLE: readonly ObjectKind[] = [ObjectKind.Gate, ObjectKind.Stairs, ObjectKind.Tower];
+const TURNABLE: readonly ObjectKind[] = [ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Stairs, ObjectKind.Tower];
 /** Kinds that make up a castle wall line; a gate next to one of them is turned to pass through the line. */
-const WALL_LINE_KINDS: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower];
+const WALL_LINE_KINDS: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower];
 /** The sides stairs look at for their wall, in this order, with the neighbour tile each side means. */
 const STAIRS_SIDES: ReadonlyArray<readonly [Facing, number, number]> = [
   ['north', 0, -1],
@@ -49,11 +49,15 @@ export function facesNorthSouth(facing: Facing): boolean {
  * west, east and south, with a Wall or Tower (north with none); anything else faces south.
  */
 export function autoFacing(kind: ObjectKind, tx: number, ty: number, kindAt: KindAt): Facing {
-  if (kind === ObjectKind.Gate) {
-    const besideWall = [tx - 1, tx + 1].some((x) => {
-      const neighbour = kindAt(x, ty);
-      return neighbour !== undefined && WALL_LINE_KINDS.includes(neighbour);
-    });
+  if (isGate(kind)) {
+    const { width, height } = OBJECT_KINDS[kind];
+    let besideWall = false;
+    for (let y = ty; y < ty + height; y++) {
+      for (const x of [tx - 1, tx + width]) {
+        const neighbour = kindAt(x, y);
+        if (neighbour !== undefined && WALL_LINE_KINDS.includes(neighbour)) besideWall = true;
+      }
+    }
     return besideWall ? 'north' : 'east';
   }
   if (kind === ObjectKind.Stairs) {
