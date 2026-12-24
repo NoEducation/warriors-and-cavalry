@@ -185,9 +185,17 @@ describe('building detail', () => {
     expect(Math.max(box.max.x, box.max.z)).toBeLessThanOrEqual(4 + EPSILON);
   });
 
+  it('keeps a fully improved, upgraded Keep in its footprint and within 10500 triangles', () => {
+    const keep = new BuildingMeshFactory().create(ObjectKind.Keep, undefined, {}, undefined, true, 3);
+    expect(triangleCount(keep)).toBeLessThanOrEqual(10500);
+    const box = new THREE.Box3().setFromObject(keep);
+    expect(Math.min(box.min.x, box.min.z)).toBeGreaterThanOrEqual(-EPSILON);
+    expect(Math.max(box.max.x, box.max.z)).toBeLessThanOrEqual(4 + EPSILON);
+  });
+
   it('leaves both roof walks of the Keep clear at the height soldiers stand', () => {
-    for (const upgraded of [false, true]) {
-      const keep = new BuildingMeshFactory().create(ObjectKind.Keep, undefined, {}, undefined, upgraded);
+    for (const [upgraded, level] of [[false, 0], [true, 0], [false, 3], [true, 3]] as const) {
+      const keep = new BuildingMeshFactory().create(ObjectKind.Keep, undefined, {}, undefined, upgraded, level);
       keep.updateMatrixWorld();
       for (const [dx, dy] of [[0, 0], [3, 3]]) {
         const roof = keepRoofAt(dx, dy, upgraded);

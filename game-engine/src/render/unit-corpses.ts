@@ -2,6 +2,7 @@
 // sinking slowly out of sight. Drawing only: the simulation removes the dead at once.
 import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/game-time';
+import { type ArmySkills, NO_SKILLS } from '../sim/army-skills';
 import type { Owner } from '../sim/owner';
 import type { UnitKind } from '../sim/unit-kind';
 
@@ -23,6 +24,8 @@ export interface Fallen {
   readonly owner: Owner;
   /** How far research had improved it when last seen; a change of gear shows on the body too. */
   level: number;
+  /** What its army had learned when last seen. */
+  skills: ArmySkills;
   /** Feet position when last drawn standing. */
   readonly position: THREE.Vector3;
   heading: number;
@@ -45,15 +48,16 @@ export class UnitCorpses {
    * Records that unit `id` is alive this frame; with `position` (null while it is out of sight), where it stands
    * and faces. Allocates only for a unit seen for the first time.
    */
-  public see(id: number, kind: UnitKind, owner: Owner, position: THREE.Vector3 | null, heading: number, level = 0): void {
+  public see(id: number, kind: UnitKind, owner: Owner, position: THREE.Vector3 | null, heading: number, level = 0, skills = NO_SKILLS): void {
     let entry = this.living.get(id);
     if (!entry) {
       if (!position) return;
-      entry = { kind, owner, level, position: position.clone(), heading, seenFrame: this.frame, deathTick: -1 };
+      entry = { kind, owner, level, skills, position: position.clone(), heading, seenFrame: this.frame, deathTick: -1 };
       this.living.set(id, entry);
     }
     entry.seenFrame = this.frame;
     entry.level = level;
+    entry.skills = skills;
     if (position) {
       entry.position.copy(position);
       entry.heading = heading;

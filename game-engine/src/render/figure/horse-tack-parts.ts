@@ -25,13 +25,17 @@ const bow = (z: number, width: number, top: number, lean: number): FigureProfile
   [-0.02, width, 0.044, COLORS.quiver], [0.5 * top, 0.96 * width, 0.034, COLORS.quiver], [0.82 * top, 0.74 * width, 0.03, COLORS.guard], [top, 0.4 * width, 0.02, COLORS.guard],
 ] });
 
-export const HORSE_TACK: PartShape = [
-  // The cloth's brass border, and a brass cross on each flank.
-  ...HALVES.map((half): ClothDrape => ({ ...half, color: null, trim: COLORS.guard })),
-  ...[-1, 1].flatMap((s) => [piece(s * 0.134, -0.235, 0.012, 0.026, 0.41, 0.57, COLORS.guard), piece(s * 0.1345, -0.235, 0.012, 0.13, 0.488, 0.514, COLORS.guard)]),
-  // Leather flaps down both sides, and the girth that holds them.
+/** The war saddle with its leather flaps and girth. */
+export const HORSE_SADDLE: PartShape = [
   { stations: [[-0.1, 0.121, 0.682, 0.53], [0, 0.125, 0.69, 0.47], [0.1, 0.124, 0.69, 0.5]], strips: 4, point: 0, fold: 0, color: COLORS.leather, trim: COLORS.belt, border: 0.014, lining: COLORS.belt } satisfies ClothDrape,
   { sides: 16, turn: FORWARD, at: [0, 0.528, 0.02], rings: [[0, 0.243, 0.272, COLORS.belt], [0.035, 0.243, 0.276, COLORS.belt]] },
   { sides: 14, rings: [[0.67, 0.18, 0.24, COLORS.quiver], [0.698, 0.17, 0.22, COLORS.quiver], [0.708, 0.1, 0.16, COLORS.quiver]] },
   bow(0.112, 0.16, 0.115, 0.12), bow(-0.112, 0.2, 0.14, -0.2),
+];
+
+export const HORSE_TACK: PartShape = [
+  // The cloth's brass border, and a brass cross on each flank.
+  ...HALVES.map((half): ClothDrape => ({ ...half, color: null, trim: COLORS.guard })),
+  ...[-1, 1].flatMap((s) => [piece(s * 0.134, -0.235, 0.012, 0.026, 0.41, 0.57, COLORS.guard), piece(s * 0.1345, -0.235, 0.012, 0.13, 0.488, 0.514, COLORS.guard)]),
+  ...HORSE_SADDLE,
 ];

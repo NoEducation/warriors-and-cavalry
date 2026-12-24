@@ -5,6 +5,7 @@ import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import { STAND_HEIGHTS, walkLift } from '../../sim/stand-height';
 import type { BuildingShape } from './building-shape';
 import type { FaceSpot } from './detail-parts';
+import { addKeepWorks } from './improvements/keep-works';
 import { addKeepCrown, FORE, HALL, type KeepRoof, loopAt, roofOf, TOWER } from './keep-parts';
 import { addKeepTower } from './keep-tower';
 import { addStringCourse } from './rough-battlements';
@@ -32,14 +33,15 @@ export function keepRoofAt(dx: number, dy: number, upgraded = false): KeepRoof {
 }
 
 export class KeepShape implements BuildingShape {
-  /** Creates a new Keep model (see `BuildingShape.build`); `upgraded` adds the corner tower. */
-  public build(upgraded = false): THREE.Mesh {
+  /** Creates a new Keep model (see `ImprovableShape.build`); `upgraded` adds the corner tower. */
+  public build(upgraded = false, level = 0): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.Keep];
     const shape = new ShapeBuilder().addFoundation(w, d, SHAPE_COLORS.mud, YARD);
     this.addHall(shape, upgraded);
     this.addButtresses(shape);
     this.addForebuilding(shape);
     if (upgraded) addKeepTower(shape);
+    if (level > 0) addKeepWorks(shape, upgraded, level);
     addBarrel(shape, 3.2, 3.6, YARD, 0.1, SALT + 1);
     addBarrel(shape, 2.95, 3.66, YARD, 0.085, SALT + 2);
     addLitter(shape, 0.5, 3.45, YARD, 0.8, 0.35, 8, SALT + 3);

@@ -3,8 +3,8 @@
 // stakes, with a spear rack, a straw target, a pell and a fire basket.
 import type * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
-import { addFireBasket, addKiteShield, addPell, addSpearRack, addTarget } from './arms-props';
-import type { BuildingShape } from './building-shape';
+import { addArmourStand, addFireBasket, addKiteShield, addPell, addSpearRack, addTarget } from './arms-props';
+import type { ImprovableShape } from './building-shape';
 import type { FaceSpot } from './detail-parts';
 import { addBoarding, addCrookedFrame } from './rough-frame';
 import { faceFrame, jitter } from './rough-geometry';
@@ -27,9 +27,9 @@ const PALISADE = { edge: 0.18, step: 0.125, radius: 0.056, height: 0.56, gate: [
 const YARD = 0.03;
 const SALT = 0xba2;
 
-export class BarracksShape implements BuildingShape {
-  /** Creates a new Barracks model (see `BuildingShape.build`). */
-  public build(): THREE.Mesh {
+export class BarracksShape implements ImprovableShape {
+  /** Creates a new Barracks model (see `ImprovableShape.build`); a level fills the yard with more to train on. */
+  public build(level = 0): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.Barracks];
     const shape = new ShapeBuilder().addFoundation(w, d, C.mud, YARD);
     this.addHall(shape);
@@ -40,6 +40,13 @@ export class BarracksShape implements BuildingShape {
     addPell(shape, 0.75, 2.4, YARD, SALT + 740);
     addFireBasket(shape, 2.1, 2.42, YARD, SALT + 760);
     addLitter(shape, 1.0, 1.6, YARD, 1.0, 1.1, 7, SALT + 780);
+    if (level > 0) {
+      addPell(shape, 1.12, 2.3, YARD, SALT + 900);
+      addPell(shape, 0.45, 2.05, YARD, SALT + 910);
+      addTarget(shape, 1.95, 1.75, YARD, SALT + 920);
+      addSpearRack(shape, 1.28, 1.6, YARD, 0.4, 4, SALT + 940);
+      addArmourStand(shape, 2.52, 2.3, YARD, SALT + 980);
+    }
     return shape.build();
   }
 
