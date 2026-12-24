@@ -3,7 +3,8 @@
 import type * as THREE from 'three';
 import { hash2 } from '../../sim/rng';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
-import type { BuildingShape } from './building-shape';
+import type { ImprovableShape } from './building-shape';
+import { addStoneHoist, addStoneSaws } from './improvements/quarry-works';
 import { jitter, roughBox } from './rough-geometry';
 import { addBasket } from './rough-props';
 import { addHewnBeam } from './rough-timber';
@@ -30,9 +31,9 @@ const BLOCKS: readonly BoxSpec[] = [
 const YARD = 0.03;
 const SALT = 0x91d;
 
-export class QuarryShape implements BuildingShape {
-  /** Creates a new Quarry model (see `BuildingShape.build`). */
-  public build(): THREE.Mesh {
+export class QuarryShape implements ImprovableShape {
+  /** Creates a new Quarry model (see `ImprovableShape.build`). */
+  public build(level = 0): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.Quarry];
     const shape = new ShapeBuilder().addFoundation(w, d, C.darkCutStone, YARD);
     STEPS.forEach((step, i) => this.addStep(shape, step, i));
@@ -46,6 +47,8 @@ export class QuarryShape implements BuildingShape {
       const [x, z] = [0.3 + 2.4 * hash2(SALT, i, 1), 2.06 + 0.7 * hash2(SALT, i, 2)];
       addRock(shape, x, YARD + 0.02, z, 0.035 + 0.045 * hash2(SALT, i, 3), i % 3 ? C.cutStone : C.darkCutStone, SALT + 440 + i);
     }
+    if (level >= 1) addStoneHoist(shape);
+    if (level >= 2) addStoneSaws(shape);
     return shape.build();
   }
 

@@ -5,7 +5,7 @@ import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import { SiegeWorkshopShape } from './buildings/siege-workshop-shape';
 import { BarracksShape } from './buildings/barracks-shape';
 import { buildingMaterial } from './buildings/building-material';
-import type { BuildingShape } from './buildings/building-shape';
+import type { ImprovableShape } from './buildings/building-shape';
 import { GateShape } from './buildings/gate-shape';
 import { HovelShape } from './buildings/hovel-shape';
 import { ArmourerShape } from './buildings/armourer-shape';
@@ -37,7 +37,7 @@ export class BuildingMeshFactory {
   private readonly gate = new GateShape();
   private readonly stairs = new StairsShape();
   private readonly wall = new WallShape();
-  private readonly shapes = new Map<ObjectKind, BuildingShape>([
+  private readonly shapes = new Map<ObjectKind, ImprovableShape>([
     [ObjectKind.Hovel, new HovelShape()],
     [ObjectKind.WoodcutterHut, new WoodcutterHutShape()],
     [ObjectKind.Quarry, new QuarryShape()],
@@ -56,19 +56,20 @@ export class BuildingMeshFactory {
    * `facing` turns a Gate (north or south: a north–south passage; east–west when left out), Stairs (the side they
    * climb toward; north when left out) and a Tower (the side its door faces; south when left out); it is ignored for
    * other kinds. `joins` reaches a Wall or Gate past its tile to meet a Tower; `parapets` are the sides a Wall has
-   * battlements on (all round when left out). Throws for kinds that are not buildings (trees).
+   * battlements on (all round when left out). `level` counts
+   * the improvements research has given the building (see `ImprovableShape.build`). Throws for kinds that are not buildings (trees).
    */
-  public create(kind: ObjectKind, facing?: Facing, joins: WallJoins = {}, parapets?: readonly Facing[], upgraded = false): THREE.Mesh {
-    const variant = JSON.stringify([kind, facing, joins, parapets, upgraded]);
+  public create(kind: ObjectKind, facing?: Facing, joins: WallJoins = {}, parapets?: readonly Facing[], upgraded = false, level = 0): THREE.Mesh {
+    const variant = JSON.stringify([kind, facing, joins, parapets, upgraded, level]);
     const known = this.made.get(variant);
     if (known) return new THREE.Mesh(known.clone(), buildingMaterial());
-    const mesh = this.shape(kind, facing, joins, parapets, upgraded);
+    const mesh = this.shape(kind, facing, joins, parapets, upgraded, level);
     this.made.set(variant, mesh.geometry.clone());
     return mesh;
   }
 
   /** Shapes a variant for the first time (see `create`). */
-  private shape(kind: ObjectKind, facing: Facing | undefined, joins: WallJoins, parapets: readonly Facing[] | undefined, upgraded: boolean): THREE.Mesh {
+  private shape(kind: ObjectKind, facing: Facing | undefined, joins: WallJoins, parapets: readonly Facing[] | undefined, upgraded: boolean, level: number): THREE.Mesh {
     if (kind === ObjectKind.Keep) return new KeepShape().build(upgraded);
     if (kind === ObjectKind.Gate) {
       return this.gate.build(facing !== undefined && facesNorthSouth(facing) ? 'northSouth' : 'eastWest', joins);
@@ -77,7 +78,7 @@ export class BuildingMeshFactory {
     if (kind === ObjectKind.Wall) return this.wall.build(joins, parapets);
     const shape = this.shapes.get(kind);
     if (!shape) throw new Error(`object kind ${kind} is not a building`);
-    const mesh = shape.build();
+    const mesh = shape.build(level);
     if (kind === ObjectKind.Tower && facing !== undefined && facing !== 'south') {
       const { width, height } = OBJECT_KINDS[kind];
       mesh.geometry.translate(-width / 2, 0, -height / 2).rotateY(TURN[facing]).translate(width / 2, 0, height / 2);

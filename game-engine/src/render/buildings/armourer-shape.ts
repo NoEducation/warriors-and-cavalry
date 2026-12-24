@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import { addArmourStand, addKiteShield, addSpear } from './arms-props';
-import type { BuildingShape } from './building-shape';
+import type { ImprovableShape } from './building-shape';
+import { addGreatBellows, addTallChimney } from './improvements/great-bellows';
 import type { FaceSpot } from './detail-parts';
 import { addCrookedFrame } from './rough-frame';
 import { faceFrame, roughBox } from './rough-geometry';
@@ -19,12 +20,14 @@ import { type BoxSpec, SHAPE_COLORS as C } from './shape-parts';
 const STONE: BoxSpec = { x0: 0.3, z0: 0.32, x1: 1.7, z1: 1.18, y0: 0, y1: 0.4 };
 const WALLS: BoxSpec = { ...STONE, y0: 0.4, y1: 0.88 };
 const DOOR: FaceSpot = { wall: STONE, face: 'south', along: 0.62, bottom: 0.05, width: 0.27, height: 0.6 };
+/** The chimney the great bellows need, through the back of the thatch. */
+const CHIMNEY: BoxSpec = { x0: 1.24, z0: 0.3, x1: 1.54, z1: 0.6, y0: 0.7, y1: 2.05 };
 const YARD = 0.03;
 const SALT = 0xa43;
 
-export class ArmourerShape implements BuildingShape {
-  /** Creates a new Armourer model (see `BuildingShape.build`). */
-  public build(): THREE.Mesh {
+export class ArmourerShape implements ImprovableShape {
+  /** Creates a new Armourer model (see `ImprovableShape.build`). */
+  public build(level = 0): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.Armourer];
     const shape = new ShapeBuilder().addFoundation(w, d, C.mud, YARD);
     const hole = { face: 'south', from: 0.44, to: 0.8, bottom: 0, top: 0.7 } as const;
@@ -45,6 +48,10 @@ export class ArmourerShape implements BuildingShape {
     for (const x of [0.36, 0.43]) addSpear(shape, x, 1.44, YARD, 0.78, 0.16, SALT + 340 + Math.round(x * 100));
     addBarrel(shape, 0.32, 1.68, YARD, 0.09, SALT + 350);
     addLitter(shape, 0.5, 1.35, YARD, 0.5, 0.4, 10, SALT + 360);
+    if (level >= 1) {
+      addTallChimney(shape, CHIMNEY, SALT + 500);
+      addGreatBellows(shape, 0.13, 0.8, SALT + 600);
+    }
     return shape.build();
   }
 

@@ -2,7 +2,8 @@
 // roof, with a log pile, a chopping block, a sawing trestle and split firewood in front.
 import type * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
-import type { BuildingShape } from './building-shape';
+import type { ImprovableShape } from './building-shape';
+import { addAxeYard, addSawpit } from './improvements/woodcutter-yard';
 import { addChoppingBlock, addLogPile } from './prop-parts';
 import { addLogWalls } from './rough-frame';
 import { addMasonry } from './rough-masonry';
@@ -19,9 +20,9 @@ const WALLS: BoxSpec = { x0: 0.32, z0: 0.35, x1: 1.68, z1: 1.2, y0: 0.12, y1: 0.
 const YARD = 0.03;
 const SALT = 0x2b7;
 
-export class WoodcutterHutShape implements BuildingShape {
-  /** Creates a new Woodcutter's hut model (see `BuildingShape.build`). */
-  public build(): THREE.Mesh {
+export class WoodcutterHutShape implements ImprovableShape {
+  /** Creates a new Woodcutter's hut model (see `ImprovableShape.build`). */
+  public build(level = 0): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.WoodcutterHut];
     const shape = new ShapeBuilder().addFoundation(w, d, SHAPE_COLORS.mud, YARD);
     addMasonry(shape, FOOTING, { salt: SALT, courseHeight: 0.12, stoneLength: 0.2, proud: 0.045 });
@@ -35,6 +36,8 @@ export class WoodcutterHutShape implements BuildingShape {
     addSplitLogs(shape, 1.71, 0.5, YARD, 0.12, 0.55, 5, SALT + 400);
     this.addTrestle(shape);
     addLitter(shape, 1.15, 1.4, YARD, 0.65, 0.4, 14, SALT + 440);
+    if (level >= 1) addAxeYard(shape);
+    if (level >= 2) addSawpit(shape);
     return shape.build();
   }
 

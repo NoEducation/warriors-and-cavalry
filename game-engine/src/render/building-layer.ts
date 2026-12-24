@@ -69,7 +69,7 @@ export class BuildingLayer implements WorldLayer {
   private add(world: World, object: MapObject): void {
     const info = OBJECT_KINDS[object.kind];
     if (!info.buildable) return;
-    const model = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object), object.upgraded);
+    const model = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object), object.upgraded, object.level);
     // Only the masonry shrinks. Keep the terrain bank fixed on sloping ground.
     const mesh = object.kind === ObjectKind.Wall ? new THREE.Group().add(model) : model;
     if (object.kind === ObjectKind.Wall) {

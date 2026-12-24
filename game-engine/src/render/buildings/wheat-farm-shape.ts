@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
-import type { BuildingShape } from './building-shape';
+import type { ImprovableShape } from './building-shape';
+import { addBeanRow, addPloughYard } from './improvements/farm-plots';
 import { facetGeometry, jitter, type Vec3 } from './rough-geometry';
 import { addBasket, addLitter, addSack } from './rough-props';
 import { addHewnBeam } from './rough-timber';
@@ -22,7 +23,7 @@ const GATE_SPANS: readonly number[] = [5];
 const SCARECROW = { x: 3.0, z: 1.0 } as const;
 const SALT = 0x3f7;
 
-export class WheatFarmShape implements BuildingShape {
+export class WheatFarmShape implements ImprovableShape {
   /** Height of the soil's top above the floor; the crop stands on it. */
   public static readonly soilTop = 0.05;
   /** Distance of the crop's edges from the footprint's edges, inside the fence. */
@@ -33,8 +34,8 @@ export class WheatFarmShape implements BuildingShape {
   /** The path from the gate in the front fence to the yard. */
   public static readonly path = Object.freeze({ west: 1.84, east: 2.16 });
 
-  /** Creates a new Wheat farm model (see `BuildingShape.build`). */
-  public build(): THREE.Mesh {
+  /** Creates a new Wheat farm model (see `ImprovableShape.build`). */
+  public build(level = 0): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.WheatFarm];
     const shape = new ShapeBuilder().addFoundation(w, d, C.bareEarth, WheatFarmShape.soilTop);
     const [a, bx, bz] = [FENCE.inset, w - FENCE.inset, d - FENCE.inset];
@@ -46,6 +47,8 @@ export class WheatFarmShape implements BuildingShape {
     for (const [i, [x, z]] of [[0.34, 3.5], [0.34, 3.32], [0.35, 3.14]].entries()) this.addSheaf(shape, x, z, SALT + 900 + i);
     addBasket(shape, 3.66, 3.45, WheatFarmShape.soilTop, 0.085, C.cropGold, SALT + 950);
     this.addYard(shape);
+    if (level >= 1) addBeanRow(shape, WheatFarmShape.soilTop);
+    if (level >= 2) addPloughYard(shape, WheatFarmShape.soilTop);
     const farm = shape.build();
     const mill = postMillGeometry();
     const whole = mergeGeometries([farm.geometry, mill]);

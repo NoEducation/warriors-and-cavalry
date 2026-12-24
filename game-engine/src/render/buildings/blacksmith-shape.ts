@@ -2,7 +2,8 @@
 // forge with glowing coals and a tapering stack, bellows, an anvil on a stump, a quench trough and a heap of charcoal.
 import * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
-import type { BuildingShape } from './building-shape';
+import type { ImprovableShape } from './building-shape';
+import { addGreatBellows, addTallChimney } from './improvements/great-bellows';
 import { addBoarding } from './rough-frame';
 import { faceFrame, roughBox } from './rough-geometry';
 import { addMasonry } from './rough-masonry';
@@ -21,15 +22,19 @@ const EAVES = 0.86;
 const YARD = 0.03;
 const SALT = 0x51d;
 
-export class BlacksmithShape implements BuildingShape {
-  /** Creates a new Blacksmith model (see `BuildingShape.build`). */
-  public build(): THREE.Mesh {
+export class BlacksmithShape implements ImprovableShape {
+  /** Creates a new Blacksmith model (see `ImprovableShape.build`). */
+  public build(level = 0): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.Blacksmith];
     const shape = new ShapeBuilder().addFoundation(w, d, SHAPE_COLORS.mud, YARD);
     addMasonry(shape, BACK, { salt: SALT, courseHeight: 0.2, stoneLength: 0.32, proud: 0.04 });
     this.addShed(shape);
     this.addForge(shape);
     this.addYard(shape);
+    if (level >= 1) {
+      addTallChimney(shape, { ...STACK, y0: STACK.y1 - 0.02, y1: 2.5 }, SALT + 500);
+      addGreatBellows(shape, 0.13, 1.4, SALT + 600);
+    }
     return shape.build();
   }
 

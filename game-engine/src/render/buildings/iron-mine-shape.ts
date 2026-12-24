@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { hash2 } from '../../sim/rng';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
-import type { BuildingShape } from './building-shape';
+import type { ImprovableShape } from './building-shape';
+import { addWindingFrame } from './improvements/mine-headframe';
 import { addBarrel, addBasket } from './rough-props';
 import { roughBox } from './rough-geometry';
 import { addHewnBeam } from './rough-timber';
@@ -22,9 +23,9 @@ const BOULDERS: ReadonlyArray<readonly [number, number, number, number]> = [
 const YARD = 0.03;
 const SALT = 0x1e7;
 
-export class IronMineShape implements BuildingShape {
-  /** Creates a new Iron mine model (see `BuildingShape.build`). */
-  public build(): THREE.Mesh {
+export class IronMineShape implements ImprovableShape {
+  /** Creates a new Iron mine model (see `ImprovableShape.build`). */
+  public build(level = 0): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.IronMine];
     const shape = new ShapeBuilder().addFoundation(w, d, C.mud, YARD);
     this.addOutcrop(shape);
@@ -39,6 +40,7 @@ export class IronMineShape implements BuildingShape {
     for (let i = 0; i < 5; i++) addRock(shape, bed.x0 + 0.1 + i * 0.08, bed.y1 + 0.05 + (i % 2) * 0.04, bed.z0 + 0.12 + (i % 3) * 0.05, 0.07, i % 2 ? C.rustOre : C.ore, SALT + 420 + i);
     addBasket(shape, 0.86, 1.68, YARD, 0.08, C.rustOre, SALT + 430);
     addBarrel(shape, 1.71, 1.2, YARD, 0.08, SALT + 440);
+    if (level >= 1) addWindingFrame(shape);
     return shape.build();
   }
 
