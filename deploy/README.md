@@ -33,14 +33,16 @@ sequenceDiagram
     VM-->>R: "game … -> abc1234, server … -> abc1234"
 ```
 
-- **Four pipelines.** **checks** runs by itself on every pull request and every push to `main`: the tests of both
-  projects, the smoke test and the deploy rehearsal. It builds nothing for the VM. The other three are started by hand
+- **Five pipelines.** **checks** runs by itself on every pull request and every push to `main`: the tests of both
+  projects, the smoke test and the deploy rehearsal. It builds nothing for the VM. The other four are started by hand
   (**Actions** tab):
   - **build** builds a commit of `main` into images, for the services you tick. The tag is the commit's 7-character
     short form.
   - **deploy** puts one tag on the VM for the services you tick (blank tag = the head of `main`); the others keep the
     tag they run. A rollback is a deploy of an older tag.
   - **tools** applies Caddy (its image, its Caddyfile) and the Aspire Dashboard.
+  - **opengame** uploads the single-player game to opengame.io, where you publish it by hand. It never touches the VM;
+    see **Publish to opengame.io**.
 - **No settings file on the VM.** Every setting and secret lives in the GitHub `production` environment (setup step
   6). A run sends them to `deploy.sh` over the SSH session's standard input; they are never written to the VM's disk.
 - **The deploy files come from `main` as it is now**, whatever the tags: a rollback runs today's `compose.yaml` with
@@ -78,7 +80,7 @@ the server and its operations port are reachable only from inside the Docker net
 | `scripts/lib.sh` | What both share: settings from standard input, the drain, the health check and Caddy reload |
 | `scripts/protocol-version.sh` | Reads the protocol version from the source, for the `wac.protocol` label |
 | `compose.smoke.yaml`, `scripts/smoke.sh`, `scripts/rehearse.sh` | CI's checks of the stack and of the deploy scripts; also runnable locally (Git Bash, Docker) |
-| `../.github/workflows/checks.yml`, `build.yml`, `deploy.yml`, `tools.yml` | The four pipelines; `../.github/actions/deploy-to-vm` is the SSH part `deploy` and `tools` share |
+| `../.github/workflows/checks.yml`, `build.yml`, `deploy.yml`, `tools.yml`, `opengame.yml` | The five pipelines; `../.github/actions/deploy-to-vm` is the SSH part `deploy` and `tools` share |
 
 ## One-time setup
 
@@ -325,6 +327,51 @@ A second environment (TEST) later: a GitHub environment `test` with the same nam
 `COMPOSE_PROJECT_NAME=wac-test`, `DEPLOY_DIR=/opt/wac-test`, its own `SITE_HOST` …), `test` added to the
 `environment` choice of `deploy.yml` and `tools.yml`, its folder and DNS name made once.
 
+## Publish to opengame.io
+
+opengame.io hosts static browser builds, not container images. The **opengame** pipeline therefore builds the tag's
+commit again as the single-player version (`npm run build:opengame`, described by `game-engine/opengame.json`) and
+uploads that. It needs no run of **build** first.
+
+**Set up once:**
+
+1. The game must exist on your OpenGame account. If it does not, upload it the first time from your own machine:
+
+   ```bash
+   # Installs OpenGame's command line tool and signs you in through the browser.
+   npm install -g @opengamehq/cli
+   opengame login
+
+   # Uploads the game, from game-engine/. Why: the pipeline only updates a game that already exists.
+   opengame deploy .
+   ```
+
+2. Get the game's id and a token for the pipeline:
+
+   ```bash
+   # Lists your games with their ids.
+   opengame games
+
+   # Opens the browser to make a token for this game that can upload but not publish. It is shown once.
+   opengame token create --name "GitHub deploys" --scopes deploy --game <id>
+   ```
+
+3. On GitHub, **Settings → Environments → New environment** `opengame`, with **Deployment branches and tags**: `main`
+   only. Add the secret `OPENGAME_TOKEN` (the token) and the variable `OPENGAME_GAME_ID` (the id).
+
+**Each release:** **Actions → opengame → Run workflow** with a `tag` (blank = the head of `main`). The run waits up to
+5 minutes for OpenGame's checks and links the release's page. OpenGame then reviews the release; when that passes, press
+**Publish** on that page. Until then players keep the version that is live.
+
+What to know:
+
+- **5 uploads in 24 hours** per account.
+- **Tags from before 15 December 2026** have no OpenGame build, so the run refuses them.
+- **To go back to an earlier version**, run `opengame rollback <release>` on your own machine (`opengame releases` lists
+  them). Uploading an older tag works too, but goes through review again.
+- **Exit code 6** means OpenGame no longer accepts the pinned version of its tool: raise `CLI_VERSION` in
+  `opengame.yml` in a pull request.
+
 ## Aspire Dashboard: live logs and metrics
 
 The dashboard shows what the server and the migrations send over OpenTelemetry, live: **structured logs** (filter by
@@ -438,6 +485,7 @@ On GitHub (**Actions**):
 | **deploy** with a tag and ticked services | Puts that tag on the VM for the ticked services; the others keep theirs. An older tag is a rollback (its images stay in ghcr.io) |
 | **deploy** with **force** | Deploys without waiting for matches (**cuts them**): an urgent fix, on purpose |
 | **tools** | Applies a new Caddy image (drains first, then restarts Caddy) and the dashboard. A changed Caddyfile is applied by every **tools** and **deploy** run, by a reload: matches keep going |
+| **opengame** with a tag | Builds that commit for opengame.io and uploads it; it goes live when you press **Publish** there |
 | A deploy while matches run | It waits up to `DRAIN_SECONDS` for them; if they outlast it, nothing changes, the server takes players again, and you run it again later |
 
 ## Check from outside
