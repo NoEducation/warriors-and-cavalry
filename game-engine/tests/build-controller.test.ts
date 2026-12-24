@@ -54,7 +54,7 @@ describe('BUILD_TOOLS', () => {
       ['Armourer', 'KeyM'],
       ['Demolish', 'KeyX'],
     ]);
-    expect(BUILD_TOOLS.slice(0, 14).map((e) => e.tool)).toEqual(
+    expect(BUILD_TOOLS.slice(0, 15).map((e) => e.tool)).toEqual(
       [
         ObjectKind.Keep,
         ObjectKind.Hovel,
@@ -63,6 +63,7 @@ describe('BUILD_TOOLS', () => {
         ObjectKind.WheatFarm,
         ObjectKind.Wall,
         ObjectKind.Gate,
+        ObjectKind.GreatGate,
         ObjectKind.Tower,
         ObjectKind.Stairs,
         ObjectKind.Barracks,
@@ -72,7 +73,7 @@ describe('BUILD_TOOLS', () => {
         ObjectKind.Armourer,
       ].map((kind) => ({ type: 'build', kind })),
     );
-    expect(BUILD_TOOLS[14].tool).toEqual(DEMOLISH);
+    expect(BUILD_TOOLS[15].tool).toEqual(DEMOLISH);
   });
 });
 
