@@ -1,78 +1,64 @@
-// The mounted knight's horse, its cloth, the rider's legs and the lance. Horse parts are in the horse's own space (feet
-// at y = 0, facing +z; neck and legs with their joint at the origin), the rider's legs in torso space, the lance in arm space.
+// The mounted knight's horse without its head and tack: a bay warhorse with black points and white feathered feet. Parts
+// are in the horse's own space (feet at y = 0, facing +z), those that move with their joint at the origin.
 import type { FigureProfile, Ring } from '../figure-profile';
-import { FIGURE_COLORS as COLORS, WHITE } from './figure-colors';
-import { PEASANT_JOINTS } from './figure-joints';
-import { piece, rod } from './part-piece';
+import { HORSE_CLOTH, HORSE_TACK } from './horse-tack-parts';
+import { HORSE_COAT as COAT } from './horse-coat';
+import { rod } from './part-piece';
 import { PeasantPart } from './peasant-part';
 
-const HAND = PEASANT_JOINTS.hand;
 const FORWARD = [Math.PI / 2, 0, 0] as const;
-const COAT = Object.freeze({ body: 0x4e3524, dark: 0x3a271a, mane: 0x1e1510, hoof: 0x1a1410, sock: 0xb8a88c });
 
-/** Where the horse's legs and neck join its body, the knee below the hip, and how high the rider's hips sit. */
+/**
+ * Where the legs, the neck and the tail join the body, the knee and the hock below the hip (the hock also behind it),
+ * and how high the rider's hips sit.
+ */
 export const HORSE_JOINTS = Object.freeze({
-  hipY: 0.44, hipSide: 0.068, frontZ: 0.2, hindZ: -0.22, kneeY: -0.21,
+  hipY: 0.44, hipSide: 0.07, frontZ: 0.2, hindZ: -0.225, kneeY: -0.21, hockZ: -0.055,
   neck: Object.freeze([0, 0.62, 0.24]) as readonly [number, number, number],
-  saddle: 0.68,
+  tail: Object.freeze([0, 0.615, -0.35]) as readonly [number, number, number],
+  saddle: 0.7,
 });
 
 /** The trunk from rump to chest: distance forward, width, depth and how far below the spine line it hangs. */
 const TRUNK = [
-  [-0.36, 0.08, 0.1, -0.03], [-0.335, 0.18, 0.2, -0.01], [-0.25, 0.228, 0.26, 0], [-0.1, 0.22, 0.246, 0.01],
-  [0.08, 0.224, 0.27, 0.012], [0.2, 0.206, 0.276, 0], [0.285, 0.15, 0.2, -0.02], [0.31, 0.06, 0.09, -0.03],
+  [-0.375, 0.06, 0.08, -0.035], [-0.355, 0.15, 0.17, -0.022], [-0.29, 0.222, 0.246, -0.01], [-0.19, 0.24, 0.264, -0.004], [-0.08, 0.224, 0.232, 0],
+  [0.04, 0.234, 0.262, 0.012], [0.15, 0.226, 0.292, 0.012], [0.24, 0.2, 0.276, 0], [0.305, 0.15, 0.2, -0.012], [0.338, 0.06, 0.09, -0.02],
 ] as const;
 
 export const HORSE_PARTS = {
   [PeasantPart.HorseBody]: [
     { sides: 16, turn: FORWARD, at: [0, 0.54, 0], rings: TRUNK.map(([z, w, d, sag]): Ring => [z, w, d, COAT.body, sag]) },
-    // The saddle with its high bow and back, and the tail.
-    { sides: 12, at: [0, 0, 0], rings: [[0.64, 0.24, 0.26, COLORS.belt], [0.675, 0.2, 0.24, COLORS.quiver], [0.69, 0.1, 0.16, COLORS.quiver]] },
-    piece(0, 0.125, 0.15, 0.03, 0.66, 0.75, COLORS.quiver, 0.7), piece(0, -0.13, 0.19, 0.03, 0.66, 0.77, COLORS.quiver, 0.75),
-    rod([0, 0.62, -0.33], [0, 0.55, -0.42], 0.03, 0.036, COAT.mane, 8), rod([0, 0.56, -0.41], [0, 0.24, -0.45], 0.04, 0.01, COAT.mane, 8),
+    // The two muscles of the chest.
+    ...[-1, 1].map((s): FigureProfile => ({ sides: 8, turn: FORWARD, at: [s * 0.046, 0.51, 0.25], rings: [[0, 0.11, 0.16, COAT.body], [0.06, 0.1, 0.14, COAT.body], [0.088, 0.04, 0.06, COAT.body]] })),
   ],
-  // A long cloth in the owner's colour from chest to rump, hanging in folds.
-  [PeasantPart.HorseCloth]: [
-    { sides: 32, folds: 14, rings: [
-      [0.27, 0.32, 0.77, COLORS.lining, -0.02, 0.04], [0.25, 0.345, 0.82, COLORS.guard, -0.02, 0.06], [0.275, 0.343, 0.815, WHITE, -0.02, 0.06],
-      [0.42, 0.325, 0.79, WHITE, -0.02, 0.03], [0.56, 0.31, 0.785, WHITE, -0.02], [0.645, 0.262, 0.75, WHITE, -0.02], [0.69, 0.15, 0.56, WHITE, -0.03],
-    ] },
-  ],
-  // Neck and head in one, with a steel face plate, ears, a mane and a bridle.
-  [PeasantPart.HorseNeck]: [
-    { sides: 14, turn: [0.62, 0, 0], rings: [
-      [-0.09, 0.1, 0.12, COAT.body], [-0.03, 0.15, 0.21, COAT.body], [0.08, 0.12, 0.18, COAT.body], [0.2, 0.094, 0.136, COAT.body], [0.3, 0.086, 0.11, COAT.body], [0.34, 0.04, 0.05, COAT.body],
-    ] },
-    { sides: 12, turn: [Math.PI / 2 + 0.75, 0, 0], at: [0, 0.27, 0.17], rings: [
-      [-0.06, 0.05, 0.06, COAT.body], [-0.03, 0.098, 0.112, COAT.body], [0.03, 0.1, 0.12, COAT.body], [0.12, 0.072, 0.086, COAT.dark], [0.21, 0.064, 0.07, COAT.dark], [0.25, 0.05, 0.05, COAT.mane], [0.262, 0.02, 0.02, COAT.mane],
-    ] },
-    { sides: 8, turn: [Math.PI / 2 + 0.75, 0, 0], at: [0, 0.29, 0.187], rings: [[-0.03, 0.04, 0.05, COLORS.plate], [0, 0.076, 0.09, COLORS.plate], [0.13, 0.046, 0.056, COLORS.plate], [0.16, 0.01, 0.02, COLORS.plate]] },
-    ...[-1, 1].flatMap((s): FigureProfile[] => [
-      rod([s * 0.03, 0.3, 0.13], [s * 0.04, 0.385, 0.12], 0.018, 0.004, COAT.body, 6),
-      rod([s * 0.036, 0.17, 0.3], [s * 0.09, 0.1, -0.02], 0.006, 0.006, COLORS.belt, 4),
-    ]),
-    ...[0, 1, 2, 3, 4].map((i) => rod([0, 0.09 + 0.055 * i, -0.055 + 0.036 * i], [0.03, 0.02 + 0.055 * i, -0.1 + 0.036 * i], 0.03, 0.012, COAT.mane, 6)),
-  ],
+  [PeasantPart.HorseCloth]: HORSE_CLOTH,
+  [PeasantPart.HorseTack]: HORSE_TACK,
+  // A front leg down to the knee.
   [PeasantPart.HorseLeg]: [{ sides: 10, rings: [
-    [-0.215, 0.046, 0.054, COAT.dark], [-0.19, 0.056, 0.064, COAT.dark], [-0.1, 0.07, 0.088, COAT.body], [-0.02, 0.092, 0.13, COAT.body], [0.05, 0.07, 0.1, COAT.body],
+    [-0.222, 0.046, 0.054, COAT.dark], [-0.2, 0.06, 0.068, COAT.dark, 0.004], [-0.17, 0.05, 0.058, COAT.dark], [-0.1, 0.066, 0.086, COAT.body],
+    [-0.02, 0.084, 0.13, COAT.body], [0.06, 0.07, 0.12, COAT.body], [0.1, 0.03, 0.05, COAT.body],
   ] }],
+  // A hind leg down to the hock: a heavy thigh over a gaskin that slants back.
+  [PeasantPart.HorseThigh]: [{ sides: 12, rings: [
+    [-0.222, 0.044, 0.056, COAT.dark, -0.056], [-0.2, 0.052, 0.078, COAT.dark, -0.062], [-0.165, 0.046, 0.06, COAT.dark, -0.042], [-0.1, 0.074, 0.112, COAT.body, 0],
+    [-0.03, 0.1, 0.17, COAT.body, 0.018], [0.05, 0.104, 0.19, COAT.body, 0.002], [0.11, 0.05, 0.1, COAT.body, -0.01],
+  ] }],
+  // Any leg below the knee or hock: a black cannon, a white fetlock with long hair, and a hoof set forward.
   [PeasantPart.HorseShin]: [
-    { sides: 8, rings: [[-0.19, 0.05, 0.056, COAT.sock, 0.004], [-0.13, 0.036, 0.044, COAT.sock], [-0.05, 0.036, 0.046, COAT.dark], [0, 0.052, 0.058, COAT.dark], [0.02, 0.03, 0.036, COAT.dark]] },
-    { sides: 8, rings: [[-0.23, 0.07, 0.084, COAT.hoof, 0.01], [-0.185, 0.052, 0.06, COAT.hoof, 0.004]] },
+    { sides: 8, rings: [
+      [-0.19, 0.036, 0.042, COAT.sock, 0.01], [-0.165, 0.046, 0.052, COAT.sock], [-0.13, 0.035, 0.043, COAT.sock], [-0.105, 0.034, 0.043, COAT.dark],
+      [-0.04, 0.038, 0.047, COAT.dark], [0, 0.054, 0.062, COAT.dark], [0.022, 0.03, 0.036, COAT.dark],
+    ] },
+    { sides: 16, folds: 8, rings: [[-0.212, 0.074, 0.088, COAT.sock, 0, 0.3], [-0.18, 0.062, 0.072, COAT.sock, -0.002, 0.16], [-0.146, 0.036, 0.044, COAT.sock]] },
+    { sides: 10, rings: [[-0.23, 0.07, 0.088, COAT.hoof, 0.018], [-0.19, 0.05, 0.058, COAT.hoof, 0.012]] },
   ],
-  // The rider's legs in mail and plate, astride and forward, in stirrups.
-  [PeasantPart.RiderLegs]: [-1, 1].flatMap((s) => [
-    rod([s * 0.05, 0.0, 0.0], [s * 0.15, -0.07, 0.15], 0.058, 0.046, COLORS.mail, 10),
-    rod([s * 0.15, -0.055, 0.15], [s * 0.152, -0.085, 0.165], 0.05, 0.046, COLORS.plate, 8),
-    rod([s * 0.152, -0.08, 0.155], [s * 0.168, -0.27, 0.11], 0.045, 0.032, COLORS.plateDark, 10),
-    piece(s * 0.17, 0.15, 0.06, 0.14, -0.315, -0.27, COLORS.plate, 0.8),
-    piece(s * 0.17, 0.14, 0.08, 0.05, -0.326, -0.315, COLORS.guard),
-  ]),
-  // A long lance with a flared guard and a bright head.
-  [PeasantPart.Lance]: [
-    rod([0, HAND, -0.3], [0, HAND, -0.02], 0.02, 0.016, COLORS.handle, 8),
-    rod([0, HAND, 0.05], [0, HAND, 0.11], 0.052, 0.02, COLORS.plate, 10),
-    rod([0, HAND, -0.02], [0, HAND, 0.95], 0.019, 0.011, 0xc9b48a, 8),
-    { sides: 4, turn: FORWARD, at: [0, HAND, 0.94], rings: [[0, 0.028, 0.028, COLORS.blade], [0.03, 0.044, 0.03, COLORS.blade], [0.13, 0.003, 0.003, COLORS.blade]] },
+  // A long tail that arches off the rump and falls in locks.
+  [PeasantPart.HorseTail]: [
+    { sides: 10, rings: [
+      [-0.43, 0.008, 0.012, COAT.mane, -0.1], [-0.36, 0.044, 0.05, COAT.mane, -0.122], [-0.25, 0.07, 0.076, COAT.mane, -0.13], [-0.13, 0.066, 0.066, COAT.mane, -0.115, 0, 0.12],
+      [-0.05, 0.054, 0.052, COAT.mane, -0.085, 0, 0.5], [-0.012, 0.046, 0.044, COAT.mane, -0.045, 0, 1.1], [0, 0.036, 0.036, COAT.mane, 0.02, 0, 1.4],
+    ] },
+    ...[[-0.026, -0.4, -0.09], [0.028, -0.37, -0.1], [0.012, -0.41, -0.15], [-0.014, -0.35, -0.165]].map(([x, y, z], i) =>
+      rod([0.8 * x, -0.12, -0.125], [1.4 * x, y, z], 0.022, 0.004, i % 2 ? COAT.maneLight : COAT.mane, 6)),
   ],
 } as const;

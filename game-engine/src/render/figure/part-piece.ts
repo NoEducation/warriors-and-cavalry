@@ -1,5 +1,6 @@
 // The building blocks of figure parts: plain boxes, rounded profiles, and round rods between two points.
 import * as THREE from 'three';
+import type { ClothDrape } from '../cloth-drape';
 import type { FigureProfile } from '../figure-profile';
 
 /** One box of a part, centred on (cx, cz), from y0 to y1; `taper` scales its top face (1 for a plain box). */
@@ -15,7 +16,7 @@ export interface PartPiece {
 }
 
 /** Everything one part is built of. */
-export type PartShape = readonly (PartPiece | FigureProfile)[];
+export type PartShape = readonly (PartPiece | FigureProfile | ClothDrape)[];
 /** A point in a part's own space. */
 export type PartPoint = readonly [x: number, y: number, z: number];
 

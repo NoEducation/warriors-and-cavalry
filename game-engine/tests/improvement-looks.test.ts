@@ -70,7 +70,8 @@ describe('the look of improvements', () => {
     layer.update(world, 0);
     const parts = shown(layer);
     expect(parts.get('unit-horsebody')).toBe(1);
-    expect(parts.get('unit-horseleg')).toBe(4);
+    expect([parts.get('unit-horseleg'), parts.get('unit-horsethigh'), parts.get('unit-horseshin')]).toEqual([2, 2, 4]);
+    for (const part of ['unit-horsetail', 'unit-horseplume', 'unit-pennon']) expect(parts.get(part)).toBe(1);
     expect(parts.get('unit-riderlegs')).toBe(1);
     expect(parts.has('unit-leg')).toBe(false);
     knight.hitPoints = 0;

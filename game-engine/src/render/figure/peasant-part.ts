@@ -51,5 +51,11 @@ export const PeasantPart = {
   HorseNeck: 46,
   HorseLeg: 47,
   HorseShin: 48,
+  HorseThigh: 49,
+  HorseTail: 50,
+  HorsePlume: 51,
+  Pennon: 52,
+  HorseTack: 53,
+  HorseHead: 54,
 } as const;
 export type PeasantPart = (typeof PeasantPart)[keyof typeof PeasantPart];

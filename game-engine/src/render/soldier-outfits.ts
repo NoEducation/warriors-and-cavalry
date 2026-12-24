@@ -44,7 +44,7 @@ const OUTFITS: ReadonlyMap<UnitKind, readonly (readonly Gear[])[]> = new Map([
   [UnitKind.Berserker, [[gear(PeasantPart.Mane, 'head'), gear(PeasantPart.Mantle, 'torso'), gear(PeasantPart.WarAxe, 'tool')]]],
   [UnitKind.Knight, [[...KNIGHT, SWORD], [...KNIGHT, ...KNIGHT_COLOURS, SWORD]]],
   [UnitKind.Crossbowman, [[KETTLE_HAT, GAMBESON, gear(PeasantPart.Pavise, 'torso', 'shield'), gear(PeasantPart.Crossbow, 'tool')]]],
-  [UnitKind.MountedKnight, [[...KNIGHT, ...KNIGHT_COLOURS, gear(PeasantPart.Lance, 'tool')]]],
+  [UnitKind.MountedKnight, [[...KNIGHT, ...KNIGHT_COLOURS, gear(PeasantPart.Lance, 'tool'), gear(PeasantPart.Pennon, 'tool', 'banner')]]],
 ]);
 
 /** The gear of a soldier of `kind` at `level` (the best there is, past the last); none for siege engines. */

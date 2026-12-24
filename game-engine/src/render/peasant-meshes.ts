@@ -21,11 +21,13 @@ const TINTED: readonly PeasantPart[] = [
   PeasantPart.Surcoat,
   PeasantPart.Pavise,
   PeasantPart.HorseCloth,
+  PeasantPart.HorsePlume,
+  PeasantPart.Pennon,
 ];
 /** Parts every peasant has two of. */
 const PAIRED: readonly PeasantPart[] = [PeasantPart.Leg, PeasantPart.Shin, PeasantPart.Arm, PeasantPart.Forearm];
-/** Parts a horse has four of. */
-const QUADRUPLE: readonly PeasantPart[] = [PeasantPart.HorseLeg, PeasantPart.HorseShin];
+/** How many of a part a horse has, where it is not one. */
+const HORSE_COUNTS: ReadonlyMap<PeasantPart, number> = new Map([[PeasantPart.HorseLeg, 2], [PeasantPart.HorseThigh, 2], [PeasantPart.HorseShin, 4]]);
 /** A soldier's gear, which peasants never carry. */
 const SOLDIER_GEAR: readonly PeasantPart[] = [
   PeasantPart.Jerkin,
@@ -60,6 +62,12 @@ const SOLDIER_GEAR: readonly PeasantPart[] = [
   PeasantPart.HorseNeck,
   PeasantPart.HorseLeg,
   PeasantPart.HorseShin,
+  PeasantPart.HorseThigh,
+  PeasantPart.HorseTail,
+  PeasantPart.HorsePlume,
+  PeasantPart.Pennon,
+  PeasantPart.HorseTack,
+  PeasantPart.HorseHead,
 ];
 /** The parts peasants are drawn from. */
 export const PEASANT_PARTS: readonly PeasantPart[] = Object.values(PeasantPart).filter((p) => !SOLDIER_GEAR.includes(p));
@@ -164,7 +172,7 @@ export class PeasantMeshes {
 
   private createMeshes(): void {
     for (const part of this.parts) {
-      const room = (QUADRUPLE.includes(part) ? 4 : PAIRED.includes(part) ? 2 : 1) * this.capacity;
+      const room = (HORSE_COUNTS.get(part) ?? (PAIRED.includes(part) ? 2 : 1)) * this.capacity;
       const mesh = new THREE.InstancedMesh(this.geometries.get(part)!, this.material, room);
       mesh.name = `${this.prefix}-${PART_NAMES.get(part)!.toLowerCase()}`;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

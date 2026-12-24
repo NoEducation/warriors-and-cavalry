@@ -27,6 +27,7 @@ export class SoldierFigure {
   private readonly rig = new PeasantRig();
   private readonly parts = this.rig.createMatrices();
   private readonly tint = new THREE.Color();
+  private readonly plume = new THREE.Color();
   private readonly horse: HorseFigure;
   private readonly lift = new THREE.Matrix4();
   private readonly lying = new THREE.Matrix4();
@@ -46,7 +47,7 @@ export class SoldierFigure {
   public draw(look: SoldierLook, body: THREE.Matrix4, pose: Pose, knife: boolean, distance: number | null, time: number): void {
     const mounted = isMounted(look.kind);
     if (mounted) {
-      this.horse.draw(body, distance, time, this.tint.set(playerPalette(look.owner).tunic));
+      this.drawHorse(look.owner, body, distance, time);
       body.multiply(this.lift.makeTranslation(0, HORSE_JOINTS.saddle - PEASANT_JOINTS.hip, 0));
     }
     this.push(look, body, pose, knife, mounted);
@@ -58,9 +59,15 @@ export class SoldierFigure {
       this.place.copy(at);
       this.place.y += HORSE_CONFIG.lyingLift;
       this.lying.compose(this.place, this.turn.copy(heading).multiply(this.roll), ONE);
-      this.horse.draw(this.lying, null, 0, this.tint.set(playerPalette(look.owner).tunic));
+      this.drawHorse(look.owner, this.lying, null, 0);
     }
     this.push(look, body, pose, false, false);
+  }
+
+  /** Draws `owner`'s horse in its colours; see `HorseFigure.draw`. */
+  private drawHorse(owner: Owner, body: THREE.Matrix4, distance: number | null, time: number): void {
+    const { tunic, banner } = playerPalette(owner);
+    this.horse.draw(body, distance, time, this.tint.set(tunic), this.plume.set(banner));
   }
 
   /** Poses the rig on `body` and pushes the body and the outfit; a rider's legs are astride. */
