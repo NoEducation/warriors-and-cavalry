@@ -26,13 +26,17 @@ export class TechnologyDetail {
 
   /** Builds the details inside `parent`, words bound in `texts`; `onStart` runs when the research button is pressed. */
   public constructor(parent: HTMLElement, private readonly texts: TextScope, onStart: () => void) {
-    const root = parent.appendChild(document.createElement('section'));
-    root.className = 'detail';
-    root.setAttribute('aria-live', 'polite');
-    this.picture = root.appendChild(document.createElement('span'));
+    const section = parent.appendChild(document.createElement('section'));
+    section.className = 'detail';
+    section.setAttribute('aria-live', 'polite');
+    const intro = section.appendChild(document.createElement('div'));
+    intro.className = 'intro';
+    this.picture = intro.appendChild(document.createElement('span'));
     this.picture.className = 'picture';
-    this.name = root.appendChild(document.createElement('h2'));
-    this.about = root.appendChild(document.createElement('p'));
+    this.name = intro.appendChild(document.createElement('h2'));
+    this.about = intro.appendChild(document.createElement('p'));
+    const root = section.appendChild(document.createElement('div'));
+    root.className = 'terms';
     texts.bind(root.appendChild(document.createElement('h3')), (m) => m.technology.effects);
     const list = root.appendChild(document.createElement('ul'));
     for (let i = 0; i < EFFECT_ROWS; i++) this.effects.push(list.appendChild(document.createElement('li')));

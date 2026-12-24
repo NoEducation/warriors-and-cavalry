@@ -34,8 +34,8 @@ export const HORSE_PARTS = {
   // A long cloth in the owner's colour from chest to rump, hanging in folds.
   [PeasantPart.HorseCloth]: [
     { sides: 32, folds: 14, rings: [
-      [0.27, 0.29, 0.72, COLORS.lining, -0.02, 0.05], [0.25, 0.32, 0.77, COLORS.guard, -0.02, 0.07], [0.275, 0.318, 0.766, WHITE, -0.02, 0.07],
-      [0.42, 0.296, 0.735, WHITE, -0.02, 0.04], [0.56, 0.276, 0.72, WHITE, -0.02], [0.64, 0.22, 0.65, WHITE, -0.02], [0.678, 0.12, 0.5, WHITE, -0.03],
+      [0.27, 0.32, 0.77, COLORS.lining, -0.02, 0.04], [0.25, 0.345, 0.82, COLORS.guard, -0.02, 0.06], [0.275, 0.343, 0.815, WHITE, -0.02, 0.06],
+      [0.42, 0.325, 0.79, WHITE, -0.02, 0.03], [0.56, 0.31, 0.785, WHITE, -0.02], [0.645, 0.262, 0.75, WHITE, -0.02], [0.69, 0.15, 0.56, WHITE, -0.03],
     ] },
   ],
   // Neck and head in one, with a steel face plate, ears, a mane and a bridle.

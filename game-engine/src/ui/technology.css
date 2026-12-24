@@ -13,7 +13,7 @@
   box-sizing: border-box;
   width: min(1240px, 96vw);
   max-height: 94dvh;
-  padding: 16px 18px 18px;
+  padding: 12px 18px 18px;
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--bronze) var(--oak-darkest);
@@ -28,7 +28,7 @@
   border-bottom: 1px solid var(--bronze);
 }
 .technology-dialog h1 { flex: 1; font-size: 26px; color: var(--gold); }
-.technology-dialog :is(.stores, .stores > span, .costs, .costs > span) { display: flex; align-items: center; gap: 4px; }
+.technology-dialog :where(.stores, .stores > span, .costs, .costs > span) { display: flex; align-items: center; gap: 4px; }
 .technology-dialog .stores { flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; }
 .technology-dialog :is(.stores, .costs) .icon { width: 20px; height: 20px; }
 .technology-dialog .close {
@@ -45,10 +45,11 @@
 
 .technology-dialog .grid {
   --gap: 22px;
+  --row-gap: 22px;
   display: grid;
   grid-auto-rows: 1fr;
   grid-auto-columns: 1fr;
-  gap: var(--gap);
+  gap: var(--row-gap) var(--gap);
 }
 .technology-dialog .node {
   position: relative;
@@ -103,7 +104,7 @@
   top: auto;
   bottom: calc(50% - 2px);
   width: calc(50% + var(--gap));
-  height: calc(50% + var(--gap));
+  height: calc(50% + var(--row-gap));
   background: none;
   border: solid var(--gold);
   border-width: 0 0 4px 4px;
@@ -113,21 +114,23 @@
 
 .technology-dialog .detail {
   box-sizing: border-box;
-  flex: 0 0 290px;
+  flex: 0 0 270px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   padding: 14px;
   background: var(--shadow-50);
   border: 1px solid var(--bronze-faint);
   border-radius: 5px;
 }
+.technology-dialog :is(.intro, .terms) { display: flex; flex-direction: column; gap: 8px; }
+.technology-dialog .terms { flex: 1; }
 .technology-dialog .detail .picture { align-self: center; }
 .technology-dialog .detail .picture .icon { width: 84px; height: 84px; }
 .technology-dialog .detail h2 { font-size: 21px; color: var(--gold); text-align: center; }
 .technology-dialog .detail p { font-size: 14px; line-height: 1.4; }
 .technology-dialog .detail h3 { font-size: 13px; color: var(--parchment-dim); }
-.technology-dialog .detail ul { padding-left: 16px; font-size: 14px; line-height: 1.45; }
+.technology-dialog .detail ul { min-height: 7.25em; padding-left: 16px; font-size: 14px; line-height: 1.45; }
 .technology-dialog .detail li[hidden], .technology-dialog .costs > span[hidden] { display: none; }
 .technology-dialog .costs { flex-wrap: wrap; gap: 6px 12px; }
 .technology-dialog .costs .short { color: var(--danger); }
@@ -135,9 +138,20 @@
 .technology-dialog .detail .primary { min-height: 40px; font-size: 16px; }
 .technology-dialog .detail .primary:disabled { cursor: default; opacity: 0.6; }
 
-@media (max-width: 1080px) {
+/* Too narrow for three columns: the details go below, in two columns, and stay in view while the tree scrolls. */
+@media (max-width: 1140px) {
   .technology-dialog .body { flex-direction: column; }
-  .technology-dialog .detail { flex-basis: auto; }
+  .technology-dialog .grid { --row-gap: 10px; }
+  .technology-dialog .node { min-height: 65px; }
+  .technology-dialog .detail {
+    position: sticky;
+    bottom: -18px;
+    flex: none;
+    flex-direction: row;
+    background: var(--oak-darkest);
+  }
+  .technology-dialog :is(.intro, .terms) { flex: 1; min-width: 0; }
+  .technology-dialog .detail .picture .icon { width: 56px; height: 56px; }
 }
 @media (max-width: 760px) {
   .technology-dialog .tree { grid-template-columns: 1fr; }

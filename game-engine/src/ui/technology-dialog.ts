@@ -32,6 +32,7 @@ export class TechnologyDialog {
     tree.className = 'tree';
     for (const path of PATHS) this.addPath(tree, texts, path);
     this.detail = new TechnologyDetail(body, texts, () => onStart(this.selected));
+    if (!('closedBy' in (dialog as object))) dialog.addEventListener('click', (event) => this.closeOutside(event));
     // Keys stay in the dialog: they must not build, pan the camera or open the game menu behind it.
     dialog.addEventListener('keydown', (event) => {
       event.stopPropagation();
@@ -71,6 +72,13 @@ export class TechnologyDialog {
       if (store.textContent !== amount) store.textContent = amount;
     }
     this.detail.update(this.selected, research, economy);
+  }
+
+  /** Closes on a click beside the dialog's box, for browsers without `closedby`. */
+  private closeOutside({ target, clientX, clientY }: MouseEvent): void {
+    if (target !== this.dialog) return;
+    const { left, right, top, bottom } = this.dialog.getBoundingClientRect();
+    if (clientX < left || clientX > right || clientY < top || clientY > bottom) this.close();
   }
 
   private addHeader(dialog: HTMLElement, texts: TextScope): void {

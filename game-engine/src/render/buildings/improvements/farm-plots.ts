@@ -28,8 +28,8 @@ export function addBeanRow(shape: ShapeBuilder, soil: number): void {
       shape.add(leaf.translate(x + 0.016 * (k % 2 ? 1 : -1), soil + 0.1 + k * 0.15, z + 0.03 * (hash2(SALT, i, k) - 0.5)), shadeVariant(LEAF, SALT, i * 4 + k, 0.35), LEAF);
     }
   }
-  const heap = new THREE.IcosahedronGeometry(0.2, 1).scale(1.25, 0.75, 0.9);
-  shape.add(heap.translate(1.42, soil + 0.02, 3.88 - 0.08), C.foundation, C.mud);
+  const heap = new THREE.IcosahedronGeometry(0.17, 1).scale(1.4, 0.8, 0.9);
+  shape.add(heap.translate(1.42, soil + 0.02, 3.88 - 0.08), C.rottenThatch, C.mud);
   for (const [i, side] of [1.14, 1.68].entries()) shape.add(roughBox({ x0: side, x1: side + 0.03, z0: 3.62, z1: 3.97, y0: 0, y1: 0.2 }, 0.01, SALT + 40 + i), C.oldBoard);
 }
 
