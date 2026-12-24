@@ -1,0 +1,91 @@
+# Uploads the game to opengame.io, started by hand from the Actions tab: give a tag, like deploy.yml. OpenGame hosts
+# static browser builds, not container images, so the tag's commit is built again here, as the single-player version
+# (npm run build:opengame). The token can only upload: OpenGame reviews the release, then it waits until the owner
+# presses Publish on opengame.io. Runs in the GitHub environment opengame (deploy/README.md). Nothing touches the VM.
+name: opengame
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to upload, a commit on main (blank = the head of main)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+# One upload at a time; a second waits.
+concurrency:
+  group: opengame
+  cancel-in-progress: false
+
+jobs:
+  opengame:
+    name: opengame
+    runs-on: ubuntu-latest
+    environment: opengame
+    env:
+      # Pinned, because it runs with the token. OpenGame refuses versions that are too old (exit code 6): raise it then.
+      CLI_VERSION: 0.13.34
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The settings, and the tag's commit
+        id: tag
+        env:
+          TAG: ${{ inputs.tag }}
+          GAME_ID: ${{ vars.OPENGAME_GAME_ID }}
+          HAS_TOKEN: ${{ secrets.OPENGAME_TOKEN != '' }}
+        run: |
+          [[ -n "$GAME_ID" && "$HAS_TOKEN" == true ]] || { echo "::error::set OPENGAME_GAME_ID and OPENGAME_TOKEN in the GitHub environment opengame (deploy/README.md)"; exit 1; }
+          tag="${TAG:-$(git rev-parse HEAD)}"
+          [[ "$tag" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::give a commit (7 to 40 hex characters)"; exit 1; }
+          git merge-base --is-ancestor "$tag" origin/main || { echo "::error::$tag is not on main"; exit 1; }
+          git checkout --quiet --detach "$tag"
+          [[ -f game-engine/opengame.json ]] || { echo "::error::$tag is from before the game had an OpenGame build"; exit 1; }
+          echo "tag=$(git rev-parse HEAD | cut -c1-7)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Built without the token, so no dependency's code can read it.
+      - name: Build the OpenGame version
+        working-directory: game-engine
+        env:
+          BUILD_ID: ${{ steps.tag.outputs.tag }}
+        run: |
+          npm ci
+          npm run build:opengame
+      - name: Install OpenGame's command line tool
+        run: npm install --global --ignore-scripts "@opengamehq/cli@$CLI_VERSION"
+      - name: Upload, and wait for OpenGame's checks
+        working-directory: game-engine
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          GAME_ID: ${{ vars.OPENGAME_GAME_ID }}
+          OPENGAME_TOKEN: ${{ secrets.OPENGAME_TOKEN }}
+        run: |
+          # Linking first: an unlinked folder would mean a new game.
+          opengame link --game "$GAME_ID" --json > /dev/null || { echo "::error::OpenGame refused the game id or the token"; exit 1; }
+          result="$RUNNER_TEMP/opengame.json"
+          status=0
+          opengame deploy . --no-build --wait --json > "$result" || status=$?
+          # Only these fields: the full answer holds the private preview's link, and this log is public.
+          jq '{state: .data.state, release: .data.releaseId, code, message, findings: (.findings // [])}' "$result"
+          page="$(jq -r '[.data.deploymentUrl, .url] | map(strings | select(startswith("https://opengame.io/"))) | first // "https://opengame.io"' "$result")"
+          if [[ "$(jq -r '.code // ""' "$result")" == checks_pending ]] || { (( status == 0 )) && [[ "$(jq -r '.data.done' "$result")" != true ]]; }; then
+            echo "::warning::uploaded, but OpenGame's checks are still running: $page"
+            outcome="uploaded; OpenGame's checks are still running"
+          elif (( status != 0 )); then
+            echo "::error::OpenGame did not accept $TAG (exit code $status): $page"
+            exit "$status"
+          else
+            outcome="uploaded, and OpenGame's checks passed"
+          fi
+          {
+            echo "### \`$TAG\` $outcome"
+            echo "Not live yet. Once OpenGame's review passes, press Publish on [the release's page]($page)."
+          } >> "$GITHUB_STEP_SUMMARY"
