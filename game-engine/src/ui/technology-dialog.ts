@@ -1,20 +1,18 @@
-// The technology tree in a modal dialog: both paths with every technology and its state, and the details of the
-// selected one. The game goes on behind it; the browser keeps the keyboard inside.
+// The technology tree in a modal dialog: a tab for each path with its technologies, and the details of the selected one. The game goes on behind it; the browser keeps the keyboard inside.
 import type { TextScope } from '../i18n/text-scope';
 import type { EconomyView } from '../sim/economy';
 import type { ResearchView } from '../sim/research';
 import { RESOURCE_KINDS, type ResourceKind } from '../sim/resource-kind';
-import { TECHNOLOGIES, TECHNOLOGY_LIST, type Technology, type TechnologyPath } from '../sim/technology';
+import { TECHNOLOGIES, TECHNOLOGY_LIST, TECHNOLOGY_PATHS, type Technology } from '../sim/technology';
 import { iconSvg, RESOURCE_ICONS } from './icons';
 import { TechnologyDetail } from './technology-detail';
-import { TechnologyNode } from './technology-node';
-import { researchPercent, technologyState } from './technology-text';
-
-const PATHS: readonly TechnologyPath[] = ['economy', 'war'];
+import { TechnologySection } from './technology-section';
+import { technologyState } from './technology-text';
 
 export class TechnologyDialog {
   private readonly dialog: HTMLDialogElement;
-  private readonly nodes = new Map<Technology, TechnologyNode>();
+  private readonly sections: readonly TechnologySection[];
+  private research: ResearchView | null = null;
   private readonly stores = new Map<ResourceKind, HTMLSpanElement>();
   private readonly detail: TechnologyDetail;
   private selected: Technology = TECHNOLOGY_LIST[0];
@@ -26,11 +24,17 @@ export class TechnologyDialog {
     dialog.setAttribute('aria-labelledby', 'technology-title');
     dialog.setAttribute('closedby', 'any');
     this.addHeader(dialog, texts);
+    const tabs = dialog.appendChild(document.createElement('div'));
+    tabs.className = 'tabs';
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-labelledby', 'technology-title');
     const body = dialog.appendChild(document.createElement('div'));
     body.className = 'body';
     const tree = body.appendChild(document.createElement('div'));
     tree.className = 'tree';
-    for (const path of PATHS) this.addPath(tree, texts, path);
+    this.sections = TECHNOLOGY_PATHS.map((path) => new TechnologySection(tabs, tree, texts, path, (technology) => (this.selected = technology)));
+    for (const section of this.sections) section.tab.addEventListener('click', () => this.openSection(section));
+    tabs.addEventListener('keydown', (event) => this.moveTab(event));
     this.detail = new TechnologyDetail(body, texts, () => onStart(this.selected));
     if (!('closedBy' in (dialog as object))) dialog.addEventListener('click', (event) => this.closeOutside(event));
     // Keys stay in the dialog: they must not build, pan the camera or open the game menu behind it.
@@ -50,9 +54,12 @@ export class TechnologyDialog {
   public show(research: ResearchView): void {
     if (this.open) return;
     const next = TECHNOLOGY_LIST.find((id) => technologyState(research, id) === 'available');
+    this.research = research;
     this.selected = research.current ?? next ?? this.selected;
+    const section = this.sections.find(({ path }) => path === TECHNOLOGIES[this.selected].path)!;
+    for (const each of this.sections) each.setOpen(each === section);
     this.dialog.showModal();
-    this.nodes.get(this.selected)?.button.focus();
+    section.focus(this.selected);
   }
 
   /** Closes the tree. */
@@ -62,11 +69,8 @@ export class TechnologyDialog {
 
   /** Shows `research` and the stores in `economy`. Call every frame while open: the DOM changes only when they do. */
   public update(research: ResearchView, economy: EconomyView): void {
-    const percent = researchPercent(research);
-    for (const [technology, node] of this.nodes) {
-      const state = technologyState(research, technology);
-      node.update(state, state === 'current' ? percent : 0, technology === this.selected);
-    }
+    this.research = research;
+    for (const section of this.sections) section.update(research, this.selected);
     for (const [kind, store] of this.stores) {
       const amount = String(economy.amount(kind));
       if (store.textContent !== amount) store.textContent = amount;
@@ -102,15 +106,21 @@ export class TechnologyDialog {
     close.addEventListener('click', () => this.close());
   }
 
-  private addPath(tree: HTMLElement, texts: TextScope, path: TechnologyPath): void {
-    const section = tree.appendChild(document.createElement('section'));
-    section.className = `path ${path}`;
-    texts.bind(section.appendChild(document.createElement('h2')), (m) => m.technology.paths[path]);
-    const grid = section.appendChild(document.createElement('div'));
-    grid.className = 'grid';
-    for (const technology of TECHNOLOGY_LIST) {
-      if (TECHNOLOGIES[technology].path !== path) continue;
-      this.nodes.set(technology, new TechnologyNode(grid, texts, technology, () => (this.selected = technology)));
-    }
+  /** Shows `section` alone and the details of the technology it suggests. */
+  private openSection(section: TechnologySection): void {
+    for (const each of this.sections) each.setOpen(each === section);
+    if (this.research) this.selected = section.suggested(this.research);
+  }
+
+  /** Left, Right, Home and End move between the tabs, opening each. */
+  private moveTab(event: KeyboardEvent): void {
+    const count = this.sections.length;
+    const at = this.sections.findIndex(({ tab }) => tab === event.target);
+    const to = { ArrowLeft: at + count - 1, ArrowRight: at + 1, Home: 0, End: count - 1 }[event.key];
+    if (at < 0 || to === undefined) return;
+    event.preventDefault();
+    const section = this.sections[to % count];
+    this.openSection(section);
+    section.tab.focus();
   }
 }

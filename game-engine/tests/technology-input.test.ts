@@ -82,6 +82,20 @@ describe('the technology tree dialog', () => {
     expect(node(Technology.Crossbows).className).toBe('node available');
   });
 
+  it('gives every path its own section and opens one at a time', () => {
+    upgradeKeep();
+    input.show();
+    const tabs = withClass('tab');
+    const panels = withClass('grid');
+    expect(tabs).toHaveLength(3);
+    expect(panels.map((p) => p.hidden)).toEqual([false, true, true]);
+    click(tabs[2]!);
+    input.update(world);
+    expect(panels.map((p) => p.hidden)).toEqual([true, true, false]);
+    expect(tabs.map((t) => t.attributes['aria-selected'])).toEqual(['false', 'false', 'true']);
+    expect(node(Technology.ButtressedWalls).attributes['aria-pressed']).toBe('true');
+  });
+
   it('follows the language', () => {
     upgradeKeep();
     input.show();
@@ -98,6 +112,11 @@ describe('the effect of a technology in words', () => {
     expect(words(Technology.GreatBellows)).toHaveLength(2);
     expect(words(Technology.Longbows)).toEqual(['Health: 40 → 45', 'Damage: 7 → 8', 'Range: 12 → 14']);
     expect(words(Technology.Crossbows)[0]).toBe('New soldier at the Barracks: Crossbowman');
+  });
+
+  it('compares the health of castle pieces and describes the great gate', () => {
+    expect(words(Technology.ButtressedWalls)).toEqual(['Wall, health: 150 → 225']);
+    expect(words(Technology.GreatGatehouse)).toEqual(['New building: Great gate', 'Size in tiles: 2 × 2', 'Health: 600']);
   });
 
   it('has something to say about every technology', () => {

@@ -31,6 +31,7 @@ export type IconName =
   | 'farm'
   | 'wall'
   | 'gate'
+  | 'greatGate'
   | 'tower'
   | 'stairs'
   | 'barracks'

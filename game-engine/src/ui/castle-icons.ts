@@ -59,6 +59,8 @@ export const CASTLE_ICONS = {
   wall: miniature(curtain + at(42, 48, banner)),
   gate: miniature(curtain + at(4, 45, turret + spire, .8) + at(61, 38, turret + spire, .8) +
     at(35, 77, arch, 1.25) + at(42, 25, banner, .7)),
+  greatGate: miniature(at(18, 6, PENNANT) + at(70, 2, PENNANT) + at(8, 44, battlement(58, 6)) + at(2, 34, turret + spire, .95) +
+    at(61, 27, turret + spire, .95) + at(27, 79, arch, 1.9) + at(41, 14, banner, .9)),
   stairs: miniature(at(49, 31, turret) + repeat(8, i => at(50 - i * 6, 32 + i * 6,
     path('M0 0l18 -6 10 4 -19 6Z', '#ffe6bc') + path('M0 0l9 4v7l-9 -4Z', '#8e7257') +
     path('M9 4l19 -6v6l-19 6Z', '#c6ad90')))),

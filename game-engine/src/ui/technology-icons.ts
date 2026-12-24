@@ -7,7 +7,8 @@ import { type IconName, UNIT_ICONS } from './icons';
 /** The icon of `technology`. */
 export function technologyIcon(technology: Technology): IconName {
   const { effect } = TECHNOLOGIES[technology];
-  return effect.type === 'building' ? buildingIcon(effect.kinds[0]) : UNIT_ICONS[effect.kind];
+  if (effect.type === 'building') return buildingIcon(effect.kinds[0]);
+  return effect.type === 'construct' ? buildingIcon(effect.kind) : UNIT_ICONS[effect.kind];
 }
 
 function buildingIcon(kind: ObjectKind): IconName {

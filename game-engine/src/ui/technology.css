@@ -1,4 +1,4 @@
-/* The technology tree dialog: two carved boards of plaques joined by gilded rods, and the selected one's details. */
+/* The technology tree dialog: a tab for each path, its board of plaques joined by gilded rods, and the selected one's details. */
 .technology-dialog[open] {
   display: flex;
   flex-direction: column;
@@ -11,7 +11,7 @@
 }
 .technology-dialog {
   box-sizing: border-box;
-  width: min(1240px, 96vw);
+  width: min(1080px, 96vw);
   max-height: 94dvh;
   padding: 12px 18px 18px;
   overflow: auto;
@@ -25,8 +25,37 @@
   align-items: center;
   gap: 16px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--bronze);
 }
+.technology-dialog .tabs {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  overflow-x: auto;
+  border-bottom: 2px solid var(--bronze);
+}
+.technology-dialog .tab {
+  position: relative;
+  flex: 1 0 0;
+  min-width: max-content;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 17px;
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+}
+.technology-dialog .tab .icon { width: 26px; height: 26px; }
+.technology-dialog .tab .count { font-size: 13px; color: var(--parchment-dim); font-variant-numeric: tabular-nums; }
+.technology-dialog .tab[aria-selected='true'] { color: var(--gold); background: var(--velvet); }
+.technology-dialog .tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  border-bottom: 3px solid var(--gold);
+}
+.technology-dialog .tab:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; }
 .technology-dialog h1 { flex: 1; font-size: 26px; color: var(--gold); }
 .technology-dialog :where(.stores, .stores > span, .costs, .costs > span) { display: flex; align-items: center; gap: 4px; }
 .technology-dialog .stores { flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; }
@@ -40,15 +69,19 @@
 }
 .technology-dialog .close:hover { color: var(--gold); }
 .technology-dialog .body { display: flex; align-items: stretch; gap: 16px; padding-top: 12px; }
-.technology-dialog .tree { flex: 1; display: grid; grid-template-columns: 2fr 3fr; gap: 20px; min-width: 0; }
-.technology-dialog .path h2 { padding-bottom: 8px; font-size: 18px; color: var(--gold); text-align: center; }
+/* The paths share one cell, so the dialog keeps its size when another is opened. */
+.technology-dialog .tree { flex: 1; display: grid; min-width: 0; padding: 4px; }
+.technology-dialog .tree > * { grid-area: 1 / 1; }
+.technology-dialog .grid[hidden] { visibility: hidden; }
 
 .technology-dialog .grid {
-  --gap: 22px;
-  --row-gap: 22px;
+  --gap: 34px;
+  --row-gap: 18px;
   display: grid;
-  grid-auto-rows: 1fr;
-  grid-auto-columns: 1fr;
+  grid-auto-rows: minmax(84px, auto);
+  grid-auto-columns: minmax(0, 220px);
+  align-content: start;
+  justify-content: center;
   gap: var(--row-gap) var(--gap);
 }
 .technology-dialog .node {
@@ -138,10 +171,10 @@
 .technology-dialog .detail .primary { min-height: 40px; font-size: 16px; }
 .technology-dialog .detail .primary:disabled { cursor: default; opacity: 0.6; }
 
-/* Too narrow for three columns: the details go below, in two columns, and stay in view while the tree scrolls. */
-@media (max-width: 1140px) {
+/* Too narrow for the details beside the tree: they go below, in two columns, and stay in view while the tree scrolls. */
+@media (max-width: 860px) {
   .technology-dialog .body { flex-direction: column; }
-  .technology-dialog .grid { --row-gap: 10px; }
+  .technology-dialog .grid { --row-gap: 10px; grid-auto-rows: minmax(65px, auto); }
   .technology-dialog .node { min-height: 65px; }
   .technology-dialog .detail {
     position: sticky;
@@ -154,7 +187,8 @@
   .technology-dialog .detail .picture .icon { width: 56px; height: 56px; }
 }
 @media (max-width: 760px) {
-  .technology-dialog .tree { grid-template-columns: 1fr; }
+  .technology-dialog .tab { padding: 8px 6px; gap: 5px; font-size: 14px; }
+  .technology-dialog .tab .icon { display: none; }
   .technology-dialog .grid { --gap: 12px; }
   .technology-dialog .node { grid-template-columns: 1fr; min-height: 96px; }
   .technology-dialog .stores { font-size: 13px; }

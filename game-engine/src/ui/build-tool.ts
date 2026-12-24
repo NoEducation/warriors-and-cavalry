@@ -90,6 +90,13 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     category: BuildCategory.Castle,
   },
   {
+    label: (m) => m.build.tools.greatGate,
+    icon: 'greatGate',
+    key: 'KeyG',
+    tool: { type: 'build', kind: ObjectKind.GreatGate },
+    category: BuildCategory.Castle,
+  },
+  {
     label: (m) => m.build.tools.tower,
     icon: 'tower',
     key: 'Digit0',

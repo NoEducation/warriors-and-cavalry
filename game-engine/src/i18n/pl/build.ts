@@ -13,6 +13,7 @@ export const build: Messages['build'] = {
     farm: 'Pole',
     wall: 'Mur',
     gate: 'Brama',
+    greatGate: 'Wielka brama',
     tower: 'Wieża',
     stairs: 'Schody',
     siegeWorkshop: 'Warsztat oblężniczy',

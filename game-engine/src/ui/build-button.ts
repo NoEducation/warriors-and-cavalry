@@ -2,6 +2,7 @@ import { BUILDING_LIMITS, type BuildingLimits } from '../sim/building-limits';
 // One build bar button: the tool's icon, name, key badge and, for buildings, its cost with resource icons.
 import { type BuildToolEntry, keyLabel } from './build-tool';
 import { OBJECT_KINDS } from '../sim/object-kind';
+import { technologyForBuilding } from '../sim/technology';
 import { costParts, costText } from './cost-text';
 import { RESOURCE_ICONS, iconSvg } from './icons';
 import type { TextScope } from '../i18n/text-scope';
@@ -12,6 +13,8 @@ export class BuildButton {
   private affordable = true;
   private allowed = true;
   private suggested = false;
+  private researched = true;
+  private limits: BuildingLimits = BUILDING_LIMITS;
 
   /**
    * Builds the button for `entry` inside `parent`, its words bound in `texts`; `onClick` runs on each click, after the
@@ -55,14 +58,24 @@ export class BuildButton {
 
   /** Refresh the localized maximum when the keep changes tier. */
   public setLimit(limits: BuildingLimits): void {
+    this.limits = limits;
     const { tool, key } = this.entry;
     if (tool.type !== 'build') return;
     const { kind } = tool;
     const limit = limits[kind];
+    const needed = this.researched ? null : technologyForBuilding(kind);
     this.texts.bindAttribute(this.element, 'title', (m) => {
       const tip = m.build.buildTip(m.names.objects[kind], keyLabel(key), costText(m, OBJECT_KINDS[kind].cost));
+      if (needed !== null) return tip + ' · ' + m.technology.lockedUnit(m.technology.names[needed]);
       return limit === undefined ? tip : tip + ' · ' + m.build.limit(limit);
     });
+  }
+
+  /** Names the technology the building still needs in the tooltip, or stops. Touches the DOM only on a change. */
+  public setResearched(researched: boolean): void {
+    if (researched === this.researched) return;
+    this.researched = researched;
+    this.setLimit(this.limits);
   }
 
   /** Shows the button as the selected tool or not. Touches the DOM only when the state changes. */

@@ -38,7 +38,7 @@ export class StatusDisplay {
     this.buildInput.showFacing();
     const { raids, opening } = world;
     this.openingPanel.update(opening, world.isWar);
-    this.buildInput.showOpening(opening);
+    this.buildInput.showOpening(opening, world.researchOf(world.homeSlot));
     if (world.isWar) {
       const outcome = outcomeBanner(world.outcome, world.homeSlot);
       const objective: RaidLine | null = outcome || opening?.phase === 'opening' ? null : { text: (m) => m.hud.objective, active: false };

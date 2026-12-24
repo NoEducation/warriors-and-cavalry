@@ -1,7 +1,8 @@
 // Player-facing text for the technology tree: what a technology changes, in numbers, and where it stands. No DOM.
 import type { TextPick } from '../i18n/messages';
 import { TICKS_PER_SECOND } from '../sim/game-time';
-import type { ObjectKind } from '../sim/object-kind';
+import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
+import { hitPointsAt } from '../sim/structure-levels';
 import { productionAt } from '../sim/production-levels';
 import type { ResearchView } from '../sim/research';
 import { TECHNOLOGIES, type Technology } from '../sim/technology';
@@ -27,7 +28,8 @@ export function researchPercent(research: ResearchView): number {
 /** What `technology` does, a line each: an income or a strength before and after, or the new soldier's figures. */
 export function effectLines(technology: Technology): TextPick[] {
   const { effect } = TECHNOLOGIES[technology];
-  if (effect.type === 'building') return effect.kinds.map((kind) => incomeLine(kind, effect.level));
+  if (effect.type === 'building') return effect.kinds.map((kind) => (productionAt(kind) ? incomeLine : strengthLine)(kind, effect.level));
+  if (effect.type === 'construct') return buildingLines(effect.kind);
   if (effect.type === 'unit') {
     const [before, after] = [figures(effect.kind, effect.level - 1), figures(effect.kind, effect.level)];
     return after.flatMap((figure, i): TextPick[] => {
@@ -37,6 +39,21 @@ export function effectLines(technology: Technology): TextPick[] {
   }
   const { kind } = effect;
   return [(m) => m.technology.newUnit(m.names.units[kind]), ...figures(kind, 0).map((f): TextPick => (m) => m.technology.fact(f.name(m), f.text(m)))];
+}
+
+/** `Wall: 150 → 225`, a building's health up to `level`. */
+function strengthLine(kind: ObjectKind, level: number): TextPick {
+  return (m) => m.technology.change(m.technology.healthOf(m.names.objects[kind]), String(hitPointsAt(kind, level - 1)), String(hitPointsAt(kind, level)));
+}
+
+/** A new building: its name, size and health. */
+function buildingLines(kind: ObjectKind): TextPick[] {
+  const { width, height } = OBJECT_KINDS[kind];
+  return [
+    (m) => m.technology.newBuilding(m.names.objects[kind]),
+    (m) => m.technology.fact(m.technology.size, m.technology.tiles(width, height)),
+    (m) => m.technology.fact(m.technology.stats.hitPoints, String(hitPointsAt(kind))),
+  ];
 }
 
 /** `Wheat farm: 3 food every 40 s → 4 food every 40 s` for the step up to `level`. */

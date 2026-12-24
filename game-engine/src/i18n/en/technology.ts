@@ -18,6 +18,12 @@ const names: Readonly<Record<Technology, string>> = {
   [Technology.Crossbows]: 'Crossbows',
   [Technology.TemperedPlate]: 'Tempered plate',
   [Technology.Destriers]: 'Destriers',
+  [Technology.ButtressedWalls]: 'Buttressed walls',
+  [Technology.DressedWalls]: 'Dressed stone',
+  [Technology.SplayedTowers]: 'Tower buttresses',
+  [Technology.IronboundTowers]: 'Ironbound towers',
+  [Technology.IronGates]: 'Iron gates',
+  [Technology.GreatGatehouse]: 'Great gatehouse',
 };
 
 const about: Readonly<Record<Technology, string>> = {
@@ -37,6 +43,12 @@ const about: Readonly<Record<Technology, string>> = {
   [Technology.Crossbows]: 'Trains crossbowmen: slow to load, but each bolt strikes like a lance.',
   [Technology.TemperedPlate]: 'Better steel, a crest on the helm and a surcoat in your colours.',
   [Technology.Destriers]: 'Trains mounted knights: twice as fast, but horses keep to the ground.',
+  [Technology.ButtressedWalls]: 'A sloped stone foot throws back rams and falling stones.',
+  [Technology.DressedWalls]: 'Bands of squared stone, held with iron, bind the rubble together.',
+  [Technology.SplayedTowers]: 'Heavy buttresses brace every corner of the tower.',
+  [Technology.IronboundTowers]: 'Iron bands grip the shaft, and spikes guard its battlements.',
+  [Technology.IronGates]: 'Iron plates over the arch and a heavier portcullis.',
+  [Technology.GreatGatehouse]: 'Lets you build a great gate: twice as wide and deep, with a turret at every corner.',
 };
 
 export const technology = {
@@ -45,7 +57,7 @@ export const technology = {
   /** The keep's button while something is researched. */
   openBusy: (name: string, percent: number): string => `${name} · ${percent}%`,
   close: 'Close',
-  paths: { economy: 'Economy', war: 'War' },
+  paths: { economy: 'Economy', war: 'War', defence: 'Defence' },
   names,
   about,
   states: { finished: 'Researched', current: 'Under way', available: 'Available', locked: 'Locked' },
@@ -65,6 +77,11 @@ export const technology = {
   stats: { hitPoints: 'Health', damage: 'Damage', reach: 'Range', strike: 'Attack interval' },
   seconds: (value: number): string => `${value} s`,
   newUnit: (unit: string): string => `New soldier at the Barracks: ${unit}`,
+  newBuilding: (building: string): string => `New building: ${building}`,
+  /** What is compared for a stronger building: `Wall, health`. */
+  healthOf: (building: string): string => `${building}, health`,
+  size: 'Size in tiles',
+  tiles: (width: number, height: number): string => `${width} × ${height}`,
   paused: 'Your upgraded keep has fallen: research waits until you have one again.',
   needsKeep: 'Upgrade your keep to open the technology tree',
   finished: (name: string): string => `Research finished: ${name}`,

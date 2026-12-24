@@ -33,7 +33,8 @@ export class TechnologyNode {
     this.state.className = 'state';
     const marks = button.appendChild(document.createElement('span'));
     marks.className = 'marks';
-    marks.textContent = effect.type === 'unlock' ? '★' : '◆'.repeat(effect.level);
+    const levels = 'level' in effect ? effect.level : 0;
+    marks.textContent = levels > 0 ? '◆'.repeat(levels) : '★';
     marks.setAttribute('aria-hidden', 'true');
     this.progress = button.appendChild(document.createElement('progress'));
     this.progress.max = 100;
