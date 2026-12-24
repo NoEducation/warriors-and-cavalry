@@ -8,7 +8,7 @@ import type { TileCoord } from './tile-coord';
 import type { Unit } from './unit';
 import { type Owner, RAIDERS } from './owner';
 import { ownerWalkClass } from './owner-walk-class';
-import { isMounted, isRanged, isSiege } from './unit-kind';
+import { canClimb, isMounted, isRanged } from './unit-kind';
 import type { UnitTarget } from './unit-view';
 import { type WalkClassOf, WalkMode } from './walk-rules';
 
@@ -49,12 +49,12 @@ export class UnitWalks {
 
   /**
    * Plans `unit`'s walk to the nearest of `goals` over its owner's walk classes: raiders, siege engines and horsemen on
-   * the ground only, other player soldiers also up stairs. False, and no walk, when none is reachable within `maxExpanded`.
+   * the ground only, other player soldiers also up stairs and into their own keep. False, and no walk, when none is reachable within `maxExpanded`.
    */
   public plan(unit: Unit, goals: readonly TileCoord[], maxExpanded: number = PATH_CONFIG.maxExpanded): boolean {
     if (unit.owner === RAIDERS) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, this.raiderWalkClass);
     const classes = this.classesFor(unit);
-    if (isSiege(unit.kind) || isMounted(unit.kind)) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, classes);
+    if (!canClimb(unit.kind)) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, classes);
     return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Climb, classes);
   }
 

@@ -25,6 +25,11 @@ export function isMounted(kind: UnitKind): boolean {
   return kind === UnitKind.MountedKnight;
 }
 
+/** Soldiers who can go up stairs onto walls, towers and the keep roof: those on foot. */
+export function canClimb(kind: UnitKind): boolean {
+  return !isSiege(kind) && !isMounted(kind);
+}
+
 /** The only building allowed to queue this unit. */
 export function trainedAt(kind: UnitKind): ObjectKind {
   return isSiege(kind) ? ObjectKind.SiegeWorkshop : ObjectKind.Barracks;

@@ -86,7 +86,21 @@ describe('canStep with lookouts (towers and the keep roof)', () => {
     }
   });
 
-  it('tells lookouts and wall tops as the top level', () => {
-    expect([Blocked, Ground, Stairs, Top, Lookout].map(isTopLevel)).toEqual([false, false, false, true, true]);
+  it('enters a keep of its own from the ground too, straight and only in Climb mode, and leaves it in every mode', () => {
+    const { OwnKeep } = WalkClass;
+    for (const side of [Ground, Stairs]) {
+      expect(straight(side, OwnKeep, WalkMode.Climb)).toBe(true);
+      expect(straight(side, OwnKeep, WalkMode.Ground)).toBe(false);
+      expect(canStep(side, OwnKeep, true, Ground, Ground, WalkMode.Climb)).toBe(false);
+      for (const mode of MODES) {
+        expect(straight(OwnKeep, side, mode)).toBe(true);
+        expect(canStep(OwnKeep, side, true, Ground, Ground, mode)).toBe(false);
+      }
+    }
+    for (const mode of MODES) expect(straight(OwnKeep, Top, mode) && straight(Top, OwnKeep, mode)).toBe(true);
+  });
+
+  it('tells lookouts, an own keep and wall tops as the top level', () => {
+    expect([Blocked, Ground, Stairs, Top, Lookout, WalkClass.OwnKeep].map(isTopLevel)).toEqual([false, false, false, true, true, true]);
   });
 });

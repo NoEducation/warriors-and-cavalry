@@ -1,10 +1,10 @@
 // Deterministic multi-goal A* over the tile grid, 8 directions, each step allowed by the walk rules (no corner cutting
-// on the ground; the wall walk only by stairs).
+// on the ground; the wall walk only by stairs, or through the walker's own keep).
 import { MinHeap } from './min-heap';
 import { PathGoals } from './path-goals';
 import { PATH_CONFIG } from './path-config';
 import type { TileCoord } from './tile-coord';
-import { canStep, WalkClass, type WalkClassOf, WalkMode } from './walk-rules';
+import { canStep, isLookoutClimb, WalkClass, type WalkClassOf, WalkMode } from './walk-rules';
 
 /** Whether a walker may stand on tile (tx, ty). Only called for tiles inside the grid. */
 export type IsWalkable = (tx: number, ty: number) => boolean;
@@ -118,7 +118,8 @@ export class PathFinder {
       const ny = y + dy;
       const next = ny * this.width + nx;
       if (this.closed[next] === gen) continue;
-      const cost = this.cost[index] + (diagonal ? PATH_CONFIG.diagonalCost : PATH_CONFIG.straightCost);
+      const climb = isLookoutClimb(from, around[d] as WalkClass);
+      const cost = this.cost[index] + (climb ? PATH_CONFIG.climbCost : diagonal ? PATH_CONFIG.diagonalCost : PATH_CONFIG.straightCost);
       if (this.seen[next] === gen && cost >= this.cost[next]) continue;
       this.seen[next] = gen;
       this.cost[next] = cost;
