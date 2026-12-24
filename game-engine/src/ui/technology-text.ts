@@ -18,6 +18,7 @@ export type TechnologyState = 'finished' | 'current' | 'available' | 'locked';
 export function technologyState(research: ResearchView, technology: Technology): TechnologyState {
   if (research.finished.includes(technology)) return 'finished';
   if (research.current === technology) return 'current';
+  if (awaitsKeep(research)) return 'locked';
   const { needs } = TECHNOLOGIES[technology];
   return needs === null || research.finished.includes(needs) ? 'available' : 'locked';
 }

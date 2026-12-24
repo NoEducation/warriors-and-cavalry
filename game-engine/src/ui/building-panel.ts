@@ -120,8 +120,8 @@ export class BuildingPanel {
     lines.forEach(({ text, gauge, unlocks }, i) => {
       const row = this.lines.children[i] as HTMLElement;
       this.texts.bind(row, text);
-      row.classList.toggle('unlocks', unlocks === true);
       showGauge(row, gauge);
+      row.classList.toggle('unlocks', unlocks === true);
     });
     this.upgrade.hidden = view.upgrade === null;
     this.upgrade.disabled = !view.upgrade;

@@ -13,7 +13,7 @@ export const panel = {
   stores: (list: string): string => `Stores ${list}`,
   upgrade: (wood: number, stone: number): string => `Upgrade keep · ${wood} wood, ${stone} stone`,
   upgradeBenefits: 'After upgrade · More storage',
-  upgradeUnlocks: 'Upgrading unlocks the technology tree: richer buildings, new soldiers and a stronger castle',
+  upgradeUnlocks: 'Upgrading the keep unlocks the technology tree: richer buildings, new soldiers and a stronger castle',
   upgraded: 'Upgraded keep · Limits',
   trainButton: (unit: string, cost: string): string => `${unit} · ${cost}`,
   trainingProgress: 'Training progress',

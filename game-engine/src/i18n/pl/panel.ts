@@ -12,7 +12,7 @@ export const panel: Messages['panel'] = {
   stores: (list) => `Przechowuje ${list}`,
   upgrade: (wood, stone) => `Ulepsz twierdzę · ${wood} drewna, ${stone} kamienia`,
   upgradeBenefits: 'Po ulepszeniu · Większy magazyn',
-  upgradeUnlocks: 'Ulepszenie odblokuje drzewo technologii: wydajniejsze budynki, nowych żołnierzy i mocniejszy zamek',
+  upgradeUnlocks: 'Ulepszenie twierdzy odblokuje drzewo technologii: wydajniejsze budynki, nowych żołnierzy i mocniejszy zamek',
   upgraded: 'Ulepszona twierdza · Limity',
   trainButton: (unit, cost) => `${unit} · ${cost}`,
   trainingProgress: 'Postęp szkolenia',
