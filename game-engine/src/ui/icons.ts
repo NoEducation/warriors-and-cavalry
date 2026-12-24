@@ -36,6 +36,7 @@ export type IconName =
   | 'stairs'
   | 'barracks'
   | 'soldier'
+  | 'lightCavalry'
   | 'spearman'
   | 'archer'
   | 'knight'
@@ -101,6 +102,7 @@ export const UNIT_ICONS: Readonly<Record<UnitKind, IconName>> = Object.freeze({
   [UnitKind.BatteringRam]: 'ram',
   [UnitKind.Berserker]: 'knight', [UnitKind.Knight]: 'knight',
   [UnitKind.Crossbowman]: 'crossbowman', [UnitKind.MountedKnight]: 'mountedKnight',
+  [UnitKind.LightCavalry]: 'lightCavalry',
 });
 
 /** The full `<svg>` markup of icon `name`, class `icon`, hidden from screen readers. Set as an element's innerHTML. */

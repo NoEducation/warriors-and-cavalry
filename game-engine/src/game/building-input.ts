@@ -74,7 +74,7 @@ export class BuildingInput {
       upgrade: !enemy && object.kind === ObjectKind.Keep && !object.upgraded
         && (!world.opening || world.opening.phase === 'playing') ? world.economy.canAfford(KEEP_CONFIG.cost) : null,
       training: queue ? { building: object.kind, queue, queued: world.queuedSoldiers, soldiers: world.soldiers, economy: world.economy, canTrain: (kind) => research?.canTrain(kind) ?? true } : null,
-      research: !enemy && object.kind === ObjectKind.Keep && object.upgraded ? research : null,
+      research: !enemy && object.kind === ObjectKind.Keep ? research : null,
     });
   }
 

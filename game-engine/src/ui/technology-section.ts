@@ -6,7 +6,7 @@ import { iconSvg, type IconName } from './icons';
 import { TechnologyNode } from './technology-node';
 import { researchPercent, technologyState } from './technology-text';
 
-const PATH_ICONS: Readonly<Record<TechnologyPath, IconName>> = Object.freeze({ economy: 'industry', war: 'knight', defence: 'castle' });
+const PATH_ICONS: Readonly<Record<TechnologyPath, IconName>> = Object.freeze({ economy: 'industry', war: 'knight', army: 'soldier', defence: 'castle' });
 
 export class TechnologySection {
   /** The path's tab in the tab list. */
@@ -31,8 +31,10 @@ export class TechnologySection {
     panel.className = 'grid';
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', tab.id);
-    for (const technology of TECHNOLOGY_LIST) {
-      if (TECHNOLOGIES[technology].path !== path) continue;
+    // Row by row, so the Tab key follows what the eye reads.
+    const place = (id: Technology): number => 10 * TECHNOLOGIES[id].row + TECHNOLOGIES[id].column;
+    const own = TECHNOLOGY_LIST.filter((id) => TECHNOLOGIES[id].path === path).sort((a, b) => place(a) - place(b));
+    for (const technology of own) {
       this.nodes.set(technology, new TechnologyNode(panel, texts, technology, () => onSelect(technology)));
     }
   }

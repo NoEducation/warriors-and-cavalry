@@ -8,7 +8,7 @@ import { RESOURCE_KINDS, type ResourceKind } from '../sim/resource-kind';
 import { TECHNOLOGIES, type Technology } from '../sim/technology';
 import { iconSvg, RESOURCE_ICONS } from './icons';
 import { technologyIcon } from './technology-icons';
-import { effectLines, researchPercent, technologyState } from './technology-text';
+import { awaitsKeep, effectLines, researchPercent, technologyState } from './technology-text';
 
 /** The most effect lines a technology has: a new soldier and its four figures. */
 const EFFECT_ROWS = 5;
@@ -73,7 +73,7 @@ export class TechnologyDetail {
       state === 'finished' ? m.technology.states.finished : state === 'current' ? m.technology.underway(percent) : m.technology.start;
     const note: TextPick = (m) => {
       if (state === 'finished') return '';
-      if (!research.open) return m.technology.paused;
+      if (!research.open) return awaitsKeep(research) ? m.technology.needsKeep : m.technology.paused;
       if (state === 'current') return '';
       if (state === 'locked' && needs !== null) return m.technology.needs(m.technology.names[needs]);
       if (research.current !== null) return m.failures.reasons.ResearchBusy;

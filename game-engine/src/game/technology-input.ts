@@ -14,6 +14,8 @@ export class TechnologyInput {
   /** The research last seen and how many technologies it had finished, to notice the next. */
   private seen: ResearchView | null = null;
   private finished = 0;
+  /** Whether research was open when last seen, to notice the first upgrade of a keep. */
+  private wasOpen = false;
 
   /**
    * Builds the dialog in `parent` and listens for U on `keys` (usually `window`); `onMessage` tells the player of
@@ -31,14 +33,11 @@ export class TechnologyInput {
     keys.addEventListener('keydown', this.onKeyDown);
   }
 
-  /** Opens the tree once a keep has been upgraded; before that, tells the player what it needs. */
+  /** Opens the tree. Before a keep has been upgraded it can only be read, and says so. */
   public show(): void {
     const world = this.currentWorld();
     const research = world.researchOf(world.homeSlot);
-    if (!research || !(research.open || research.current !== null || research.finished.length > 0)) {
-      this.onMessage((m) => m.technology.needsKeep);
-      return;
-    }
+    if (!research) return;
     this.dialog.show(research);
     this.dialog.update(research, world.economy);
   }
@@ -55,7 +54,10 @@ export class TechnologyInput {
     if (research !== this.seen) {
       this.seen = research;
       this.finished = research.finished.length;
+      this.wasOpen = research.open;
     }
+    if (research.open && !this.wasOpen && this.finished === 0 && research.current === null) this.onMessage((m) => m.technology.unlocked);
+    this.wasOpen = research.open;
     for (; this.finished < research.finished.length; this.finished++) {
       const done = research.finished[this.finished];
       this.onMessage((m) => m.technology.finished(m.technology.names[done]));

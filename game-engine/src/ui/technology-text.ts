@@ -1,11 +1,13 @@
 // Player-facing text for the technology tree: what a technology changes, in numbers, and where it stands. No DOM.
 import type { TextPick } from '../i18n/messages';
 import { TICKS_PER_SECOND } from '../sim/game-time';
-import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
-import { hitPointsAt } from '../sim/structure-levels';
+import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import { ARMY_SKILL_PERCENT } from '../sim/army-skills';
+import { blowPercent, hitPointsAt } from '../sim/structure-levels';
 import { productionAt } from '../sim/production-levels';
 import type { ResearchView } from '../sim/research';
 import { TECHNOLOGIES, type Technology } from '../sim/technology';
+import { trainingPercent } from '../sim/training';
 import type { UnitKind } from '../sim/unit-kind';
 import { unitStats } from '../sim/unit-levels';
 
@@ -28,7 +30,11 @@ export function researchPercent(research: ResearchView): number {
 /** What `technology` does, a line each: an income or a strength before and after, or the new soldier's figures. */
 export function effectLines(technology: Technology): TextPick[] {
   const { effect } = TECHNOLOGIES[technology];
-  if (effect.type === 'building') return effect.kinds.map((kind) => (productionAt(kind) ? incomeLine : strengthLine)(kind, effect.level));
+  if (effect.type === 'building') return effect.kinds.flatMap((kind) => buildingChanges(kind, effect.level));
+  if (effect.type === 'army') {
+    const { skill, level } = effect;
+    return [percentLine((m) => m.technology.everySoldier[skill], 100 + ARMY_SKILL_PERCENT * (level - 1), 100 + ARMY_SKILL_PERCENT * level)];
+  }
   if (effect.type === 'construct') return buildingLines(effect.kind);
   if (effect.type === 'unit') {
     const [before, after] = [figures(effect.kind, effect.level - 1), figures(effect.kind, effect.level)];
@@ -39,6 +45,24 @@ export function effectLines(technology: Technology): TextPick[] {
   }
   const { kind } = effect;
   return [(m) => m.technology.newUnit(m.names.units[kind]), ...figures(kind, 0).map((f): TextPick => (m) => m.technology.fact(f.name(m), f.text(m)))];
+}
+
+/** What a building of `kind` gains at `level`: its income, its training time, or its strength. */
+function buildingChanges(kind: ObjectKind, level: number): TextPick[] {
+  if (productionAt(kind)) return [incomeLine(kind, level)];
+  if (kind === ObjectKind.Barracks) return [percentLine((m) => m.technology.trainingTime, trainingPercent(level - 1), trainingPercent(level))];
+  const [before, after] = [blowPercent(kind, level - 1), blowPercent(kind, level)];
+  return before === after ? [strengthLine(kind, level)] : [percentLine((m) => m.technology.blow, before, after)];
+}
+
+/** `Every soldier, health: 100% → 115%`. */
+function percentLine(what: TextPick, before: number, after: number): TextPick {
+  return (m) => m.technology.change(what(m), m.technology.percent(before), m.technology.percent(after));
+}
+
+/** True when `research` waits for the first upgrade of a keep: the tree can only be read. */
+export function awaitsKeep(research: ResearchView): boolean {
+  return !research.open && research.current === null && research.finished.length === 0;
 }
 
 /** `Wall: 150 → 225`, a building's health up to `level`. */

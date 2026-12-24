@@ -5,7 +5,7 @@ import { ResourceKind } from '../sim/resource-kind';
 import type { ObjectKind } from '../sim/object-kind';
 import type { UnitKind } from '../sim/unit-kind';
 import type { ResearchView } from '../sim/research';
-import { researchPercent } from './technology-text';
+import { awaitsKeep, researchPercent } from './technology-text';
 import { showGauge } from './building-gauge';
 import { BUILD_TOOLS } from './build-tool';
 import { type BuildingInfoView, buildingInfoLines } from './building-text';
@@ -19,7 +19,7 @@ export interface BuildingPanelView {
   /** Whether the upgrade is affordable, or null when unavailable. */
   readonly upgrade: boolean | null;
   readonly training: TrainingView | null;
-  /** The realm's research, on its own upgraded keep; nothing shown when left out. */
+  /** The realm's research, on its own keep; nothing shown when left out. */
   readonly research?: ResearchView | null;
 }
 
@@ -105,7 +105,7 @@ export class BuildingPanel {
     if (!research) return;
     const { current } = research;
     const percent = researchPercent(research);
-    this.texts.bind(this.research, (m) => current === null ? m.technology.open : m.technology.openBusy(m.technology.names[current], percent));
+    this.texts.bind(this.research, (m) => current === null ? (awaitsKeep(research) ? m.technology.preview : m.technology.open) : m.technology.openBusy(m.technology.names[current], percent));
   }
 
   /** Shows `view`. Cheap to call every frame: the DOM changes only when the text does. */
@@ -117,9 +117,10 @@ export class BuildingPanel {
       last.remove();
     }
     while (this.lines.children.length < lines.length) this.lines.appendChild(document.createElement('div'));
-    lines.forEach(({ text, gauge }, i) => {
+    lines.forEach(({ text, gauge, unlocks }, i) => {
       const row = this.lines.children[i] as HTMLElement;
       this.texts.bind(row, text);
+      row.classList.toggle('unlocks', unlocks === true);
       showGauge(row, gauge);
     });
     this.upgrade.hidden = view.upgrade === null;
