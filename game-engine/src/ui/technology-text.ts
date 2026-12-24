@@ -1,0 +1,72 @@
+// Player-facing text for the technology tree: what a technology changes, in numbers, and where it stands. No DOM.
+import type { TextPick } from '../i18n/messages';
+import { TICKS_PER_SECOND } from '../sim/game-time';
+import type { ObjectKind } from '../sim/object-kind';
+import { productionAt } from '../sim/production-levels';
+import type { ResearchView } from '../sim/research';
+import { TECHNOLOGIES, type Technology } from '../sim/technology';
+import type { UnitKind } from '../sim/unit-kind';
+import { unitStats } from '../sim/unit-levels';
+
+/** Where a technology stands: `available` means its needs are met, whether or not it can be paid now. */
+export type TechnologyState = 'finished' | 'current' | 'available' | 'locked';
+
+/** Where `technology` stands in `research`. */
+export function technologyState(research: ResearchView, technology: Technology): TechnologyState {
+  if (research.finished.includes(technology)) return 'finished';
+  if (research.current === technology) return 'current';
+  const { needs } = TECHNOLOGIES[technology];
+  return needs === null || research.finished.includes(needs) ? 'available' : 'locked';
+}
+
+/** How far the current research is, 0 to 100; 0 without one. */
+export function researchPercent(research: ResearchView): number {
+  return research.current === null ? 0 : Math.floor((100 * research.progress) / TECHNOLOGIES[research.current].ticks);
+}
+
+/** What `technology` does, a line each: an income or a strength before and after, or the new soldier's figures. */
+export function effectLines(technology: Technology): TextPick[] {
+  const { effect } = TECHNOLOGIES[technology];
+  if (effect.type === 'building') return effect.kinds.map((kind) => incomeLine(kind, effect.level));
+  if (effect.type === 'unit') {
+    const [before, after] = [figures(effect.kind, effect.level - 1), figures(effect.kind, effect.level)];
+    return after.flatMap((figure, i): TextPick[] => {
+      const old = before[i];
+      return figure.value === old.value ? [] : [(m) => m.technology.change(figure.name(m), old.text(m), figure.text(m))];
+    });
+  }
+  const { kind } = effect;
+  return [(m) => m.technology.newUnit(m.names.units[kind]), ...figures(kind, 0).map((f): TextPick => (m) => m.technology.fact(f.name(m), f.text(m)))];
+}
+
+/** `Wheat farm: 3 food every 40 s → 4 food every 40 s` for the step up to `level`. */
+function incomeLine(kind: ObjectKind, level: number): TextPick {
+  const income = (at: number): TextPick => {
+    const production = productionAt(kind, at);
+    if (!production) return () => '';
+    const { resource, yield: amount, cycleTicks } = production;
+    return (m) => m.technology.yields(`${amount} ${m.build.amounts[resource]}`, cycleTicks / TICKS_PER_SECOND);
+  };
+  const [before, after] = [income(level - 1), income(level)];
+  return (m) => m.technology.change(m.names.objects[kind], before(m), after(m));
+}
+
+/** One of a soldier's figures. */
+interface Figure {
+  readonly name: TextPick;
+  readonly value: number;
+  readonly text: TextPick;
+}
+
+/** A soldier's figures at `level`, always in the same order. */
+function figures(kind: UnitKind, level: number): Figure[] {
+  const stats = unitStats(kind, level);
+  const plain = (name: TextPick, value: number): Figure => ({ name, value, text: () => String(value) });
+  const seconds = stats.strikeTicks / TICKS_PER_SECOND;
+  return [
+    plain((m) => m.technology.stats.hitPoints, stats.hitPoints),
+    plain((m) => m.technology.stats.damage, stats.damage),
+    plain((m) => m.technology.stats.reach, stats.reach),
+    { name: (m) => m.technology.stats.strike, value: seconds, text: (m) => m.technology.seconds(seconds) },
+  ];
+}

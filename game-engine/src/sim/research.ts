@@ -13,6 +13,8 @@ export interface ResearchView {
   readonly progress: number;
   /** True while an upgraded keep stands; without one nothing can be started and `current` waits. */
   readonly open: boolean;
+  /** Whether soldiers of `kind` may be trained. */
+  canTrain(kind: UnitKind): boolean;
 }
 
 /** Why a technology cannot be started, whatever the stores hold. */
@@ -73,7 +75,7 @@ export class Research implements ResearchView {
     return this.unitLevels.get(kind) ?? 0;
   }
 
-  /** Whether soldiers of `kind` may be trained. */
+  /** See `ResearchView.canTrain`. */
   public canTrain(kind: UnitKind): boolean {
     const needed = technologyUnlocking(kind);
     return needed === null || this.finished.includes(needed);

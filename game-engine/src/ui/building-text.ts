@@ -6,6 +6,7 @@ import { TICKS_PER_SECOND } from '../sim/game-time';
 import { KEEP_CONFIG } from '../sim/keep-config';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import type { PopulationSummary } from '../sim/population';
+import { productionAt } from '../sim/production-levels';
 import type { ProductionState } from '../sim/production';
 import { RESOURCE_KINDS } from '../sim/resource-kind';
 import type { HitPoints } from '../sim/structures';
@@ -15,6 +16,8 @@ import { peasantCountText, productionStatusText } from './status-text';
 export interface BuildingInfoView {
   readonly upgraded?: boolean;
   readonly kind: ObjectKind;
+  /** How far research has improved it; 0 when left out. */
+  readonly level?: number;
   readonly hitPoints: HitPoints | null;
   readonly production: ProductionState | null;
   readonly population: PopulationSummary;
@@ -45,8 +48,9 @@ export function buildingInfoLines(view: BuildingInfoView): BuildingLine[] {
     gauge: { type: 'health', value: hitPoints.current, max: hitPoints.max },
   });
   if (view.enemy) return lines;
-  if (info.production) {
-    const { resource, yield: amount, cycleTicks } = info.production;
+  const income = productionAt(view.kind, view.level);
+  if (income) {
+    const { resource, yield: amount, cycleTicks } = income;
     lines.push({ text: (m) => m.panel.makes(`${amount} ${m.build.amounts[resource]}`, cycleTicks / TICKS_PER_SECOND) });
   }
   if (production) lines.push(...productionLines(production));

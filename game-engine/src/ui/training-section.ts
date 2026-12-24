@@ -5,6 +5,7 @@ import { COMBAT_CONFIG } from '../sim/combat-config';
 import type { EconomyView } from '../sim/economy';
 import type { TrainingEntry, TrainingQueueView } from '../sim/training';
 import { ObjectKind } from '../sim/object-kind';
+import { technologyUnlocking } from '../sim/technology';
 import { trainedAt, UNIT_KIND_LIST, UnitKind, UNIT_KINDS } from '../sim/unit-kind';
 import { showGauge } from './building-gauge';
 import { iconSvg, RESOURCE_ICONS, UNIT_ICONS } from './icons';
@@ -18,11 +19,20 @@ export interface TrainingView {
   readonly queue: TrainingQueueView;
   readonly soldiers: SoldierSummary;
   readonly economy: EconomyView;
+  /** Whether the realm has the technology a soldier of `kind` needs. */
+  readonly canTrain: (kind: UnitKind) => boolean;
+}
+
+/** A soldier's button, its price, and the technology it needs shown in the price's place. */
+interface TrainButton {
+  readonly button: HTMLButtonElement;
+  readonly costs: HTMLSpanElement;
+  readonly needed: HTMLSpanElement;
 }
 
 export class TrainingSection {
   private readonly root: HTMLDivElement;
-  private readonly buttons = new Map<UnitKind, HTMLButtonElement>();
+  private readonly buttons = new Map<UnitKind, TrainButton>();
   private readonly queueLine: HTMLDivElement;
   private readonly progress: HTMLProgressElement;
   private readonly recruits: HTMLDivElement;
@@ -61,7 +71,11 @@ export class TrainingSection {
       });
       if (kind === UnitKind.Catapult) texts.bindAttribute(button, 'title', m => m.panel.catapultTip);
       if (kind === UnitKind.BatteringRam) texts.bindAttribute(button, 'title', m => m.panel.ramTip);
-      this.buttons.set(kind, button);
+      const needed = button.appendChild(document.createElement('span'));
+      needed.className = 'needed';
+      const technology = technologyUnlocking(kind);
+      if (technology !== null) texts.bind(needed, (m) => m.technology.lockedUnit(m.technology.names[technology]));
+      this.buttons.set(kind, { button, costs, needed });
     }
     this.queueLine = this.root.appendChild(document.createElement('div'));
     this.queueLine.className = 'queue-status';
@@ -83,9 +97,13 @@ export class TrainingSection {
     const { queue, soldiers, economy } = view;
     const full = queue.entries.length >= COMBAT_CONFIG.queueLimit || soldiers.count + view.queued >= soldiers.room;
     const workshop = view.building === ObjectKind.SiegeWorkshop;
-    for (const [kind, button] of this.buttons) {
+    for (const [kind, { button, costs, needed }] of this.buttons) {
       button.hidden = trainedAt(kind) !== view.building;
-      button.classList.toggle('unaffordable', full || !economy.canAfford(UNIT_KINDS[kind].cost));
+      const locked = !view.canTrain(kind);
+      button.classList.toggle('locked', locked);
+      costs.hidden = locked;
+      needed.hidden = !locked;
+      button.classList.toggle('unaffordable', !locked && (full || !economy.canAfford(UNIT_KINDS[kind].cost)));
     }
     const front = queue.entries[0]?.kind;
     const percent = front === undefined ? 0 : Math.floor((100 * queue.progress) / UNIT_KINDS[front].trainTicks);

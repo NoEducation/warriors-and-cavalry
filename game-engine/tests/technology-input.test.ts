@@ -1,0 +1,106 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { senderFor } from '../src/game/command-sender';
+import { TechnologyInput } from '../src/game/technology-input';
+import { EN, PL, type TextPick } from '../src/i18n/messages';
+import { Translator } from '../src/i18n/translator';
+import { LocalInbox } from '../src/multiplayer/local-inbox';
+import { Economy } from '../src/sim/economy';
+import { ObjectKind } from '../src/sim/object-kind';
+import { RESOURCE_KINDS } from '../src/sim/resource-kind';
+import { TECHNOLOGIES, TECHNOLOGY_LIST, Technology } from '../src/sim/technology';
+import type { World } from '../src/sim/world';
+import { effectLines } from '../src/ui/technology-text';
+import { combatWorld, run } from './combat-world';
+import { FakeElement, installFakeDocument, keyEvent } from './fake-dom';
+
+describe('the technology tree dialog', () => {
+  let made: FakeElement[];
+  let world: World;
+  let input: TechnologyInput;
+  let translator: Translator;
+  let messages: string[];
+  const keys = new EventTarget();
+  const dialog = (): FakeElement => made.find((e) => e.tagName === 'dialog')!;
+  const withClass = (name: string): FakeElement[] => made.filter((e) => e.className.split(' ').includes(name));
+  const node = (technology: Technology): FakeElement => withClass('node')[TECHNOLOGY_LIST.indexOf(technology)]!;
+  const start = (): FakeElement => withClass('primary')[0]!;
+  const click = (element: FakeElement): void => { element.dispatchEvent(new Event('click')); };
+  const pressU = (): void => { keys.dispatchEvent(Object.assign(keyEvent('u'), { code: 'KeyU' })); };
+  const upgradeKeep = (): void => {
+    const keep = world.objectAt(4, 4)!;
+    world.apply({ type: 'upgradeKeep', objectId: keep.id });
+    const economy = world.economy as Economy;
+    for (const kind of RESOURCE_KINDS) economy.add(kind, economy.capacity(kind));
+  };
+
+  beforeEach(() => {
+    made = installFakeDocument();
+    world = combatWorld(48);
+    world.spawn(ObjectKind.Keep, 4, 4);
+    translator = new Translator('en');
+    messages = [];
+    const say = (text: TextPick): void => { messages.push(text(translator.messages)); };
+    input = new TechnologyInput(new FakeElement('main') as unknown as HTMLElement, keys, () => world, say, senderFor(new LocalInbox()), translator.scope());
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('stays closed until the keep is upgraded, and says so', () => {
+    input.show();
+    expect(dialog().open).toBe(false);
+    expect(messages).toEqual([EN.technology.needsKeep]);
+    upgradeKeep();
+    pressU();
+    expect(dialog().open).toBe(true);
+  });
+
+  it('shows every technology with its state', () => {
+    upgradeKeep();
+    input.show();
+    expect(withClass('node')).toHaveLength(TECHNOLOGY_LIST.length);
+    expect(withClass('available')).toHaveLength(TECHNOLOGY_LIST.filter((id) => TECHNOLOGIES[id].needs === null).length);
+    click(node(Technology.Longbows));
+    input.update(world);
+    expect(start().disabled).toBe(true);
+    expect(withClass('note')[0]!.textContent).toBe('Needs: Bodkin arrows');
+  });
+
+  it('researches the selected technology, shows its progress and announces its end', () => {
+    upgradeKeep();
+    input.show();
+    input.update(world);
+    click(node(Technology.BodkinArrows));
+    input.update(world);
+    expect(start().disabled).toBe(false);
+    click(start());
+    run(world, 150);
+    input.update(world);
+    expect(node(Technology.BodkinArrows).className).toBe('node current');
+    expect(start().textContent).toBe('Under way: 50%');
+    run(world, 150);
+    input.update(world);
+    expect(messages).toEqual(['Research finished: Bodkin arrows']);
+    expect(node(Technology.Crossbows).className).toBe('node available');
+  });
+
+  it('follows the language', () => {
+    upgradeKeep();
+    input.show();
+    translator.setLanguage('pl');
+    expect(made.some((e) => e.textContent === PL.technology.names[Technology.Sawpit])).toBe(true);
+    expect(start().textContent).toBe(PL.technology.start);
+  });
+});
+
+describe('the effect of a technology in words', () => {
+  const words = (technology: Technology): string[] => effectLines(technology).map((line) => line(EN));
+
+  it('compares incomes and strengths, and lists a new soldier', () => {
+    expect(words(Technology.GreatBellows)).toHaveLength(2);
+    expect(words(Technology.Longbows)).toEqual(['Health: 40 → 45', 'Damage: 7 → 8', 'Range: 12 → 14']);
+    expect(words(Technology.Crossbows)[0]).toBe('New soldier at the Barracks: Crossbowman');
+  });
+
+  it('has something to say about every technology', () => {
+    for (const id of TECHNOLOGY_LIST) expect(words(id).length).toBeGreaterThan(0);
+  });
+});

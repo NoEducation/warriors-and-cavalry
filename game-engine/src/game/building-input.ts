@@ -17,17 +17,18 @@ export class BuildingInput {
   /** The building the panel shows; null while closed. */
   private buildingId: number | null = null;
 
-  /** Builds the panel in `parent`; `currentWorld` gives the world shown, `onMessage` tells the player of failures, `send` carries training commands; words are bound in `texts`. */
+  /** Builds the panel in `parent`; `currentWorld` gives the world shown, `onMessage` tells the player of failures, `send` carries training commands; words are bound in `texts`; `onResearch` opens the technology tree. */
   public constructor(
     parent: HTMLElement,
     private readonly currentWorld: () => World,
     private readonly onMessage: (text: TextPick) => void,
     private readonly send: CommandSender,
     texts: TextScope,
+    onResearch: () => void = () => {},
   ) {
     this.panel = new BuildingPanel(parent, texts, (kind) => this.train(kind), (id) => this.cancel(id), () => this.close(), () => {
       if (this.buildingId !== null) this.submit({ type: 'upgradeKeep', objectId: this.buildingId });
-    });
+    }, onResearch);
   }
 
   /** True while the panel is open. */
@@ -57,10 +58,12 @@ export class BuildingInput {
     const object = world.objectById(this.buildingId);
     if (!object) return this.close();
     const enemy = object.owner !== world.homeSlot;
+    const research = world.researchOf(world.homeSlot);
     const queue = enemy ? null : world.trainingQueue(object.id);
     this.panel.update({
       info: {
         kind: object.kind,
+        level: object.level,
         upgraded: !!object.upgraded,
         hitPoints: world.buildingHitPoints(object.id),
         production: enemy ? null : world.productionState(object.id),
@@ -70,7 +73,8 @@ export class BuildingInput {
       },
       upgrade: !enemy && object.kind === ObjectKind.Keep && !object.upgraded
         && (!world.opening || world.opening.phase === 'playing') ? world.economy.canAfford(KEEP_CONFIG.cost) : null,
-      training: queue ? { building: object.kind, queue, queued: world.queuedSoldiers, soldiers: world.soldiers, economy: world.economy } : null,
+      training: queue ? { building: object.kind, queue, queued: world.queuedSoldiers, soldiers: world.soldiers, economy: world.economy, canTrain: (kind) => research?.canTrain(kind) ?? true } : null,
+      research: !enemy && object.kind === ObjectKind.Keep && object.upgraded ? research : null,
     });
   }
 
