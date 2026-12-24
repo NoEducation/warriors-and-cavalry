@@ -1,5 +1,6 @@
 // Meshes for every building in a world, each on its earth bank, kept in step with the world's changes.
 import * as THREE from 'three';
+import { keepStage } from '../sim/keep-stage';
 import type { MapObject } from '../sim/map-object';
 import { Footprint } from '../sim/footprint';
 import { wallScale } from '../sim/stand-height';
@@ -69,7 +70,7 @@ export class BuildingLayer implements WorldLayer {
   private add(world: World, object: MapObject): void {
     const info = OBJECT_KINDS[object.kind];
     if (!info.buildable) return;
-    const model = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object), object.upgraded, object.level);
+    const model = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object), keepStage(object), object.level);
     // Only the masonry shrinks. Keep the terrain bank fixed on sloping ground.
     const mesh = object.kind === ObjectKind.Wall ? new THREE.Group().add(model) : model;
     if (object.kind === ObjectKind.Wall) {
@@ -77,7 +78,7 @@ export class BuildingLayer implements WorldLayer {
       this.walls.set(object.id, model);
       model.scale.y = wallScale(world.buildingHitPoints(object.id));
     }
-    if (world.isWar && isPlayerSlot(object.owner)) OwnerBanner.attach(mesh, object.owner, object.kind, object.upgraded);
+    if (world.isWar && isPlayerSlot(object.owner)) OwnerBanner.attach(mesh, object.owner, object.kind, keepStage(object));
     const floor = floorHeight(world.map, object.kind, object.tx, object.ty);
     mesh.position.set(object.tx, floor, object.ty);
     // The earth bank is a child, so it moves and is disposed with the building.

@@ -28,7 +28,7 @@ export const failures = {
     ResearchBusy: 'another technology is being researched',
     NeedsTechnology: 'an earlier technology is needed first',
     NotResearched: 'research its technology first',
-    CannotUpgradeKeep: 'only a standard keep can be upgraded',
+    CannotUpgradeKeep: 'this keep cannot be upgraded further',
     NotBuildable: 'not buildable',
     OutOfBounds: 'out of bounds',
     BadTerrain: 'bad terrain',

@@ -1,4 +1,6 @@
 // How much damage a building takes before it falls, at each level its realm has researched.
+import { KEEP_CONFIG } from './keep-config';
+import type { MapObject } from './map-object';
 import { OBJECT_KINDS, ObjectKind } from './object-kind';
 
 /** Hit points at level 1, 2… of the kinds research strengthens; level 0 is `ObjectKindInfo.hitPoints`. */
@@ -20,6 +22,11 @@ export function blowPercent(kind: ObjectKind, level = 0): number {
 /** The hit points a blow of `amount` takes from a building of `kind` at `level`: at least 1. */
 export function blowTaken(kind: ObjectKind, level: number | undefined, amount: number): number {
   return Math.max(1, Math.floor((amount * blowPercent(kind, level)) / 100));
+}
+
+/** The full hit points of the building `object` as it stands: its level's, and more for a gothic keep. */
+export function fullHitPoints(object: MapObject): number {
+  return hitPointsAt(object.kind, object.level) + (object.gothic ? KEEP_CONFIG.gothicHitPoints : 0);
 }
 
 /** The full hit points of a building of `kind` at `level` (its last level at most); 0 when it cannot be attacked. */

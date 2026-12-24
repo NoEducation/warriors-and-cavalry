@@ -24,7 +24,7 @@ export const failures: Messages['failures'] = {
     ResearchBusy: 'trwają prace nad inną technologią',
     NeedsTechnology: 'najpierw potrzebna jest wcześniejsza technologia',
     NotResearched: 'najpierw opracuj jego technologię',
-    CannotUpgradeKeep: 'można ulepszyć tylko podstawową twierdzę',
+    CannotUpgradeKeep: 'tej twierdzy nie da się już ulepszyć',
     NotBuildable: 'tu nie można budować',
     OutOfBounds: 'poza mapą',
     BadTerrain: 'nieodpowiedni teren',

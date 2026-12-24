@@ -10,7 +10,7 @@ export const Technology = {
   TemperedPlate: 15, Destriers: 16,
   ButtressedWalls: 17, DressedWalls: 18, SplayedTowers: 19, IronboundTowers: 20, IronGates: 21, GreatGatehouse: 22,
   LightHorse: 23, VeteranRiders: 24, PaddedCollars: 25, SteelShoulders: 26, Whetstones: 27, WeaponMasters: 28, DrillYard: 29,
-  KeepWalls: 30, KeepCladding: 31, IronboundKeep: 32,
+  KeepWalls: 30, KeepCladding: 31, IronboundKeep: 32, GothicKeep: 33,
 } as const;
 export type Technology = (typeof Technology)[keyof typeof Technology];
 
@@ -20,14 +20,15 @@ export type TechnologyPath = (typeof TECHNOLOGY_PATHS)[number];
 
 /**
  * What a finished technology does: raises every building of `kinds`, every soldier of `kind` or the whole army's
- * `skill` to `level`, lets the realm train soldiers of `kind`, or lets it build buildings of `kind`.
+ * `skill` to `level`, lets the realm train soldiers of `kind`, build buildings of `kind`, or raise its keep to the gothic stage.
  */
 export type TechnologyEffect =
   | { readonly type: 'building'; readonly kinds: readonly ObjectKind[]; readonly level: number }
   | { readonly type: 'unit'; readonly kind: UnitKind; readonly level: number }
   | { readonly type: 'army'; readonly skill: keyof ArmySkills; readonly level: number }
   | { readonly type: 'unlock'; readonly kind: UnitKind }
-  | { readonly type: 'construct'; readonly kind: ObjectKind };
+  | { readonly type: 'construct'; readonly kind: ObjectKind }
+  | { readonly type: 'gothicKeep' };
 
 /** Static description of a technology. */
 export interface TechnologyInfo {
@@ -87,6 +88,7 @@ export const TECHNOLOGIES: Readonly<Record<Technology, TechnologyInfo>> = Object
   [T.KeepWalls]: { path: 'defence', row: 3, column: 0, needs: null, cost: resources(40, 100, 0), ticks: 400, effect: building(1, ObjectKind.Keep) },
   [T.KeepCladding]: { path: 'defence', row: 3, column: 1, needs: T.KeepWalls, cost: resources(60, 150, 0, 20), ticks: 800, effect: building(2, ObjectKind.Keep) },
   [T.IronboundKeep]: { path: 'defence', row: 3, column: 2, needs: T.KeepCladding, cost: resources(60, 120, 0, 60), ticks: 900, effect: building(3, ObjectKind.Keep) },
+  [T.GothicKeep]: { path: 'defence', row: 4, column: 1, needs: T.KeepWalls, cost: resources(120, 160, 0, 40), ticks: 900, effect: Object.freeze({ type: 'gothicKeep' }) },
 });
 
 /** Every technology, in display and checksum order. */

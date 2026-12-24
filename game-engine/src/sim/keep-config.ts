@@ -1,6 +1,7 @@
 import { BUILDING_LIMITS, type BuildingLimits } from './building-limits';
+import type { KeepStage } from './keep-stage';
 import { ObjectKind } from './object-kind';
-import { resources } from './resource-kind';
+import { type ResourceAmounts, resources } from './resource-kind';
 
 export interface KeepLimits {
   readonly soldiers: number;
@@ -8,7 +9,12 @@ export interface KeepLimits {
 }
 
 export const KEEP_CONFIG = Object.freeze({
+  /** The price of the first upgrade, which adds the corner tower. */
   cost: resources(80, 80, 0),
+  /** The price of rebuilding an upgraded keep in the gothic style; it must fit the stores of an upgraded keep. */
+  gothicCost: resources(200, 250, 0, 60),
+  /** Hit points the gothic keep has on top of what research gives every keep. */
+  gothicHitPoints: 600,
   base: Object.freeze({
     soldiers: 100,
     buildings: BUILDING_LIMITS,
@@ -22,4 +28,25 @@ export const KEEP_CONFIG = Object.freeze({
       [ObjectKind.IronMine]: 5,
     }),
   }),
+  gothic: Object.freeze({
+    soldiers: 200,
+    buildings: Object.freeze({
+      ...BUILDING_LIMITS,
+      [ObjectKind.WoodcutterHut]: 18,
+      [ObjectKind.Quarry]: 9,
+      [ObjectKind.IronMine]: 7,
+    }),
+  }),
 });
+
+const LIMITS: readonly KeepLimits[] = [KEEP_CONFIG.base, KEEP_CONFIG.upgraded, KEEP_CONFIG.gothic];
+
+/** How many soldiers and gathering buildings a realm may have while its best keep is at `stage`. */
+export function keepLimits(stage: KeepStage): KeepLimits {
+  return LIMITS[stage];
+}
+
+/** The price of raising a keep from `stage` to the next; null when there is no next. */
+export function keepUpgradeCost(stage: KeepStage): ResourceAmounts | null {
+  return stage === 0 ? KEEP_CONFIG.cost : stage === 1 ? KEEP_CONFIG.gothicCost : null;
+}

@@ -4,6 +4,7 @@ import { feedArmy } from './army-checksum';
 import { FACINGS } from './facing';
 import { feedInt32, feedTiles } from './checksum-feed';
 import type { CaptureHold } from './captures';
+import { keepStage } from './keep-stage';
 import type { MapObject } from './map-object';
 import { feedMatch } from './match-checksum';
 import { PEASANT_STATES, type PeasantView } from './peasant-view';
@@ -91,7 +92,7 @@ export function feedObject(hash: number, object: MapObject): number {
   hash = feedInt32(hash, object.tx);
   hash = feedInt32(hash, object.ty);
   hash = feedInt32(hash, object.facing === undefined ? -1 : FACINGS.indexOf(object.facing));
-  if (object.upgraded) hash = feedInt32(hash, 1);
+  if (object.upgraded) hash = feedInt32(hash, keepStage(object));
   if (object.level) hash = feedInt32(hash, object.level);
   return feedInt32(hash, object.owner ?? -1);
 }

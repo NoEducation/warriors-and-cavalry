@@ -41,11 +41,11 @@ Everything marked *(call)* below is a decision made while designing, open to cha
 
 | Technology | Needs | Cost | Time | Effect | New look |
 | --- | --- | --- | --- | --- | --- |
-| Sharp axes | – | 60 wood, 30 stone | 30 s | Woodcutter 3 → 4 wood | Grindstone and a stack of cut boards |
+| Sharp axes | – | 60 wood, 30 stone | 30 s | Woodcutter 2 → 4 wood | Grindstone and a stack of cut boards |
 | Sawpit | Sharp axes | 90 wood, 50 stone, 20 iron | 60 s | Woodcutter 5 wood | A log on trestles with a long saw, under a roof |
 | Crop rotation | – | 60 wood, 30 stone | 30 s | Farm 2 → 3 food | A fenced bean plot and a compost heap |
 | Heavy plough | Crop rotation | 90 wood, 40 stone, 30 iron | 60 s | Farm 4 food | A wheeled plough and grain sacks |
-| Stone hoist | – | 70 wood, 40 stone | 30 s | Quarry 6 → 8 stone | A treadwheel crane |
+| Stone hoist | – | 70 wood, 40 stone | 30 s | Quarry 4 → 8 stone | A treadwheel crane |
 | Stone saws | Stone hoist | 80 wood, 60 stone, 30 iron | 60 s | Quarry 10 stone | A saw frame over a block, finished ashlar |
 | Deep shafts | – | 80 wood, 50 stone | 40 s | Iron mine 3 → 4 iron | A winding frame over the shaft |
 | Great bellows | Deep shafts | 90 wood, 60 stone, 40 iron | 60 s | Blacksmith and armourer work a quarter faster | A great bellows and a taller chimney |
@@ -125,6 +125,30 @@ limits of a horse, without the mounted knight's price or armour.
 
 **Army improvements** apply on top of a soldier's own level, to every kind trained at the Barracks, living and future.
 Percentages round up, so even an archer's small damage grows. Raiders and siege engines get none.
+
+## Third extension: the gothic keep
+
+Asked for by the owner: one more level of the keep with a completely new, gothic look, researched in the tree first, and
+less wood and stone from the basic buildings. The numbers are *(call)*s.
+
+| Path | Technology | Needs | Cost | Time | Does |
+| --- | --- | --- | --- | --- | --- |
+| Defence | Gothic masonry | Thicker keep walls | 120 wood, 160 stone, 40 iron | 90 s | Lets an upgraded keep be rebuilt as the gothic keep |
+
+The keep has three stages (`keepStage`): plain, upgraded, gothic. The second upgrade is bought from the keep's panel for
+200 wood, 250 stone and 60 iron, with the same `upgradeKeep` command; without the technology it fails with
+`NotResearched`, and the panel names what to research. The gothic keep has 600 more health on top of the keep
+technologies, room for 200 soldiers (150 before), 18 woodcutters, 9 quarries and 7 iron mines, and stores once more what a
+plain keep stores.
+
+**Look.** The whole model is replaced: a nave with a steep slate roof between two terraces, a rose window over a gabled
+portal, twin front towers with tall spires, flying buttresses with pinnacles, stained glass, and a great tower whose open
+roof has a spired turret at each corner. Soldiers stand on the terraces (2.7) and the great tower (4.5), higher than
+before. The later keep technologies add bands of white stone, then studded iron and spikes.
+
+**Basic income.** Without technologies a Woodcutter's hut brings 2 wood per cycle (3 before) and a Quarry 4 stone
+(6 before). The first and second improvements still give 4 and 5 wood, 8 and 10 stone, so research matters more.
+Computer players do not research, so they grow more slowly too.
 
 ## Left to the builder
 

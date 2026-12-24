@@ -1,7 +1,9 @@
 // A small pole and pennant on top of a building in its owner's colour, so a war match shows whose is whose.
 import * as THREE from 'three';
 import { ObjectKind } from '../sim/object-kind';
+import type { KeepStage } from '../sim/keep-stage';
 import type { Owner } from '../sim/owner';
+import { STAND_HEIGHTS } from '../sim/stand-height';
 import { playerPalette } from './player-colors';
 
 /** Banner sizes in world units; frozen, tune by editing the source. */
@@ -24,7 +26,7 @@ export class OwnerBanner {
    * coordinates, origin at its footprint's corner); nothing for a wall piece or stairs. It is a child of `mesh`, so it
    * is disposed with it.
    */
-  public static attach(mesh: THREE.Object3D, owner: Owner, kind: ObjectKind, upgraded = false): void {
+  public static attach(mesh: THREE.Object3D, owner: Owner, kind: ObjectKind, stage: KeepStage = 0): void {
     if (NO_BANNER.includes(kind)) return;
     const c = OWNER_BANNER_CONFIG;
     const peak = peakOf(mesh);
@@ -43,7 +45,8 @@ export class OwnerBanner {
     banner.add(pole, flag);
     if (kind === ObjectKind.Keep) {
       // Anchor the pole on a parapet instead of floating above the hall.
-      if (upgraded) banner.position.set(0.2, peak.y - 0.4, 0.2);
+      if (stage === 2) banner.position.set(0.9, STAND_HEIGHTS.gothicTowerRoof + 0.2, 1.51);
+      else if (stage === 1) banner.position.set(0.2, peak.y - 0.4, 0.2);
       else banner.position.set(0.55, peak.y - 0.4, 0.5);
     } else banner.position.set(peak.x, peak.y - c.sink, peak.z);
     mesh.add(banner);

@@ -18,6 +18,8 @@ export interface ResearchView {
   canTrain(kind: UnitKind): boolean;
   /** Whether buildings of `kind` may be built. */
   canBuild(kind: ObjectKind): boolean;
+  /** Whether an upgraded keep may be rebuilt in the gothic style. */
+  readonly gothicKeep: boolean;
 }
 
 /** Why a technology cannot be started, whatever the stores hold. */
@@ -79,6 +81,11 @@ export class Research implements ResearchView {
   /** The level soldiers of `kind` have. */
   public unitLevel(kind: UnitKind): number {
     return this.unitLevels.get(kind) ?? 0;
+  }
+
+  /** See `ResearchView.gothicKeep`. */
+  public get gothicKeep(): boolean {
+    return this.finished.includes(Technology.GothicKeep);
   }
 
   /** See `ResearchView.canTrain`. */

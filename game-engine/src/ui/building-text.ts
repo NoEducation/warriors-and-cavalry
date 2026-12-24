@@ -3,18 +3,23 @@
 import type { TextPick } from '../i18n/messages';
 import type { SoldierSummary } from '../sim/army';
 import { TICKS_PER_SECOND } from '../sim/game-time';
-import { KEEP_CONFIG } from '../sim/keep-config';
+import { keepLimits } from '../sim/keep-config';
+import type { KeepStage } from '../sim/keep-stage';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import type { PopulationSummary } from '../sim/population';
 import { productionAt } from '../sim/production-levels';
 import type { ProductionState } from '../sim/production';
 import { RESOURCE_KINDS } from '../sim/resource-kind';
 import type { HitPoints } from '../sim/structures';
+import { Technology } from '../sim/technology';
 import { peasantCountText, productionStatusText } from './status-text';
 
 /** What the building panel shows of one building. */
 export interface BuildingInfoView {
-  readonly upgraded?: boolean;
+  /** How far a Keep has been built up; 0 when left out. */
+  readonly stage?: KeepStage;
+  /** Whether the gothic keep has been researched. */
+  readonly gothicReady?: boolean;
   readonly kind: ObjectKind;
   /** How far research has improved it; 0 when left out. */
   readonly level?: number;
@@ -62,18 +67,25 @@ export function buildingInfoLines(view: BuildingInfoView): BuildingLine[] {
   });
   const stored = RESOURCE_KINDS.filter((k) => info.storage[k] > 0);
   if (stored.length > 0) {
-    lines.push({ text: (m) => m.panel.stores(stored.map((k) => `${info.storage[k] * (view.upgraded ? 2 : 1)} ${m.build.amounts[k]}`).join(', ')) });
+    lines.push({ text: (m) => m.panel.stores(stored.map((k) => `${info.storage[k] * (1 + (view.stage ?? 0))} ${m.build.amounts[k]}`).join(', ')) });
   }
-  if (view.kind === ObjectKind.Keep) {
-    const { soldiers, buildings } = KEEP_CONFIG.upgraded;
-    const kinds = [ObjectKind.WoodcutterHut, ObjectKind.Quarry, ObjectKind.IronMine] as const;
-    if (!view.upgraded) lines.push({ text: (m) => m.panel.upgradeUnlocks, unlocks: true });
-    lines.push({ text: (m) => view.upgraded ? m.panel.upgraded : m.panel.upgradeBenefits });
-    lines.push({ text: (m) => m.panel.soldiers(view.upgraded ? String(soldiers) : view.soldiers.room + ' → ' + soldiers) });
-    for (const kind of kinds) {
-      const current = view.upgraded ? '' : KEEP_CONFIG.base.buildings[kind] + ' → ';
-      lines.push({ text: (m) => m.names.objects[kind] + ' · ' + current + buildings[kind] });
-    }
+  if (view.kind === ObjectKind.Keep) lines.push(...keepLines(view.stage ?? 0, view.gothicReady === true));
+  return lines;
+}
+
+/** What a Keep at `stage` allows, and what its next upgrade would, where that can be built now. */
+function keepLines(stage: KeepStage, gothicReady: boolean): BuildingLine[] {
+  const lines: BuildingLine[] = [];
+  if (stage === 0) lines.push({ text: (m) => m.panel.upgradeUnlocks, unlocks: true });
+  if (stage === 1) lines.push({ text: (m) => gothicReady ? m.panel.gothicReady : m.panel.gothicNeeds(m.technology.names[Technology.GothicKeep]), unlocks: true });
+  const upgradable = stage === 0 || (stage === 1 && gothicReady);
+  const now = keepLimits(stage);
+  const next = upgradable ? keepLimits(stage === 0 ? 1 : 2) : null;
+  const step = (before: number, after: number | undefined): string => after === undefined ? String(before) : `${before} → ${after}`;
+  lines.push({ text: (m) => upgradable ? m.panel.upgradeBenefits : stage === 1 ? m.panel.upgraded : m.panel.gothic });
+  lines.push({ text: (m) => m.panel.soldiers(step(now.soldiers, next?.soldiers)) });
+  for (const kind of [ObjectKind.WoodcutterHut, ObjectKind.Quarry, ObjectKind.IronMine] as const) {
+    lines.push({ text: (m) => m.names.objects[kind] + ' · ' + step(now.buildings[kind]!, next?.buildings[kind]) });
   }
   return lines;
 }

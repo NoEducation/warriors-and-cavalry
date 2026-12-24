@@ -16,6 +16,8 @@ export interface MapObject {
   readonly owner?: Owner;
   /** Present only on a keep with its corner tower built. */
   readonly upgraded?: true;
+  /** Present only on an upgraded keep rebuilt in the gothic style (see `keepStage`). */
+  readonly gothic?: true;
   /** How far its kind has been improved by research (see `productionAt`); absent on a plain building. */
   readonly level?: number;
 }

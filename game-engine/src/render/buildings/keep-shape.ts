@@ -1,10 +1,14 @@
 // The Keep: a Norman stone hall of uneven rubble on a sloped base, with flat buttresses, round-headed windows, arrow
-// loops, chipped battlements and a forebuilding with an arched door; the upgrade adds a corner tower.
+// loops, chipped battlements and a forebuilding with an arched door; the first upgrade adds a corner tower, the second
+// replaces it all with the gothic keep.
 import type * as THREE from 'three';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import { STAND_HEIGHTS, walkLift } from '../../sim/stand-height';
+import type { KeepStage } from '../../sim/keep-stage';
 import type { BuildingShape } from './building-shape';
 import type { FaceSpot } from './detail-parts';
+import { addGothicKeep } from './gothic/gothic-keep';
+import { gothicRoofAt } from './gothic/gothic-plan';
 import { addKeepWorks } from './improvements/keep-works';
 import { addKeepCrown, FORE, HALL, type KeepRoof, loopAt, roofOf, TOWER } from './keep-parts';
 import { addKeepTower } from './keep-tower';
@@ -28,14 +32,21 @@ const TOWER_ROOF = roofOf(TOWER);
 const HALL_ROOF = roofOf(HALL);
 
 /** The roof a walker on the Keep tile (dx, dy) from its corner stands on: the corner tower's, else the hall's. */
-export function keepRoofAt(dx: number, dy: number, upgraded = false): KeepRoof {
-  return walkLift(ObjectKind.Keep, dx, dy, upgraded) === STAND_HEIGHTS.keepTowerRoof ? TOWER_ROOF : HALL_ROOF;
+export function keepRoofAt(dx: number, dy: number, stage: KeepStage = 0): KeepRoof {
+  if (stage === 2) return gothicRoofAt(dx, dy);
+  return walkLift(ObjectKind.Keep, dx, dy, stage) === STAND_HEIGHTS.keepTowerRoof ? TOWER_ROOF : HALL_ROOF;
 }
 
 export class KeepShape implements BuildingShape {
-  /** Creates a new Keep model (see `ImprovableShape.build`); `upgraded` adds the corner tower. */
-  public build(upgraded = false, level = 0): THREE.Mesh {
+  /** Creates a new Keep model (see `ImprovableShape.build`); `stage` 1 adds the corner tower, 2 is the gothic keep. */
+  public build(stage: KeepStage = 0, level = 0): THREE.Mesh {
     const { width: w, height: d } = OBJECT_KINDS[ObjectKind.Keep];
+    if (stage === 2) {
+      const gothic = new ShapeBuilder().addFoundation(w, d, SHAPE_COLORS.foundation, YARD);
+      addGothicKeep(gothic, level);
+      return gothic.build();
+    }
+    const upgraded = stage === 1;
     const shape = new ShapeBuilder().addFoundation(w, d, SHAPE_COLORS.mud, YARD);
     this.addHall(shape, upgraded);
     this.addButtresses(shape);

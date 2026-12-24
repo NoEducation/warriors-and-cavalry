@@ -22,6 +22,7 @@ export type IconName =
   | 'farmTab'
   | 'town'
   | 'keep'
+  | 'gothicKeep'
   | 'hovel'
   | 'woodcutter'
   | 'quarry'

@@ -4,7 +4,8 @@ import type { Army } from './army';
 import { autoFacing, type Facing, isTurnable } from './facing';
 import { Footprint } from './footprint';
 import type { GameMap } from './game-map';
-import { KEEP_CONFIG } from './keep-config';
+import { keepUpgradeCost } from './keep-config';
+import { keepStage } from './keep-stage';
 import type { Listeners } from './listeners';
 import type { Owner } from './owner';
 import type { MapObject } from './map-object';
@@ -68,19 +69,26 @@ export class ObjectLifecycle implements WallSite {
     return { ok: true, object: this.add(kind, tx, ty, facing, owner) };
   }
 
-  /** Adds the tower in place without restarting the opening, raids or housing. */
+  /**
+   * Raises the Keep to its next stage in place, without restarting the opening, raids or housing: first the corner tower,
+   * then, once researched, the gothic keep. Call for an `upgradeKeep` command.
+   */
   public upgradeKeep(objectId: number, slot: Owner): ObjectCommandResult {
-    const { index, realms, listeners } = this.parts;
+    const { index, realms, structures, listeners } = this.parts;
     const keep = index.objectById(objectId);
     if (!keep) return { ok: false, reason: 'UnknownObject' };
     if (keep.owner !== slot) return { ok: false, reason: 'NotYours' };
-    if (keep.kind !== ObjectKind.Keep || keep.upgraded) return { ok: false, reason: 'CannotUpgradeKeep' };
+    const stage = keepStage(keep);
+    const cost = keep.kind === ObjectKind.Keep ? keepUpgradeCost(stage) : null;
+    if (!cost) return { ok: false, reason: 'CannotUpgradeKeep' };
     const realm = realms.of(slot);
-    if (!realm || !realm.economy.spend(KEEP_CONFIG.cost)) return { ok: false, reason: 'NotEnoughResources' };
-    const object: MapObject = Object.freeze({ ...keep, upgraded: true });
+    if (stage === 1 && !realm?.research.gothicKeep) return { ok: false, reason: 'NotResearched' };
+    if (!realm || !realm.economy.spend(cost)) return { ok: false, reason: 'NotEnoughResources' };
+    const object: MapObject = Object.freeze(stage === 0 ? { ...keep, upgraded: true } : { ...keep, gothic: true });
     index.replace(object);
+    structures.improved(object);
     realm.economy.addCapacity(OBJECT_KINDS[keep.kind].storage);
-    realm.upgradedKeeps.add(objectId);
+    (stage === 0 ? realm.upgradedKeeps : realm.gothicKeeps).add(objectId);
     listeners.notify({ type: 'upgraded', object });
     return { ok: true, object };
   }
@@ -178,7 +186,7 @@ export class ObjectLifecycle implements WallSite {
     const economy = realms.ownerOf(object)?.economy;
     index.remove(object);
     economy?.removeCapacity(info.storage);
-    if (object.upgraded) economy?.removeCapacity(info.storage);
+    for (let stage = keepStage(object); stage > 0; stage--) economy?.removeCapacity(info.storage);
     if (refund) economy?.refund(info.cost);
     structures.removed(object);
     realms.removed(object);

@@ -1,6 +1,6 @@
 // The hit points of every standing building that can be attacked.
 import type { MapObject } from './map-object';
-import { hitPointsAt } from './structure-levels';
+import { fullHitPoints } from './structure-levels';
 
 /** A building's current and full hit points. */
 export interface HitPoints {
@@ -16,17 +16,17 @@ export class Structures {
 
   /** Call for every object added to the world: an attackable building starts at its full hit points. */
   public added(object: MapObject): void {
-    const max = hitPointsAt(object.kind, object.level);
+    const max = fullHitPoints(object);
     if (max === 0) return;
     this.current.set(object.id, max);
     this.full.set(object.id, max);
   }
 
-  /** Call when research has improved the standing building `object`: it gains what its full hit points gain. */
+  /** Call when research or an upgrade has improved the standing building `object`: it gains what its full hit points gain. */
   public improved(object: MapObject): void {
     const [current, before] = [this.current.get(object.id), this.full.get(object.id)];
     if (current === undefined || before === undefined) return;
-    const max = hitPointsAt(object.kind, object.level);
+    const max = fullHitPoints(object);
     this.current.set(object.id, current + max - before);
     this.full.set(object.id, max);
   }

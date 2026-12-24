@@ -30,8 +30,8 @@ describe('the look of improvements', () => {
     const name = EN.technology.names[id];
     if (effect.type === 'building') {
       it.each(effect.kinds.map((kind) => [EN.names.objects[kind], kind] as const))(`${name} changes the %s within its footprint and budget`, (_, kind) => {
-        const before = factory.create(kind, undefined, {}, undefined, false, effect.level - 1);
-        const after = factory.create(kind, undefined, {}, undefined, false, effect.level);
+        const before = factory.create(kind, undefined, {}, undefined, 0, effect.level - 1);
+        const after = factory.create(kind, undefined, {}, undefined, 0, effect.level);
         // Walls stand by the hundred, so theirs is lean, and buttresses stand out past the tile.
         const wall = kind === ObjectKind.Wall;
         const reach = wall ? 0.2 : EPSILON;
