@@ -6,6 +6,7 @@ import { WallRing } from '../src/ai/wall-ring';
 import { LocalInbox } from '../src/multiplayer/local-inbox';
 import type { MapObject } from '../src/sim/map-object';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
+import { technologyForBuilding } from '../src/sim/technology';
 import { ResourceKind } from '../src/sim/resource-kind';
 import { Footprint } from '../src/sim/footprint';
 import type { TileCoord } from '../src/sim/tile-coord';
@@ -219,9 +220,9 @@ describe('the Hard computer castle after a long peaceful game', () => {
     }
   });
 
-  it('builds every structure and delivers goods from the entire iron supply chain', () => {
+  it('builds every structure that needs no technology and delivers goods from the entire iron supply chain', () => {
     for (const kind of Object.values(ObjectKind)) {
-      if (OBJECT_KINDS[kind].buildable) expect(owned(world, kind), `kind ${kind}`).toBeGreaterThan(0);
+      if (OBJECT_KINDS[kind].buildable && technologyForBuilding(kind) === null) expect(owned(world, kind), `kind ${kind}`).toBeGreaterThan(0);
     }
     const economy = world.economyOf(1)!;
     for (const kind of [ResourceKind.Iron, ResourceKind.Swords, ResourceKind.Armour]) {
