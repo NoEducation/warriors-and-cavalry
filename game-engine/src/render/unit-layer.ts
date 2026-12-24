@@ -61,7 +61,7 @@ export class UnitLayer implements WorldLayer {
       count++;
       const hidden = this.tracks.isHidden(unit.id);
       const heading = this.tracks.place(world, unit, tickFraction, this.position);
-      this.corpses.see(unit.id, unit.kind, unit.owner, hidden ? null : this.position, heading, unit.level);
+      this.corpses.see(unit.id, unit.kind, unit.owner, hidden ? null : this.position, heading, unit.level, unit.skills);
     }
     this.corpses.end(world.tickCount);
     this.meshes.ensure(count + this.corpses.bodies().length);

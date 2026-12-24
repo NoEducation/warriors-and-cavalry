@@ -1,4 +1,5 @@
 // What each soldier wears and carries, by its kind and level: every improvement research makes shows on the figure.
+import { type ArmySkills } from '../sim/army-skills';
 import { UnitKind } from '../sim/unit-kind';
 import { PeasantPart } from './peasant-parts';
 import type { SoldierPalette } from './player-colors';
@@ -26,6 +27,7 @@ const KNIGHT: readonly Gear[] = [
   gear(PeasantPart.Plate, 'torso'), gear(PeasantPart.KnightHelm, 'head'), gear(PeasantPart.HeaterShield, 'leftForearm', 'shield'),
 ];
 const KNIGHT_COLOURS: readonly Gear[] = [gear(PeasantPart.Crest, 'head', 'banner'), gear(PeasantPart.Surcoat, 'torso', 'tunic')];
+const CAPE = gear(PeasantPart.Cape, 'torso', 'tunic');
 const SWORD = gear(PeasantPart.Sword, 'tool');
 
 /** Each kind's gear at each level, from level 0. */
@@ -43,9 +45,25 @@ const OUTFITS: ReadonlyMap<UnitKind, readonly (readonly Gear[])[]> = new Map([
   ]],
   [UnitKind.Berserker, [[gear(PeasantPart.Mane, 'head'), gear(PeasantPart.Mantle, 'torso'), gear(PeasantPart.WarAxe, 'tool')]]],
   [UnitKind.Knight, [[...KNIGHT, SWORD], [...KNIGHT, ...KNIGHT_COLOURS, SWORD]]],
+  [UnitKind.LightCavalry, [
+    [KETTLE_HAT, gear(PeasantPart.Jerkin, 'torso'), CAPE, ROUND_SHIELD, gear(PeasantPart.Spear, 'tool')],
+    [KETTLE_HAT, gear(PeasantPart.Hauberk, 'torso'), CAPE, ROUND_SHIELD, WINGED_SPEAR],
+  ]],
   [UnitKind.Crossbowman, [[KETTLE_HAT, GAMBESON, gear(PeasantPart.Pavise, 'torso', 'shield'), gear(PeasantPart.Crossbow, 'tool')]]],
   [UnitKind.MountedKnight, [[...KNIGHT, ...KNIGHT_COLOURS, gear(PeasantPart.Lance, 'tool'), gear(PeasantPart.Pennon, 'tool', 'banner')]]],
 ]);
+
+const POUCH = gear(PeasantPart.WhetstonePouch, 'torso');
+/** What each level of a skill adds for every soldier of the army, by skill and level. */
+const TOUGHNESS: readonly (readonly Gear[])[] = [[], [gear(PeasantPart.PaddedCollar, 'torso')], [gear(PeasantPart.PaddedCollar, 'torso'), gear(PeasantPart.SteelShoulders, 'torso')]];
+const ARMS: readonly (readonly Gear[])[] = [[], [POUCH], [POUCH, gear(PeasantPart.Sash, 'torso', 'banner')]];
+/** Every mix of the two, made once: drawing a soldier allocates nothing. */
+const ARMY_GEAR = TOUGHNESS.map((tough) => ARMS.map((arms): readonly Gear[] => [...tough, ...arms]));
+
+/** The gear every soldier of an army with `skills` wears over its own outfit. */
+export function armyGear({ toughness, arms }: ArmySkills): readonly Gear[] {
+  return ARMY_GEAR[toughness][arms];
+}
 
 /** The gear of a soldier of `kind` at `level` (the best there is, past the last); none for siege engines. */
 export function outfit(kind: UnitKind, level: number): readonly Gear[] {

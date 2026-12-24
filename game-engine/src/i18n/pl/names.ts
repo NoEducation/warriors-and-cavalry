@@ -35,7 +35,7 @@ export const names: Messages['names'] = {
   units: {
     [UnitKind.Catapult]: 'Katapulta', [UnitKind.BatteringRam]: 'Taran',
     [UnitKind.Spearman]: 'Włócznik', [UnitKind.Archer]: 'Łucznik', [UnitKind.Berserker]: 'Berserker', [UnitKind.Knight]: 'Rycerz',
-    [UnitKind.Crossbowman]: 'Kusznik', [UnitKind.MountedKnight]: 'Konny rycerz' },
+    [UnitKind.Crossbowman]: 'Kusznik', [UnitKind.MountedKnight]: 'Konny rycerz', [UnitKind.LightCavalry]: 'Lekka kawaleria' },
   animals: { [AnimalKind.Deer]: 'Jeleń', [AnimalKind.Wolf]: 'Wilk' },
   resources: {
     [ResourceKind.Wood]: 'drewno',

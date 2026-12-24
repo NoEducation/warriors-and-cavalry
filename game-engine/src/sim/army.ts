@@ -1,4 +1,5 @@
 // Every soldier and raider: training at the Barracks, their orders, and one tick of fighting.
+import type { ArmySkills } from './army-skills';
 import { firstAccessTile } from './access-order';
 import { livingUnitsOf } from './living-units-of';
 import type { ArmyHost } from './army-host';
@@ -114,6 +115,12 @@ export class Army {
     this.training.buildingAdded(object);
   }
 
+  /** Call when research has improved the standing building `object`: a Barracks trains at its new pace. */
+  public buildingImproved(object: MapObject): void {
+    if (this.buildings.has(object.id)) this.buildings.set(object.id, object);
+    this.training.buildingImproved(object);
+  }
+
   /** Holds the raids back: from now until `releaseRaids`, building a Keep does not start the raid timer. */
   public holdRaids(): void {
     this.raidsHeld = true;
@@ -139,14 +146,19 @@ export class Army {
 
   /** Adds a unit at its owner's researched level without any rule or cost; for setting up worlds (tests, scenarios). */
   public spawn(owner: Owner, kind: UnitKind, tx: number, ty: number): Unit {
-    const unit = new Unit(this.nextId++, owner, kind, tx, ty, this.world.unitLevel(owner, kind));
+    const unit = new Unit(this.nextId++, owner, kind, tx, ty, this.world.unitLevel(owner, kind), this.world.armySkills(owner));
     this.byId.set(unit.id, unit);
     return unit;
   }
 
   /** Raises `owner`'s living soldiers of `kind` to `level`. Call when a technology is finished. */
   public improve(kind: UnitKind, level: number, owner: Owner): void {
-    for (const unit of this.byId.values()) if (unit.owner === owner && unit.kind === kind && unit.alive) unit.improve(level);
+    for (const unit of this.byId.values()) if (unit.owner === owner && unit.kind === kind && unit.alive) unit.improve(level, unit.skills);
+  }
+
+  /** Teaches all of `owner`'s living soldiers `skills`. Call when a technology for the whole army is finished. */
+  public teach(skills: ArmySkills, owner: Owner): void {
+    for (const unit of this.byId.values()) if (unit.owner === owner && unit.alive) unit.improve(unit.level, skills);
   }
 
   /**

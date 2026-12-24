@@ -29,7 +29,7 @@
 }
 #buildbar .tabs::after {
   content: '';
-  flex: .8;
+  flex: .5;
   background: var(--vine) center / contain no-repeat;
 }
 #buildbar button {
@@ -50,6 +50,7 @@
 }
 #buildbar .tabs button .icon { width: 18px; height: 18px; }
 #buildbar .tab .icon { filter: sepia(1) saturate(2) brightness(1.25) drop-shadow(0 2px var(--black)); }
+#buildbar .tabs .technology { flex: 1.3; color: var(--gold); white-space: nowrap; }
 #buildbar .tabs .demolish { order: 1; flex: 1.15; }
 #buildbar .tray {
   justify-content: safe center;
@@ -132,7 +133,7 @@
   #buildbar .cost .icon { width: 13px; height: 13px; }
 }
 @media (max-width: 640px) {
-  #buildbar .tab .label, #buildbar .demolish .name, #buildbar .tabs > .icon { display: none; }
+  #buildbar .tabs .label, #buildbar .demolish .name, #buildbar .tabs > .icon { display: none; }
 }
 @media (max-width: 700px) {
   #buildbar .tray { gap: 3px; }

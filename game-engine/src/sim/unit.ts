@@ -1,5 +1,6 @@
 // One soldier or raider: its state and every change to it, each a named transition.
 import { POPULATION_CONFIG } from './population-config';
+import { type ArmySkills, NO_SKILLS } from './army-skills';
 import type { TileCoord } from './tile-coord';
 import type { Owner } from './owner';
 import type { UnitKind, UnitKindInfo } from './unit-kind';
@@ -39,8 +40,10 @@ export class Unit implements UnitView, Walker {
 
   /** How far its kind had been improved for its owner; see `improve`. */
   public level: number;
+  /** What its owner's army had learned; see `improve`. */
+  public skills: ArmySkills;
 
-  /** A new, idle unit of `kind` at `level` for `owner` at full hit points, standing on tile (tx, ty). */
+  /** A new, idle unit of `kind` at `level` with `skills` for `owner` at full hit points, standing on tile (tx, ty). */
   public constructor(
     public readonly id: number,
     public readonly owner: Owner,
@@ -48,7 +51,9 @@ export class Unit implements UnitView, Walker {
     tx: number,
     ty: number,
     level = 0,
+    skills: ArmySkills = NO_SKILLS,
   ) {
+    this.skills = skills;
     this.level = level;
     this.tx = this.nextTx = this.moveTx = tx;
     this.ty = this.nextTy = this.moveTy = ty;
@@ -57,13 +62,14 @@ export class Unit implements UnitView, Walker {
 
   /** What it can do at its level. */
   public get stats(): UnitKindInfo {
-    return unitStats(this.kind, this.level);
+    return unitStats(this.kind, this.level, this.skills);
   }
 
-  /** Raises it to `level`; it gains the hit points the new level adds. */
-  public improve(level: number): void {
+  /** Raises it to `level` and teaches it `skills`; it gains the hit points they add. */
+  public improve(level: number, skills: ArmySkills): void {
     const before = this.stats.hitPoints;
     this.level = level;
+    this.skills = skills;
     this.hitPoints += this.stats.hitPoints - before;
   }
 

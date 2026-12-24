@@ -7,13 +7,14 @@ import { TECHNOLOGIES, TECHNOLOGY_LIST, TECHNOLOGY_PATHS, type Technology } from
 import { iconSvg, RESOURCE_ICONS } from './icons';
 import { TechnologyDetail } from './technology-detail';
 import { TechnologySection } from './technology-section';
-import { technologyState } from './technology-text';
+import { awaitsKeep, technologyState } from './technology-text';
 
 export class TechnologyDialog {
   private readonly dialog: HTMLDialogElement;
   private readonly sections: readonly TechnologySection[];
   private research: ResearchView | null = null;
   private readonly stores = new Map<ResourceKind, HTMLSpanElement>();
+  private readonly notice: HTMLParagraphElement;
   private readonly detail: TechnologyDetail;
   private selected: Technology = TECHNOLOGY_LIST[0];
 
@@ -24,6 +25,9 @@ export class TechnologyDialog {
     dialog.setAttribute('aria-labelledby', 'technology-title');
     dialog.setAttribute('closedby', 'any');
     this.addHeader(dialog, texts);
+    this.notice = dialog.appendChild(document.createElement('p'));
+    this.notice.className = 'notice';
+    texts.bind(this.notice, (m) => m.panel.upgradeUnlocks);
     const tabs = dialog.appendChild(document.createElement('div'));
     tabs.className = 'tabs';
     tabs.setAttribute('role', 'tablist');
@@ -70,6 +74,8 @@ export class TechnologyDialog {
   /** Shows `research` and the stores in `economy`. Call every frame while open: the DOM changes only when they do. */
   public update(research: ResearchView, economy: EconomyView): void {
     this.research = research;
+    const waiting = awaitsKeep(research);
+    if (this.notice.hidden === waiting) this.notice.hidden = !waiting;
     for (const section of this.sections) section.update(research, this.selected);
     for (const [kind, store] of this.stores) {
       const amount = String(economy.amount(kind));

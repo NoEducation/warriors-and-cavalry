@@ -2,12 +2,12 @@
 import { ObjectKind } from './object-kind';
 import { type ResourceAmounts, resources } from './resource-kind';
 
-export const UnitKind = { Spearman: 1, Archer: 2, Knight: 3, Catapult: 4, BatteringRam: 5, Berserker: 6, Crossbowman: 7, MountedKnight: 8 } as const;
+export const UnitKind = { Spearman: 1, Archer: 2, Knight: 3, Catapult: 4, BatteringRam: 5, Berserker: 6, Crossbowman: 7, MountedKnight: 8, LightCavalry: 9 } as const;
 export type UnitKind = (typeof UnitKind)[keyof typeof UnitKind];
 
 /** Every unit kind, in display and checksum order. */
 export const UNIT_KIND_LIST: readonly UnitKind[] = Object.freeze([
-  UnitKind.Spearman, UnitKind.Archer, UnitKind.Crossbowman, UnitKind.Knight, UnitKind.MountedKnight, UnitKind.Catapult, UnitKind.BatteringRam,
+  UnitKind.Spearman, UnitKind.LightCavalry, UnitKind.Archer, UnitKind.Crossbowman, UnitKind.Knight, UnitKind.MountedKnight, UnitKind.Catapult, UnitKind.BatteringRam,
 ]);
 
 /** Siege engines fight structures only. */
@@ -22,7 +22,7 @@ export function isRanged(kind: UnitKind): boolean {
 
 /** Soldiers on horseback: faster, but they keep to the ground (no stairs, no towers). */
 export function isMounted(kind: UnitKind): boolean {
-  return kind === UnitKind.MountedKnight;
+  return kind === UnitKind.MountedKnight || kind === UnitKind.LightCavalry;
 }
 
 /** Soldiers who can go up stairs onto walls, towers and the keep roof: those on foot. */
@@ -100,6 +100,16 @@ export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freez
     strikeTicks: 32,
     reach: 11,
     sight: 16,
+  }),
+  // A spearman on a light horse: cheap and quick to raise, it sees far and rides down archers. Needs `LightHorse`.
+  [UnitKind.LightCavalry]: Object.freeze({
+    cost: resources(10, 0, 30),
+    trainTicks: 130,
+    hitPoints: 95,
+    damage: 14,
+    strikeTicks: 10,
+    reach: 1,
+    sight: 10,
   }),
   // A knight on a destrier (see `MOUNTED_PACE`). Needs `Destriers`.
   [UnitKind.MountedKnight]: Object.freeze({

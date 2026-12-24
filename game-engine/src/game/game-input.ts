@@ -87,7 +87,7 @@ export class GameInput {
     this.wallTargetHover = new WallTargetHover(pointer, picker, targets.wallTarget, highlight, commanded);
     const parent = canvas.parentElement ?? document.body;
     this.technology = new TechnologyInput(parent, window, targets.currentWorld, message, targets.send, targets.texts);
-    this.buildings = new BuildingInput(parent, targets.currentWorld, message, targets.send, targets.texts, () => this.technology.show());
+    this.buildings = new BuildingInput(parent, targets.currentWorld, message, targets.send, targets.texts);
     this.selectionSummary = new SelectionSummary(canvas.parentElement ?? document.body, targets.texts);
     // Before BuildInput, so a right press that drops a build tool is seen with the tool still chosen.
     this.selectionInput = new SelectionInput(canvas, pointer, window, {
@@ -102,7 +102,7 @@ export class GameInput {
       placeOf: targets.placeOf,
       onMessage: message,
     });
-    this.buildInput = new BuildInput(builder, buildBarRoot, window, pointer, () => this.mapClickTarget(), targets.texts);
+    this.buildInput = new BuildInput(builder, buildBarRoot, window, pointer, () => this.mapClickTarget(), targets.texts, () => this.technology.show());
     this.cameraDragInput = new CameraDragInput(pointer, rig);
     this.timeInput = new TimeInput(window, runner);
     this.listenToCanvas(canvas);

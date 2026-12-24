@@ -106,7 +106,7 @@ export class TrainingSection {
       button.classList.toggle('unaffordable', !locked && (full || !economy.canAfford(UNIT_KINDS[kind].cost)));
     }
     const front = queue.entries[0]?.kind;
-    const percent = front === undefined ? 0 : Math.floor((100 * queue.progress) / UNIT_KINDS[front].trainTicks);
+    const percent = front === undefined ? 0 : Math.min(100, Math.floor((100 * queue.progress) / queue.needed));
     this.progress.hidden = this.recruits.hidden = front === undefined;
     if (this.progress.value !== percent) this.progress.value = percent;
     this.updateRecruits(queue);

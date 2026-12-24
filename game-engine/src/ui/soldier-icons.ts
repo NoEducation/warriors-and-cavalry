@@ -58,6 +58,11 @@ export const PORTRAITS = {
     disc(14, 17, 1.5, C.dark) + line(5, 25, 20, 23, 1.5, C.gold) + line(12, 14, 17, 28, 1.5, C.gold) +
     path('M29 4L36 1 43 4 42 15 36 18 30 15Z', '#c8d0d6') + path('M30 7H42V9H30Z', '#141619') +
     path('M36 1Q40 -4 46 2 41 1 40 4Z', '#ef402c') + path('M27 20L36 17 46 21 46 40 36 34Z', '#8291a3')),
+  lightCavalry: relief(path('M12 46L16 27 9 31 3 28 4 22 14 11 16 5 20 9Q32 11 36 24L41 46Z', '#a8703c') +
+    path('M20 9Q32 11 36 24L41 46H34Q33 22 18 13Z', '#4a2a14') + path('M14 11L18 12 12 28 6 29Z', '#c98d55') +
+    disc(14, 17, 1.5, C.dark) + line(5, 25, 20, 23, 1.5, C.woodDark) + line(12, 14, 17, 28, 1.5, C.woodDark) +
+    path('M27 22L36 16 46 22V46L36 38Z', '#577fbe') + path('M31 8H42V15L36 19 31 15Z', '#f2b575') +
+    path('M27 9Q36 -2 46 9Z', '#dce4e7') + line(24, 46, 24, 8, 2.5, C.ring) + path('M24 0L28 9 24 12 20 9Z', '#f5f0d9')),
   catapult: relief(line(9, 33, 24, 13, 6, C.wood) + line(38, 34, 24, 13, 5, C.ring) +
     line(5, 7, 37, 32, 6, C.wood) + line(6, 5, 38, 30, 2, C.ring) +
     disc(9, 8, 7, C.stoneLight) + path('M0 5L18 13 14 17 3 12Z', C.woodDark) + disc(24, 20, 4, C.iron) + cart),

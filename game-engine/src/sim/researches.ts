@@ -33,6 +33,7 @@ export class Researches {
       const { effect } = TECHNOLOGIES[done];
       if (effect.type === 'building') this.lifecycle.improve(effect.kinds, effect.level, slot);
       else if (effect.type === 'unit') this.army.improve(effect.kind, effect.level, slot);
+      else if (effect.type === 'army') this.army.teach(research.skills, slot);
     }
   }
 }

@@ -16,15 +16,30 @@ export interface TrainingQueueView {
   readonly entries: readonly TrainingEntry[];
   readonly nextId: number;
   readonly progress: number;
+  /** The ticks the front one needs in this Barracks; 0 with nobody queued. */
+  readonly needed: number;
 }
 
 /** One Barracks' queue, and the slot that owns the Barracks. */
 interface Queue {
-  readonly barracks: MapObject;
+  barracks: MapObject;
   readonly owner: Owner;
   readonly entries: TrainingEntry[];
   nextId: number;
   progress: number;
+}
+
+/** How long an improved Barracks trains a soldier, in percent of the soldier's own time. */
+const DRILL_YARD_PERCENT = 75;
+
+/** The share of a soldier's training time a Barracks at `level` needs, in percent. */
+export function trainingPercent(level = 0): number {
+  return level > 0 ? DRILL_YARD_PERCENT : 100;
+}
+
+/** The ticks of training a soldier of `kind` needs in a Barracks at `level`. */
+export function trainTicksAt(kind: UnitKind, level: number | undefined): number {
+  return Math.floor((UNIT_KINDS[kind].trainTicks * trainingPercent(level)) / 100);
 }
 
 /** Steps a finished soldier of `kind`, owned by `owner`, out of `barracks`; false when it cannot (no free access tile). */
@@ -54,12 +69,15 @@ export class Training {
   /** The queue of Barracks `objectId`; null when it is not a standing Barracks. */
   public queue(objectId: number): TrainingQueueView | null {
     const queue = this.queues.get(objectId);
-    return queue ? { entries: [...queue.entries], nextId: queue.nextId, progress: queue.progress } : null;
+    if (!queue) return null;
+    const front = queue.entries[0]?.kind;
+    const needed = front === undefined ? 0 : trainTicksAt(front, queue.barracks.level);
+    return { entries: [...queue.entries], nextId: queue.nextId, progress: queue.progress, needed };
   }
 
   /** Every standing Barracks' queue in ascending Barracks id order, as [id, queue]; for the checksum. */
   public *all(): Iterable<readonly [number, TrainingQueueView]> {
-    for (const [id, queue] of this.queues) yield [id, queue];
+    for (const id of this.queues.keys()) yield [id, this.queue(id)!];
   }
 
   /** Call for every object added to the world: a Barracks gets an empty queue. */
@@ -67,6 +85,12 @@ export class Training {
     if (object.kind !== ObjectKind.Barracks && object.kind !== ObjectKind.SiegeWorkshop) return;
     const owner = object.owner ?? 0;
     this.queues.set(object.id, { barracks: object, owner, entries: [], nextId: 1, progress: 0 });
+  }
+
+  /** Call when research has improved the standing building `object`: its queue goes on at the new pace. */
+  public buildingImproved(object: MapObject): void {
+    const queue = this.queues.get(object.id);
+    if (queue) queue.barracks = object;
   }
 
   /** Call for every object removed from the world: a Barracks' queue is lost (nothing is refunded). */
@@ -106,7 +130,7 @@ export class Training {
     for (const queue of this.queues.values()) {
       const front = queue.entries[0]?.kind;
       if (front === undefined) continue;
-      const needed = UNIT_KINDS[front].trainTicks;
+      const needed = trainTicksAt(front, queue.barracks.level);
       if (queue.progress < needed) queue.progress++;
       if (queue.progress < needed || !exit(queue.barracks, front, queue.owner)) continue;
       queue.entries.shift();

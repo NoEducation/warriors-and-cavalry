@@ -6,7 +6,21 @@ const LEVELS: Partial<Record<ObjectKind, readonly number[]>> = Object.freeze({
   [ObjectKind.Wall]: Object.freeze([225, 300]),
   [ObjectKind.Gate]: Object.freeze([320]),
   [ObjectKind.Tower]: Object.freeze([550, 700]),
+  [ObjectKind.Keep]: Object.freeze([900, 1200, 1200]),
 });
+
+/** The level from which a Keep, bound in iron, shrugs off part of every blow, and the share of it that still lands. */
+const IRONBOUND_KEEP = Object.freeze({ level: 3, percent: 75 });
+
+/** How much of a blow lands on a building of `kind` at `level`, in percent. */
+export function blowPercent(kind: ObjectKind, level = 0): number {
+  return kind === ObjectKind.Keep && level >= IRONBOUND_KEEP.level ? IRONBOUND_KEEP.percent : 100;
+}
+
+/** The hit points a blow of `amount` takes from a building of `kind` at `level`: at least 1. */
+export function blowTaken(kind: ObjectKind, level: number | undefined, amount: number): number {
+  return Math.max(1, Math.floor((amount * blowPercent(kind, level)) / 100));
+}
 
 /** The full hit points of a building of `kind` at `level` (its last level at most); 0 when it cannot be attacked. */
 export function hitPointsAt(kind: ObjectKind, level = 0): number {

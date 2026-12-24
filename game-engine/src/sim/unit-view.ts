@@ -1,4 +1,5 @@
 // What render, UI and game code may read of a soldier or raider, and the values it is described by.
+import type { ArmySkills } from './army-skills';
 import type { Owner } from './owner';
 import type { TileCoord } from './tile-coord';
 import type { UnitKind } from './unit-kind';
@@ -38,6 +39,8 @@ export interface UnitView extends WalkerView {
   readonly kind: UnitKind;
   /** How far its kind has been improved by research: 0 for a plain soldier; see `unitStats`. */
   readonly level: number;
+  /** What its whole army has learned; nothing for raiders. */
+  readonly skills: ArmySkills;
   /** At 0 or below it is dead (it is removed at the end of the tick). */
   readonly hitPoints: number;
   /** Ticks until it may strike again; 0 when ready. */

@@ -6,7 +6,7 @@ import { AI_CONFIG } from './ai-config';
 
 /** The strength of one unit at its current hit points, as a whole number. */
 export function unitStrength(unit: UnitView): number {
-  const info = unitStats(unit.kind, unit.level);
+  const info = unitStats(unit.kind, unit.level, unit.skills);
   return Math.floor((Math.max(0, unit.hitPoints) * info.damage) / info.strikeTicks);
 }
 
@@ -14,7 +14,7 @@ export function unitStrength(unit: UnitView): number {
 export function strengthOf(units: Iterable<UnitView>): number {
   let total = 0;
   for (const unit of units) {
-    const info = unitStats(unit.kind, unit.level);
+    const info = unitStats(unit.kind, unit.level, unit.skills);
     total += (Math.max(0, unit.hitPoints) * info.damage) / info.strikeTicks;
   }
   return Math.floor(total);

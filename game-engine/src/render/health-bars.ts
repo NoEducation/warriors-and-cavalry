@@ -51,7 +51,7 @@ export class HealthBars implements WorldLayer {
   public update(world: World, tickFraction: number): void {
     this.count = 0;
     for (const unit of world.units()) {
-      const max = unitStats(unit.kind, unit.level).hitPoints;
+      const max = unitStats(unit.kind, unit.level, unit.skills).hitPoints;
       if (unit.hitPoints >= max || unit.hitPoints <= 0 || this.units.isHidden(unit.id)) continue;
       this.units.placeOf(world, unit, tickFraction, this.feet);
       this.feet.y += HEALTH_BAR_CONFIG.unitHeight + (isMounted(unit.kind) ? HEALTH_BAR_CONFIG.horseHeight : 0);

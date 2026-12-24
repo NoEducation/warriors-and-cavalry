@@ -89,7 +89,7 @@ function setup(): Setup {
   const pointer = new Pointer(canvas as unknown as HTMLCanvasElement);
   const bar = new FakeElement() as unknown as HTMLElement;
   const cursor: { tile: TileCoord | null } = { tile: START };
-  const input = new BuildInput(builder, bar, keys, pointer, () => ({ world, tile: cursor.tile }), new Translator('en').scope());
+  const input = new BuildInput(builder, bar, keys, pointer, () => ({ world, tile: cursor.tile }), new Translator('en').scope(), () => {});
   keys.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Digit8' })); // the Wall tool
   return { world, canvas, keys, builder, input, cursor };
 }

@@ -29,6 +29,8 @@ export interface BuildingInfoView {
 
 export interface BuildingLine {
   readonly text: TextPick;
+  /** True for the line that must stand out: what an upgrade unlocks. */
+  readonly unlocks?: boolean;
   readonly gauge?: BuildingGauge;
 }
 
@@ -65,6 +67,7 @@ export function buildingInfoLines(view: BuildingInfoView): BuildingLine[] {
   if (view.kind === ObjectKind.Keep) {
     const { soldiers, buildings } = KEEP_CONFIG.upgraded;
     const kinds = [ObjectKind.WoodcutterHut, ObjectKind.Quarry, ObjectKind.IronMine] as const;
+    if (!view.upgraded) lines.push({ text: (m) => m.panel.upgradeUnlocks, unlocks: true });
     lines.push({ text: (m) => view.upgraded ? m.panel.upgraded : m.panel.upgradeBenefits });
     lines.push({ text: (m) => m.panel.soldiers(view.upgraded ? String(soldiers) : view.soldiers.room + ' → ' + soldiers) });
     for (const kind of kinds) {

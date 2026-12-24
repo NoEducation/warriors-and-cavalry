@@ -21,7 +21,7 @@ interface Buttress {
 }
 
 /** Adds a sloped buttress in three courses of dressed stone, each a little narrower than the one under it. */
-function addButtress(shape: ShapeBuilder, frame: FaceFrame, at: Buttress, salt: number): void {
+export function addButtress(shape: ShapeBuilder, frame: FaceFrame, at: Buttress, salt: number): void {
   const courses = 3;
   for (let i = 0; i < courses; i++) {
     const [low, high] = [i / courses, (i + 1) / courses];
@@ -36,7 +36,7 @@ function addButtress(shape: ShapeBuilder, frame: FaceFrame, at: Buttress, salt: 
 }
 
 /** Adds a band along the whole of a face from `y0` to `y1`, standing `out` proud, in `pieces` lengths of `color`. */
-function addBand(shape: ShapeBuilder, frame: FaceFrame, y0: number, y1: number, out: number, pieces: number, color: number, salt: number): void {
+export function addBand(shape: ShapeBuilder, frame: FaceFrame, y0: number, y1: number, out: number, pieces: number, color: number, salt: number): void {
   const step = (frame.to - frame.from) / pieces;
   for (let i = 0; i < pieces; i++) {
     const a = frame.from + i * step;
@@ -45,7 +45,7 @@ function addBand(shape: ShapeBuilder, frame: FaceFrame, y0: number, y1: number, 
 }
 
 /** Adds iron studs along a face at height `y`, on something `out` proud. */
-function addStuds(shape: ShapeBuilder, frame: FaceFrame, y: number, out: number, count: number): void {
+export function addStuds(shape: ShapeBuilder, frame: FaceFrame, y: number, out: number, count: number): void {
   const step = (frame.to - frame.from) / count;
   for (let i = 0; i < count; i++) {
     const a = frame.from + (i + 0.5) * step;

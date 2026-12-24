@@ -23,6 +23,15 @@ const TINTED: readonly PeasantPart[] = [
   PeasantPart.HorseCloth,
   PeasantPart.HorsePlume,
   PeasantPart.Pennon,
+  PeasantPart.Sash,
+  PeasantPart.Cape,
+  PeasantPart.HorseBlanket,
+  // The horse's coat: the tint tells a light horse from a warhorse.
+  PeasantPart.HorseBody,
+  PeasantPart.HorseNeck,
+  PeasantPart.HorseLeg,
+  PeasantPart.HorseThigh,
+  PeasantPart.LightHorseHead,
 ];
 /** Parts every peasant has two of. */
 const PAIRED: readonly PeasantPart[] = [PeasantPart.Leg, PeasantPart.Shin, PeasantPart.Arm, PeasantPart.Forearm];
@@ -68,6 +77,15 @@ const SOLDIER_GEAR: readonly PeasantPart[] = [
   PeasantPart.Pennon,
   PeasantPart.HorseTack,
   PeasantPart.HorseHead,
+  PeasantPart.PaddedCollar,
+  PeasantPart.SteelShoulders,
+  PeasantPart.WhetstonePouch,
+  PeasantPart.Sash,
+  PeasantPart.Cape,
+  PeasantPart.LightRiderLegs,
+  PeasantPart.HorseBlanket,
+  PeasantPart.HorseSaddle,
+  PeasantPart.LightHorseHead,
 ];
 /** The parts peasants are drawn from. */
 export const PEASANT_PARTS: readonly PeasantPart[] = Object.values(PeasantPart).filter((p) => !SOLDIER_GEAR.includes(p));

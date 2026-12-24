@@ -7,7 +7,7 @@ import { LocalInbox } from '../src/multiplayer/local-inbox';
 import { Economy } from '../src/sim/economy';
 import { ObjectKind } from '../src/sim/object-kind';
 import { RESOURCE_KINDS } from '../src/sim/resource-kind';
-import { TECHNOLOGIES, TECHNOLOGY_LIST, Technology } from '../src/sim/technology';
+import { TECHNOLOGIES, TECHNOLOGY_LIST, TECHNOLOGY_PATHS, Technology } from '../src/sim/technology';
 import type { World } from '../src/sim/world';
 import { effectLines } from '../src/ui/technology-text';
 import { combatWorld, run } from './combat-world';
@@ -22,7 +22,10 @@ describe('the technology tree dialog', () => {
   const keys = new EventTarget();
   const dialog = (): FakeElement => made.find((e) => e.tagName === 'dialog')!;
   const withClass = (name: string): FakeElement[] => made.filter((e) => e.className.split(' ').includes(name));
-  const node = (technology: Technology): FakeElement => withClass('node')[TECHNOLOGY_LIST.indexOf(technology)]!;
+  const node = (technology: Technology): FakeElement => {
+    const place = (id: Technology): number => 100 * TECHNOLOGY_PATHS.indexOf(TECHNOLOGIES[id].path) + 10 * TECHNOLOGIES[id].row + TECHNOLOGIES[id].column;
+    return withClass('node')[[...TECHNOLOGY_LIST].sort((a, b) => place(a) - place(b)).indexOf(technology)]!;
+  };
   const start = (): FakeElement => withClass('primary')[0]!;
   const click = (element: FakeElement): void => { element.dispatchEvent(new Event('click')); };
   const pressU = (): void => { keys.dispatchEvent(Object.assign(keyEvent('u'), { code: 'KeyU' })); };
@@ -44,13 +47,20 @@ describe('the technology tree dialog', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('stays closed until the keep is upgraded, and says so', () => {
-    input.show();
-    expect(dialog().open).toBe(false);
-    expect(messages).toEqual([EN.technology.needsKeep]);
-    upgradeKeep();
+  it('can be read before the keep is upgraded, says what it waits for, and announces when it opens', () => {
     pressU();
+    input.update(world);
     expect(dialog().open).toBe(true);
+    expect(withClass('notice')[0]).toMatchObject({ hidden: false, textContent: EN.panel.upgradeUnlocks });
+    expect(start().disabled).toBe(true);
+    expect(withClass('note')[0]!.textContent).toBe(EN.technology.needsKeep);
+    expect(messages).toEqual([]);
+    upgradeKeep();
+    input.update(world);
+    input.update(world);
+    expect(messages).toEqual([EN.technology.unlocked]);
+    expect(withClass('notice')[0]!.hidden).toBe(true);
+    expect(start().disabled).toBe(false);
   });
 
   it('shows every technology with its state', () => {
@@ -87,12 +97,12 @@ describe('the technology tree dialog', () => {
     input.show();
     const tabs = withClass('tab');
     const panels = withClass('grid');
-    expect(tabs).toHaveLength(3);
-    expect(panels.map((p) => p.hidden)).toEqual([false, true, true]);
-    click(tabs[2]!);
+    expect(tabs).toHaveLength(4);
+    expect(panels.map((p) => p.hidden)).toEqual([false, true, true, true]);
+    click(tabs[3]!);
     input.update(world);
-    expect(panels.map((p) => p.hidden)).toEqual([true, true, false]);
-    expect(tabs.map((t) => t.attributes['aria-selected'])).toEqual(['false', 'false', 'true']);
+    expect(panels.map((p) => p.hidden)).toEqual([true, true, true, false]);
+    expect(tabs.map((t) => t.attributes['aria-selected'])).toEqual(['false', 'false', 'false', 'true']);
     expect(node(Technology.ButtressedWalls).attributes['aria-pressed']).toBe('true');
   });
 
@@ -117,6 +127,13 @@ describe('the effect of a technology in words', () => {
   it('compares the health of castle pieces and describes the great gate', () => {
     expect(words(Technology.ButtressedWalls)).toEqual(['Wall, health: 150 → 225']);
     expect(words(Technology.GreatGatehouse)).toEqual(['New building: Great gate', 'Size in tiles: 2 × 2', 'Health: 600']);
+  });
+
+  it('compares the whole army, the training time and the blows on the keep in percent', () => {
+    expect(words(Technology.SteelShoulders)).toEqual(['Every soldier, health: 115% → 130%']);
+    expect(words(Technology.DrillYard)).toEqual(['Training time at the Barracks: 100% → 75%']);
+    expect(words(Technology.KeepWalls)).toEqual(['Keep, health: 600 → 900']);
+    expect(words(Technology.IronboundKeep)).toEqual(['Damage the keep takes from a blow: 100% → 75%']);
   });
 
   it('has something to say about every technology', () => {

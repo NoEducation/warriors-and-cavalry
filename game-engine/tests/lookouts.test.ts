@@ -68,10 +68,10 @@ describe('lookouts: towers and the keep roof', () => {
     for (const id of ids) expect(world.objectAt(unit(world, id)!.tx, unit(world, id)!.ty)?.kind).toBe(ObjectKind.Keep);
   });
 
-  it('keeps horsemen off the keep roof', () => {
+  it.each([UnitKind.MountedKnight, UnitKind.LightCavalry])('keeps horsemen off the keep roof (kind %i)', (kind) => {
     const world = combatWorld();
     world.spawn(ObjectKind.Keep, 10, 10);
-    const rider = world.spawnUnit(0, UnitKind.MountedKnight, 4, 4).id;
+    const rider = world.spawnUnit(0, kind, 4, 4).id;
     world.apply({ type: 'orderMove', unitIds: [rider], tx: 12, ty: 12 });
     run(world, 300);
     expect(world.walkClass(unit(world, rider)!.tx, unit(world, rider)!.ty)).toBe(WalkClass.Ground);

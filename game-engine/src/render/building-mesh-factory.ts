@@ -72,7 +72,7 @@ export class BuildingMeshFactory {
 
   /** Shapes a variant for the first time (see `create`). */
   private shape(kind: ObjectKind, facing: Facing | undefined, joins: WallJoins, parapets: readonly Facing[] | undefined, upgraded: boolean, level: number): THREE.Mesh {
-    if (kind === ObjectKind.Keep) return new KeepShape().build(upgraded);
+    if (kind === ObjectKind.Keep) return new KeepShape().build(upgraded, level);
     const passage = facing !== undefined && facesNorthSouth(facing) ? 'northSouth' : 'eastWest';
     if (kind === ObjectKind.Gate) return this.gate.build(passage, joins, level);
     if (kind === ObjectKind.GreatGate) return this.greatGate.build(passage, joins);

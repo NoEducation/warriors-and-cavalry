@@ -64,7 +64,7 @@ describe('strengthening the castle', () => {
 
   it('never weakens a building at a higher level', () => {
     expect(hitPointsAt(ObjectKind.Tower, 9)).toBe(700);
-    expect(hitPointsAt(ObjectKind.Keep, 1)).toBe(OBJECT_KINDS[ObjectKind.Keep].hitPoints);
+    expect(hitPointsAt(ObjectKind.Hovel, 1)).toBe(OBJECT_KINDS[ObjectKind.Hovel].hitPoints);
   });
 });
 

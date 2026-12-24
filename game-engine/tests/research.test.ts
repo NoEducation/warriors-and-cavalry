@@ -3,7 +3,8 @@ import { Economy } from '../src/sim/economy';
 import { ObjectKind } from '../src/sim/object-kind';
 import { productionAt } from '../src/sim/production-levels';
 import { RESOURCE_KINDS, ResourceKind, resources } from '../src/sim/resource-kind';
-import { hitPointsAt } from '../src/sim/structure-levels';
+import { blowPercent, hitPointsAt } from '../src/sim/structure-levels';
+import { trainingPercent } from '../src/sim/training';
 import { TECHNOLOGIES, TECHNOLOGY_LIST, Technology } from '../src/sim/technology';
 import { UnitKind } from '../src/sim/unit-kind';
 import { unitStats } from '../src/sim/unit-levels';
@@ -54,14 +55,15 @@ describe('the technology tree', () => {
     expect(new Set(places).size).toBe(TECHNOLOGY_LIST.length);
   });
 
-  it('makes every building level yield more per tick, or stand longer', () => {
+  it('makes every building level yield more per tick, stand longer, shrug off more or train faster', () => {
     for (const id of TECHNOLOGY_LIST) {
       const { effect } = TECHNOLOGIES[id];
       if (effect.type !== 'building') continue;
       for (const kind of effect.kinds) {
         const [before, after] = [productionAt(kind, effect.level - 1), productionAt(kind, effect.level)];
         if (!before || !after) {
-          expect(hitPointsAt(kind, effect.level)).toBeGreaterThan(hitPointsAt(kind, effect.level - 1));
+          const worth = (level: number): number => hitPointsAt(kind, level) / blowPercent(kind, level) / (kind === ObjectKind.Barracks ? trainingPercent(level) : 1);
+          expect(worth(effect.level)).toBeGreaterThan(worth(effect.level - 1));
           continue;
         }
         expect(after.yield / after.cycleTicks).toBeGreaterThan(before.yield / before.cycleTicks);

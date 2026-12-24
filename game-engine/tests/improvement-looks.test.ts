@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BuildingMeshFactory } from '../src/render/building-mesh-factory';
-import { outfit } from '../src/render/soldier-outfits';
+import { armyGear, outfit } from '../src/render/soldier-outfits';
 import { UnitLayer } from '../src/render/unit-layer';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
 import { TECHNOLOGIES, TECHNOLOGY_LIST } from '../src/sim/technology';
@@ -47,6 +47,11 @@ describe('the look of improvements', () => {
       it(`${name} changes the ${EN.names.units[effect.kind]}'s gear`, () => {
         expect(outfit(effect.kind, effect.level)).not.toEqual(outfit(effect.kind, effect.level - 1));
       });
+    } else if (effect.type === 'army') {
+      it(`${name} adds to every soldier's gear`, () => {
+        const gear = (level: number): number => armyGear({ toughness: 0, arms: 0, [effect.skill]: level }).length;
+        expect(gear(effect.level)).toBeGreaterThan(gear(effect.level - 1));
+      });
     }
   }
 
@@ -59,6 +64,22 @@ describe('the look of improvements', () => {
     expect(parts.get('unit-crossbow')).toBe(1);
     expect(parts.get('unit-pavise')).toBe(1);
     expect(parts.has('unit-bow')).toBe(false);
+    layer.dispose();
+  });
+
+  it('seats light cavalry on an unarmoured horse, which wins its plume with the level', () => {
+    const world = combatWorld();
+    const rider = world.spawnUnit(0, UnitKind.LightCavalry, 5, 5) as { level: number; skills: unknown };
+    const layer = new UnitLayer();
+    layer.update(world, 0);
+    const plain = shown(layer);
+    for (const part of ['unit-horsebody', 'unit-lighthorsehead', 'unit-horseblanket', 'unit-lightriderlegs', 'unit-cape']) expect(plain.get(part)).toBe(1);
+    for (const part of ['unit-horsecloth', 'unit-horsetack', 'unit-horsehead', 'unit-horseplume', 'unit-sash']) expect(plain.has(part)).toBe(false);
+    rider.level = 1;
+    rider.skills = { toughness: 2, arms: 2 };
+    layer.update(world, 0);
+    const veteran = shown(layer);
+    for (const part of ['unit-horseplume', 'unit-paddedcollar', 'unit-steelshoulders', 'unit-whetstonepouch', 'unit-sash']) expect(veteran.get(part)).toBe(1);
     layer.dispose();
   });
 

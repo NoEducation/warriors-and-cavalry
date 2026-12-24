@@ -3,7 +3,7 @@
 import type { FigureProfile, Ring } from '../figure-profile';
 import { FIGURE_COLORS as COLORS, WHITE } from './figure-colors';
 import { HORSE_COAT as COAT } from './horse-coat';
-import { type PartPoint, rod } from './part-piece';
+import { type PartPoint, type PartShape, rod } from './part-piece';
 import { PeasantPart } from './peasant-part';
 
 /** The head hangs from the poll, its length pointing forward and down by `HEAD_TURN` from upright. */
@@ -24,6 +24,32 @@ const strap = (along: number, width: number, depth: number, under: number): Figu
 /** The crest of the neck from the withers to the poll: height and distance forward. */
 const CREST = [[0.045, -0.085], [0.09, -0.052], [0.135, -0.02], [0.18, 0.008], [0.225, 0.034], [0.27, 0.066], [0.31, 0.104], [0.338, 0.146]] as const;
 
+/** The bare head with its bridle, eyes, nostrils, ears and forelock. */
+const HEAD: PartShape = [
+  // A broad brow and round cheeks, a lean nose, and a soft dark muzzle.
+  { sides: 12, turn: [HEAD_TURN, 0, 0], at: POLL, rings: [
+    [-0.045, 0.05, 0.06, COAT.body, 0], [-0.025, 0.088, 0.112, COAT.body, 0.012], [0.025, 0.106, 0.148, COAT.body, 0.022], [0.075, 0.104, 0.15, COAT.body, 0.02], [0.125, 0.08, 0.112, COAT.body, 0.004],
+    [0.18, 0.064, 0.086, COAT.body, -0.004], [0.225, 0.062, 0.08, COAT.muzzle, -0.002], [0.262, 0.07, 0.082, COAT.muzzle, 0.002], [0.286, 0.056, 0.062, COAT.muzzle, 0.004], [0.298, 0.02, 0.024, COAT.muzzle, 0.004],
+  ] },
+  // Bridle: nose and cheek straps, bit rings and reins.
+  strap(0.19, 0.074, 0.094, -0.004),
+  rod(onHead(0, 0.2, 0.04), onHead(0, 0.262, 0.046), 0.022, 0.018, COAT.muzzle, 6),
+  ...[-1, 1].flatMap((s): FigureProfile[] => [
+    rod(onHead(s * 0.05, -0.02, 0), onHead(s * 0.041, 0.19, 0.012), 0.006, 0.006, COLORS.belt, 5),
+    rod(onHead(s * 0.034, 0.222, 0.02), onHead(s * 0.045, 0.222, 0.02), 0.016, 0.016, COLORS.guard, 7),
+    rod(onHead(s * 0.042, 0.225, 0.024), [s * 0.085, 0.15, 0.09], 0.005, 0.005, COLORS.belt, 4),
+    rod([s * 0.085, 0.15, 0.09], [s * 0.075, 0.15, -0.09], 0.005, 0.005, COLORS.belt, 4),
+    // Eyes with a glint, nostrils, and pricked ears dark inside.
+    rod(onHead(s * 0.042, 0.062, -0.022), onHead(s * 0.054, 0.062, -0.024), 0.014, 0.009, COAT.eye, 8),
+    rod(onHead(s * 0.054, 0.058, -0.028), onHead(s * 0.056, 0.058, -0.029), 0.003, 0.002, COAT.white, 4),
+    rod(onHead(s * 0.022, 0.262, -0.026), onHead(s * 0.032, 0.266, -0.03), 0.011, 0.007, COAT.eye, 6),
+    { sides: 8, turn: [0.12, 0, -s * 0.2], at: [s * 0.032, 0.335, 0.165], rings: [[-0.01, 0.032, 0.026, COAT.body], [0.03, 0.038, 0.026, COAT.body], [0.07, 0.022, 0.016, COAT.dark], [0.094, 0.003, 0.003, COAT.dark]] },
+    { sides: 6, turn: [0.12, 0, -s * 0.2], at: [s * 0.032, 0.335, 0.175], rings: [[0.004, 0.012, 0.016, COAT.dark], [0.034, 0.022, 0.014, COAT.dark], [0.066, 0.004, 0.004, COAT.dark]] },
+  ]),
+  // The forelock.
+  rod([0, 0.352, 0.18], onHead(-0.012, 0.05, -0.066), 0.02, 0.005, COAT.mane, 6),
+];
+
 export const HORSE_HEAD_PARTS = {
   [PeasantPart.HorseNeck]: [
     // An arched neck, deep where it leaves the shoulders.
@@ -39,33 +65,20 @@ export const HORSE_HEAD_PARTS = {
     ]),
   ],
   [PeasantPart.HorseHead]: [
-    // A broad brow and round cheeks, a lean nose, and a soft dark muzzle.
-    { sides: 12, turn: [HEAD_TURN, 0, 0], at: POLL, rings: [
-      [-0.045, 0.05, 0.06, COAT.body, 0], [-0.025, 0.088, 0.112, COAT.body, 0.012], [0.025, 0.106, 0.148, COAT.body, 0.022], [0.075, 0.104, 0.15, COAT.body, 0.02], [0.125, 0.08, 0.112, COAT.body, 0.004],
-      [0.18, 0.064, 0.086, COAT.body, -0.004], [0.225, 0.062, 0.08, COAT.muzzle, -0.002], [0.262, 0.07, 0.082, COAT.muzzle, 0.002], [0.286, 0.056, 0.062, COAT.muzzle, 0.004], [0.298, 0.02, 0.024, COAT.muzzle, 0.004],
-    ] },
+    ...HEAD,
     // The steel plate over the face, with a brass boss on the brow.
     { sides: 10, turn: [HEAD_TURN, 0, 0], at: POLL, rings: [
       [-0.02, 0.05, 0.03, COLORS.plate, -0.034], [0.01, 0.084, 0.05, COLORS.plate, -0.036], [0.07, 0.076, 0.05, COLORS.plate, -0.036], [0.13, 0.054, 0.044, COLORS.plate, -0.034], [0.2, 0.044, 0.036, COLORS.guard, -0.031], [0.21, 0.03, 0.024, COLORS.guard, -0.031],
     ] },
     rod(onHead(0, 0.045, -0.05), onHead(0, 0.045, -0.068), 0.015, 0.008, COLORS.guard, 8),
-    // Bridle: brow, nose and cheek straps, bit rings and reins.
-    strap(0.19, 0.074, 0.094, -0.004),
-    rod(onHead(0, 0.2, 0.04), onHead(0, 0.262, 0.046), 0.022, 0.018, COAT.muzzle, 6),
-    ...[-1, 1].flatMap((s): FigureProfile[] => [
-      rod(onHead(s * 0.05, -0.02, 0), onHead(s * 0.041, 0.19, 0.012), 0.006, 0.006, COLORS.belt, 5),
-      rod(onHead(s * 0.034, 0.222, 0.02), onHead(s * 0.045, 0.222, 0.02), 0.016, 0.016, COLORS.guard, 7),
-      rod(onHead(s * 0.042, 0.225, 0.024), [s * 0.085, 0.15, 0.09], 0.005, 0.005, COLORS.belt, 4),
-      rod([s * 0.085, 0.15, 0.09], [s * 0.075, 0.15, -0.09], 0.005, 0.005, COLORS.belt, 4),
-      // Eyes with a glint, nostrils, and pricked ears dark inside.
-      rod(onHead(s * 0.042, 0.062, -0.022), onHead(s * 0.054, 0.062, -0.024), 0.014, 0.009, COAT.eye, 8),
-      rod(onHead(s * 0.054, 0.058, -0.028), onHead(s * 0.056, 0.058, -0.029), 0.003, 0.002, COAT.white, 4),
-      rod(onHead(s * 0.022, 0.262, -0.026), onHead(s * 0.032, 0.266, -0.03), 0.011, 0.007, COAT.eye, 6),
-      { sides: 8, turn: [0.12, 0, -s * 0.2], at: [s * 0.032, 0.335, 0.165], rings: [[-0.01, 0.032, 0.026, COAT.body], [0.03, 0.038, 0.026, COAT.body], [0.07, 0.022, 0.016, COAT.dark], [0.094, 0.003, 0.003, COAT.dark]] },
-      { sides: 6, turn: [0.12, 0, -s * 0.2], at: [s * 0.032, 0.335, 0.175], rings: [[0.004, 0.012, 0.016, COAT.dark], [0.034, 0.022, 0.014, COAT.dark], [0.066, 0.004, 0.004, COAT.dark]] },
-    ]),
-    // The forelock.
-    rod([0, 0.352, 0.18], onHead(-0.012, 0.05, -0.066), 0.02, 0.005, COAT.mane, 6),
+  ],
+  // A light horse's head: no steel, a brow band and a white blaze down the face.
+  [PeasantPart.LightHorseHead]: [
+    ...HEAD,
+    strap(0.012, 0.102, 0.142, 0.018),
+    { sides: 8, turn: [HEAD_TURN, 0, 0], at: POLL, rings: [
+      [0.045, 0.004, 0.01, COAT.white, -0.046], [0.065, 0.036, 0.026, COAT.white, -0.044], [0.12, 0.026, 0.022, COAT.white, -0.042], [0.19, 0.026, 0.02, COAT.white, -0.038], [0.225, 0.008, 0.01, COAT.white, -0.036],
+    ] },
   ],
   // A plume in the owner's colour between the ears.
   [PeasantPart.HorsePlume]: [

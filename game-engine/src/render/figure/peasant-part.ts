@@ -57,5 +57,14 @@ export const PeasantPart = {
   Pennon: 52,
   HorseTack: 53,
   HorseHead: 54,
+  PaddedCollar: 55,
+  SteelShoulders: 56,
+  WhetstonePouch: 57,
+  Sash: 58,
+  Cape: 59,
+  LightRiderLegs: 60,
+  HorseBlanket: 61,
+  HorseSaddle: 62,
+  LightHorseHead: 63,
 } as const;
 export type PeasantPart = (typeof PeasantPart)[keyof typeof PeasantPart];

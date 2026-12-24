@@ -24,6 +24,16 @@ const names: Readonly<Record<Technology, string>> = {
   [Technology.IronboundTowers]: 'Ironbound towers',
   [Technology.IronGates]: 'Iron gates',
   [Technology.GreatGatehouse]: 'Great gatehouse',
+  [Technology.LightHorse]: 'Light horse',
+  [Technology.VeteranRiders]: 'Veteran riders',
+  [Technology.PaddedCollars]: 'Padded collars',
+  [Technology.SteelShoulders]: 'Steel shoulders',
+  [Technology.Whetstones]: 'Whetstones',
+  [Technology.WeaponMasters]: 'Weapon masters',
+  [Technology.DrillYard]: 'Drill yard',
+  [Technology.KeepWalls]: 'Thicker keep walls',
+  [Technology.KeepCladding]: 'Stone cladding',
+  [Technology.IronboundKeep]: 'Ironbound keep',
 };
 
 const about: Readonly<Record<Technology, string>> = {
@@ -49,15 +59,26 @@ const about: Readonly<Record<Technology, string>> = {
   [Technology.IronboundTowers]: 'Iron bands grip the shaft, and spikes guard its battlements.',
   [Technology.IronGates]: 'Iron plates over the arch and a heavier portcullis.',
   [Technology.GreatGatehouse]: 'Lets you build a great gate: twice as wide and deep, with a turret at every corner.',
+  [Technology.LightHorse]: 'Trains light cavalry: spearmen on swift horses, cheap to raise and far-sighted. Horses keep to the ground.',
+  [Technology.VeteranRiders]: 'Seasoned riders in mail, with winged spears and a plume on the bridle.',
+  [Technology.PaddedCollars]: 'Thick quilted collars turn a killing cut into a bruise, for every soldier.',
+  [Technology.SteelShoulders]: 'Shoulder plates from the armourer for every soldier, not only the knights.',
+  [Technology.Whetstones]: 'A whetstone on every belt keeps spears, arrows and swords keen.',
+  [Technology.WeaponMasters]: 'Old masters teach the whole army to strike. Their pupils wear a sash in your colours.',
+  [Technology.DrillYard]: 'More pells and targets in the yard, so recruits are ready sooner.',
+  [Technology.KeepWalls]: 'Heavy buttresses brace the hall of the keep.',
+  [Technology.KeepCladding]: 'Bands of squared stone cover the old rubble walls.',
+  [Technology.IronboundKeep]: 'Iron bands hold the walls together and take the force out of every blow.',
 };
 
 export const technology = {
   title: 'Technology tree',
-  open: 'Technology tree',
-  /** The keep's button while something is researched. */
-  openBusy: (name: string, percent: number): string => `${name} · ${percent}%`,
+  /** The build bar's button that opens the tree. */
+  button: 'Technology',
+  /** What is researched now, in the button's tooltip. */
+  underwayWith: (name: string, percent: number): string => `${name} · ${percent}%`,
   close: 'Close',
-  paths: { economy: 'Economy', war: 'War', defence: 'Defence' },
+  paths: { economy: 'Economy', war: 'War', army: 'Army', defence: 'Defence' },
   names,
   about,
   states: { finished: 'Researched', current: 'Under way', available: 'Available', locked: 'Locked' },
@@ -80,10 +101,17 @@ export const technology = {
   newBuilding: (building: string): string => `New building: ${building}`,
   /** What is compared for a stronger building: `Wall, health`. */
   healthOf: (building: string): string => `${building}, health`,
+  /** What is compared for a technology of the whole army: `Every soldier, health`. */
+  everySoldier: { toughness: 'Every soldier, health', arms: 'Every soldier, damage' },
+  percent: (value: number): string => `${value}%`,
+  trainingTime: 'Training time at the Barracks',
+  blow: 'Damage the keep takes from a blow',
   size: 'Size in tiles',
   tiles: (width: number, height: number): string => `${width} × ${height}`,
   paused: 'Your upgraded keep has fallen: research waits until you have one again.',
-  needsKeep: 'Upgrade your keep to open the technology tree',
+  /** Shown while no keep has been upgraded yet. */
+  needsKeep: 'Upgrade your keep to start research',
+  unlocked: 'The technology tree is open: choose Technology on the bar below or press U',
   finished: (name: string): string => `Research finished: ${name}`,
   lockedUnit: (name: string): string => `Needs the technology: ${name}`,
 };
