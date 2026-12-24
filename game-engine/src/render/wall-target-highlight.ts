@@ -17,10 +17,10 @@ export const WALL_TARGET_CONFIG = Object.freeze({
   /** Height above the walk. */
   lift: 0.04,
   /** Rings a little wider than the ones round the feet of selected soldiers, so both show on one spot. */
-  inner: 0.25,
-  outer: 0.34,
+  inner: 0.28,
+  outer: 0.33,
   ring: 0xf4e27a,
-  ringOpacity: 0.9,
+  ringOpacity: 0.85,
   outline: 0xf4e9c0,
   attack: 0xff5a4a,
   outlineOpacity: 0.75,
