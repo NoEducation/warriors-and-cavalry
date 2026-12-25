@@ -22,6 +22,9 @@ void main() {
   vCameraDistance = distance(cameraPosition, bank.xyz);
   vec4 mvPosition = viewMatrix * vec4(world, 1.0);
   gl_Position = projectionMatrix * mvPosition;
+  // Depth of the bank's near side: the slope it hangs on does not cut its flat quad off along a hard line.
+  vec4 nearSide = projectionMatrix * vec4(mvPosition.xy, min(mvPosition.z + bank.w, -1.0), 1.0);
+  gl_Position.z = nearSide.z / nearSide.w * gl_Position.w;
   #include <fog_vertex>
 }
 `;

@@ -23,7 +23,7 @@ describe('WorldGenJob', () => {
     const result = job.run(params, () => {});
     const buffers = job.transferables(result);
     expect(new Set(buffers).size).toBe(buffers.length);
-    expect(buffers).toHaveLength(3 + result.terrain.length * 4);
+    expect(buffers).toHaveLength(3 + result.terrain.length * 6);
   });
 
   it('assembles, after a structured clone, into the world MapGenerator.generate makes, with matching terrain', () => {

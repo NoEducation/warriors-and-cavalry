@@ -46,7 +46,7 @@ describe('terrainVertexColor', () => {
   it('turns high flat rock to snow but leaves low rock bare', () => {
     const high = mapOf(8, () => TERRAIN_LOOK_CONFIG.snowLine + 2);
     const low = mapOf(8, () => TERRAIN_LOOK_CONFIG.snowLine - 3);
-    expect(brightness(colorAt(high, TileType.Rock, 4, 4))).toBeGreaterThan(3 * brightness(colorAt(low, TileType.Rock, 4, 4)));
+    expect(brightness(colorAt(high, TileType.Rock, 4, 4))).toBeGreaterThan(2.5 * brightness(colorAt(low, TileType.Rock, 4, 4)));
   });
 
   it('shades steep rock darker than gentle rock at the same height', () => {

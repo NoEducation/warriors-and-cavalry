@@ -96,10 +96,9 @@ function groundHeight(map: GameMap, x: number, z: number): number {
   return top * (1 - fz) + bottom * fz;
 }
 
-/** The terrain's colour at the map corner nearest world (x, z), as the tile there paints it; written into `out`. */
+/** The terrain's colour at the map corner nearest world (x, z); written into `out`. */
 function groundColor(map: GameMap, x: number, z: number, out: THREE.Color, scratch: THREE.Color): THREE.Color {
   const cx = Math.min(map.width, Math.max(0, Math.round(x)));
   const cy = Math.min(map.height, Math.max(0, Math.round(z)));
-  const type = map.tileAt(Math.min(map.width - 1, cx), Math.min(map.height - 1, cy))!;
-  return terrainCornerColor(map, type, cx, cy, out, scratch);
+  return terrainCornerColor(map, cx, cy, out, scratch);
 }
