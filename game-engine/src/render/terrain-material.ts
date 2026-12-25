@@ -1,9 +1,12 @@
-// The terrain's one material: Lambert over vertex colours, with the per-pixel detail of
-// `terrain-detail-shader.ts` drawn on top by surface.
+// The terrain's one material: Lambert over vertex colours, with the per-pixel ground of `terrain-detail-shader.ts`,
+// its bump, and the light baked into the vertices.
 import * as THREE from 'three';
+import { ROCK_DETAIL_FRAGMENT_NORMAL } from './rock-detail-shader';
+import { TERRAIN_LOOK_CONFIG } from './terrain-color';
 import {
   TERRAIN_DETAIL_FRAGMENT_BODY,
   TERRAIN_DETAIL_FRAGMENT_HEAD,
+  TERRAIN_DETAIL_FRAGMENT_LIGHT,
   TERRAIN_DETAIL_VERTEX_BODY,
   TERRAIN_DETAIL_VERTEX_HEAD,
 } from './terrain-detail-shader';
@@ -18,11 +21,14 @@ export const TERRAIN_DETAIL_CONFIG = Object.freeze({
   pool: 0x3a4842,
   /** Reed tufts in the bog. */
   reed: 0x3c4a22,
+  /** Moss and dry turf on flat rock. */
+  moss: 0x4d5230,
 });
 
 /**
- * Makes the terrain material. Its geometry needs a two-component `surface` attribute (the tile type and its corner
- * share, see `TerrainChunkData.surfaces`) next to position, normal and colour. The caller owns the material and disposes it with the terrain.
+ * Makes the terrain material. Its geometry needs the attributes of `TerrainChunkData`: `color` (with sunlight as its
+ * fourth value), `rock` (with sky light as its fourth) and `surface`, next to position and normal. The caller owns the
+ * material and disposes it with the terrain.
  */
 export function createTerrainMaterial(): THREE.MeshLambertMaterial {
   const c = TERRAIN_DETAIL_CONFIG;
@@ -32,6 +38,9 @@ export function createTerrainMaterial(): THREE.MeshLambertMaterial {
     detailRust: { value: new THREE.Color(c.rust) },
     detailPool: { value: new THREE.Color(c.pool) },
     detailReed: { value: new THREE.Color(c.reed) },
+    detailMoss: { value: new THREE.Color(c.moss) },
+    detailSnow: { value: new THREE.Color(TERRAIN_LOOK_CONFIG.snow) },
+    detailSnowLine: { value: TERRAIN_LOOK_CONFIG.snowLine },
   };
   material.onBeforeCompile = (shader): void => {
     Object.assign(shader.uniforms, uniforms);
@@ -39,10 +48,10 @@ export function createTerrainMaterial(): THREE.MeshLambertMaterial {
       '#include <begin_vertex>',
       `#include <begin_vertex>\n${TERRAIN_DETAIL_VERTEX_BODY}`,
     );
-    shader.fragmentShader = (TERRAIN_DETAIL_FRAGMENT_HEAD + shader.fragmentShader).replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>\n${TERRAIN_DETAIL_FRAGMENT_BODY}`,
-    );
+    shader.fragmentShader = (TERRAIN_DETAIL_FRAGMENT_HEAD + shader.fragmentShader)
+      .replace('#include <color_fragment>', TERRAIN_DETAIL_FRAGMENT_BODY)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${ROCK_DETAIL_FRAGMENT_NORMAL}`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${TERRAIN_DETAIL_FRAGMENT_LIGHT}`);
   };
   material.customProgramCacheKey = (): string => 'terrain-detail';
   return material;

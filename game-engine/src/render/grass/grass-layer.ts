@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../../sim/game-time';
 import { ObjectKind } from '../../sim/object-kind';
 import type { World } from '../../sim/world';
+import { TerrainLight } from '../terrain-light';
 import { WorldChangeQueue } from '../world-change-queue';
 import type { WorldLayer } from '../world-layer';
 import { GRASS_CONFIG, GrassChunk } from './grass-chunk';
@@ -34,12 +35,14 @@ export class GrassLayer implements WorldLayer {
   private readonly uniforms = createGrassUniforms();
   private readonly material = createGrassMaterial(this.uniforms);
   private readonly chunks = new Map<number, GrassChunk>();
+  private readonly light: TerrainLight;
   private readonly changes: WorldChangeQueue;
   private distance = Infinity;
 
   /** Follows the buildings placed and demolished in `world` until `dispose`. Nothing grows until `look`. */
   public constructor(world: World) {
     this.changes = new WorldChangeQueue(world);
+    this.light = new TerrainLight(world.map);
   }
 
   /** Says where the camera looks (x, z) and from how far. Call before `update` whenever the camera may have moved. */
@@ -93,7 +96,7 @@ export class GrassLayer implements WorldLayer {
     }
     missing.sort((a, b) => a.gap - b.gap);
     for (const { key } of missing.slice(0, GRASS_VIEW_CONFIG.plantPerFrame)) {
-      const chunk = new GrassChunk(world, (key % columns) * size, Math.floor(key / columns) * size, this.geometries, this.material);
+      const chunk = new GrassChunk(world, this.light, (key % columns) * size, Math.floor(key / columns) * size, this.geometries, this.material);
       this.chunks.set(key, chunk);
       for (const mesh of chunk.meshes) if (mesh) this.object.add(mesh);
     }

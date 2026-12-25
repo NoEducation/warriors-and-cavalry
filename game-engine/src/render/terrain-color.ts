@@ -17,9 +17,9 @@ export const TERRAIN_LOOK_CONFIG = Object.freeze({
   grassDry: 0x79703a,
   soil: 0x5e4e34,
   grassHighland: 0x51523a,
-  rockMoss: 0x55574a,
-  rockStone: 0x625e58,
-  rockCliff: 0x332c26,
+  rockMoss: 0x64654f,
+  rockStone: 0x7c766b,
+  rockCliff: 0x57504a,
   /** Early, dirty snow on the peaks. */
   snow: 0xaeb1b4,
   /** Quarry ground: pale cut limestone, warming to ochre in patches. */
@@ -50,9 +50,6 @@ export const TERRAIN_LOOK_CONFIG = Object.freeze({
   /** Dark lichen and weathering patches on rock: noise frequency per tile and how far they darken towards cliff. */
   lichenScale: 1 / 7,
   lichenWeight: 0.4,
-  /** Height between strata bands of rock, and their brightness swing. */
-  strataSpacing: 0.55,
-  strataWeight: 0.11,
   /** How much a corner's height below its neighbours' mean darkens it (and above lightens it), and the limits. */
   curvatureWeight: 0.35,
   curvatureRange: [0.72, 1.15],
@@ -66,9 +63,10 @@ const sand = new THREE.Color();
 
 /**
  * Writes into `out` the colour of corner (cx, cy) as part of a tile of `type`, and returns `out`. Corners shared by
- * tiles of different types get one colour per type, so type borders stay crisp. Pure; call once per terrain vertex.
+ * tiles of different types get one colour per type; `terrainCornerColor` mixes them. Without `snowy`, rock stays bare
+ * above the snow line (the terrain shader draws finer snow itself). Pure.
  */
-export function terrainVertexColor(map: GameMap, type: TileType, cx: number, cy: number, out: THREE.Color): THREE.Color {
+export function terrainVertexColor(map: GameMap, type: TileType, cx: number, cy: number, out: THREE.Color, snowy = true): THREE.Color {
   const h = map.heightAt(cx, cy);
   const n = (salt: number, scale: number, octaves: number): number =>
     fbm2((map.seed ^ salt) | 0, cx * scale, cy * scale, octaves);
@@ -88,7 +86,7 @@ export function terrainVertexColor(map: GameMap, type: TileType, cx: number, cy:
       out.set(c.rockMoss).lerp(tmp.set(c.rockStone), smooth(MAPGEN_CONFIG.rockAltitude - 0.5, c.snowLine - 1, h));
       out.lerp(tmp.set(c.rockCliff), smooth(c.cliffSlope[0], c.cliffSlope[1], slope));
       out.lerp(tmp.set(c.rockCliff), c.lichenWeight * smooth(0.55, 0.72, n(SALT.dry, c.lichenScale, 2)));
-      out.multiplyScalar(1 + c.strataWeight * Math.sin((h / c.strataSpacing) * Math.PI * 2 + 3 * n(SALT.patch, c.patchScale, 1)));
+      if (!snowy) break;
       const coarse = n(SALT.snow, c.patchScale, 2) - 0.5;
       const fine = n(SALT.snow, c.snowPatchScale, 2) - 0.5;
       const snowLine = c.snowLine + 2 * c.snowJitter * coarse + 2 * c.snowPatchJitter * fine;

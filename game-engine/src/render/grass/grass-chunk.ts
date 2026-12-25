@@ -5,8 +5,9 @@ import { hash2 } from '../../sim/rng';
 import { TileType } from '../../sim/tiles';
 import type { World } from '../../sim/world';
 import { groundAt } from '../ground-height-at';
-import { terrainCornerColor } from '../terrain-corner-color';
+import type { TerrainLight } from '../terrain-light';
 import { grassCover } from './grass-cover';
+import { MeadowGround } from './meadow-ground';
 
 /** Meadow tuning, in tiles and world units. */
 export const GRASS_CONFIG = Object.freeze({
@@ -21,6 +22,8 @@ export const GRASS_CONFIG = Object.freeze({
   /** Share of straw-coloured tufts, and how far they turn to straw. */
   strawShare: 0.2,
   straw: 0x8f8048,
+  /** Shares of rock in the ground where tufts start to thin, and where none grow. */
+  rock: [0.08, 0.45] as const,
   /** Flowers grow where this noise-like hash of a 3-tile block is below the share; pale daisies, dull red and violet. */
   flowerShare: 0.16,
   flowers: Object.freeze([0xb9b39c, 0xb9b39c, 0x8a3428, 0x6b5a86]),
@@ -48,11 +51,11 @@ export class GrassChunk {
   public readonly meshes: readonly (THREE.InstancedMesh | null)[];
 
   /** Plants the block whose first tile is (x0, y0); the same world and block always give the same plants. */
-  public constructor(world: World, private readonly x0: number, private readonly y0: number, geometries: readonly THREE.BufferGeometry[], material: THREE.Material) {
+  public constructor(world: World, light: TerrainLight, private readonly x0: number, private readonly y0: number, geometries: readonly THREE.BufferGeometry[], material: THREE.Material) {
     const open: boolean[] = [];
     const n = GRASS_CONFIG.chunkSize;
     for (let i = 0; i < n * n; i++) open.push(growsGrass(world, x0 + (i % n), y0 + Math.floor(i / n)));
-    const plants = open.includes(true) ? [this.tufts(world, open), this.sprigs(world, open)] : [];
+    const plants = open.includes(true) ? [this.tufts(world, light, open), this.sprigs(world, open)] : [];
     this.meshes = geometries.map((geometry, k) => (plants[k]?.matrices.length ? this.mesh(plants[k], geometry, material) : null));
   }
 
@@ -68,12 +71,13 @@ export class GrassChunk {
     for (const mesh of this.meshes) mesh?.dispose();
   }
 
-  private tufts(world: World, open: readonly boolean[]): Plants {
+  private tufts(world: World, light: TerrainLight, open: readonly boolean[]): Plants {
     const c = GRASS_CONFIG;
-    const ground = this.groundColors(world);
+    const ground = new MeadowGround(world.map, light, this.x0, this.y0, c.chunkSize);
     return this.plant(world, open, c.tufts, SALT.place, (x, y, cover, random, color) => {
-      if (random(2) > cover) return null;
-      this.blend(ground, x, y, color);
+      const free = Math.min(1, Math.max(0, (c.rock[1] - ground.rock(x, y)) / (c.rock[1] - c.rock[0])));
+      if (random(2) > cover * free) return null;
+      ground.color(x, y, color);
       if (random(5) < c.strawShare) color.lerp(straw, 0.35 + 0.4 * random(6));
       color.multiplyScalar(0.88 + 0.4 * random(4));
       return (c.height[0] + (c.height[1] - c.height[0]) * random(3) ** 1.5) * (0.6 + 0.4 * cover);
@@ -119,27 +123,6 @@ export class GrassChunk {
       }
     }
     return out;
-  }
-
-  /** The ground's own colour at every tile corner of the block. */
-  private groundColors({ map }: World): THREE.Color[] {
-    const n = GRASS_CONFIG.chunkSize + 1;
-    const scratch = new THREE.Color();
-    return Array.from({ length: n * n }, (_, i) =>
-      terrainCornerColor(map, TileType.Grass, Math.min(map.width, this.x0 + (i % n)), Math.min(map.height, this.y0 + Math.floor(i / n)), new THREE.Color(), scratch));
-  }
-
-  private blend(corners: readonly THREE.Color[], x: number, y: number, out: THREE.Color): void {
-    const n = GRASS_CONFIG.chunkSize + 1;
-    const [cx, cy] = [Math.floor(x) - this.x0, Math.floor(y) - this.y0];
-    const [fx, fy] = [x - Math.floor(x), y - Math.floor(y)];
-    const i = cy * n + cx;
-    out.setRGB(0, 0, 0);
-    for (const [k, w] of [[i, (1 - fx) * (1 - fy)], [i + 1, fx * (1 - fy)], [i + n, (1 - fx) * fy], [i + n + 1, fx * fy]]) {
-      out.r += corners[k].r * w;
-      out.g += corners[k].g * w;
-      out.b += corners[k].b * w;
-    }
   }
 
   private mesh(plants: Plants, geometry: THREE.BufferGeometry, material: THREE.Material): THREE.InstancedMesh {
