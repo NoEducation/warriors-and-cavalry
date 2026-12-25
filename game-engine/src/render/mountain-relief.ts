@@ -30,7 +30,7 @@ export class MountainRelief {
   private readonly stride: number;
 
   /** Finds the rugged tiles of `map`. Call once per map; does not change it. */
-  public constructor(private readonly map: GameMap) {
+  public constructor(public readonly map: GameMap) {
     this.stride = map.width * 2 + 1;
     this.heights = new Float32Array(this.stride * (map.height * 2 + 1)).fill(NaN);
     this.rugged = new Uint8Array(map.width * map.height);
@@ -54,6 +54,14 @@ export class MountainRelief {
     const i = y * this.stride + x;
     if (Number.isNaN(this.heights[i])) this.heights[i] = this.touching(x, y, true) ? this.cragHeight(x, y) : this.plainHeight(x, y);
     return this.heights[i];
+  }
+
+  /** The drawn height under world point (x, z), read between half-tile points; for bands that lie on the ground. */
+  public heightAt(x: number, z: number): number {
+    const [hx, hy] = [Math.floor(x * 2), Math.floor(z * 2)];
+    const [fx, fy] = [x * 2 - hx, z * 2 - hy];
+    const near = this.height(hx, hy) * (1 - fx) + this.height(hx + 1, hy) * fx;
+    return near * (1 - fy) + (this.height(hx, hy + 1) * (1 - fx) + this.height(hx + 1, hy + 1) * fx) * fy;
   }
 
   /** Writes into `out` the ground's normal at half-tile point (hx, hy) and returns it; finer beside rugged tiles. */

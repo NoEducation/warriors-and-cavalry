@@ -12,8 +12,8 @@ function meshes(group: THREE.Group): THREE.Mesh[] {
   return group.children.filter((c): c is THREE.Mesh => c instanceof THREE.Mesh);
 }
 
-function vertexCount(group: THREE.Group): number {
-  return meshes(group).reduce((sum, m) => sum + m.geometry.getAttribute('position').count, 0);
+function triangleCount(group: THREE.Group): number {
+  return meshes(group).reduce((sum, m) => sum + (m.geometry.index?.count ?? 0) / 3, 0);
 }
 
 describe('TerrainMeshBuilder', () => {
@@ -27,19 +27,19 @@ describe('TerrainMeshBuilder', () => {
     const group = builder.build(flatMap(64, 64));
     expect(meshes(group)).toHaveLength(4);
     expect(group.children).toHaveLength(4);
-    expect(vertexCount(group)).toBe(64 * 64 * 6);
+    expect(triangleCount(group)).toBe(64 * 64 * 2);
   });
 
   it('makes smaller edge chunks for a 40 x 40 map', () => {
     const group = builder.build(flatMap(40, 40));
     expect(meshes(group)).toHaveLength(4);
-    expect(vertexCount(group)).toBe(40 * 40 * 6);
+    expect(triangleCount(group)).toBe(40 * 40 * 2);
   });
 
   it('covers non-square maps', () => {
     const group = builder.build(flatMap(70, 10));
     expect(meshes(group)).toHaveLength(3);
-    expect(vertexCount(group)).toBe(70 * 10 * 6);
+    expect(triangleCount(group)).toBe(70 * 10 * 2);
   });
 
   it('shares one material between all chunks', () => {
@@ -77,11 +77,11 @@ describe('TerrainMeshBuilder data', () => {
     const map = hillyMap();
     const direct = meshes(builder.build(map));
     const data = builder.buildData(map);
-    const copied = data.map((c) => ({ positions: c.positions.slice(), colors: c.colors.slice(), normals: c.normals.slice(), surfaces: c.surfaces.slice() }));
+    const copied = data.map((c) => structuredClone(c));
     const viaData = meshes(builder.fromData(copied));
     expect(viaData).toHaveLength(direct.length);
     for (let i = 0; i < direct.length; i++) {
-      for (const name of ['position', 'color', 'normal', 'surface']) {
+      for (const name of ['position', 'color', 'normal', 'rock', 'surface']) {
         expect(Array.from(viaData[i].geometry.getAttribute(name).array)).toEqual(
           Array.from(direct[i].geometry.getAttribute(name).array),
         );
@@ -95,25 +95,45 @@ describe('TerrainMeshBuilder data', () => {
     for (const chunk of data) {
       expect(chunk.positions).toBeInstanceOf(Float32Array);
       expect(chunk.normals.length).toBe(chunk.positions.length);
-      expect(chunk.colors.length).toBe(chunk.positions.length);
+      expect(chunk.colors.length / 4).toBe(chunk.positions.length / 3);
+      expect(chunk.rocks.length).toBe(chunk.colors.length);
     }
     expect(data[1].positions[0]).toBe(32);
   });
 
-  it('gives every vertex its tile type and the share of that type around its corner', () => {
-    // A 2 x 2 map: grass, with rock in the last tile.
-    const tiles = new Uint8Array([TileType.Grass, TileType.Grass, TileType.Grass, TileType.Rock]);
-    const map = new GameMap(2, 2, 1, new Float32Array(9), tiles);
-    const [chunk] = builder.buildData(map);
-    const vertex = (tile: number, n: number): [number, number] => {
-      const i = tile * 6 + n;
-      return [chunk.surfaces[i * 2], chunk.surfaces[i * 2 + 1]];
+  it('gives every vertex the shares of the ground around its corner', () => {
+    const tiles = new Uint8Array(144).fill(TileType.Grass);
+    for (let y = 0; y < 12; y++) for (let x = 6; x < 12; x++) tiles[y * 12 + x] = TileType.Rock;
+    const [chunk] = builder.buildData(new GameMap(12, 12, 1, new Float32Array(169).fill(3), tiles));
+    const surface = (x: number, z: number): number[] => {
+      for (let i = 0; i < chunk.positions.length / 3; i++) {
+        if (chunk.positions[i * 3] === x && chunk.positions[i * 3 + 2] === z) return Array.from(chunk.surfaces.slice(i * 4, i * 4 + 4));
+      }
+      throw new Error('no such vertex');
     };
-    // Tile (0, 0), first vertex at corner (0, 0): all grass around it.
-    expect(vertex(0, 0)).toEqual([TileType.Grass, 1]);
-    // Tile (1, 1), its last vertex at corner (2, 2): the one rock tile around it.
-    expect(vertex(3, 5)).toEqual([TileType.Rock, 1]);
-    // Tile (1, 1), first vertex at corner (1, 1): one rock tile out of four.
-    expect(vertex(3, 0)).toEqual([TileType.Rock, 0.25]);
+    expect(surface(0, 6)).toEqual([255, 0, 0, 0]);
+    expect(surface(12, 6)).toEqual([0, 255, 0, 0]);
+    expect(surface(6, 6)).toEqual([128, 128, 0, 0]);
+  });
+
+  it('leaves no gap or fold between plain and rugged tiles: every inner edge has a triangle on both sides', () => {
+    const heights = new Float32Array(21 * 21).map((_, i) => 6 + (((i * 7919) % 13) / 4) * (i % 21 > 8 ? 1 : 0));
+    const [chunk] = builder.buildData(new GameMap(20, 20, 5, heights, new Uint8Array(400).fill(TileType.Rock)));
+    expect(chunk.indices.length / 3).toBeGreaterThan(20 * 20 * 2);
+    const edges = new Set<string>();
+    const at = (i: number): [number, number] => [chunk.positions[i * 3], chunk.positions[i * 3 + 2]];
+    for (let t = 0; t < chunk.indices.length; t += 3) {
+      const [a, b, c] = [chunk.indices[t], chunk.indices[t + 1], chunk.indices[t + 2]];
+      const [p, q, r] = [at(a), at(b), at(c)];
+      // Counter-clockwise seen from above, and never a line.
+      expect((q[1] - p[1]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[1] - p[1])).toBeGreaterThan(0);
+      for (const edge of [[a, b], [b, c], [c, a]]) edges.add(edge.join());
+    }
+    for (const edge of edges) {
+      const [a, b] = edge.split(',').map(Number);
+      const [p, q] = [at(a), at(b)];
+      const outer = [0, 1].some((k) => p[k] === q[k] && (p[k] === 0 || p[k] === 20));
+      if (!outer) expect(edges.has(`${b},${a}`), `edge ${p} to ${q}`).toBe(true);
+    }
   });
 });

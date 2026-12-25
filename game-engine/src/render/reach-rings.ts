@@ -7,7 +7,7 @@ import { RAIDERS } from '../sim/owner';
 import { isRanged } from '../sim/unit-kind';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
-import { groundAt } from './ground-height-at';
+import { MountainRelief } from './mountain-relief';
 import { reachOutline } from './reach-outline';
 import type { UnitLayer } from './unit-layer';
 
@@ -51,6 +51,7 @@ export class ReachRings {
   private readonly positions: THREE.BufferAttribute;
   private readonly feet = new THREE.Vector3();
   private readonly outlines = new Map<number, Outline>();
+  private relief: MountainRelief | null = null;
 
   /** Creates the empty band mesh, every band's points and faces laid out once. */
   public constructor() {
@@ -100,12 +101,18 @@ export class ReachRings {
       if (!unit || !units || !isRanged(unit.kind) || unit.owner === RAIDERS) continue;
       if (count >= REACH_RING_CONFIG.capacity) break;
       units.placeOf(world, unit, tickFraction, this.feet);
-      this.fill(world.map, count++, this.feet.x, this.feet.z, this.outlineOf(world, unit).radii);
+      this.fill(this.reliefOf(world.map), count++, this.feet.x, this.feet.z, this.outlineOf(world, unit).radii);
     }
     for (const id of this.outlines.keys()) if (!ids.includes(id)) this.outlines.delete(id);
     this.geometry.setDrawRange(0, count * REACH_RING_CONFIG.segments * (ROWS - 1) * 6);
     this.object.visible = count > 0;
     this.positions.needsUpdate = true;
+  }
+
+  /** The drawn ground of `map`, made again when the map changes. */
+  private reliefOf(map: GameMap): MountainRelief {
+    if (this.relief?.map !== map) this.relief = new MountainRelief(map);
+    return this.relief;
   }
 
   /** Frees the geometry and material. Call once. */
@@ -130,8 +137,8 @@ export class ReachRings {
     return outline;
   }
 
-  /** Lays band `ring` around (x, z), `radii` tiles out in each direction, on the ground of `map`. */
-  private fill(map: GameMap, ring: number, x: number, z: number, radii: Float32Array): void {
+  /** Lays band `ring` around (x, z), `radii` tiles out in each direction, on the drawn ground. */
+  private fill(relief: MountainRelief, ring: number, x: number, z: number, radii: Float32Array): void {
     const { segments, rows, lift } = REACH_RING_CONFIG;
     const array = this.positions.array as Float32Array;
     for (let s = 0; s < segments; s++) {
@@ -142,7 +149,7 @@ export class ReachRings {
         const [px, pz] = [x + cos * r, z + sin * r];
         const i = ((ring * segments + s) * ROWS + row) * 3;
         array[i] = px;
-        array[i + 1] = groundAt(map, px, pz) + lift;
+        array[i + 1] = relief.heightAt(px, pz) + lift;
         array[i + 2] = pz;
       }
     }

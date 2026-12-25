@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { HomeArea } from '../sim/home-area';
 import type { World } from '../sim/world';
 import { disposeObject } from './dispose-object';
-import { groundHeightAt } from './ground-height-at';
+import { MountainRelief } from './mountain-relief';
 import { playerPalette } from './player-colors';
 import type { WorldLayer } from './world-layer';
 
@@ -37,6 +37,7 @@ export class HomeAreaLayer implements WorldLayer {
   /** Builds the rings of `world`'s home areas on its ground. Call once per world; `dispose` frees them. */
   public constructor(world: World) {
     const c = HOME_RING_CONFIG;
+    const relief = new MountainRelief(world.map);
     for (const area of world.homeAreas) {
       const isOwn = area.slot === world.homeSlot;
       const color = world.isWar ? playerPalette(area.slot).banner : isOwn ? c.ownColor : c.otherColor;
@@ -47,7 +48,7 @@ export class HomeAreaLayer implements WorldLayer {
         depthWrite: false,
         side: THREE.DoubleSide,
       });
-      const mesh = new THREE.Mesh(this.ringGeometry(world, area), material);
+      const mesh = new THREE.Mesh(this.ringGeometry(relief, area), material);
       mesh.renderOrder = 1;
       this.object.add(mesh);
       if (isOwn) this.own = material;
@@ -72,7 +73,7 @@ export class HomeAreaLayer implements WorldLayer {
   }
 
   /** A flat band around `area` whose every point sits `lift` above the ground under it. */
-  private ringGeometry(world: World, area: HomeArea): THREE.BufferGeometry {
+  private ringGeometry(relief: MountainRelief, area: HomeArea): THREE.BufferGeometry {
     const { segments, width, lift } = HOME_RING_CONFIG;
     const cx = area.cx + 0.5;
     const cz = area.cy + 0.5;
@@ -84,7 +85,7 @@ export class HomeAreaLayer implements WorldLayer {
       for (const r of [mid - width / 2, mid + width / 2]) {
         const x = cx + Math.cos(angle) * r;
         const z = cz + Math.sin(angle) * r;
-        positions.push(x, groundHeightAt(world.map, x, z) + lift, z);
+        positions.push(x, relief.heightAt(x, z) + lift, z);
       }
       if (i < segments) {
         const a = i * 2;

@@ -40,41 +40,42 @@ float tdBeds(vec3 p, float big, float mid) {
   return (p.y + 0.22 * p.x - 0.13 * p.z + 1.5 * big + 0.4 * mid) / 0.85;
 }
 
-// The rock's height out of its smooth face at 'p': crags, and beds that lean out over an undercut. 'fade' is how much of
-// the crags, the beds and the small lumps can be seen.
-float tdRockBump(vec3 p, vec3 fade) {
-  float big = tdNoise3(p * vec3(0.6, 0.7, 0.6));
+// The four noises the rock is made of, coarse to fine; the finest two only where they can be seen.
+vec4 tdRockNoise(vec3 p, bool close) {
   vec3 q = TD_TURN * p;
-  float mid = tdNoise3(q * 1.6 + 7.0);
-  float layer = fract(tdBeds(p, big, mid));
+  vec2 coarse = vec2(tdNoise3(p * vec3(0.6, 0.7, 0.6)), tdNoise3(q * 1.6 + 7.0));
+  return vec4(coarse, close ? vec2(tdNoise3(q * 4.1 + 3.0), tdNoise3(q.yzx * 9.1 + 1.0)) : vec2(0.5));
+}
+
+// The rock's height out of its smooth face at 'p' with noises 'n': crags, beds that lean out over an undercut, and broken
+// edges down to a hand's breadth. 'fade' is how much of the crags, the beds and the broken edges can be seen.
+float tdRockBump(vec3 p, vec4 n, vec3 fade) {
+  float layer = fract(tdBeds(p, n.x, n.y));
   float ledge = smoothstep(0.0, 0.7, layer) * (1.0 - smoothstep(0.84, 1.0, layer));
-  float crag = 1.0 - abs(2.0 * mid - 1.0);
-  float height = 0.5 * big + 0.34 * crag * fade.x + 0.16 * ledge * fade.y;
-  if (fade.z <= 0.0) return height;
-  // Broken edges: ridges, not round lumps, down to a hand's breadth.
-  float chips = 1.0 - abs(2.0 * tdNoise3(q * 4.1 + 3.0) - 1.0);
-  float splinters = 1.0 - abs(2.0 * tdNoise3(q.yzx * 9.1 + 1.0) - 1.0);
-  return height + (0.11 * chips + 0.045 * splinters) * fade.z;
+  vec3 ridges = 1.0 - abs(2.0 * n.yzw - 1.0);
+  return 0.5 * n.x + 0.34 * ridges.x * fade.x + 0.16 * ledge * fade.y + (0.11 * ridges.y + 0.045 * ridges.z) * fade.z;
 }
 
 // The rock of colour 'base' at world point 'p' whose smooth ground faces 'up' (1 flat, 0 a wall). Writes how its bump
 // height changes over one pixel to the right and one up, measured on the pattern itself, so it has no blocky steps.
 vec3 tdRock(vec3 base, vec3 p, float up, out vec2 bump) {
   float steep = 1.0 - smoothstep(0.6, 0.9, up);
-  float big = tdNoise3(p * vec3(0.6, 0.7, 0.6));
-  vec3 q = TD_TURN * p;
-  float mid = tdNoise3(q * 1.6 + 7.0);
-  float small = tdNoise3(q * 4.1 + 3.0);
-  float grain = tdNoise3(q.yzx * 10.0 + 5.0);
   vec3 fade = vec3(tdFade3(1.6), tdFade3(2.6) * steep, tdFade3(4.1));
-  float fGrain = tdFade3(10.0);
+  bool close = fade.z > 0.0;
+  vec4 n = tdRockNoise(p, close);
+  float big = n.x;
+  float mid = n.y;
+  float small = n.z;
+  float grain = n.w;
+  float fGrain = tdFade3(9.1);
 
   float bed = tdBeds(p, big, mid);
   float undercut = 1.0 - smoothstep(0.0, 0.2, fract(bed));
   float crag = 1.0 - abs(2.0 * mid - 1.0);
   // Upright joints, broken off here and there.
-  float joint = tdNoise3(p * vec3(2.9, 0.7, 2.9) + 13.0);
-  float crack = (1.0 - smoothstep(0.0, 0.045, abs(joint - 0.5))) * smoothstep(0.42, 0.62, small) * steep * fade.z;
+  float joints = steep * fade.z;
+  float joint = joints > 0.0 ? tdNoise3(p * vec3(2.9, 0.7, 2.9) + 13.0) : 0.0;
+  float crack = (1.0 - smoothstep(0.0, 0.045, abs(joint - 0.5))) * smoothstep(0.42, 0.62, small) * joints;
   float shade = 1.0 + 0.34 * (big - 0.5) + 0.3 * (crag - 0.6) * fade.x + 0.24 * (small - 0.5) * fade.z + 0.22 * (grain - 0.5) * fGrain;
   shade *= 1.0 + 0.3 * (tdHash(vec2(floor(bed), 3.0)) - 0.5) * fade.y;
   shade *= 1.0 - 0.34 * undercut * fade.y - 0.38 * crack;
@@ -85,8 +86,10 @@ vec3 tdRock(vec3 base, vec3 p, float up, out vec2 bump) {
   // Snow lies on ledges and gentle slopes, frayed at its lower edge, and softens what is under it.
   float high = p.y - detailSnowLine + 2.2 * (big - 0.5) + 1.2 * (mid - 0.5) + 0.8 * (small - 0.5);
   float snow = smoothstep(-0.25, 0.35, high) * smoothstep(0.5, 0.68, up + 0.25 * (mid - 0.5) + 0.12 * (small - 0.5));
-  float here = tdRockBump(p, fade);
-  bump = (vec2(tdRockBump(p + dFdx(vWorld), fade), tdRockBump(p + dFdy(vWorld), fade)) - here) * (1.0 - 0.7 * snow);
+  vec3 right = p + dFdx(vWorld);
+  vec3 above = p + dFdy(vWorld);
+  bump = vec2(tdRockBump(right, tdRockNoise(right, close), fade), tdRockBump(above, tdRockNoise(above, close), fade));
+  bump = (bump - tdRockBump(p, n, fade)) * (1.0 - 0.7 * snow);
   return mix(c, detailSnow * (0.94 + 0.12 * small), snow);
 }
 `;
