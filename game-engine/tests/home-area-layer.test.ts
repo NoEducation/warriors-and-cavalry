@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { groundHeightAt } from '../src/render/ground-height-at';
+import { groundAt } from '../src/render/ground-height-at';
 import { HOME_RING_CONFIG, HomeAreaLayer } from '../src/render/home-area-layer';
 import { GameMap } from '../src/sim/game-map';
 import { TileType } from '../src/sim/tiles';
@@ -44,7 +44,7 @@ describe('HomeAreaLayer', () => {
         // Centred half a tile outside the radius (the outer edge of the edge tiles), wide enough to see from afar.
         expect(Math.abs(d - (area.radius + 0.5))).toBeLessThanOrEqual(HOME_RING_CONFIG.width / 2 + 1e-4);
         expect(HOME_RING_CONFIG.width).toBeGreaterThanOrEqual(0.8);
-        expect(position.getY(v)).toBeCloseTo(groundHeightAt(world.map, x, z) + HOME_RING_CONFIG.lift, 4);
+        expect(position.getY(v)).toBeCloseTo(groundAt(world.map, x, z) + HOME_RING_CONFIG.lift, 4);
       }
     });
   });
