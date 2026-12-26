@@ -1,5 +1,6 @@
 // The home player's fog of war: where their units, workers and buildings look, what they have explored, and the
 // buildings of others as they last saw them. It only reads the world, which never asks it: no rule depends on it.
+import { darknessAt } from './daylight';
 import { Footprint } from './footprint';
 import type { MapObject } from './map-object';
 import { OBJECT_KINDS } from './object-kind';
@@ -84,21 +85,23 @@ export class PlayerSight implements Sight {
 
   private lookAround(world: World, now: number): void {
     const c = SIGHT_CONFIG;
+    const share = 1 - (1 - c.nightShare) * darknessAt(now);
+    const reach = (radius: number): number => Math.floor(radius * share + 0.5);
     if (world.opening?.phase === 'opening') {
       const area = world.homeAreas.find((each) => each.slot === this.home);
       if (area) this.tiles.look(area.cx, area.cy, area.radius + SIGHT_CONFIG.homeMargin, now);
     }
     for (const unit of world.units()) {
-      if (unit.owner === this.home) this.tiles.look(unit.tx, unit.ty, c.units[unit.kind] ?? c.unit, now);
+      if (unit.owner === this.home) this.tiles.look(unit.tx, unit.ty, reach(c.units[unit.kind] ?? c.unit), now);
     }
     for (const peasant of world.peasants()) {
-      if (peasant.owner === this.home) this.tiles.look(peasant.tx, peasant.ty, c.worker, now);
+      if (peasant.owner === this.home) this.tiles.look(peasant.tx, peasant.ty, reach(c.worker), now);
     }
     for (const object of world.objects()) {
       if (object.owner !== this.home) continue;
       const { width, height } = OBJECT_KINDS[object.kind];
       const radius = c.buildings[object.kind] ?? c.building;
-      this.tiles.look(object.tx + Math.floor(width / 2), object.ty + Math.floor(height / 2), radius, now);
+      this.tiles.look(object.tx + Math.floor(width / 2), object.ty + Math.floor(height / 2), reach(radius), now);
     }
   }
 

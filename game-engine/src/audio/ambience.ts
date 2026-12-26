@@ -1,16 +1,24 @@
-// The outdoor bed (wind, birds) looped quietly under everything while a world is shown.
+// The outdoor bed (wind, birds) looped quietly under everything while a world is shown. At night a filter takes the birds
+// and leaves the wind.
+import { AUDIO_CONFIG } from './audio-config';
 import type { SoundBank } from './sound-bank';
 import { AMBIENCE_FILE } from './sound-files';
 
 export class Ambience {
   private source: AudioBufferSourceNode | null = null;
+  private readonly hush: BiquadFilterNode;
 
   /** A silent bed playing `bank`'s ambience file into `bus` on `context` once started. */
   public constructor(
     private readonly context: AudioContext,
     private readonly bank: SoundBank,
-    private readonly bus: GainNode,
-  ) {}
+    bus: GainNode,
+  ) {
+    this.hush = context.createBiquadFilter();
+    this.hush.type = 'lowpass';
+    this.hush.frequency.value = AUDIO_CONFIG.ambienceDayHz;
+    this.hush.connect(bus);
+  }
 
   /** True while the bed plays. */
   public get playing(): boolean {
@@ -25,8 +33,14 @@ export class Ambience {
     this.source = this.context.createBufferSource();
     this.source.buffer = buffer;
     this.source.loop = true;
-    this.source.connect(this.bus);
+    this.source.connect(this.hush);
     this.source.start();
+  }
+
+  /** Fits the bed to how dark it is: 0 by day, 1 at night. Call every frame of a match. */
+  public setDarkness(darkness: number): void {
+    const { ambienceDayHz: day, ambienceNightHz: night } = AUDIO_CONFIG;
+    this.hush.frequency.setTargetAtTime(day * (night / day) ** darkness, this.context.currentTime, 0.3);
   }
 
   /** Stops the loop (back to the menu). */

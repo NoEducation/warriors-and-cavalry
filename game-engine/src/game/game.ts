@@ -237,7 +237,7 @@ export class Game {
     if (!this.lockstep) this.end.watch(this.world);
     this.worldView.showWorld(this.world, loaded.terrain, this.sight);
     this.fog?.dispose();
-    this.fog = new FogOfWarPass(this.world.map);
+    this.fog = new FogOfWarPass(this.world.map, this.worldView.torchLights);
     this.widgets.map.showWorld(this.world);
     const own = this.world.homeAreas.find((area) => area.slot === this.world.homeSlot);
     if (own) this.rig.focusOn(own.cx + 0.5, own.cy + 0.5, CAMERA_CONFIG.homeAreaDistance);
@@ -305,11 +305,11 @@ export class Game {
     requestAnimationFrame(this.onFrame);
   };
 
-  /** Looks around for the player and rolls the fog on by `dt` seconds; it lifts once the match is over for them. */
+  /** Looks around for the player, sets the light to the hour and rolls the fog on by `dt` seconds; it lifts once the match is over for them. */
   private updateFog(dt: number): void {
     if (this.world.finished) this.sight.reveal(this.world);
     this.sight.refresh(this.world);
-    this.fog?.update(this.sight, dt, this.sight.isRevealed);
+    this.fog?.update(this.sight, dt, this.sight.isRevealed, this.world.tickCount + this.drawFraction);
   }
 
   /**

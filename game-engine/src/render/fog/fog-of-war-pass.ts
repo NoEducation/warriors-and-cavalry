@@ -1,10 +1,12 @@
-// Draws a scene under the fog of war: first into a texture with its depth, then once over the whole picture with the
-// chart and the dimming (see `fog-shader.ts`).
+// Draws a scene by the light of the hour and under the fog of war: first into a texture with its depth, then the light of
+// the torches, then once over the whole picture with the night, the chart and the dimming (see `fog-shader.ts`).
 import * as THREE from 'three';
 import type { GameMap } from '../../sim/game-map';
 import type { Sight } from '../../sim/sight';
 import { SKETCH_CONFIG, sketchChart } from '../../sim/sketch-chart';
 import { TileType } from '../../sim/tiles';
+import { nightLookAt } from '../night/night-look';
+import type { TorchLights } from '../night/torch-lights';
 import { SCENE_LOOK_CONFIG } from '../scene-look';
 import { chartTexture } from './chart-texture';
 import { FOG_FRAGMENT_SHADER, FOG_VERTEX_SHADER } from './fog-shader';
@@ -35,8 +37,8 @@ export class FogOfWarPass {
   private readonly toWorld = new THREE.Matrix4();
   private readonly eye = new THREE.Vector3();
 
-  /** The fog over `map`. Create once per world; `dispose` frees it. */
-  public constructor(map: GameMap) {
+  /** The fog over `map`, lit by `torches` at night. Create once per world; `dispose` frees it, but not `torches`. */
+  public constructor(map: GameMap, private readonly torches: TorchLights) {
     const c = FOG_PASS_CONFIG;
     this.fog = new FogTexture(map.width, map.height);
     this.chart = chartTexture(sketchChart(map));
@@ -60,6 +62,10 @@ export class FogOfWarPass {
         hazeRange: { value: new THREE.Vector2(c.hazeNear, c.hazeFar) },
         dimTint: { value: new THREE.Vector3(...c.dimTint) },
         strength: { value: 1 },
+        torchLight: { value: torches.target.texture },
+        hourLight: { value: new THREE.Vector3(1, 1, 1) },
+        darkness: { value: 0 },
+        time: { value: 0 },
       },
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
@@ -67,17 +73,25 @@ export class FogOfWarPass {
     this.screen.add(this.quad);
   }
 
-  /** Moves the fog on by `seconds` towards `sight`; with `lifted`, it clears from the whole map. Call once per frame. */
-  public update(sight: Sight, seconds: number, lifted: boolean): void {
+  /**
+   * Moves the fog on by `seconds` towards `sight`, and the light to the hour of `tick`; with `lifted`, the fog clears from
+   * the whole map. Call once per frame.
+   */
+  public update(sight: Sight, seconds: number, lifted: boolean, tick: number): void {
     const step = Math.min(FOG_PASS_CONFIG.maxStep, Math.max(0, seconds));
     this.fog.update(sight, step);
-    const { strength } = this.material.uniforms;
+    const { strength, hourLight, darkness, time } = this.material.uniforms;
+    const look = nightLookAt(tick);
+    hourLight.value.set(...look.light);
+    darkness.value = look.darkness;
+    time.value += step;
     if (lifted) strength.value = Math.max(0, strength.value - step / FOG_PASS_CONFIG.liftSeconds);
   }
 
   /** Draws `scene` from `camera` onto `webgl`'s canvas, under the fog. Call once per frame, after `update`. */
   public render(webgl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void {
-    if (this.material.uniforms.strength.value === 0) {
+    const { strength, darkness } = this.material.uniforms;
+    if (strength.value === 0 && darkness.value === 0) {
       webgl.render(scene, camera);
       return;
     }
@@ -85,6 +99,7 @@ export class FogOfWarPass {
     this.target.setSize(this.size.x, this.size.y);
     webgl.setRenderTarget(this.target);
     webgl.render(scene, camera);
+    this.torches.render(webgl, camera, this.target.depthTexture, this.size);
     webgl.setRenderTarget(null);
     this.toWorld.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     this.eye.setFromMatrixPosition(camera.matrixWorld);

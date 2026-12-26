@@ -15,6 +15,7 @@ import { AMBIENCE_FILE, SFX_FILES, VOICE_FILES } from '../audio/sound-files';
 import type { Listener } from '../audio/sound-math';
 import { Voices } from '../audio/voices';
 import type { Language } from '../i18n/language';
+import { darknessAt } from '../sim/daylight';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { UnitKind } from '../sim/unit-kind';
@@ -116,6 +117,7 @@ export class GameAudio {
     const secondsSinceHomeStrike = last < 0 ? Infinity : (world.tickCount - last) / TICKS_PER_SECOND;
     playing.music.setMood(musicMood({ inMatch: true, raidersAlive: world.raids.raidersAlive, secondsSinceHomeStrike }));
     playing.ambience.start();
+    playing.ambience.setDarkness(darknessAt(world.tickCount));
   }
 
   /** A soldier of `kind` answers `cue` in the player's language. */

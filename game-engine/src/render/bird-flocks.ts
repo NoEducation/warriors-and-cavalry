@@ -1,12 +1,15 @@
-// Flocks of birds that circle over the forests and now and then settle in the treetops. Drawn only; the simulation
+// Flocks of birds that circle over the forests by day and now and then settle in the treetops; at night they roost. Drawn only; the simulation
 // never knows about them.
 import * as THREE from 'three';
+import { darknessAt } from '../sim/daylight';
 import type { World } from '../sim/world';
 import { BIRD_CONFIG, birdPosition, planFlocks, type FlockPlan } from './bird-flight';
 import type { WorldLayer } from './world-layer';
 
 /** Longest frame step the flight advances by, so a stalled tab does not make the birds jump. */
 const MAX_STEP = 0.1;
+/** The darkness from which no bird flies. */
+const ROOSTING = 0.5;
 /** Seconds ahead used to find which way a bird is heading. */
 const LOOK_AHEAD = 0.05;
 
@@ -44,8 +47,9 @@ export class BirdFlocks implements WorldLayer {
     return this.elapsed;
   }
 
-  /** Moves the birds on by the wall-clock time since the last frame. Part of WorldLayer; call once per frame. */
-  public update(): void {
+  /** Moves the birds on by the wall-clock time since the last frame, or hides them in the dark. Call once per frame. */
+  public update(world: World): void {
+    this.object.visible = darknessAt(world.tickCount) < ROOSTING;
     this.advance(this.clock.getDelta());
   }
 
