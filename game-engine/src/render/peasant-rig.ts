@@ -64,7 +64,7 @@ export class PeasantRig {
     if (pose.tool) {
       out.tool.multiply(this.joint.makeTranslation(0, j.hand, 0))
         .multiply(this.swing.makeRotationX(-pose.tool))
-        .multiply(this.joint.makeTranslation(0, -j.hand, 0));
+        .multiply(this.joint.makeTranslation(0, -j.hand, -(pose.grip ?? 0)));
     }
   }
 

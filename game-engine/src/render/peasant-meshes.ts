@@ -86,6 +86,9 @@ const SOLDIER_GEAR: readonly PeasantPart[] = [
   PeasantPart.HorseBlanket,
   PeasantPart.HorseSaddle,
   PeasantPart.LightHorseHead,
+  PeasantPart.Arrow,
+  PeasantPart.Bolt,
+  PeasantPart.CrossbowString,
 ];
 /** The parts peasants are drawn from. */
 export const PEASANT_PARTS: readonly PeasantPart[] = Object.values(PeasantPart).filter((p) => !SOLDIER_GEAR.includes(p));

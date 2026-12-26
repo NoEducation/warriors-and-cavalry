@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import type { Pose } from '../src/render/peasant-pose';
+import type { SoldierPose } from '../src/render/loading-pose';
 import { soldierPose, type SoldierMotion } from '../src/render/soldier-pose';
 import { PEASANT_JOINTS } from '../src/render/peasant-parts';
 import { PeasantRig } from '../src/render/peasant-rig';
 import { UnitKind } from '../src/sim/unit-kind';
 
 const { Spearman, Knight, Archer } = UnitKind;
-function pose(kind: UnitKind, overrides: Partial<SoldierMotion> = {}): Pose {
-  const out: Pose = { bob: 0, lean: 0, leftLeg: 0, rightLeg: 0, leftArm: 0, rightArm: 0, tool: 0 };
-  soldierPose({ kind, distance: null, time: 0, phase: 0, strikeAge: null, knife: false, ...overrides }, out);
+function pose(kind: UnitKind, overrides: Partial<SoldierMotion> = {}): SoldierPose {
+  const out: SoldierPose = { bob: 0, lean: 0, leftLeg: 0, rightLeg: 0, leftArm: 0, rightArm: 0, tool: 0, shot: 'ready', nocked: 1, string: 1 };
+  soldierPose({ kind, distance: null, time: 0, phase: 0, strikeAge: null, reloadTicks: 0, knife: false, ...overrides }, out);
   return out;
 }
 
@@ -38,7 +38,7 @@ describe('soldier poses', () => {
     const swung = pose(Knight, { strikeAge: 4 });
     expect(raised.rightArm).toBeGreaterThan(raised.leftArm + 0.5);
     expect(raised.rightYaw!).toBeLessThan(swung.rightYaw!);
-    const blade = (p: Pose): number => p.rightArm + p.rightElbow! + p.tool;
+    const blade = (p: SoldierPose): number => p.rightArm + p.rightElbow! + p.tool;
     expect(blade(raised)).toBeGreaterThan(blade(swung) + 0.7);
   });
 

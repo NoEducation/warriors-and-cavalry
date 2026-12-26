@@ -73,6 +73,8 @@ export interface Pose {
   /** Turns the left forearm's bend about the upper arm: 0 folds it forward and up. */
   leftRoll?: number;
   tool: number;
+  /** How far along the tool toward its nose the right hand holds it, in tiles; 0 or left out at its grip. */
+  grip?: number;
 }
 
 /** Writes the pose for `input` into `out` and returns it. Allocation-free; call per peasant per frame. */
