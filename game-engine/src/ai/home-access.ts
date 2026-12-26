@@ -8,6 +8,7 @@ import { ownerWalkClass } from '../sim/owner-walk-class';
 import type { TileCoord } from '../sim/tile-coord';
 import { isGroundLevel } from '../sim/walk-rules';
 import type { World } from '../sim/world';
+import { rallyPoint } from './rally-point';
 import type { RealmSnapshot } from './realm-snapshot';
 import type { WallRing } from './wall-ring';
 
@@ -17,6 +18,8 @@ const STEPS: readonly (readonly [number, number])[] = [[0, -1], [-1, 0], [1, 0],
 interface Routes {
   readonly out: boolean;
   readonly reaches: (tile: TileCoord) => boolean;
+  /** Where people step out of `building`; null when every side is built over. */
+  readonly exit: (building: MapObject) => TileCoord | null;
 }
 
 /** Preserve existing routes and require access to new sites. A null candidate tests the ring itself. */
@@ -47,12 +50,27 @@ export function keepsHomeOpen(
     const tile = { tx: worker.nextTx, ty: worker.nextTy };
     if (!after.reaches(tile) && before().reaches(tile)) return false;
   }
+  // An army shut in between farms can never march, nor can one that gathers there; a site on the very spot moves it.
+  const rally = rallyPoint(world, snapshot);
+  const gathering = rally === null || sites.some((site) => site.covers(rally.tx, rally.ty)) ? [] : [rally];
+  for (const { tx, ty } of [...snapshot.soldiers, ...gathering]) {
+    if (ring?.holds(tx, ty) || !isGroundLevel(world.walkClass(tx, ty))) continue;
+    if (!after.reaches({ tx, ty }) && before().reaches({ tx, ty })) return false;
+  }
   for (const building of snapshot.buildings) {
     if (!DOORS.includes(building.kind) && !OBJECT_KINDS[building.kind].production) continue;
     const tiles = world.accessTiles(building.id);
     if (!tiles.some(after.reaches) && tiles.some(before().reaches)) return false;
+    // Soldiers always step out at the same side, whichever other side is still open.
+    if (DOORS.includes(building.kind) && !leaves(after, building) && leaves(before(), building)) return false;
   }
   return true;
+}
+
+/** True when whoever steps out of `building` can walk home from there. */
+function leaves(routes: Routes, building: MapObject): boolean {
+  const exit = routes.exit(building);
+  return exit !== null && routes.reaches(exit);
 }
 
 /** Flood the home area from the keep exit workers will use once the proposed sites stand. */
@@ -81,7 +99,8 @@ function routes(
     queue.push(index);
   };
   const accessTiles = (id: number): TileCoord[] => world.accessTiles(id).filter((t) => open(t.tx, t.ty));
-  const spawn = firstAccessTile({ map: world.map, accessTiles }, keep);
+  const exit = (building: MapObject): TileCoord | null => firstAccessTile({ map: world.map, accessTiles }, building);
+  const spawn = exit(keep);
   if (spawn && tileInArea(area, spawn.tx, spawn.ty)) visit(spawn.tx, spawn.ty);
   let out = false;
   for (let head = 0; head < queue.length; head++) {
@@ -95,5 +114,5 @@ function routes(
   }
   const reaches = ({ tx, ty }: TileCoord): boolean =>
     tileInArea(area, tx, ty) ? seen[(ty - y0) * side + tx - x0] === 1 : open(tx, ty);
-  return { out, reaches };
+  return { out, reaches, exit };
 }
