@@ -102,7 +102,7 @@ describe('CastleAdvisor', () => {
     let ring: WallRing | null = null;
     while (world.tickCount < 6000 && (ring === null || gaps(world, ring).length > 0)) {
       mind.run(world, HARD.thinkTicks);
-      ring ??= advisor.reserved();
+      ring ??= advisor.reserved()?.ring ?? null;
       if (ring === null) continue;
       const open = gaps(world, ring);
       onlyTrees ||= open.length > 0 && open.every(blocked) && ring.towers.every((t) => built(world, t.tx, t.ty));
@@ -112,7 +112,7 @@ describe('CastleAdvisor', () => {
     expect(onlyTrees).toBe(true);
     expect(gaps(world, ring!)).toEqual([]);
     expect(world.objectAt(ring!.gate.tx, ring!.gate.ty)?.kind).toBe(ObjectKind.Gate);
-    expect(advisor.reserved()).toBe(ring);
+    expect(advisor.reserved()!.ring).toBe(ring);
   });
 
   it('waits out an enemy beside its ring instead of giving the ring up', () => {
@@ -120,7 +120,7 @@ describe('CastleAdvisor', () => {
     const mind = new CastleMind();
     const enemy = world.spawnUnit(0, UnitKind.Spearman, 93, 88);
     for (let i = 0; i < AI_CONFIG.giveUpTries + 2; i++) mind.think(world);
-    const ring = mind.advisor.reserved();
+    const ring = mind.advisor.reserved()?.ring ?? null;
     expect(ring).not.toBeNull();
     expect(gaps(world, ring!)).toHaveLength(ring!.tiles().length);
     world['army']['byId'].delete(enemy.id);
@@ -138,7 +138,7 @@ describe('CastleAdvisor', () => {
     expect(TREES.map(([tx, ty]) => `${tx},${ty}`)).toContain(`${request.near!.tx},${request.near!.ty}`);
     const placed = huts(world);
     expect(placed.length).toBe(1);
-    const ring = mind.advisor.reserved()!;
+    const ring = mind.advisor.reserved()!.ring;
     expect(reaches(placed[0]!.tx, placed[0]!.ty, request.near!)).toBe(true);
     expect(hutDistance(placed[0]!.tx, placed[0]!.ty, request.near!)).toBeLessThanOrEqual(AI_CONFIG.clearingHutReach);
     for (const tile of Footprint.of(ObjectKind.WoodcutterHut, placed[0]!.tx, placed[0]!.ty).tiles()) {
@@ -155,7 +155,7 @@ describe('CastleAdvisor', () => {
     let ring: WallRing | null = null;
     while (world.tickCount < 8000 && (ring === null || gaps(world, ring).length > 0)) {
       mind.run(world, 100);
-      ring ??= mind.advisor.reserved();
+      ring ??= mind.advisor.reserved()?.ring ?? null;
     }
     expect(ring).not.toBeNull();
     expect(gaps(world, ring!)).toEqual([]);

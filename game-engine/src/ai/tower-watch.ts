@@ -9,7 +9,7 @@ import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
 import type { RealmSnapshot } from './realm-snapshot';
 
-/** Posts up to `AI_CONFIG.towerArchers` Archers on each own Tower and replaces those lost; its state is plain data. */
+/** Posts up to `AI_CONFIG.towerArchers` Archers on each manned Tower and replaces those lost; its state is plain data. */
 export class TowerWatch {
   /** The posted Archers' ids. */
   private readonly ids = new Set<number>();
@@ -24,14 +24,19 @@ export class TowerWatch {
   /**
    * The watch's `orderMove` commands for this think (none when the profile has no `walls`). A posted Archer stays
    * posted while it lives, its Tower stands and it stands on the Tower, walks to a tile of it, or stands idle (then,
-   * off the Tower, it is ordered back); any other order lets it go. Each own Tower (ascending id) short of
+   * off the Tower, it is ordered back); any other order lets it go. Each Tower to be manned (see `manned`) short of
    * `AI_CONFIG.towerArchers` takes idle Archers outside `busy` (the attack group) and not yet posted, lowest ids
    * first, each ordered alone to a footprint tile (row by row) no other of its Archers stands on, walks to or was sent
    * to this think. Call once per think, before the home defence and the war planner.
    */
-  public commands(snapshot: RealmSnapshot, profile: LevelProfile, busy: ReadonlySet<number>): WorldCommand[] {
+  public commands(
+    snapshot: RealmSnapshot,
+    profile: LevelProfile,
+    busy: ReadonlySet<number>,
+    first: readonly TileCoord[] = [],
+  ): WorldCommand[] {
     if (!profile.walls) return [];
-    const towers = snapshot.buildings.filter((b) => b.kind === ObjectKind.Tower);
+    const towers = this.manned(snapshot, first);
     const archers = snapshot.soldiers.filter((s) => s.kind === UnitKind.Archer);
     this.release(towers, archers);
     const commands: WorldCommand[] = [];
@@ -56,6 +61,20 @@ export class TowerWatch {
       }
     }
     return commands;
+  }
+
+  /**
+   * The own Towers to man: those with their footprint corner in `first`, in that order, then the others by id; as many as
+   * `AI_CONFIG.towersManned`, and one per `AI_CONFIG.soldiersPerTower` soldiers when that is more.
+   */
+  private manned(snapshot: RealmSnapshot, first: readonly TileCoord[]): MapObject[] {
+    const rank = (tower: MapObject): number => {
+      const index = first.findIndex(({ tx, ty }) => tx === tower.tx && ty === tower.ty);
+      return index < 0 ? first.length : index;
+    };
+    const towers = snapshot.buildings.filter((b) => b.kind === ObjectKind.Tower);
+    const count = Math.max(AI_CONFIG.towersManned, Math.floor(snapshot.soldiers.length / AI_CONFIG.soldiersPerTower));
+    return towers.sort((a, b) => rank(a) - rank(b) || a.id - b.id).slice(0, count);
   }
 
   /** Lets go of posted Archers that died, lost their Tower, or were given another order. */

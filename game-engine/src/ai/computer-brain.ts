@@ -54,7 +54,7 @@ export class ComputerBrain {
    * places what the builder can pay for, and sets aside steps and kinds the builder gave up on until
    * `AI_CONFIG.dropRetryTicks` have passed; kinds whose ground lies nowhere in reach are given up for good. A kind
    * whose count fell below the most it had is not asked for until `profile.rebuildDelayTicks` passed. The castle
-   * advisor plans its wall ring first (the finder keeps sites off it), asks for a Woodcutter hut to clear trees off it
+   * advisor plans its castle first (the finder keeps sites off it), asks for a Woodcutter hut to clear trees off it
    * when none can, and names its next piece after the placements.
    * The answer advisor's step (`AnswerAdvisor`) goes first among the later buildings; while it saves up, the castle
    * waits when it needs stone, and training leaves its savings.
@@ -160,7 +160,7 @@ export class ComputerBrain {
     const profile = this.war.armyProfile(this.profile, snapshot.keep?.upgraded);
     const out: WorldCommand[] = placed ? [] : [...this.army.train(world, snapshot, economy, profile, plan)];
     const area = world.homeAreas.find((home) => home.slot === this.slot);
-    out.push(...this.towers.commands(snapshot, this.profile, this.war.group));
+    out.push(...this.towers.commands(snapshot, this.profile, this.war.group, this.castle.watchTowers()));
     const posted = this.towers.posted;
     const busy = posted.size === 0 ? this.war.group : new Set([...this.war.group, ...posted]);
     if (area !== undefined) out.push(...this.army.defend(snapshot, area, busy));

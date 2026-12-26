@@ -8,20 +8,23 @@ import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
 import type { BuildRequest } from './builder';
+import { CastlePlan } from './castle-ground';
 import { ownPiece, ownTowerAt, placeableInPeace } from './castle-pieces';
 import type { RealmSnapshot } from './realm-snapshot';
 import { TreeClearing } from './tree-clearing';
 import { WallRing } from './wall-ring';
 import { wallAfterClearing } from './wall-trees';
 import { knownWall, wallUpgrade } from './wall-upgrade';
+import { wardWork } from './ward-builder';
+import { WardPlanner } from './ward-planner';
 
 /** A `placeBuilding` command. */
 type PlaceBuilding = Extract<WorldCommand, { type: 'placeBuilding' }>;
 
-/** Plans a ring round the Keep, builds it piece by piece once the army stands, and rebuilds lost pieces. */
+/** Plans a ring round the Keep and an outer ward round that, builds it piece by piece once the army stands, and rebuilds lost pieces. */
 export class CastleAdvisor {
-  /** The ring being built or kept, or null before planning, after a drop and once given up. */
-  private ring: WallRing | null = null;
+  /** The castle being built or kept, or null before planning, after a drop and once given up. */
+  private castle: CastlePlan | null = null;
   /** Rings planned so far (found or not); none is planned past `AI_CONFIG.wallAttempts`. */
   private attempts = 0;
   /** The tick of the last drop, or null when none was dropped. */
@@ -32,31 +35,42 @@ export class CastleAdvisor {
   private started = false;
   /** Asks for huts to fell the trees left on the ring. */
   private readonly clearing = new TreeClearing();
+  /** The same for the outer ward. */
+  private readonly wardClearing = new TreeClearing();
 
   /**
-   * Plans a new ring with `WallRing.around` when the profile builds walls, the opening phase is over, no ring is
-   * planned, fewer than `AI_CONFIG.wallAttempts` were tried, and `AI_CONFIG.dropRetryTicks` passed since the last
+   * Plans a new ring with `WallRing.around`, and with `profile.outerWard` a ward round it (`WardPlanner`), when the
+   * profile builds walls, the opening phase is over, no ring is planned, fewer than `AI_CONFIG.wallAttempts` were tried, and `AI_CONFIG.dropRetryTicks` passed since the last
    * drop. A ring not found counts as a drop. Call at the start of every think, before the site finder searches, so
    * `reserved()` keeps buildings off the ring from its first think.
    */
   public plan(world: World, snapshot: RealmSnapshot, profile: LevelProfile): void {
-    if (!profile.walls || this.ring !== null || this.attempts >= AI_CONFIG.wallAttempts) return;
+    if (!profile.walls || this.castle !== null || this.attempts >= AI_CONFIG.wallAttempts) return;
     if (snapshot.keep === null || world.openingOf(snapshot.slot)?.phase === 'opening') return;
     if (this.droppedAt !== null && snapshot.tick - this.droppedAt < AI_CONFIG.dropRetryTicks) return;
     this.attempts++;
-    this.ring = WallRing.around(world, snapshot);
-    if (this.ring === null) this.droppedAt = snapshot.tick;
+    const ring = WallRing.around(world, snapshot);
+    if (ring === null) {
+      this.droppedAt = snapshot.tick;
+      return;
+    }
+    this.castle = new CastlePlan(ring, profile.outerWard ? new WardPlanner(world, snapshot, ring).plan() : null);
   }
 
-  /** The planned ring, whose tiles the site finder keeps clear; null when none is planned. */
-  public reserved(): WallRing | null {
-    return this.ring;
+  /** The planned castle, whose tiles the site finder keeps clear; null when none is planned. */
+  public reserved(): CastlePlan | null {
+    return this.castle;
+  }
+
+  /** The footprint corners of the Towers archers are wanted on first: the outer ward's, those by its front Gate leading. */
+  public watchTowers(): readonly TileCoord[] {
+    return this.castle?.ward?.towers ?? [];
   }
 
   /**
    * At most one command: the next missing piece of the ring, in order the first Tower, the second, the Gate (each
    * when `economy` can pay for it), then each side as a corner-to-corner `placeWallLine` until every tile of it holds
-   * an own castle piece, of the best wall it knows, and last, with `profile.betterWalls`, the steps of `wallUpgrade`; a side whose only missing tiles hold a tree or stump is passed over until those clear.
+   * an own castle piece, of the best wall it knows, then stairs, the outer ward (`wardWork`) and last the steps of `wallUpgrade`; a side whose only missing tiles hold a tree or stump is passed over until those clear.
    * Nothing until building has begun (the opening over, a Barracks, `profile.attackMinSoldiers` soldiers). A step
    * that fails a rule other than cost or an enemy nearby is a failed try; after `AI_CONFIG.giveUpTries` of them the ring is dropped at
    * `tick`. Call once per think, after `plan`.
@@ -68,8 +82,8 @@ export class CastleAdvisor {
     profile: LevelProfile,
     tick: number,
   ): WorldCommand[] {
-    const ring = this.ring;
-    if (ring === null || !this.ready(world, snapshot, profile)) return [];
+    if (this.castle === null || !this.ready(world, snapshot, profile)) return [];
+    const { ring, ward } = this.castle;
     const slot = snapshot.slot;
     for (const { tx, ty } of ring.towers) {
       if (ownTowerAt(world, slot, tx, ty)) continue;
@@ -100,16 +114,24 @@ export class CastleAdvisor {
         if (world.canPlace(kind, tx, ty, slot).ok) return [{ type: 'placeBuilding', kind, tx, ty }];
       }
     }
-    const better = profile.betterWalls ? wallUpgrade(world, snapshot, economy, ring) : null;
+    const work = ward === null ? 'done' : wardWork(world, slot, economy, ward);
+    if (work !== 'done') return work === 'waiting' ? [] : [work];
+    if (profile.castleStudies.length === 0) return [];
+    const lines = [...ring.sides().map(({ from, to }) => wallLineTiles(from, to)), ...(ward?.runs ?? []).map((run) => run.tiles)];
+    const better = wallUpgrade(world, snapshot, economy, lines, profile.castleStudies);
     return better === null ? [] : [better];
   }
 
   /**
-   * A Woodcutter hut wanted by a tree left on the ring once building has begun (see `TreeClearing.request`), or
+   * A Woodcutter hut wanted by a tree left on the castle's walls once building has begun (see `TreeClearing.request`), or
    * null. Call once per think, after `plan`, and pass it to the builder.
    */
   public clearingRequest(world: World, snapshot: RealmSnapshot): BuildRequest | null {
-    return this.ring === null || !this.started ? null : this.clearing.request(world, snapshot, this.ring);
+    if (this.castle === null || !this.started) return null;
+    const { ring, ward } = this.castle;
+    const request = this.clearing.request(world, snapshot, ring);
+    if (request !== null || ward === null || !ring.tiles().every((t) => ownPiece(world, snapshot.slot, t.tx, t.ty))) return request;
+    return this.wardClearing.request(world, snapshot, ward);
   }
 
   /** True once building may begin; latches, so a later smaller army does not stop it. */
@@ -158,7 +180,7 @@ export class CastleAdvisor {
   private failed(tick: number): WorldCommand[] {
     this.failures++;
     if (this.failures >= AI_CONFIG.giveUpTries) {
-      this.ring = null;
+      this.castle = null;
       this.droppedAt = tick;
       this.failures = 0;
     }

@@ -2,12 +2,12 @@
 import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
+import type { CastleGround } from './castle-ground';
 import type { RealmSnapshot } from './realm-snapshot';
 import { HutTrees } from './hut-trees';
 import { SiteBudget } from './site-budget';
 import { touchesRing, worthTrying } from './site-checks';
 import { groundWithin, ringStart, ringTiles, searchCentre, searchRadius } from './site-rings';
-import type { WallRing } from './wall-ring';
 
 /**
  * Where the search for one kind stands: the ring being walked, the step in it, whether all rings are done, and, for
@@ -28,8 +28,8 @@ export class SiteFinder {
   private readonly noGround = new Map<ObjectKind, boolean>();
   private readonly budget = new SiteBudget();
   private readonly trees = new HutTrees();
-  /** The planned wall ring of this think, whose tiles and their neighbours no site may cover. */
-  private ring: WallRing | null = null;
+  /** The planned castle of this think, whose tiles and their neighbours no site may cover. */
+  private ring: CastleGround | null = null;
 
   /** A finder for slot `slot`'s sites; `seed` (the map seed) picks where each ring's walk starts. */
   public constructor(private readonly slot: number, private readonly seed: number) {}
@@ -80,8 +80,8 @@ export class SiteFinder {
     return sparse !== null && world.canPlace(kind, sparse.tx, sparse.ty, this.slot).ok ? sparse : null;
   }
 
-  /** The planned wall ring of this think (see `newThink`), or null. */
-  public get reserved(): WallRing | null {
+  /** The planned castle of this think (see `newThink`), or null. */
+  public get reserved(): CastleGround | null {
     return this.ring;
   }
 
@@ -108,10 +108,10 @@ export class SiteFinder {
   }
 
   /**
-   * Starts a new think's budget (all of it for the next search) with `ring` the planned wall ring to keep clear (null:
+   * Starts a new think's budget (all of it for the next search) with `ring` the planned castle to keep clear (null:
    * none); call once at the start of every think.
    */
-  public newThink(ring: WallRing | null = null): void {
+  public newThink(ring: CastleGround | null = null): void {
     this.ring = ring;
     this.budget.newThink();
     this.trees.newThink();

@@ -1,14 +1,12 @@
-// Bettering a finished wall ring: the computer upgrades its Keep, researches high walls and raises its low walls to them.
+// Bettering a finished castle: the computer upgrades its Keep, researches defences and raises its walls to the best it knows.
 import type { EconomyView } from '../sim/economy';
 import { KEEP_CONFIG } from '../sim/keep-config';
-import { ObjectKind } from '../sim/object-kind';
-import { TECHNOLOGIES, Technology } from '../sim/technology';
+import { TECHNOLOGIES, type Technology } from '../sim/technology';
 import { bestWall, canRaiseWall, type WallKind } from '../sim/wall-kind';
-import { wallLineTiles } from '../sim/wall-line';
+import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import type { RealmSnapshot } from './realm-snapshot';
-import type { WallRing } from './wall-ring';
 
 /** The best wall `slot` may build now. */
 export function knownWall(world: World, slot: number): WallKind {
@@ -17,25 +15,33 @@ export function knownWall(world: World, slot: number): WallKind {
 }
 
 /**
- * The next step toward better walls on the standing `ring`, or null while there is none or it cannot be paid: the
- * Keep's upgrade, high walls, then raising a side at a time. Call once per think, once every side stands.
+ * The next step toward a better castle once it stands, or null while there is none or it cannot be paid: raising a line of
+ * `lines` to the best wall it knows, the Keep's upgrade, then the next of `studies`. Call once per think.
  */
-export function wallUpgrade(world: World, snapshot: RealmSnapshot, economy: EconomyView, ring: WallRing): WorldCommand | null {
+export function wallUpgrade(
+  world: World,
+  snapshot: RealmSnapshot,
+  economy: EconomyView,
+  lines: readonly (readonly TileCoord[])[],
+  studies: readonly Technology[],
+): WorldCommand | null {
   const { slot, keep } = snapshot;
   const research = world.researchOf(slot);
   if (research === null || keep === null) return null;
-  if (research.canBuild(ObjectKind.Wall)) return raise(world, slot, ring);
+  const raising = raise(world, slot, lines);
+  if (raising !== null) return raising;
   if (research.current !== null) return null;
   if (!research.open) return economy.canAfford(KEEP_CONFIG.cost) ? { type: 'upgradeKeep', objectId: keep.id } : null;
-  const technology = Technology.HighWalls;
-  return economy.canAfford(TECHNOLOGIES[technology].cost) ? { type: 'research', technology } : null;
+  const technology = studies.find((study) => !research.finished.includes(study));
+  return technology !== undefined && economy.canAfford(TECHNOLOGIES[technology].cost) ? { type: 'research', technology } : null;
 }
 
-/** A line of the best known wall along the first side of `ring` with a lower wall of `slot`, if some of it can be raised now. */
-function raise(world: World, slot: number, ring: WallRing): WorldCommand | null {
+/** A line of the best known wall along the first of `lines` with a lower wall of `slot`, if some of it can be raised now. */
+function raise(world: World, slot: number, lines: readonly (readonly TileCoord[])[]): WorldCommand | null {
   const kind = knownWall(world, slot);
-  for (const { from, to } of ring.sides()) {
-    const lower = wallLineTiles(from, to).some(({ tx, ty }) => {
+  for (const line of lines) {
+    const [from, to] = [line[0]!, line.at(-1)!];
+    const lower = line.some(({ tx, ty }) => {
       const object = world.objectAt(tx, ty);
       return object !== undefined && object.owner === slot && canRaiseWall(object.kind, kind);
     });

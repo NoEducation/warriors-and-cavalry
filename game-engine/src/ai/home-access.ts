@@ -8,9 +8,9 @@ import { ownerWalkClass } from '../sim/owner-walk-class';
 import type { TileCoord } from '../sim/tile-coord';
 import { isGroundLevel } from '../sim/walk-rules';
 import type { World } from '../sim/world';
+import type { CastleGround } from './castle-ground';
 import { rallyPoint } from './rally-point';
 import type { RealmSnapshot } from './realm-snapshot';
-import type { WallRing } from './wall-ring';
 
 const DOORS: readonly ObjectKind[] = [ObjectKind.Barracks, ObjectKind.SiegeWorkshop];
 const STEPS: readonly (readonly [number, number])[] = [[0, -1], [-1, 0], [1, 0], [0, 1]];
@@ -28,7 +28,7 @@ export function keepsHomeOpen(
   snapshot: RealmSnapshot,
   planned: readonly Footprint[],
   candidate: Footprint | null,
-  ring: WallRing | null = null,
+  ring: CastleGround | null = null,
 ): boolean {
   const area = world.homeAreas.find((a) => a.slot === snapshot.slot);
   const keep = snapshot.keep;
@@ -80,7 +80,7 @@ function routes(
   area: HomeArea,
   keep: MapObject,
   blocked: readonly Footprint[],
-  ring: WallRing | null,
+  ring: CastleGround | null,
 ): Routes {
   const side = 2 * area.radius + 1;
   const [x0, y0] = [area.cx - area.radius, area.cy - area.radius];
@@ -89,7 +89,7 @@ function routes(
   const queue: number[] = [];
   const open = (tx: number, ty: number): boolean => {
     if (!world.map.inBounds(tx, ty) || !isGroundLevel(walk(tx, ty))) return false;
-    if (ring && (tx !== ring.gate.tx || ty !== ring.gate.ty) && ring.holds(tx, ty)) return false;
+    if (ring && !ring.passes(tx, ty) && ring.holds(tx, ty)) return false;
     return !blocked.some((site) => site.covers(tx, ty));
   };
   const visit = (tx: number, ty: number): void => {

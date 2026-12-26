@@ -5,8 +5,7 @@ import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
 import type { BuildRequest } from './builder';
 import type { RealmSnapshot } from './realm-snapshot';
-import { hutClears, hutDistance, openTrees } from './tree-gaps';
-import type { WallRing } from './wall-ring';
+import { hutClears, hutDistance, openTrees, type WallTiles } from './tree-gaps';
 
 /** Remembers the ring tree it last asked a hut for, so it waits for that hut instead of asking again. */
 export class TreeClearing {
@@ -21,7 +20,7 @@ export class TreeClearing {
    * it, or while an own hut fells some ring tree next (`hutClears`), so at most one is asked at a time. Call once per
    * think.
    */
-  public request(world: World, snapshot: RealmSnapshot, ring: WallRing): BuildRequest | null {
+  public request(world: World, snapshot: RealmSnapshot, ring: WallTiles): BuildRequest | null {
     const trees = openTrees(world, snapshot.slot, ring);
     const huts = snapshot.buildings.filter((b) => b.kind === ObjectKind.WoodcutterHut);
     const asked = this.asked;
