@@ -2,6 +2,7 @@
 import type { PlayerCommandSchema, WorldCommandSchema } from './command-schema';
 import type { MapObject } from './map-object';
 import type { ResearchFailure } from './research';
+import type { ResourceAmounts } from './resource-kind';
 import type { Technology } from './technology';
 
 /** Why an object cannot be placed at a position. */
@@ -22,6 +23,7 @@ export type PlacementFailure =
   | 'NotResearched'
   | 'AlreadyPlaced'
   | 'OneKeepOnly'
+  | 'EnemyNearby'
   | 'GameOver';
 
 /** How a war match stands: playing, or ended with a winner (null for a draw); `out` lists the slots out, ascending. */
@@ -60,6 +62,12 @@ export interface ResearchSuccess {
   readonly technology: Technology;
 }
 
+/** A building that may be repaired now, and what that costs. */
+export interface RepairCheck {
+  readonly ok: true;
+  readonly cost: ResourceAmounts;
+}
+
 /** The command that builds a line of wall pieces. */
 export type PlaceWallLineCommand = Extract<WorldCommand, { type: 'placeWallLine' }>;
 
@@ -73,13 +81,14 @@ export interface ObjectCommandSuccess {
 }
 
 /**
- * A successful `placeWallLine`: `placed` pieces were built; `skipped` walked tiles failed a placement rule before
+ * A successful `placeWallLine`: `placed` pieces were built and `repaired` damaged ones restored; `skipped` walked tiles failed a placement rule before
  * placing stopped; `unpaid` valid tiles, from the first one the stone did not cover to the end of the line, were not
- * built.
+ * built or repaired.
  */
 export interface WallLineSuccess {
   readonly ok: true;
   readonly placed: number;
+  readonly repaired: number;
   readonly skipped: number;
   readonly unpaid: number;
 }
@@ -94,6 +103,7 @@ export interface CommandFailure {
     | 'CannotUpgradeKeep'
     | 'UnknownObject'
     | 'NotDemolishable'
+    | 'NotDamaged'
     | 'KeepDuringOpening'
     | 'UnknownCommand'
     | 'StructuresOnly'
@@ -106,7 +116,7 @@ export interface CommandFailure {
     | 'NotYours';
 }
 
-/** What `placeBuilding` and `demolish` report. */
+/** What `placeBuilding`, `demolish`, `upgradeKeep` and `repair` report. */
 export type ObjectCommandResult = ObjectCommandSuccess | CommandFailure;
 
 /**
@@ -121,9 +131,9 @@ export interface WorldChange {
   /**
    * `chopped`: a round of wood was taken from the tree `object`, which still stands. `captured`: the building
    * `object` (same id and place) now belongs to `object.owner`.
-   * `upgraded`: a keep got its tower or was rebuilt, or research raised the building's `level`.
+   * `upgraded`: a keep got its tower or was rebuilt, or research raised the building's `level`. `repaired`: the building is back at its full hit points.
    */
-  readonly type: 'added' | 'removed' | 'chopped' | 'captured' | 'upgraded';
+  readonly type: 'added' | 'removed' | 'chopped' | 'captured' | 'upgraded' | 'repaired';
   readonly object: MapObject;
 }
 

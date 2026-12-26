@@ -159,8 +159,8 @@ describe('SelectionController', () => {
 
   it('targets a defended structure when the group includes siege engines', () => {
     const world = warWorld();
-    const ram = world.spawnUnit(0, UnitKind.BatteringRam, 92, 92);
     expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.Tower, tx: 98, ty: 89 }, 1).ok).toBe(true);
+    const ram = world.spawnUnit(0, UnitKind.BatteringRam, 92, 92);
     world.spawnUnit(1, UnitKind.Archer, 98, 89);
     const selection = new SelectionController(senderFor(new LocalInbox()));
     selection.select(world, [ram.id], false);

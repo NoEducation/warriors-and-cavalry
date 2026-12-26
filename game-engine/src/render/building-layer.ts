@@ -49,7 +49,9 @@ export class BuildingLayer implements WorldLayer {
         this.remove(change.object);
         this.add(world, change.object);
       }
-      if (change.type !== 'chopped' && WALK_KINDS.includes(change.object.kind)) this.rejoinAround(world, change.object);
+      // A repair changes no mesh, only a wall's height, which must show even while the game is paused.
+      if (change.type === 'repaired') this.lastTick = -1;
+      else if (change.type !== 'chopped' && WALK_KINDS.includes(change.object.kind)) this.rejoinAround(world, change.object);
     });
     if (this.lastTick === world.tickCount) return;
     this.lastTick = world.tickCount;

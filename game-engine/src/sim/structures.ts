@@ -31,6 +31,12 @@ export class Structures {
     this.full.set(object.id, max);
   }
 
+  /** Brings the standing building `id` back to its full hit points; unknown ids change nothing. Call when it is repaired. */
+  public restore(id: number): void {
+    const max = this.full.get(id);
+    if (max !== undefined) this.current.set(id, max);
+  }
+
   /** Call for every object removed from the world. */
   public removed(object: MapObject): void {
     this.current.delete(object.id);

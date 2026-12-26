@@ -104,7 +104,7 @@ export class SoundCues {
     const at = centreOf(object.kind, object.tx, object.ty);
     if (change.type === 'removed' && object.kind === ObjectKind.Tree) out.push({ cue: SoundCue.TreeFall, at, delaySeconds: 0 });
     if (object.owner === undefined || object.kind === ObjectKind.Stump) return;
-    if (change.type === 'added') {
+    if (change.type === 'added' || change.type === 'repaired') {
       out.push({ cue: WALL_KINDS.has(object.kind) ? SoundCue.WallPlaced : SoundCue.BuildingPlaced, at, delaySeconds: 0 });
     } else if (change.type === 'removed') {
       out.push({ cue: SoundCue.BuildingDestroyed, at, delaySeconds: 0 });

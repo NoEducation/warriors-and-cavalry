@@ -107,9 +107,10 @@ describe('attacking an enemy building', () => {
 
   it('a command with both targets or neither is malformed', () => {
     const world = warWorld();
+    const barracks = barracksOf(world);
     const ids = spearmen(world, 1);
     const enemy = world.spawnUnit(1, UnitKind.Spearman, 60, 60).id;
-    const both = { type: 'orderAttack', unitIds: ids, targetUnitId: enemy, targetObjectId: barracksOf(world) } as unknown as WorldCommand;
+    const both = { type: 'orderAttack', unitIds: ids, targetUnitId: enemy, targetObjectId: barracks } as unknown as WorldCommand;
     expect(world.apply(both, 0)).toEqual({ ok: false, reason: 'UnknownCommand' });
     expect(world.apply({ type: 'orderAttack', unitIds: ids } as unknown as WorldCommand, 0)).toEqual({ ok: false, reason: 'UnknownCommand' });
   });
@@ -164,7 +165,8 @@ describe('attacking an enemy building', () => {
     const play = (): number => {
       const world = warWorld();
       ring(world);
-      attack(world, spearmen(world, 4), barracksOf(world));
+      const barracks = barracksOf(world); // before the enemy comes near, or it may not be placed
+      attack(world, spearmen(world, 4), barracks);
       world.spawnUnit(1, UnitKind.Spearman, 98, 89);
       run(world, 1500);
       return worldChecksum(world);
