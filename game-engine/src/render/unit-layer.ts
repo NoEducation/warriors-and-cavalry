@@ -6,11 +6,12 @@ import { hash2 } from '../sim/rng';
 import { FigureShadows } from './figure-shadows';
 import { FigureView } from './figure-view';
 import { SiegeLayer } from './siege-layer';
-import { isSiege, UnitKind } from '../sim/unit-kind';
+import { isRanged, isSiege, UnitKind } from '../sim/unit-kind';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import { PeasantMeshes, UNIT_PARTS } from './peasant-meshes';
-import { type Pose, peasantPose } from './peasant-pose';
+import type { SoldierPose } from './loading-pose';
+import { peasantPose } from './peasant-pose';
 import { PeasantTracks } from './peasant-tracks';
 import { BULK, SoldierFigure } from './soldier-figure';
 import { soldierPose } from './soldier-pose';
@@ -35,7 +36,9 @@ export class UnitLayer implements WorldLayer {
   private readonly shadows = new FigureShadows(this.object, UNIT_RENDER_CONFIG.initialCapacity);
   private readonly tracks = new PeasantTracks((world) => world.units());
   private readonly figure = new SoldierFigure(this.meshes);
-  private readonly pose: Pose = { bob: 0, lean: 0, leftLeg: 0, rightLeg: 0, leftArm: 0, rightArm: 0, tool: 0 };
+  private readonly pose: SoldierPose = {
+    bob: 0, lean: 0, leftLeg: 0, rightLeg: 0, leftArm: 0, rightArm: 0, tool: 0, shot: 'ready', nocked: 1, string: 1,
+  };
   private readonly position = new THREE.Vector3();
   private readonly turn = new THREE.Quaternion();
   private readonly body = new THREE.Matrix4();
@@ -104,7 +107,11 @@ export class UnitLayer implements WorldLayer {
     this.position.z += unitSpreadOffset(unit.id, 1);
     const moving = this.tracks.isMoving(unit.id);
     const age = world.tickCount - unit.lastStrikeTick + tickFraction;
-    const striking = !moving && unit.lastStrikeTick >= 0 && age < UNIT_RENDER_CONFIG.strikePoseTicks;
+    const struck = unit.lastStrikeTick >= 0;
+    const striking = !moving && struck && age < UNIT_RENDER_CONFIG.strikePoseTicks;
+    // A shooter loads for as long as it must wait to shoot again.
+    const loads = struck && unit.cooldown > 0 && isRanged(unit.kind) && !unit.lastStrikeWithKnife;
+    const reloadTicks = loads ? world.tickCount - unit.lastStrikeTick + unit.cooldown : 0;
     if (striking && unit.lastStrikeAim) {
       strikeTarget(world, unit.lastStrikeAim, this.aim);
       heading = Math.atan2(this.aim.x - this.position.x, this.aim.z - this.position.z);
@@ -116,7 +123,7 @@ export class UnitLayer implements WorldLayer {
     const distance = moving ? this.tracks.distance(unit.id, tickFraction) : null;
     soldierPose({
       kind: unit.kind, distance,
-      time, phase: hash2(PHASE_SEED, unit.id, 0), strikeAge: striking ? age : null, knife,
+      time, phase: hash2(PHASE_SEED, unit.id, 0), strikeAge: striking || loads ? age : null, reloadTicks, knife,
     }, this.pose);
     if (this.finaleTime !== null && unit.owner === world.homeSlot && world.outcome.winner === unit.owner) {
       this.pose.rightArm = 2.45 + 0.27 * Math.sin(this.finaleTime * 5 + unit.id);
@@ -132,7 +139,9 @@ export class UnitLayer implements WorldLayer {
   private drawBody(body: Fallen, time: number): void {
     if (!this.view.sees(body.position)) return;
     peasantPose({ activity: 'idle', distance: 0, time: 0, phase: 0 }, this.pose);
-    this.pose.leftYaw = this.pose.rightYaw = 0;
+    this.pose.leftYaw = this.pose.rightYaw = this.pose.grip = 0;
+    this.pose.shot = 'ready';
+    this.pose.string = 1;
     this.position.copy(body.position);
     this.position.y += CORPSE_CONFIG.lift - this.corpses.sunk(body, time);
     this.upright.setFromAxisAngle(UP, body.heading);

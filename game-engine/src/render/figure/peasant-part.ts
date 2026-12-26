@@ -66,5 +66,8 @@ export const PeasantPart = {
   HorseBlanket: 61,
   HorseSaddle: 62,
   LightHorseHead: 63,
+  Arrow: 64,
+  Bolt: 65,
+  CrossbowString: 66,
 } as const;
 export type PeasantPart = (typeof PeasantPart)[keyof typeof PeasantPart];

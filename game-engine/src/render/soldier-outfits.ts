@@ -4,8 +4,11 @@ import { UnitKind } from '../sim/unit-kind';
 import { PeasantPart } from './peasant-parts';
 import type { SoldierPalette } from './player-colors';
 
-/** The figure's joint a piece of gear hangs on (a name in `PeasantPartMatrices`). */
-export type GearJoint = 'head' | 'torso' | 'leftForearm' | 'tool';
+/**
+ * The figure's joint a piece of gear hangs on (a name in `PeasantPartMatrices`), or a moving piece of a shooter's
+ * weapon that `ShotPlacer` places: the arrow or bolt, and a crossbow's string.
+ */
+export type GearJoint = 'head' | 'torso' | 'leftForearm' | 'tool' | 'shot' | 'string';
 
 /** One piece of gear; `tint` names the owner's colour its white parts take. */
 export interface Gear {
@@ -21,6 +24,7 @@ const KETTLE_HAT = gear(PeasantPart.Helmet, 'head', 'helmet');
 const ROUND_SHIELD = gear(PeasantPart.Shield, 'leftForearm', 'shield');
 const FULL_QUIVER = gear(PeasantPart.FullQuiver, 'torso');
 const LONGBOW = gear(PeasantPart.Longbow, 'tool');
+const ARROW = gear(PeasantPart.Arrow, 'shot');
 const GAMBESON = gear(PeasantPart.Gambeson, 'torso', 'tunic');
 const WINGED_SPEAR = gear(PeasantPart.WingedSpear, 'tool');
 const KNIGHT: readonly Gear[] = [
@@ -38,10 +42,10 @@ const OUTFITS: ReadonlyMap<UnitKind, readonly (readonly Gear[])[]> = new Map([
     [KETTLE_HAT, gear(PeasantPart.Hauberk, 'torso'), ROUND_SHIELD, WINGED_SPEAR],
   ]],
   [UnitKind.Archer, [
-    [HOOD, gear(PeasantPart.Quiver, 'torso'), gear(PeasantPart.Bow, 'tool')],
-    [HOOD, FULL_QUIVER, gear(PeasantPart.Bow, 'tool')],
-    [HOOD, FULL_QUIVER, LONGBOW],
-    [gear(PeasantPart.FeatheredCap, 'head', 'hood'), GAMBESON, FULL_QUIVER, LONGBOW],
+    [HOOD, gear(PeasantPart.Quiver, 'torso'), gear(PeasantPart.Bow, 'tool'), ARROW],
+    [HOOD, FULL_QUIVER, gear(PeasantPart.Bow, 'tool'), ARROW],
+    [HOOD, FULL_QUIVER, LONGBOW, ARROW],
+    [gear(PeasantPart.FeatheredCap, 'head', 'hood'), GAMBESON, FULL_QUIVER, LONGBOW, ARROW],
   ]],
   [UnitKind.Berserker, [[gear(PeasantPart.Mane, 'head'), gear(PeasantPart.Mantle, 'torso'), gear(PeasantPart.WarAxe, 'tool')]]],
   [UnitKind.Knight, [[...KNIGHT, SWORD], [...KNIGHT, ...KNIGHT_COLOURS, SWORD]]],
@@ -49,7 +53,10 @@ const OUTFITS: ReadonlyMap<UnitKind, readonly (readonly Gear[])[]> = new Map([
     [KETTLE_HAT, gear(PeasantPart.Jerkin, 'torso'), CAPE, ROUND_SHIELD, gear(PeasantPart.Spear, 'tool')],
     [KETTLE_HAT, gear(PeasantPart.Hauberk, 'torso'), CAPE, ROUND_SHIELD, WINGED_SPEAR],
   ]],
-  [UnitKind.Crossbowman, [[KETTLE_HAT, GAMBESON, gear(PeasantPart.Pavise, 'torso', 'shield'), gear(PeasantPart.Crossbow, 'tool')]]],
+  [UnitKind.Crossbowman, [[
+    KETTLE_HAT, GAMBESON, gear(PeasantPart.Pavise, 'torso', 'shield'),
+    gear(PeasantPart.Crossbow, 'tool'), gear(PeasantPart.CrossbowString, 'string'), gear(PeasantPart.Bolt, 'shot'),
+  ]]],
   [UnitKind.MountedKnight, [[...KNIGHT, ...KNIGHT_COLOURS, gear(PeasantPart.Lance, 'tool'), gear(PeasantPart.Pennon, 'tool', 'banner')]]],
 ]);
 

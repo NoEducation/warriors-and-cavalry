@@ -12,6 +12,7 @@ import { IMPROVED_PARTS } from './figure/improved-parts';
 import { MARKSMAN_PARTS } from './figure/marksman-parts';
 import type { PartShape } from './figure/part-piece';
 import type { PeasantPart } from './figure/peasant-part';
+import { SHOT_PARTS } from './figure/shot-parts';
 import { SOLDIER_PARTS } from './figure/soldier-parts';
 import { TOOL_PARTS } from './figure/tool-parts';
 
@@ -34,4 +35,5 @@ export const PEASANT_PART_PIECES: Readonly<Record<PeasantPart, PartShape>> = Obj
   ...RIDER_PARTS,
   ...LIGHT_RIDER_PARTS,
   ...ARMY_PARTS,
+  ...SHOT_PARTS,
 });

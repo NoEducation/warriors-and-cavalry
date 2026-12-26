@@ -1,14 +1,16 @@
 // Distance drives marching. The simulation's strike tick starts one attack, including the return to guard.
 import { ARROW_TIMING } from '../sim/arrow-timing';
 import { isMounted, UnitKind } from '../sim/unit-kind';
-import { bendKnees, type Pose } from './peasant-pose';
+import { ease } from './arm-reach';
+import { load, type SoldierPose } from './loading-pose';
+import { bendKnees } from './peasant-pose';
+import { aimCrossbow, drawBow, holdCrossbow } from './shooting-pose';
 
 const DEG = Math.PI / 180;
 export const SOLDIER_POSE_CONFIG = Object.freeze({
   strideTiles: 0.5,
   idleSeconds: 3.2,
   strikeTicks: 6,
-  bowYaw: 0.22,
 });
 
 export interface SoldierMotion {
@@ -17,42 +19,19 @@ export interface SoldierMotion {
   readonly distance: number | null;
   readonly time: number;
   readonly phase: number;
-  /** Ticks including the frame fraction since the strike, or null outside the animation. */
+  /** Ticks including the frame fraction since the strike, or null once it has recovered and loaded again. */
   readonly strikeAge: number | null;
+  /** Ticks from that strike to when a shooter is loaded for the next; 0 for a soldier who does not load. */
+  readonly reloadTicks: number;
   readonly knife: boolean;
 }
 
-/** Ease a change between two keyframes, holding the pose outside the interval. */
-function ease(age: number, start: number, end: number): number {
-  const t = Math.max(0, Math.min(1, (age - start) / (end - start)));
-  return t * t * (3 - 2 * t);
-}
-
-/** Both hands on a crossbow held low across the front. */
-function holdCrossbow(out: Pose): void {
-  out.rightArm = 0.6 * out.rightArm;
-  out.rightElbow = 78 * DEG;
-  out.leftArm = 34 * DEG;
-  out.leftYaw = -0.5;
-  out.leftElbow = 62 * DEG;
-}
-
-/** Levels the crossbow at the shoulder by `weight`, and kicks its nose up as the bolt leaves. */
-function aimCrossbow(age: number, weight: number, carry: number, out: Pose): void {
-  const kick = ease(age, ARROW_TIMING.releaseTicks, ARROW_TIMING.releaseTicks + 0.5) * (1 - ease(age, ARROW_TIMING.releaseTicks + 0.5, 4));
-  out.rightArm += (30 * DEG - out.rightArm) * weight;
-  out.rightElbow = (78 + 34 * weight) * DEG;
-  out.leftArm += (68 * DEG - out.leftArm) * weight;
-  out.leftElbow = (62 - 10 * weight) * DEG;
-  out.leftLeg += 12 * DEG * weight;
-  out.rightLeg -= 12 * DEG * weight;
-  out.lean -= 5 * DEG * kick;
-  out.tool = out.lean - out.rightArm - out.rightElbow + (carry * (1 - weight) + 9 * kick) * DEG;
-}
-
-/** Write the soldier's joint angles and body lift for the current frame. The rig faces +z. */
-export function soldierPose(motion: SoldierMotion, out: Pose): void {
-  const { kind, distance, time, phase, strikeAge, knife } = motion;
+/**
+ * Write the soldier's joint angles, body lift and the state of its weapon for the current frame. The rig faces +z.
+ * A soldier who walks off while loading only marches.
+ */
+export function soldierPose(motion: SoldierMotion, out: SoldierPose): void {
+  const { kind, distance, time, phase, strikeAge, reloadTicks, knife } = motion;
   const c = SOLDIER_POSE_CONFIG;
   const heavy = kind === UnitKind.Knight || kind === UnitKind.Berserker;
   const mounted = isMounted(kind);
@@ -82,28 +61,21 @@ export function soldierPose(motion: SoldierMotion, out: Pose): void {
   const carry = bow ? -14 : heavy ? 47 : mounted ? 72 : crossbow ? 24 : 32;
   if (crossbow) holdCrossbow(out);
   out.tool = (carry + 5 * step + 2 * breath) * DEG + out.lean - out.rightArm - out.rightElbow;
-  if (strikeAge === null || strikeAge >= c.strikeTicks) return;
+  out.grip = 0;
+  out.shot = 'ready';
+  out.string = out.nocked = 1;
+  if (strikeAge === null) return;
 
   const age = strikeAge;
   const ready = ease(age, 0, bow ? ARROW_TIMING.releaseTicks : 2);
   const recover = 1 - ease(age, 3.5, c.strikeTicks);
   const weight = ready * recover;
-  if (crossbow) return aimCrossbow(age, weight, carry, out);
-  if (bow) {
-    // The bow stays vertical as it comes up. The free hand crosses the chest and recoils on release.
-    const draw = ready * (1 - ease(age, ARROW_TIMING.releaseTicks, 3.4));
-    out.rightArm += (Math.PI / 2 - out.rightArm) * weight;
-    out.rightYaw = c.bowYaw * weight;
-    // Bow arm straight out; the other elbow goes out to the side and folds the hand back to the cheek.
-    out.rightElbow *= 1 - weight;
-    out.leftYaw = 0.7 * draw;
-    out.leftArm += (Math.PI / 2 - out.leftArm) * draw - 0.35 * (weight - draw);
-    out.leftRoll = -draw;
-    out.leftElbow += (137 * DEG - out.leftElbow) * draw;
-    out.leftKnee = out.rightKnee = 5 * DEG;
-    out.tool = out.lean - out.rightArm - out.rightElbow - 14 * DEG * (1 - weight);
+  if (crossbow || bow) {
+    if (!marching && age < c.strikeTicks) (crossbow ? aimCrossbow : drawBow)(age, weight, carry, out);
+    if (reloadTicks > 0) load(kind, age, reloadTicks, marching, out);
     return;
   }
+  if (marching || age >= c.strikeTicks) return;
 
   const hit = ease(age, 2, 3.4) * recover;
   const windup = weight - hit;

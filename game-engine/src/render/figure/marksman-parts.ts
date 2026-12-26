@@ -59,19 +59,17 @@ export const MARKSMAN_PARTS = {
       [0, 0.008, 0.012, COLORS.fletching], [0.06, 0.014, 0.05, COLORS.fletching], [0.16, 0.012, 0.056, COLORS.fletching], [0.24, 0.004, 0.012, COLORS.fletching],
     ] },
   ],
-  // A stocked crossbow pointing forward from the hand: a steel bow across its nose, a loaded bolt and a stirrup.
+  // A stocked crossbow pointing forward from the hand: a steel bow across its nose and a stirrup. Its
+  // string and bolt are parts of their own, since they move as it is loaded.
   [PeasantPart.Crossbow]: [
     piece(0, 0.1, 0.036, 0.5, HAND - 0.005, HAND + 0.038, COLORS.handle),
     piece(0, 0.02, 0.01, 0.1, HAND - 0.05, HAND - 0.036, COLORS.iron),
     ...[-1, 1].flatMap((s) => [
       rod([0, HAND + 0.02, 0.33], [s * 0.12, HAND + 0.02, 0.305], 0.017, 0.014, COLORS.blade, 6),
       rod([s * 0.12, HAND + 0.02, 0.305], [s * 0.2, HAND + 0.02, 0.235], 0.014, 0.008, COLORS.blade, 6),
-      rod([s * 0.2, HAND + 0.022, 0.235], [0, HAND + 0.042, 0.12], 0.0035, 0.0035, COLORS.string, 4),
       rod([s * 0.03, HAND + 0.015, 0.34], [s * 0.024, HAND + 0.015, 0.41], 0.007, 0.007, COLORS.iron, 5),
     ]),
     rod([-0.028, HAND + 0.015, 0.41], [0.028, HAND + 0.015, 0.41], 0.007, 0.007, COLORS.iron, 5),
-    rod([0, HAND + 0.046, 0.12], [0, HAND + 0.046, 0.37], 0.006, 0.006, COLORS.fletching, 5),
-    rod([0, HAND + 0.046, 0.37], [0, HAND + 0.046, 0.41], 0.011, 0.002, COLORS.iron, 4),
   ],
   // A tall painted shield carried on the back, with a ridge down its middle.
   [PeasantPart.Pavise]: [

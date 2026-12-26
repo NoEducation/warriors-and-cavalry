@@ -7,9 +7,10 @@ import { HORSE_JOINTS } from './figure/horse-parts';
 import { HORSE_CONFIG, HorseFigure } from './horse-figure';
 import type { PeasantMeshes } from './peasant-meshes';
 import { PEASANT_JOINTS, PeasantPart } from './peasant-parts';
-import type { Pose } from './peasant-pose';
+import type { SoldierPose } from './loading-pose';
 import { PeasantRig } from './peasant-rig';
 import { playerPalette, type SoldierPalette } from './player-colors';
+import { ShotPlacer } from './shot-placer';
 import { armyGear, type Gear, outfit } from './soldier-outfits';
 
 /** How much larger a Berserker is than other figures. */
@@ -28,6 +29,8 @@ export interface SoldierLook {
 export class SoldierFigure {
   private readonly rig = new PeasantRig();
   private readonly parts = this.rig.createMatrices();
+  private readonly shots = new ShotPlacer();
+  private readonly moving = new THREE.Matrix4();
   private readonly tint = new THREE.Color();
   private readonly plume = new THREE.Color();
   private readonly horse: HorseFigure;
@@ -46,7 +49,7 @@ export class SoldierFigure {
    * Draws a living soldier with its feet (or its horse's) at `body`, which it changes, in `pose`. `knife` puts an
    * archer's bow away for a knife; `distance` (null when standing) and `time` (seconds) move the horse.
    */
-  public draw(look: SoldierLook, body: THREE.Matrix4, pose: Pose, knife: boolean, distance: number | null, time: number): void {
+  public draw(look: SoldierLook, body: THREE.Matrix4, pose: SoldierPose, knife: boolean, distance: number | null, time: number): void {
     const mounted = isMounted(look.kind);
     if (mounted) {
       this.drawHorse(look, body, distance, time);
@@ -56,7 +59,7 @@ export class SoldierFigure {
   }
 
   /** Draws a fallen soldier lying at `body`; a mounted knight's horse lies on its side at `at`, facing `heading` (a turn). */
-  public drawFallen(look: SoldierLook, body: THREE.Matrix4, pose: Pose, at: THREE.Vector3, heading: THREE.Quaternion): void {
+  public drawFallen(look: SoldierLook, body: THREE.Matrix4, pose: SoldierPose, at: THREE.Vector3, heading: THREE.Quaternion): void {
     if (isMounted(look.kind)) {
       this.place.copy(at);
       this.place.y += HORSE_CONFIG.lyingLift;
@@ -74,7 +77,7 @@ export class SoldierFigure {
   }
 
   /** Poses the rig on `body` and pushes the body and the outfit; a rider's legs are astride. */
-  private push({ kind, level, skills, owner }: SoldierLook, body: THREE.Matrix4, pose: Pose, knife: boolean, riding: boolean): void {
+  private push({ kind, level, skills, owner }: SoldierLook, body: THREE.Matrix4, pose: SoldierPose, knife: boolean, riding: boolean): void {
     const palette = playerPalette(owner);
     if (kind === UnitKind.Berserker) body.scale(BULK);
     const { parts, meshes } = this;
@@ -85,15 +88,27 @@ export class SoldierFigure {
       this.lift.makeTranslation(0, PEASANT_JOINTS.waist, 0).premultiply(body);
       meshes.push(kind === UnitKind.LightCavalry ? PeasantPart.LightRiderLegs : PeasantPart.RiderLegs, this.lift);
     } else meshes.pushBody(parts, this.tint);
-    this.wear(outfit(kind, level), palette, knife);
-    this.wear(armyGear(skills), palette, knife);
+    this.wear(outfit(kind, level), palette, knife, pose);
+    this.wear(armyGear(skills), palette, knife, pose);
   }
 
   /** Pushes `gear` at the joints it hangs on, its white parts in the owner's `palette`. */
-  private wear(gear: readonly Gear[], palette: SoldierPalette, knife: boolean): void {
+  private wear(gear: readonly Gear[], palette: SoldierPalette, knife: boolean, pose: SoldierPose): void {
     for (const { part, at, tint } of gear) {
+      if (at === 'shot' || at === 'string') {
+        const place = knife ? null : this.placeMoving(part, pose);
+        if (place) this.meshes.push(part, place);
+        continue;
+      }
       const shown = knife && at === 'tool' ? PeasantPart.Knife : part;
       this.meshes.push(shown, this.parts[at], tint && this.tint.set(palette[tint]));
     }
+  }
+
+  /** Where a moving piece of a shooter's weapon is in `pose`; null when it is not shown. */
+  private placeMoving(part: PeasantPart, pose: SoldierPose): THREE.Matrix4 | null {
+    if (part === PeasantPart.CrossbowString) return this.shots.string(this.parts, pose, this.moving);
+    if (part === PeasantPart.Bolt) return this.shots.bolt(this.parts, pose, this.moving);
+    return this.shots.arrow(this.parts, pose, this.moving);
   }
 }
