@@ -20,7 +20,7 @@ import { woodReserve } from './wood-reserve';
  */
 export interface BuildRequest {
   readonly kind: ObjectKind;
-  readonly reason: 'opening' | 'economy' | 'army' | 'castle';
+  readonly reason: 'opening' | 'economy' | 'army' | 'castle' | 'answer';
   readonly near?: TileCoord;
 }
 

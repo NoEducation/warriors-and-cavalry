@@ -4,15 +4,23 @@ import type { EconomyView } from '../sim/economy';
 import { type HomeArea, tileInArea } from '../sim/home-area';
 import type { MapObject } from '../sim/map-object';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
-import { RESOURCE_KINDS, ResourceKind } from '../sim/resource-kind';
+import { NO_RESOURCES, RESOURCE_KINDS, ResourceKind } from '../sim/resource-kind';
 import { UnitKind, UNIT_KINDS } from '../sim/unit-kind';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
-import type { LevelProfile } from './ai-config';
+import { AI_CONFIG, type LevelProfile } from './ai-config';
+import type { AnswerPlan } from './answer-advisor';
+import { armyWeights, kindBehind } from './army-answer';
 import type { BuildRequest } from './builder';
 import type { RealmSnapshot } from './realm-snapshot';
 import { woodReserve } from './wood-reserve';
+
+/** What a soldier may need besides wood and food; a kind it is missing for is passed over, not waited for. */
+const ARMS: readonly ResourceKind[] = [ResourceKind.Iron, ResourceKind.Swords, ResourceKind.Armour];
+
+/** The soldiers every realm can raise from the start; only these leave places free for a better answer. */
+const ORDINARY: readonly UnitKind[] = [UnitKind.Spearman, UnitKind.Archer];
 
 /** One own Barracks and how many soldiers wait in its queue. */
 interface BarracksQueue {
@@ -44,32 +52,34 @@ export class ArmyAdvisor {
   }
 
   /**
-   * `trainUnit` commands: while soldiers + queued < min(wantedArmy, room) and the economy affords one, the kind that
-   * keeps Spearmen : Archers closest to `profile.mix` (Spearman on a tie), at the Barracks with the shortest queue
-   * (lowest id on a tie), queues below `COMBAT_CONFIG.queueLimit`; at most one per Barracks per think; never below
-   * the wood kept for a hut (`woodReserve`, wood-costing soldiers only). Reads the
-   * training queues of the slot's own Barracks only. Call once per think, after the builder spent its share.
+   * `trainUnit` commands: while soldiers + queued < min(wantedArmy, room), the kind furthest behind its share of the
+   * army that answers the enemy (`armyWeights` over the kinds of `profile.raises` this realm can train and has the iron
+   * and arms for), at the Barracks with the shortest queue (lowest id on a tie), queues below
+   * `COMBAT_CONFIG.queueLimit`; at most one per Barracks per think; none while that kind's wood or food is short. Never
+   * below the wood kept for a hut (`woodReserve`) nor, once `profile.attackMinSoldiers` and half the wanted army stand, below what `plan`
+   * saves up. The last `AI_CONFIG.answerRoom` places are not filled with Spearmen and Archers while `plan` is under way or
+   * a kind it would raise next waits for its arms. Reads the training queues of the slot's own Barracks only. Call once per think,
+   * after the builder spent its share.
    */
   public train(
     world: World,
     snapshot: RealmSnapshot,
     economy: EconomyView,
     profile: LevelProfile,
+    plan: AnswerPlan | null = null,
   ): readonly WorldCommand[] {
     const queues: BarracksQueue[] = [];
-    let spearmen = 0;
-    let archers = 0;
-    for (const soldier of snapshot.soldiers) {
-      if (soldier.kind === UnitKind.Spearman) spearmen++;
-      else archers++;
-    }
+    const counts = new Map<UnitKind, number>();
+    let size = 0;
+    const add = (kind: UnitKind): void => {
+      counts.set(kind, (counts.get(kind) ?? 0) + 1);
+      size++;
+    };
+    for (const soldier of snapshot.soldiers) add(soldier.kind);
     for (const building of snapshot.buildings) {
       if (building.kind !== ObjectKind.Barracks) continue;
       const entries = world.trainingQueue(building.id)?.entries ?? [];
-      for (const { kind } of entries) {
-        if (kind === UnitKind.Spearman) spearmen++;
-        else archers++;
-      }
+      for (const { kind } of entries) add(kind);
       queues.push({ barracks: building, length: entries.length });
     }
     const cap = Math.min(profile.wantedArmy, world.soldiersOf(snapshot.slot).room);
@@ -77,19 +87,32 @@ export class ArmyAdvisor {
     const wood = ResourceKind.Wood;
     const hutReserve = woodReserve(snapshot, profile);
     const expanding = queues.length === 1 && profile.barracks > 1 && (!this.lostBarracks || profile.rebuildsBarracks);
+    const research = world.researchOf(snapshot.slot);
+    const trainable = profile.raises.filter((kind) => research?.canTrain(kind));
+    const savings = plan?.savings ?? NO_RESOURCES;
+    const most = Math.max(Math.min(cap, profile.attackMinSoldiers + profile.homeGuard), cap - AI_CONFIG.answerRoom);
+    const weights = armyWeights(trainable, snapshot.enemyUnits, profile.mix);
+    const forging = snapshot.counts.has(ObjectKind.Blacksmith) && snapshot.counts.has(ObjectKind.Armourer);
+    const left = (r: ResourceKind): number => economy.amount(r) - spent[r]!;
     const commands: WorldCommand[] = [];
-    while (spearmen + archers < cap) {
+    while (size < cap) {
       const at = this.shortestQueue(queues);
       if (at === null) break;
-      const kind = this.nextKind(spearmen, archers, profile.mix);
+      const armed = new Map([...weights].filter(([kind]) => ARMS.every((r) => left(r) >= UNIT_KINDS[kind].cost[r])));
+      const kind = kindBehind(armed, counts);
+      const awaited = plan !== null || (forging && kind !== kindBehind(weights, counts));
+      if (kind === null || (awaited && size >= most && ORDINARY.includes(kind))) break;
       const cost = UNIT_KINDS[kind].cost;
-      // Once a fighting force is ready, keep enough wood to expand parallel training.
-      const reserve = expanding && spearmen + archers >= profile.attackMinSoldiers
-        ? Math.max(hutReserve, OBJECT_KINDS[ObjectKind.Barracks].cost[wood]) : hutReserve;
-      if (!RESOURCE_KINDS.every((r) => economy.amount(r) - spent[r]! >= cost[r] + (r === wood ? reserve : 0))) break;
+      const ready = size >= profile.attackMinSoldiers;
+      // Once a fighting force is ready, keep enough wood to expand parallel training, and what research saves up for.
+      const kept = (r: ResourceKind): number => {
+        const saved = size * 2 >= cap && ready ? savings[r] : 0;
+        if (r !== wood) return saved;
+        return Math.max(hutReserve, saved, expanding && ready ? OBJECT_KINDS[ObjectKind.Barracks].cost[wood] : 0);
+      };
+      if (!RESOURCE_KINDS.every((r) => left(r) >= cost[r] + (cost[r] > 0 ? kept(r) : 0))) break;
       for (const r of RESOURCE_KINDS) spent[r]! += cost[r];
-      if (kind === UnitKind.Spearman) spearmen++;
-      else archers++;
+      add(kind);
       at.length = COMBAT_CONFIG.queueLimit; // one per Barracks per think
       commands.push({ type: 'trainUnit', barracksId: at.barracks.id, unitKind: kind });
     }
@@ -118,14 +141,6 @@ export class ArmyAdvisor {
     const unitIds = snapshot.soldiers.filter((s) => s.order === 'idle' && !busy.has(s.id)).map((s) => s.id);
     if (unitIds.length === 0) return [];
     return [{ type: 'orderAttack', unitIds, targetUnitId: target.id }];
-  }
-
-  /** The kind whose addition leaves spearmen : archers closest to `mix` (cross-multiplied), Spearman on a tie. */
-  private nextKind(spearmen: number, archers: number, mix: LevelProfile['mix']): UnitKind {
-    const [ms, ma] = mix;
-    const withSpearman = Math.abs((spearmen + 1) * ma - archers * ms);
-    const withArcher = Math.abs(spearmen * ma - (archers + 1) * ms);
-    return withArcher < withSpearman ? UnitKind.Archer : UnitKind.Spearman;
   }
 
   /** The Barracks with the shortest queue below the limit (lowest id on a tie), or null. */

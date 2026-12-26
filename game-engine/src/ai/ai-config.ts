@@ -1,6 +1,7 @@
 // Every tunable of the computer player, per level and shared. Frozen; tune by editing the source.
 import { ObjectKind } from '../sim/object-kind';
 import type { Level } from '../sim/level';
+import { UnitKind } from '../sim/unit-kind';
 
 /** What one level of computer player builds, wants and dares. */
 export interface LevelProfile {
@@ -22,6 +23,8 @@ export interface LevelProfile {
   readonly wantedArmy: number;
   /** Spearmen to archers in what it trains. */
   readonly mix: readonly [spearmen: number, archers: number];
+  /** The soldiers it may raise to answer the enemy's army, those it would rather research first. */
+  readonly raises: readonly UnitKind[];
   /** The tick of the earliest attack. */
   readonly firstAttackTick: number;
   /** Fewest soldiers sent to attack. */
@@ -45,6 +48,7 @@ export interface LevelProfile {
 }
 
 const K = ObjectKind;
+const U = UnitKind;
 
 /** The computer player's settings. */
 export const AI_CONFIG: Readonly<{
@@ -63,6 +67,14 @@ export const AI_CONFIG: Readonly<{
   rallyRadius: number;
   /** Additional soldiers sought after each launch. */
   waveGrowth: number;
+  /** Enemy soldiers from which on an army is answered in full; fewer count in proportion. */
+  answerFullAt: number;
+  /** Places kept free in the wanted army for a soldier that answers the enemy but cannot be raised yet. */
+  answerRoom: number;
+  /** How much better Knights must fare than Spearmen and Archers before smiths are built for them, in percent. */
+  knightLead: number;
+  /** How much of the level's own mix stays in an army that answers the enemy, against percents of `answerScore`. */
+  answerMixWeight: number;
   /** Target army size per parallel training queue for planning construction. */
   troopsPerQueue: number;
   /** A gathering building with an enemy Wall, Gate or Tower this near (max of |dx|, |dy|) is not exposed. */
@@ -107,6 +119,7 @@ export const AI_CONFIG: Readonly<{
       barracks: 1,
       wantedArmy: 8,
       mix: Object.freeze([3, 1] as const),
+      raises: Object.freeze([U.Spearman, U.Archer]),
       firstAttackTick: 6000,
       attackMinSoldiers: 6,
       attackMarginTenths: 15,
@@ -130,6 +143,7 @@ export const AI_CONFIG: Readonly<{
       barracks: 2,
       wantedArmy: 14,
       mix: Object.freeze([2, 1] as const),
+      raises: Object.freeze([U.Spearman, U.Archer, U.Knight, U.LightCavalry]),
       firstAttackTick: 4200,
       attackMinSoldiers: 8,
       attackMarginTenths: 12,
@@ -154,6 +168,7 @@ export const AI_CONFIG: Readonly<{
       barracks: 3,
       wantedArmy: 24,
       mix: Object.freeze([1, 1] as const),
+      raises: Object.freeze([U.Spearman, U.Archer, U.Knight, U.Crossbowman, U.LightCavalry]),
       firstAttackTick: 3000,
       attackMinSoldiers: 8,
       attackMarginTenths: 10,
@@ -173,6 +188,10 @@ export const AI_CONFIG: Readonly<{
   rallyDistance: 10,
   rallyRadius: 5,
   waveGrowth: 2,
+  answerFullAt: 6,
+  answerRoom: 4,
+  knightLead: 25,
+  answerMixWeight: 60,
   troopsPerQueue: 8,
   exposedRadius: 6,
   scoutRadius: 14,
