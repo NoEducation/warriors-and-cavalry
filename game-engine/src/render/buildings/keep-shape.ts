@@ -8,7 +8,7 @@ import type { KeepStage } from '../../sim/keep-stage';
 import type { BuildingShape } from './building-shape';
 import type { FaceSpot } from './detail-parts';
 import { addGothicKeep } from './gothic/gothic-keep';
-import { gothicRoofAt } from './gothic/gothic-plan';
+import { gothicRoofAt, PORCH } from './gothic/gothic-plan';
 import { addKeepWorks } from './improvements/keep-works';
 import { addKeepCrown, FORE, HALL, type KeepRoof, loopAt, roofOf, TOWER } from './keep-parts';
 import { addKeepTower } from './keep-tower';
@@ -28,13 +28,28 @@ const PROUD = 0.045;
 const YARD = 0.03;
 const STONES = { courseHeight: 0.27, stoneLength: 0.46, proud: PROUD } as const;
 const BATTER = { height: 0.5, spread: 0.13 } as const;
+/** How far in front of the door a soldier goes out of sight, and comes into it. */
+const DOOR_GAP = 0.06;
 const TOWER_ROOF = roofOf(TOWER);
 const HALL_ROOF = roofOf(HALL);
+
+/** Where a walker stands at the Keep's door: in model units, `height` above the floor on the top step. */
+export interface KeepDoorSpot {
+  readonly x: number;
+  readonly z: number;
+  readonly height: number;
+}
 
 /** The roof a walker on the Keep tile (dx, dy) from its corner stands on: the corner tower's, else the hall's. */
 export function keepRoofAt(dx: number, dy: number, stage: KeepStage = 0): KeepRoof {
   if (stage === 2) return gothicRoofAt(dx, dy);
   return walkLift(ObjectKind.Keep, dx, dy, stage) === STAND_HEIGHTS.keepTowerRoof ? TOWER_ROOF : HALL_ROOF;
+}
+
+/** The foot of the Keep's door at `stage`, in model units from its corner: where soldiers go in and out. */
+export function keepDoorAt(stage: KeepStage = 0): KeepDoorSpot {
+  const { x0, x1, z1 } = stage === 2 ? PORCH : FORE;
+  return { x: (x0 + x1) / 2, z: z1 + DOOR_GAP, height: stage === 2 ? 0.15 : 0.22 };
 }
 
 export class KeepShape implements BuildingShape {
