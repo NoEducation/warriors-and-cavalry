@@ -1,0 +1,44 @@
+/* The menu of admin mode (`debug.admin()`), on the left under the inspector. Its size never changes with its state. */
+.admin-panel {
+  position: absolute;
+  z-index: 2;
+  left: 8px;
+  top: 138px;
+  box-sizing: border-box;
+  width: 252px;
+  max-height: calc(100dvh - 138px - var(--side-base));
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bronze) var(--oak-darkest);
+  display: grid;
+  gap: 5px;
+  padding: 9px 11px;
+  font-size: 13px;
+}
+.admin-panel[hidden] { display: none; }
+.admin-panel .title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--gold);
+}
+.admin-panel .heading {
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px solid var(--bronze);
+  font-weight: bold;
+  color: var(--gold);
+}
+.admin-panel button { padding: 4px 6px; font-size: 12px; }
+.admin-panel button[aria-pressed='true'] { background: var(--velvet); border-color: var(--gold); color: var(--gold); }
+.admin-panel button:disabled { cursor: not-allowed; opacity: 0.45; }
+.admin-panel .grants, .admin-panel .units { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.admin-panel .grants button { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.admin-panel .grants .icon { width: 17px; height: 17px; }
+.admin-panel .choices { display: flex; gap: 4px; }
+.admin-panel .choices button { flex: 1; }
+.admin-panel .units button { display: grid; justify-items: center; gap: 2px; padding: 4px 2px; font-size: 11px; line-height: 1.1; }
+.admin-panel .units .icon { width: 28px; height: 28px; }
+.admin-panel .hint { color: var(--parchment-dim); font-size: 12px; }

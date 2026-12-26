@@ -59,6 +59,11 @@ export class BuildInput {
     this.select(this.builder.tool?.type === 'demolish' ? null : DEMOLISH_TOOL.tool);
   }
 
+  /** Drops the chosen tool. Call when something else takes the clicks on the map over. */
+  public dropTool(): void {
+    this.select(null);
+  }
+
   /** Drops demolition and any wall drag on a new map. Ordinary building tools stay selected. */
   public resetForNewMap(): void {
     if (this.builder.tool?.type === 'demolish') this.select(null);

@@ -20,6 +20,8 @@ export interface SelectionTargets {
   readonly selection: SelectionController;
   readonly buildings: BuildingInput;
   readonly builder: BuildController;
+  /** True while clicks place soldiers in admin mode; they then select nothing. */
+  readonly placing: () => boolean;
   readonly keyboard: Keyboard;
   readonly currentWorld: () => World;
   readonly camera: () => THREE.Camera;
@@ -72,7 +74,7 @@ export class SelectionInput {
   }
 
   private get noTool(): boolean {
-    return this.targets.builder.tool === null;
+    return this.targets.builder.tool === null && !this.targets.placing();
   }
 
   private get shift(): boolean {

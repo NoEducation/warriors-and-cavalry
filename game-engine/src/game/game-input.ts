@@ -16,6 +16,7 @@ import type { World } from '../sim/world';
 import type { Hud } from '../ui/hud';
 import { ActionMenu } from '../ui/action-menu';
 import { SelectionSummary } from '../ui/selection-summary';
+import { AdminInput } from './admin-input';
 import { ArmyInput } from './army-input';
 import { BuildingInput } from './building-input';
 import { BuildController } from './build-controller';
@@ -58,6 +59,8 @@ export interface GameInputTargets {
   readonly shownAt: (world: World, unit: UnitView, out: THREE.Vector3) => boolean;
   /** Gives the selected soldiers a voice. */
   readonly speak: SoldierVoice;
+  /** The fog as admin mode reads and lifts it; null where there is no admin mode (production builds, online matches). */
+  readonly admin: { readonly mapShown: () => boolean; readonly showMap: () => void } | null;
 }
 
 export class GameInput {
@@ -81,6 +84,8 @@ export class GameInput {
   public readonly technology: TechnologyInput;
   /** The army summary; refresh it every frame. */
   public readonly army: ArmyInput;
+  /** Admin mode; refresh it every frame. Null where there is none. */
+  public readonly admin: AdminInput | null;
   private readonly selectionInput: SelectionInput;
   private readonly selectionSummary: SelectionSummary;
   private readonly cameraDragInput: CameraDragInput;
@@ -102,7 +107,8 @@ export class GameInput {
     const builder = new BuildController(message, targets.send, targets.sight);
     const picker = new TilePicker();
     this.tileHover = new TileHover(pointer, picker, highlight, ghost, wallGhost, hud, builder, targets.sight);
-    const commanded = (): readonly number[] => (builder.tool === null ? this.selection.selected : []);
+    const placing = (): boolean => this.admin?.placing ?? false;
+    const commanded = (): readonly number[] => (builder.tool === null && !placing() ? this.selection.selected : []);
     this.wallTargetHover = new WallTargetHover(pointer, picker, targets.wallTarget, highlight, commanded, targets.sight);
     const orderTile = (): TileCoord | null => this.wallTargetHover.target ?? this.mapClickTarget().tile;
     this.enemyHover = new EnemyHover({
@@ -125,6 +131,7 @@ export class GameInput {
       selection: this.selection,
       buildings: this.buildings,
       builder,
+      placing,
       keyboard: this.keyboard,
       currentWorld: targets.currentWorld,
       camera: () => rig.camera,
@@ -149,6 +156,14 @@ export class GameInput {
     this.buildInput = new BuildInput(builder, buildBarRoot, window, pointer, () => this.mapClickTarget(), targets.texts, actions);
     // After the others, so Escape first drops the tool and the selection.
     this.army = new ArmyInput(parent, window, targets.currentWorld, targets.texts, (open) => actions.setArmyOpen(open));
+    this.admin = targets.admin && new AdminInput(parent, pointer, window, targets.texts, {
+      ...targets.admin,
+      currentWorld: targets.currentWorld,
+      builder,
+      dropTool: () => this.buildInput.dropTool(),
+      placeTile: () => (pointer.ndc && picker.pickWallTop(pointer.ndc, rig.camera, targets.currentWorld())) ?? this.mapClickTarget().tile,
+      onMessage: message,
+    });
     this.cameraDragInput = new CameraDragInput(pointer, rig);
     this.timeInput = new TimeInput(window, runner);
     this.listenToCanvas(canvas);

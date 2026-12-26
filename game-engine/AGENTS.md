@@ -26,7 +26,7 @@ A browser strategy game in the spirit of Stronghold: TypeScript (strict), Vite, 
 | `src/audio/` | Sound: noticing sound moments in the world (`SoundCues`), the mixer and its budget, soldier voices, music and ambience; the sound settings | `src/sim/` (read only); `src/i18n/` for the language (spoken lines are per language); from `src/render/` only the three-free `peasant-pose.ts`, so the axe knock and the drawn swing share one timing |
 
 - **Simulation purity.** Nothing under `src/sim/` may import `three`, touch `document`/`window`, use `Date`, `performance`, `crypto`, or any `Math` member other than `floor`, `sqrt`, `abs`, `min`, `max`, `imul`. `tests/sim-purity.test.ts` enforces this, and `tests/layers.test.ts` enforces the layer table. Randomness comes only from the seed (`rng.ts`, `noise.ts`).
-- **One way to change the world.** After generation, the world changes only through `World.apply(command, slot)` (the slot whose command it is; by default the home slot) and `World.tick()`. Game code never calls `apply` itself: it sends commands through a `CommandSender` into the `CommandInbox` (`src/multiplayer/`), which applies every player's commands to the world. All simulation time is whole ticks (10 per second); per-tick loops run in ascending object id order. Commands and results are plain serialisable data. Render, UI and game code never mutate a `GameMap` or `World` directly; `World.spawn` is for the map generator only.
+- **One way to change the world.** After generation, the world changes only through `World.apply(command, slot)` (the slot whose command it is; by default the home slot) and `World.tick()`, and in a local game with the dev aids also `World.applyAdmin`. Game code never calls `apply` itself: it sends commands through a `CommandSender` into the `CommandInbox` (`src/multiplayer/`), which applies every player's commands to the world. All simulation time is whole ticks (10 per second); per-tick loops run in ascending object id order. Commands and results are plain serialisable data. Render, UI and game code never mutate a `GameMap` or `World` directly; `World.spawn` is for the map generator only.
 - **A map is its seed.** A world must be fully reproducible from `{ seed, width, height }`. Generator settings (`MAPGEN_CONFIG`, `TREE_CONFIG`) are frozen; tune them by editing the source.
 - **One owner of the current world.** `Game` owns the current `World` and passes it to whoever needs it on each call; other classes do not keep their own reference.
 - **World coordinates.** Tile `(tx, ty)` covers `x ∈ [tx, tx+1]`, `z ∈ [ty, ty+1]`; `y` is height. A building's `tx, ty` is the lowest-coordinate corner of its footprint.
@@ -112,7 +112,10 @@ The aids are gated by `DEV_AIDS` (`src/game/dev-aids.ts`, from Vite's `__DEV_AID
 builds, where they never run and most of their code is dropped (an unused class method such as
 `Game.exposeDebugHandles` stays in the bundle, uncalled; CI greps PROD's `dist/` for "Download match log").
 
-`window.__debug` holds the world, runner and game; in an online match `__debug.match` adds the lockstep
+`window.__debug` (also `window.debug`) holds the world, runner and game. `debug.admin()` opens the inspector and, in a local
+game, the admin menu (`AdminInput`, `AdminPanel`): unlimited resources, soldiers of any side placed by clicking the map, all
+technologies, no fog; `debug.admin(false)` closes it and limits resources again. Its changes go through `World.applyAdmin`, never into a turn: admin commands
+(`src/sim/admin-command.ts`) are not in `WorldCommandSchema`, so no player can send one. In an online match `__debug.match` adds the lockstep
 readings, `desync()` (makes this player's world differ on purpose, the one place game code changes a world directly)
 and the match log (`downloadMatchLog()`). `?selftest` runs the determinism self-test (`src/game/determinism-self-test.ts`),
 whose checksum must equal `SELF_TEST_EXPECTED` in every browser; change that number only for a deliberate rule change.
