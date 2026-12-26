@@ -15,6 +15,8 @@ import { HealthBars } from './health-bars';
 import { HomeAreaLayer } from './home-area-layer';
 import { KingdomFinale } from './kingdom-finale';
 import { MillSails } from './mill-sails';
+import { TorchLayer } from './night/torch-layer';
+import { TorchLights } from './night/torch-lights';
 import { MountainMist } from './mountain-mist';
 import { AnimalLayer } from './animal-layer';
 import { BirdFlocks } from './bird-flocks';
@@ -32,6 +34,8 @@ import type { WorldLayer } from './world-layer';
 
 export class WorldView {
   public readonly scene = new THREE.Scene();
+  /** The light of the shown world's burning torches, for the pass that lights the picture (see `FogOfWarPass`). */
+  public readonly torchLights = new TorchLights();
   private readonly terrainBuilder = new TerrainMeshBuilder();
   private readonly buildingFactory = new BuildingMeshFactory();
   private terrainChunks: THREE.Group | null = null;
@@ -77,6 +81,7 @@ export class WorldView {
       new DepositRocks(world),
       new HomeAreaLayer(world),
       new BuildingLayer(world, this.buildingFactory, sight),
+      new TorchLayer(world, this.buildingFactory, this.torchLights, sight),
       new ProductionLabels(world),
       new FarmCrops(world, sight),
       new MillSails(world, sight),
@@ -130,6 +135,7 @@ export class WorldView {
   /** Removes and frees everything shown. Call when the view is no longer needed. */
   public dispose(): void {
     this.clearWorld();
+    this.torchLights.dispose();
   }
 
   private clearWorld(): void {
