@@ -8,7 +8,10 @@ import type { SimulationRunner } from './simulation-runner';
 
 /** Handles exposed on `window.__debug` in dev builds, for the browser console. */
 export interface DebugHandles {
-  /** Show the inspector with __debug.admin(), hide with __debug.admin(false). */
+  /**
+   * `debug.admin()` shows the inspector and, in a local game, the admin menu with unlimited resources (`AdminInput`);
+   * `debug.admin(false)` hides both and limits resources again.
+   */
   readonly admin: (visible?: boolean) => void;
   readonly renderer: THREE.WebGLRenderer;
   readonly game: Game;
@@ -51,5 +54,7 @@ export interface MatchDebug {
 declare global {
   interface Window {
     __debug?: DebugHandles;
+    /** The same handles under the name that is quicker to type. */
+    debug?: DebugHandles;
   }
 }

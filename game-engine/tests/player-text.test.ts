@@ -10,6 +10,8 @@ const SCANNED = ['ui', 'game'];
 
 /** Developer-only files: their text stays English (the self-test page, debug tools). */
 const EXEMPT = new Set([
+  'game/admin-input.ts',
+  'ui/admin-panel.ts',
   'game/dev-aids.ts',
   'game/debug-handles.ts',
   'game/match-debug-tools.ts',

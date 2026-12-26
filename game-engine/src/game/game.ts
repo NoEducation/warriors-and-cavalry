@@ -217,7 +217,8 @@ export class Game {
     };
     const shownAt = (world: World, unit: UnitView, out: THREE.Vector3): boolean =>
       this.worldView.units?.isHidden(unit) === false && placeOf(world, unit, out);
-    return new GameInput(canvas, buildBarRoot, { hud, texts, highlight, ghost, wallGhost, wallTarget, marks, rig, runner, currentWorld, sight: () => this.sight, send: senderFor(this.inbox), placeOf, shownAt, speak: this.audio.speak });
+    return new GameInput(canvas, buildBarRoot, { hud, texts, highlight, ghost, wallGhost, wallTarget, marks, rig, runner, currentWorld, sight: () => this.sight, send: senderFor(this.inbox), placeOf, shownAt, speak: this.audio.speak,
+      admin: DEV_AIDS && !this.lockstep ? { mapShown: () => this.sight.isRevealed, showMap: () => this.sight.reveal(this.world) } : null });
   }
 
   /** Creates the FPS reading, the clock, resource bar and affordability display, the minimap and raid warning. Call after `createInput`. */
@@ -255,8 +256,12 @@ export class Game {
   private exposeDebugHandles(): void {
     if (!DEV_AIDS) return;
     const game = this;
-    window.__debug = {
-      admin: (visible = true) => this.hud.showDiagnostics(visible),
+    window.debug = window.__debug = {
+      admin: (visible = true) => {
+        this.hud.showDiagnostics(visible);
+        if (visible) this.input.admin?.open();
+        else this.input.admin?.leave();
+      },
       renderer: this.pixelRenderer.webgl,
       game,
       runner: this.runner,
@@ -308,6 +313,7 @@ export class Game {
     this.input.buildings.update(this.world);
     this.input.technology.update(this.world);
     this.input.army.update(this.world);
+    this.input.admin?.update(this.world);
     this.widgets.status.update(this.world);
     this.widgets.map.update(this.world, this.sight, time);
     this.widgets.fpsDisplay.addFrame(dt, time);

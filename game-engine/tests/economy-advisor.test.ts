@@ -9,6 +9,8 @@ import { warWorld } from './match-world';
 
 /** An economy with fixed amounts and capacities (wood, stone, food, iron); swords and armour are empty, with room. */
 class FixedEconomy implements EconomyView {
+  public readonly unlimited = false;
+
   public constructor(private readonly amounts: number[], private readonly capacities: number[]) {}
 
   public amount(kind: ResourceKind): number {
