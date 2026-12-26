@@ -22,4 +22,7 @@ export const AUDIO_CONFIG = Object.freeze({
   defaultEffects: 0.8,
   /** The outdoor bed's level under the effects volume. */
   ambienceGain: 0.35,
+  /** The highest tones of the bed left by day (all of them) and at night (the wind, without the birds), in hertz. */
+  ambienceDayHz: 20000,
+  ambienceNightHz: 700,
 });
