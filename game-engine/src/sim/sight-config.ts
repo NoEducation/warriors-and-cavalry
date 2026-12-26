@@ -26,6 +26,8 @@ export const SIGHT_CONFIG = Object.freeze({
     [ObjectKind.Wall]: 16,
     [ObjectKind.Stairs]: 16,
   }) as Readonly<Partial<Record<ObjectKind, number>>>,
+  /** What is left of every radius above at full night; it shrinks and grows back with the light. */
+  nightShare: 0.55,
   /** Ticks between two looks around. */
   refreshTicks: 2,
   /** Ticks a tile stays in sight after the last look at it, so edges do not flicker and last moments are seen. */
