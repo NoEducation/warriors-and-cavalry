@@ -3,6 +3,7 @@
 // waits after its worker was killed.
 import * as THREE from 'three';
 import { OBJECT_KINDS } from '../sim/object-kind';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { World } from '../sim/world';
 import { floorHeight } from './floor-height';
 import type { WorldLayer } from './world-layer';
@@ -32,8 +33,8 @@ export class VacancyMarkers implements WorldLayer {
   private readonly color = new THREE.Color();
   private count = 0;
 
-  /** Creates the empty marker mesh. */
-  public constructor() {
+  /** Creates the empty marker mesh, for the buildings `sight` sees. */
+  public constructor(private readonly sight: Sight = ALL_SEEN) {
     this.mesh = new THREE.InstancedMesh(this.geometry, this.material, VACANCY_MARKER_CONFIG.capacity * 2);
     this.mesh.name = 'vacancy-marker';
     this.mesh.count = 0;
@@ -57,6 +58,7 @@ export class VacancyMarkers implements WorldLayer {
     for (const object of world.objects()) {
       const status = world.productionState(object.id)?.status;
       if (status !== 'noWorker' && status !== 'workerCannotReach' && status !== 'workplaceDangerous') continue;
+      if (!this.sight.seesObject(object)) continue;
       if (this.count >= c.capacity * 2) break;
       const { width, height } = OBJECT_KINDS[object.kind];
       const x = object.tx + width / 2;

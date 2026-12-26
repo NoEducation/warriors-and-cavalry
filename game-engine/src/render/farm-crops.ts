@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import type { MapObject } from '../sim/map-object';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { World } from '../sim/world';
 import { WheatFarmShape } from './buildings/wheat-farm-shape';
 import { floorHeight } from './floor-height';
@@ -41,11 +42,11 @@ export class FarmCrops implements WorldLayer {
   private readonly changes: WorldChangeQueue;
 
   /** Shows a crop on every wheat farm of `world` and follows the farms placed and demolished until `dispose`. */
-  public constructor(world: World) {
+  public constructor(world: World, private readonly sight: Sight = ALL_SEEN) {
     const { width, height } = OBJECT_KINDS[ObjectKind.WheatFarm];
     this.geometry = wheatGeometry(width, height);
-    for (const object of world.objects()) this.add(world, object);
-    this.changes = new WorldChangeQueue(world);
+    this.changes = new WorldChangeQueue(world, sight);
+    this.changes.standing(world, (object) => this.add(world, object));
   }
 
   /**
@@ -61,6 +62,8 @@ export class FarmCrops implements WorldLayer {
     for (const [id, crop] of this.crops) {
       const progress = world.productionProgress(id);
       if (progress === null || progress === crop.shownProgress) continue;
+      const farm = world.objectById(id);
+      if (farm && !this.sight.seesObject(farm)) continue; // as last seen
       this.show(crop, progress / this.cycleTicks);
       crop.shownProgress = progress;
     }

@@ -1,7 +1,9 @@
 // Turns the selected build tool and clicked tile into World commands. No DOM, no three.js.
 import { autoFacing, type Facing, isTurnable, turnFacing } from '../sim/facing';
+import { Footprint } from '../sim/footprint';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import type { PlacementPreview } from '../sim/placement-preview';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { TileCoord } from '../sim/tile-coord';
 import type { WallLinePreview } from '../sim/wall-builder';
 import type { World } from '../sim/world';
@@ -22,10 +24,12 @@ export class BuildController {
   /**
    * Holds no world: `preview` and `click` get the world to act on with every call.
    * `onMessage` receives a player-facing text for every rejected click; `send` carries the commands to the world.
+   * Nothing is built on ground the current `sight` has not explored.
    */
   public constructor(
     private readonly onMessage: (text: TextPick) => void,
     private readonly send: CommandSender,
+    private readonly sight: () => Sight = () => ALL_SEEN,
   ) {}
 
   /** The selected tool, or null when none is selected. */
@@ -100,6 +104,7 @@ export class BuildController {
     const { start } = drag;
     const end = tile ?? drag.end;
     this.cancelWallDrag();
+    if (!this.sight().explored(end.tx, end.ty) || !this.sight().explored(start.tx, start.ty)) return this.refuseUnexplored();
     const result = this.send(world, { type: 'placeWallLine', fromTx: start.tx, fromTy: start.ty, toTx: end.tx, toTy: end.ty });
     this.reportWallLine(world, result);
     return result;
@@ -122,7 +127,7 @@ export class BuildController {
   public preview(world: World, tile: TileCoord | null): PlacementPreview | null {
     const tool = this.currentTool;
     if (!tile || tool?.type !== 'build') return null;
-    const ok = world.canPlace(tool.kind, tile.tx, tile.ty).ok && world.economy.canAfford(OBJECT_KINDS[tool.kind].cost);
+    const ok = this.isExplored(tool.kind, tile) && world.canPlace(tool.kind, tile.tx, tile.ty).ok && world.economy.canAfford(OBJECT_KINDS[tool.kind].cost);
     if (!isTurnable(tool.kind)) return { kind: tool.kind, tx: tile.tx, ty: tile.ty, ok };
     const facing = this.chosenFacing ?? this.autoFacingAt(world, tool.kind, tile);
     return { kind: tool.kind, tx: tile.tx, ty: tile.ty, ok, facing };
@@ -136,6 +141,7 @@ export class BuildController {
     const tool = this.currentTool;
     if (!tile || !tool || this.isWallTool()) return null;
     if (tool.type === 'build') {
+      if (!this.isExplored(tool.kind, tile)) return this.refuseUnexplored();
       const facing = isTurnable(tool.kind) ? (this.chosenFacing ?? undefined) : undefined;
       const result = this.send(world, { type: 'placeBuilding', kind: tool.kind, tx: tile.tx, ty: tile.ty, facing });
       if (!result.ok) this.onMessage(cannotBuild(buildFailureText(world, tool.kind, result.reason)));
@@ -147,6 +153,17 @@ export class BuildController {
       : { ok: false, reason: 'UnknownObject' };
     if (!result.ok) this.onMessage(cannotDemolish(demolishFailureText(result.reason)));
     return result;
+  }
+
+  private isExplored(kind: ObjectKind, tile: TileCoord): boolean {
+    for (const { tx, ty } of Footprint.of(kind, tile.tx, tile.ty).tiles()) if (!this.sight().explored(tx, ty)) return false;
+    return true;
+  }
+
+  /** Tells the player that nobody has seen the ground there; nothing is sent. */
+  private refuseUnexplored(): null {
+    this.onMessage(cannotBuild((m) => m.failures.unexplored));
+    return null;
   }
 
   /** Tells the player why a wall line failed, or how much of it the stone covered when it was not all built. */

@@ -96,6 +96,7 @@ enters the simulation, and everything asynchronous or with a lifetime at the edg
 
 - GPU resources are disposed when replaced: anything created for a world is removed and disposed on "New map" (`disposeObject`, each layer's `dispose()`).
 - The scene is drawn at reduced resolution for the pixel look (`PixelRenderer`); compute cursor positions from the canvas's CSS box, never from its pixel size.
+- **Fog of war.** What the player may know comes from `Sight` (`src/sim/sight.ts`); `PlayerSight` is its one real implementation, owned by `Game`. Anything new that shows, sounds or lets the player click something of another player, or an animal, asks it first. No rule in `src/sim/` may depend on it.
 - Tile picking uses `raycastHeightfield` on the height grid, not a mesh raycast.
 
 ### Dev-only aids

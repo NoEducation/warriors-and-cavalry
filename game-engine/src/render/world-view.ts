@@ -1,6 +1,7 @@
 // The 3D scene for a world: background, fog, lights, terrain, water, trees, the rocks on mine ground, buildings, production labels, crops, peasants,
 // soldiers and raiders, mountain mist, arrows, health bars and the markers over buildings without a worker.
 import * as THREE from 'three';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { World } from '../sim/world';
 import { ArrowFlights } from './arrow-flights';
 import { BuildingLayer } from './building-layer';
@@ -39,7 +40,7 @@ export class WorldView {
   private readonly effects = new KingdomFinale();
   private unitLayer: UnitLayer | null = null;
   private grass: GrassLayer | null = null;
-  private readonly figureView = new FigureView();
+  private figureView = new FigureView();
 
   /** Creates the scene with background, fog and lights; no world is shown until `showWorld`. */
   public constructor() {
@@ -57,11 +58,13 @@ export class WorldView {
   /**
    * Replaces everything shown with meshes for `world`: terrain, water, trees and stumps, and buildings, production labels, crops
    * and peasants (which then follow the world passed to `update`). Call on every world load. `terrain` is the map's
-   * chunk data from `TerrainMeshBuilder.buildData` when already computed (e.g. in a worker); without it it is built here.
+   * chunk data from `TerrainMeshBuilder.buildData` when already computed (e.g. in a worker); without it it is built here. Only what `sight` sees
+   * or remembers is shown; without one, everything.
    */
-  public showWorld(world: World, terrain?: readonly TerrainChunkData[]): void {
+  public showWorld(world: World, terrain?: readonly TerrainChunkData[], sight: Sight = ALL_SEEN): void {
     const { map } = world;
     this.clearWorld();
+    this.figureView = new FigureView(sight);
     this.terrainChunks = terrain ? this.terrainBuilder.fromData(terrain) : this.terrainBuilder.build(map);
     this.scene.add(this.terrainChunks);
     this.grass = new GrassLayer(world);
@@ -73,17 +76,17 @@ export class WorldView {
       new StumpLayer(world),
       new DepositRocks(world),
       new HomeAreaLayer(world),
-      new BuildingLayer(world, this.buildingFactory),
+      new BuildingLayer(world, this.buildingFactory, sight),
       new ProductionLabels(world),
-      new FarmCrops(world),
-      new MillSails(world),
+      new FarmCrops(world, sight),
+      new MillSails(world, sight),
       new PeasantLayer(this.figureView),
       new AnimalLayer(this.figureView),
       new MountainMist(map),
       new BirdFlocks(world),
     );
     this.unitLayer = new UnitLayer(this.figureView);
-    this.layers.push(this.unitLayer, new ArrowFlights(), new HealthBars(this.unitLayer), new VacancyMarkers());
+    this.layers.push(this.unitLayer, new ArrowFlights(sight), new HealthBars(this.unitLayer, sight), new VacancyMarkers(sight));
     for (const layer of this.layers) this.scene.add(layer.object);
   }
 

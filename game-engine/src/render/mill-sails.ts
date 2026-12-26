@@ -4,6 +4,7 @@ import { hash2 } from '../sim/rng';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import type { MapObject } from '../sim/map-object';
 import { ObjectKind } from '../sim/object-kind';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { World } from '../sim/world';
 import { millSailsMesh, POST_MILL } from './buildings/post-mill';
 import { disposeObject } from './dispose-object';
@@ -27,10 +28,10 @@ export class MillSails implements WorldLayer {
   private readonly changes: WorldChangeQueue;
 
   /** Shows sails on every wheat farm of `world` and follows the farms placed and demolished until `dispose`. */
-  public constructor(world: World) {
+  public constructor(world: World, sight: Sight = ALL_SEEN) {
     this.model.position.y = -AXIS_HEIGHT;
-    for (const object of world.objects()) this.add(world, object);
-    this.changes = new WorldChangeQueue(world);
+    this.changes = new WorldChangeQueue(world, sight);
+    this.changes.standing(world, (object) => this.add(world, object));
   }
 
   /** Follows farms placed and demolished, then turns the sails to the current game time. Call once per frame. */

@@ -1,6 +1,7 @@
 // The widgets that show the map round the player: the minimap and the raid warning. Refreshed every frame.
 import type { TextScope } from '../i18n/text-scope';
 import type { CameraRig } from '../render/camera-rig';
+import type { PlayerSight } from '../sim/player-sight';
 import type { World } from '../sim/world';
 import { Minimap } from '../ui/minimap';
 import { RaidWarning } from '../ui/raid-warning';
@@ -39,13 +40,13 @@ export class MapWidgets {
     this.lastDraw = -Infinity;
   }
 
-  /** Updates the raid warning and, a few times a second, the minimap; `now` is a `performance.now()` reading. */
-  public update(world: World, now: number): void {
+  /** Updates the raid warning and, a few times a second, the minimap as `sight` has it; `now` is a `performance.now()` reading. */
+  public update(world: World, sight: PlayerSight, now: number): void {
     const { rig } = this;
     this.raidAlert.update(world, rig.heading, now);
     if (now - this.lastDraw < GAME_CONFIG.minimapRefreshMs) return;
     this.lastDraw = now;
     const { x, z } = rig.focusPoint;
-    this.minimap.draw(world, { x, z, heading: rig.heading, span: rig.viewDistance * VIEW_SPAN_PER_DISTANCE });
+    this.minimap.draw(world, sight, { x, z, heading: rig.heading, span: rig.viewDistance * VIEW_SPAN_PER_DISTANCE });
   }
 }

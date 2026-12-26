@@ -8,6 +8,7 @@ import { TilePicker } from '../render/tile-picker';
 import type { WallLineGhost } from '../render/wall-line-ghost';
 import type { WallTargetHighlight } from '../render/wall-target-highlight';
 import type * as THREE from 'three';
+import type { Sight } from '../sim/sight';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import type { Hud } from '../ui/hud';
@@ -40,6 +41,8 @@ export interface GameInputTargets {
   readonly rig: CameraRig;
   readonly runner: SimulationRunner;
   readonly currentWorld: () => World;
+  /** What the player sees of that world right now. */
+  readonly sight: () => Sight;
   /** Sends the player's commands to the world through the command inbox. */
   readonly send: CommandSender;
   /** Where `unit` is drawn this frame, into `out`; false while no unit layer is shown. */
@@ -79,15 +82,16 @@ export class GameInput {
     const message = (text: TextPick): void => hud.showMessage(text, GAME_CONFIG.messageSeconds);
     this.selection = new SelectionController(targets.send, targets.speak, (text) =>
       hud.showMessage(text, GAME_CONFIG.messageSeconds, true),
+      targets.sight,
     );
-    const builder = new BuildController(message, targets.send);
+    const builder = new BuildController(message, targets.send, targets.sight);
     const picker = new TilePicker();
-    this.tileHover = new TileHover(pointer, picker, highlight, ghost, wallGhost, hud, builder);
+    this.tileHover = new TileHover(pointer, picker, highlight, ghost, wallGhost, hud, builder, targets.sight);
     const commanded = (): readonly number[] => (builder.tool === null ? this.selection.selected : []);
-    this.wallTargetHover = new WallTargetHover(pointer, picker, targets.wallTarget, highlight, commanded);
+    this.wallTargetHover = new WallTargetHover(pointer, picker, targets.wallTarget, highlight, commanded, targets.sight);
     const parent = canvas.parentElement ?? document.body;
     this.technology = new TechnologyInput(parent, window, targets.currentWorld, message, targets.send, targets.texts);
-    this.buildings = new BuildingInput(parent, targets.currentWorld, message, targets.send, targets.texts);
+    this.buildings = new BuildingInput(parent, targets.currentWorld, message, targets.send, targets.texts, targets.sight);
     this.selectionSummary = new SelectionSummary(canvas.parentElement ?? document.body, targets.texts);
     // Before BuildInput, so a right press that drops a build tool is seen with the tool still chosen.
     this.selectionInput = new SelectionInput(canvas, pointer, window, {

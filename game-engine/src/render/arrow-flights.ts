@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ARROW_TIMING, arrowFlightTicks } from '../sim/arrow-timing';
 import { isRanged } from '../sim/unit-kind';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { StrikeAim } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import { arrowGeometry, arrowMaterial } from './arrow-shape';
@@ -38,8 +39,8 @@ export class ArrowFlights implements WorldLayer {
   private readonly up = new THREE.Vector3(0, 1, 0);
   private readonly origin = new THREE.Vector3();
 
-  /** Creates the empty arrow mesh. */
-  public constructor() {
+  /** Creates the empty arrow mesh, for the arrows over ground `sight` sees. */
+  public constructor(private readonly sight: Sight = ALL_SEEN) {
     this.mesh.name = 'arrows';
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
@@ -79,7 +80,9 @@ export class ArrowFlights implements WorldLayer {
       if (t >= 1) continue;
       this.flights[kept++] = flight;
       if (t < 0 || count >= c.capacity) continue;
-      this.mesh.setMatrixAt(count, this.place(flight, t));
+      const place = this.place(flight, t);
+      if (!this.sight.sees(this.at.x, this.at.z)) continue;
+      this.mesh.setMatrixAt(count, place);
       // The wake starts at the bowstring and can only extend over ground already covered.
       this.trail.setX(count++, 0.1 + this.at.distanceTo(flight.from));
     }

@@ -1,5 +1,6 @@
 // WebGL renderer that draws at a reduced resolution; CSS scales the canvas up with blocky pixels.
 import * as THREE from 'three';
+import type { FogOfWarPass } from './fog/fog-of-war-pass';
 import { devicePixelBlock, renderSize, usableDpr, type RenderSize } from './render-size';
 
 export class PixelRenderer {
@@ -27,8 +28,9 @@ export class PixelRenderer {
     return size;
   }
 
-  /** Draws `scene` from `camera`. Call once per frame. */
-  public render(scene: THREE.Scene, camera: THREE.Camera): void {
-    this.webgl.render(scene, camera);
+  /** Draws `scene` from `camera`, under `fog` when given. Call once per frame. */
+  public render(scene: THREE.Scene, camera: THREE.Camera, fog: FogOfWarPass | null = null): void {
+    if (fog) fog.render(this.webgl, scene, camera);
+    else this.webgl.render(scene, camera);
   }
 }
