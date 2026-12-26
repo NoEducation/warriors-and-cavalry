@@ -1,5 +1,7 @@
 import type { BuildingLimits } from './building-limits';
 // The simulation state: a map, the objects standing on it and the camp's economy, changed only through commands.
+import { AdminCommands } from './admin-commands';
+import type { AdminCommand, AdminResult } from './admin-command';
 import type { AnimalKind } from './animal-kind';
 import type { AnimalView } from './animal-view';
 import type { FlyingRock } from './battlefield';
@@ -67,6 +69,7 @@ export class World {
   private readonly felling: TreeFelling;
   private readonly army: Army;
   private readonly researches: Researches;
+  private readonly admin: AdminCommands;
   private readonly wildlife: Wildlife;
   private readonly match: MatchRules;
   private readonly captures = new Captures(this);
@@ -104,6 +107,7 @@ export class World {
     this.lifecycle = new ObjectLifecycle(map, followers);
     this.repairs = new Repairs(followers);
     this.researches = new Researches(realms, this.lifecycle, this.army);
+    this.admin = new AdminCommands(this, realms, this.researches, this.army);
     this.walls = new WallBuilder(this.lifecycle, realms, this.repairs);
     this.felling = new TreeFelling(index, this.lifecycle, stumps, listeners);
     this.wildlife = new Wildlife(this);
@@ -442,6 +446,14 @@ export class World {
     const result = this.run(command, slot);
     this.match.settle();
     return result;
+  }
+
+  /**
+   * Executes an admin mode command as player `slot` (the home slot by default), past costs and rules. For the dev aids
+   * in a local game only: it never travels in a turn, so in an online match it would put the worlds out of step.
+   */
+  public applyAdmin(command: AdminCommand, slot: number = this.homeSlot): AdminResult {
+    return this.finished ? { ok: false, reason: 'GameOver' } : this.admin.apply(command, slot);
   }
 
   /** `apply` before the match settles. */

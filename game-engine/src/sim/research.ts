@@ -63,14 +63,21 @@ export class Research implements ResearchView {
     if (this.current === null || !this.open) return null;
     if (++this.progress < TECHNOLOGIES[this.current].ticks) return null;
     const done = this.current;
-    this.finished.push(done);
-    this.current = null;
-    this.progress = 0;
-    const { effect } = TECHNOLOGIES[done];
+    this.complete(done);
+    return done;
+  }
+
+  /** Finishes `technology` now, whatever it needs, and drops it when it was under way. Call once per technology. */
+  public complete(technology: Technology): void {
+    this.finished.push(technology);
+    if (this.current === technology) {
+      this.current = null;
+      this.progress = 0;
+    }
+    const { effect } = TECHNOLOGIES[technology];
     if (effect.type === 'building') for (const kind of effect.kinds) this.buildingLevels.set(kind, effect.level);
     if (effect.type === 'unit') this.unitLevels.set(effect.kind, effect.level);
     if (effect.type === 'army') this.skills = Object.freeze({ ...this.skills, [effect.skill]: effect.level });
-    return done;
   }
 
   /** The level buildings of `kind` have. */

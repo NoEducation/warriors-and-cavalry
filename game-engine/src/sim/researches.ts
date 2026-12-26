@@ -2,8 +2,9 @@
 import type { Army } from './army';
 import type { ObjectLifecycle } from './object-lifecycle';
 import type { Owner } from './owner';
+import type { Realm } from './realm';
 import type { Realms } from './realms';
-import { TECHNOLOGIES, type Technology } from './technology';
+import { TECHNOLOGIES, type Technology, TECHNOLOGY_LIST } from './technology';
 import type { CommandFailure, ResearchSuccess } from './world-command';
 
 export class Researches {
@@ -27,13 +28,29 @@ export class Researches {
 
   /** One tick of every realm's research in slot order; a finished technology improves what stands at once. */
   public tick(): void {
-    for (const { slot, research } of this.realms.all()) {
-      const done = research.tick();
-      if (done === null) continue;
-      const { effect } = TECHNOLOGIES[done];
-      if (effect.type === 'building') this.lifecycle.improve(effect.kinds, effect.level, slot);
-      else if (effect.type === 'unit') this.army.improve(effect.kind, effect.level, slot);
-      else if (effect.type === 'army') this.army.teach(research.skills, slot);
+    for (const realm of this.realms.all()) {
+      const done = realm.research.tick();
+      if (done !== null) this.improve(realm, done);
     }
+  }
+
+  /** Finishes every technology `slot` has not finished yet, at once and free. Admin mode only. */
+  public finishAll(slot: Owner): void {
+    const realm = this.realms.of(slot);
+    if (!realm) return;
+    // In list order, where each technology follows the one it needs, so levels only go up.
+    for (const technology of TECHNOLOGY_LIST) {
+      if (realm.research.finished.includes(technology)) continue;
+      realm.research.complete(technology);
+      this.improve(realm, technology);
+    }
+  }
+
+  /** Improves what stands and who serves in `realm` by the just finished `technology`. */
+  private improve({ slot, research }: Realm, technology: Technology): void {
+    const { effect } = TECHNOLOGIES[technology];
+    if (effect.type === 'building') this.lifecycle.improve(effect.kinds, effect.level, slot);
+    else if (effect.type === 'unit') this.army.improve(effect.kind, effect.level, slot);
+    else if (effect.type === 'army') this.army.teach(research.skills, slot);
   }
 }
