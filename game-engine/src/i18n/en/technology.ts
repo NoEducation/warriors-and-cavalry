@@ -75,9 +75,7 @@ const about: Readonly<Record<Technology, string>> = {
 
 export const technology = {
   title: 'Technology tree',
-  /** The build bar's button that opens the tree. */
-  button: 'Technology',
-  /** What is researched now, in the button's tooltip. */
+  /** What is researched now, in the tooltip of the action menu's button. */
   underwayWith: (name: string, percent: number): string => `${name} · ${percent}%`,
   close: 'Close',
   paths: { economy: 'Economy', war: 'War', army: 'Army', defence: 'Defence' },
@@ -116,7 +114,7 @@ export const technology = {
   paused: 'Your upgraded keep has fallen: research waits until you have one again.',
   /** Shown while no keep has been upgraded yet. */
   needsKeep: 'Upgrade your keep to start research',
-  unlocked: 'The technology tree is open: choose Technology on the bar below or press U',
+  unlocked: 'The technology tree is open: choose it in the bottom-right corner or press U',
   finished: (name: string): string => `Research finished: ${name}`,
   lockedUnit: (name: string): string => `Needs the technology: ${name}`,
 };

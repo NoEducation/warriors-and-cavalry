@@ -86,7 +86,7 @@
 .building-panel {
   position: absolute;
   right: 12px;
-  bottom: calc(var(--tray-height) + 10px);
+  bottom: var(--side-base);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -428,7 +428,7 @@ body.in-menu .opening-panel {
 .selection-summary {
   position: absolute;
   right: 12px;
-  bottom: calc(var(--tray-height) + 10px);
+  bottom: var(--side-base);
   display: flex;
   flex-direction: column;
   gap: 4px;
