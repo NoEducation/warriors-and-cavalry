@@ -16,7 +16,13 @@ export class FakeElement extends EventTarget {
   public readonly dataset: Record<string, string> = {};
   public readonly children: FakeElement[] = [];
   public readonly classList = { add: (): void => {}, toggle: (): void => {} };
-  public readonly style: Record<string, string> = {};
+  public readonly style = {
+    getPropertyValue: (name: string): string => this.properties[name] ?? '',
+    setProperty: (name: string, value: string): void => { this.properties[name] = value; },
+    removeProperty: (name: string): void => { delete this.properties[name]; },
+  };
+  /** The CSS properties set through `style`. */
+  public readonly properties: Record<string, string> = {};
   public max = 0;
   public focused = false;
   public open = false;
@@ -56,6 +62,9 @@ export class FakeElement extends EventTarget {
     this.removed = true;
   }
   public removed = false;
+  public blur(): void {
+    this.focused = false;
+  }
   public focus(): void {
     this.focused = true;
   }
