@@ -5,26 +5,26 @@ import { UnitKind } from './unit-kind';
 /** Radii in tiles; frozen, tune by editing the source. Separate from `sight` in `UNIT_KINDS`, which decides fights. */
 export const SIGHT_CONFIG = Object.freeze({
   /** A soldier on foot, and any kind without its own entry below. */
-  unit: 11,
+  unit: 22,
   units: Object.freeze({
-    [UnitKind.LightCavalry]: 20,
-    [UnitKind.MountedKnight]: 14,
-    [UnitKind.Archer]: 18,
-    [UnitKind.Crossbowman]: 17,
-    [UnitKind.Catapult]: 8,
-    [UnitKind.BatteringRam]: 8,
+    [UnitKind.LightCavalry]: 40,
+    [UnitKind.MountedKnight]: 28,
+    [UnitKind.Archer]: 36,
+    [UnitKind.Crossbowman]: 34,
+    [UnitKind.Catapult]: 16,
+    [UnitKind.BatteringRam]: 16,
   }) as Readonly<Partial<Record<UnitKind, number>>>,
-  worker: 8,
+  worker: 16,
   /** How far past its own edge the home area is explored, so its ring shows. */
   homeMargin: 3,
   /** A building without its own entry below, measured from its middle. */
-  building: 11,
+  building: 22,
   buildings: Object.freeze({
-    [ObjectKind.Keep]: 26,
-    [ObjectKind.Tower]: 21,
-    [ObjectKind.GreatGate]: 14,
-    [ObjectKind.Wall]: 8,
-    [ObjectKind.Stairs]: 8,
+    [ObjectKind.Keep]: 52,
+    [ObjectKind.Tower]: 42,
+    [ObjectKind.GreatGate]: 28,
+    [ObjectKind.Wall]: 16,
+    [ObjectKind.Stairs]: 16,
   }) as Readonly<Partial<Record<ObjectKind, number>>>,
   /** Ticks between two looks around. */
   refreshTicks: 2,

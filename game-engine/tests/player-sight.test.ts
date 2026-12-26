@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ObjectKind } from '../src/sim/object-kind';
+import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
 import { PlayerSight } from '../src/sim/player-sight';
 import { SIGHT_CONFIG } from '../src/sim/sight-config';
 import { UnitKind } from '../src/sim/unit-kind';
@@ -27,11 +27,23 @@ describe('PlayerSight', () => {
     expect(sight.explored(100, 100)).toBe(false);
   });
 
-  it('remembers the home area after the opening but sees only round what stands there', () => {
+  it('sees as far as the Keep looks after the opening, and no farther', () => {
     const world = playingWorld();
     const sight = new PlayerSight(world);
     play(world, sight, RESTING);
-    expect(sight.sees(24, 24)).toBe(true);
+    const { width, height } = OBJECT_KINDS[ObjectKind.Keep];
+    const [x, y] = [22 + Math.floor(width / 2), 22 + Math.floor(height / 2)];
+    const reach = SIGHT_CONFIG.buildings[ObjectKind.Keep]!;
+    expect(sight.sees(x + reach, y)).toBe(true);
+    expect(sight.explored(x + reach + 1, y)).toBe(false);
+  });
+
+  it('remembers the home area, out of sight, when nothing stands there after the opening', () => {
+    const world = playingWorld();
+    const sight = new PlayerSight(world);
+    const keep = [...world.objects()].find((object) => object.kind === ObjectKind.Keep)!;
+    world.apply({ type: 'demolish', objectId: keep.id });
+    play(world, sight, RESTING);
     expect(sight.sees(46, 40)).toBe(false);
     expect(sight.explored(46, 40)).toBe(true);
   });
