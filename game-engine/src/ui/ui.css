@@ -117,17 +117,20 @@
   flex-direction: column;
   gap: 2px;
 }
-.building-panel .upgrade {
+.building-panel .upgrade,
+.building-panel .repair {
   padding: 7px 10px;
   color: var(--gold);
   border: 1px solid var(--bronze);
   border-radius: 4px;
   background: var(--plaque-bottom);
 }
-.building-panel .upgrade:enabled:hover {
+.building-panel .upgrade:enabled:hover,
+.building-panel .repair:enabled:hover {
   background: var(--plaque-active-top);
 }
-.building-panel .upgrade:disabled {
+.building-panel .upgrade:disabled,
+.building-panel .repair:disabled {
   opacity: 0.65;
 }
 .building-panel .close {

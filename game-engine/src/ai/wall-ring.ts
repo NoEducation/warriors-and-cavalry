@@ -6,7 +6,7 @@ import { WALL_LINE_CONFIG } from '../sim/wall-line';
 import { WalkClass } from '../sim/walk-rules';
 import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
-import { ownPiece, ownTowerAt } from './castle-pieces';
+import { ownPiece, ownTowerAt, placeableInPeace } from './castle-pieces';
 import { enemySide } from './enemy-side';
 import { gateCorridor, inBox, type TileBox } from './gate-corridor';
 import type { RealmSnapshot } from './realm-snapshot';
@@ -146,15 +146,15 @@ export class WallRing {
     if (longest > WALL_LINE_CONFIG.maxTiles) return false;
     let trees = 0;
     for (const t of this.tiles()) {
-      if (world.canPlace(ObjectKind.Wall, t.tx, t.ty, slot).ok || ownPiece(world, slot, t.tx, t.ty)) continue;
+      if (placeableInPeace(world, ObjectKind.Wall, t.tx, t.ty, slot) || ownPiece(world, slot, t.tx, t.ty)) continue;
       if (!wallAfterClearing(world, slot, t.tx, t.ty) || ++trees > AI_CONFIG.wallTreeTiles) return false;
     }
     for (const t of this.towers) {
-      if (!ownTowerAt(world, slot, t.tx, t.ty) && !world.canPlace(ObjectKind.Tower, t.tx, t.ty, slot).ok) return false;
+      if (!ownTowerAt(world, slot, t.tx, t.ty) && !placeableInPeace(world, ObjectKind.Tower, t.tx, t.ty, slot)) return false;
     }
     const [dx, dy] = this.gateFacing === 'north' ? [0, 1] : [1, 0];
     const { tx, ty } = this.gate;
-    if (!ownPiece(world, slot, tx, ty) && !world.canPlace(ObjectKind.Gate, tx, ty, slot).ok) return false;
+    if (!ownPiece(world, slot, tx, ty) && !placeableInPeace(world, ObjectKind.Gate, tx, ty, slot)) return false;
     if (!world.isWalkable(tx - dx, ty - dy) || !world.isWalkable(tx + dx, ty + dy)) return false;
     const { x0, y0, x1, y1 } = this.corridor;
     const free = (x: number, y: number): boolean => world.walkClass(x, y) === WalkClass.Ground;

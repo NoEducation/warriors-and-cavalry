@@ -53,6 +53,11 @@ export function commandFailureText(world: World, command: WorldCommand, reason: 
       const missing = reason === 'NotEnoughResources' ? world.economy.missing(TECHNOLOGIES[command.technology].cost) : null;
       return (m) => m.failures.cannotResearch(missing === null ? m.failures.reasons[reason] : m.failures.notEnough[missing]);
     }
+    case 'repair': {
+      const check = reason === 'NotEnoughResources' ? world.canRepair(command.objectId) : null;
+      const missing = check?.ok ? world.economy.missing(check.cost) : null;
+      return (m) => m.failures.cannotRepair(missing === null ? m.failures.reasons[reason] : m.failures.notEnough[missing]);
+    }
     case 'upgradeKeep':
     case 'cancelTraining':
       return (m) => m.failures.reasons[reason];

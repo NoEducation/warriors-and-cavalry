@@ -37,6 +37,7 @@ export const build: Messages['build'] = {
   limit: (count: number): string => `Limit ${count}`,
   buildTip: (name, key, cost) => `${name} (${key}): ${cost}`,
   wallLine: (pieces) => `Mur: ${pieces} ${plural('pl', pieces, { one: 'odcinek', few: 'odcinki', many: 'odcinków' })}`,
+  wallRepairs: (count) => `${count} ${plural('pl', count, { one: 'naprawa', few: 'naprawy', many: 'napraw' })}`,
   facing: {
     directions: { north: 'północ', east: 'wschód', south: 'południe', west: 'zachód' },
     line: (direction, auto) => `Kierunek: ${direction}${auto ? ' (auto)' : ''}`,

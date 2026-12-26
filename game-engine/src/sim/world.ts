@@ -28,6 +28,7 @@ import type { RaidView } from './raid-schedule';
 import { RAID_STRENGTHS } from './raid-strength';
 import { Realms } from './realms';
 import type { ResearchView } from './research';
+import { Repairs } from './repairs';
 import { Researches } from './researches';
 import { type HitPoints, Structures } from './structures';
 import { Stumps } from './stumps';
@@ -42,10 +43,12 @@ import { WallBuilder, type WallLinePreview } from './wall-builder';
 import { Wildlife } from './wildlife';
 import { WorldArmyHost } from './world-army-host';
 import {
+  type CommandFailure,
   type CommandResult,
   type ObjectCommand,
   type ObjectCommandResult,
   type PlacementCheck,
+  type RepairCheck,
   type WorldChange,
   type OutcomeView,
   type WorldCommand,
@@ -57,6 +60,7 @@ export class World {
   private readonly realms: Realms;
   private readonly lifecycle: ObjectLifecycle;
   private readonly walls: WallBuilder;
+  private readonly repairs: Repairs;
   private readonly stumps = new Stumps();
   private readonly structures = new Structures();
   private readonly felling: TreeFelling;
@@ -97,8 +101,9 @@ export class World {
     );
     const followers = { index, realms, structures, army: this.army, stumps, listeners, match };
     this.lifecycle = new ObjectLifecycle(map, followers);
+    this.repairs = new Repairs(followers);
     this.researches = new Researches(realms, this.lifecycle, this.army);
-    this.walls = new WallBuilder(this.lifecycle, realms);
+    this.walls = new WallBuilder(this.lifecycle, realms, this.repairs);
     this.felling = new TreeFelling(index, this.lifecycle, stumps, listeners);
     this.wildlife = new Wildlife(this);
     if (setup?.raids) this.army.holdRaids();
@@ -409,8 +414,16 @@ export class World {
   }
 
   /**
-   * What a `placeWallLine` command from `from` to `to` would build now: its tiles, which get a piece, and the cost.
-   * Changes nothing; the command builds exactly these pieces. Checked as `slot` (the home slot by default). Call
+   * Whether the building `objectId` may be repaired now as `slot` (the home slot by default), and what it costs. Does
+   * not look at resources.
+   */
+  public canRepair(objectId: number, slot: number = this.homeSlot): RepairCheck | CommandFailure {
+    return this.repairs.check(objectId, slot);
+  }
+
+  /**
+   * What a `placeWallLine` command from `from` to `to` would build and repair now: its tiles, which get work, and the cost.
+   * Changes nothing; the command does exactly this work. Checked as `slot` (the home slot by default). Call
    * per frame for the drag ghost.
    */
   public previewWallLine(from: TileCoord, to: TileCoord, slot: number = this.homeSlot): WallLinePreview {
@@ -442,6 +455,7 @@ export class World {
       case 'upgradeKeep': return this.lifecycle.upgradeKeep(command.objectId, slot);
       case 'research': return this.researches.start(command.technology, slot);
       case 'demolish': return this.lifecycle.demolish(command.objectId, slot);
+      case 'repair': return this.repairs.repair(command.objectId, slot);
       case 'placeWallLine': return this.walls.build(command, slot);
       case 'cancelTraining':
       case 'trainUnit': return this.army.train(command, slot);

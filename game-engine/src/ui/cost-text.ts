@@ -1,6 +1,7 @@
 // Player-facing text for an amount of resources, e.g. a building's cost. No DOM.
 import type { Messages, TextPick } from '../i18n/messages';
 import { RESOURCE_KINDS, type ResourceAmounts, type ResourceKind } from '../sim/resource-kind';
+import type { WallLinePreview } from '../sim/wall-builder';
 
 /** One resource of a cost and how much of it. */
 export interface CostPart {
@@ -19,7 +20,12 @@ export function costParts(cost: ResourceAmounts): readonly CostPart[] {
   return RESOURCE_KINDS.filter((kind) => cost[kind] > 0).map((kind) => ({ kind, amount: cost[kind] }));
 }
 
-/** `Wall: 12 pieces, 24 stone`: how many pieces a wall drag would place and their `cost`; no cost for none. */
-export function wallLineText(pieces: number, cost: ResourceAmounts): TextPick {
-  return (m) => (pieces > 0 ? `${m.build.wallLine(pieces)}, ${costText(m, cost)}` : m.build.wallLine(pieces));
+/** `Wall: 12 pieces, 3 repairs, 27 stone`: what a wall drag would place and repair, and the cost; no cost for nothing. */
+export function wallLineText({ placedCount, repairedCount, cost }: Pick<WallLinePreview, 'placedCount' | 'repairedCount' | 'cost'>): TextPick {
+  return (m) => {
+    const parts = [m.build.wallLine(placedCount)];
+    if (repairedCount > 0) parts.push(m.build.wallRepairs(repairedCount));
+    if (placedCount + repairedCount > 0) parts.push(costText(m, cost));
+    return parts.join(', ');
+  };
 }

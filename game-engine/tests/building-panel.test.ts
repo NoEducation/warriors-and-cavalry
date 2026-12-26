@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BuildingInput } from '../src/game/building-input';
 import { senderFor } from '../src/game/command-sender';
 import { LocalInbox } from '../src/multiplayer/local-inbox';
+import { RAIDERS } from '../src/sim/owner';
 import { UnitKind } from '../src/sim/unit-kind';
 import { combatWorld, place, run } from './combat-world';
 import { Translator } from '../src/i18n/translator';
@@ -70,6 +71,7 @@ function hovel(enemy: boolean): BuildingPanelView {
     },
     training: null,
     upgrade: null,
+    repair: null,
   };
 }
 
@@ -98,6 +100,25 @@ describe('BuildingPanel', () => {
     input.update(world);
     expect(world.soldiers.room).toBe(150);
     expect(button.hidden).toBe(true);
+  });
+
+  it('repairs the opened building from a button that never leaves the panel', () => {
+    const world = combatWorld();
+    const tower = place(world, ObjectKind.Tower, 4, 4);
+    const parent = new FakeElement();
+    const input = new BuildingInput(parent as unknown as HTMLElement, () => world, vi.fn(), senderFor(new LocalInbox()), new Translator('en').scope());
+    input.openAt(world, tower);
+    const button = parent.children[0]!.children.find((child) => child.className === 'repair')!;
+    const shown = (): unknown[] => { input.update(world); return [button.hidden, button.disabled, button.textContent]; };
+    expect(shown()).toEqual([false, true, 'In good repair']);
+    world['structures'].damage(tower.id, 200);
+    expect(shown()).toEqual([false, false, 'Repair · 10 stone']);
+    const enemy = world.spawnUnit(RAIDERS, UnitKind.Spearman, 10, 4);
+    expect(shown()).toEqual([false, true, 'Enemy nearby: no repairs']);
+    world['army']['byId'].delete(enemy.id);
+    button.click();
+    expect(shown()).toEqual([false, true, 'In good repair']);
+    expect(world.buildingHitPoints(tower.id)).toEqual({ current: 400, max: 400 });
   });
 
   it('shows progress and cancels the selected recruit after switching Barracks', () => {
@@ -158,7 +179,7 @@ describe('BuildingPanel', () => {
 
   it('updates health and housing tracks, then clears the track when a row becomes plain text', () => {
     const parent = new FakeElement();
-    const panel = new BuildingPanel(parent as unknown as HTMLElement, new Translator('en').scope(), () => {}, () => {}, () => {}, () => {});
+    const panel = new BuildingPanel(parent as unknown as HTMLElement, new Translator('en').scope(), () => {}, () => {}, () => {}, () => {}, () => {});
     const view = hovel(false);
     const info = parent.children[0]!.children[1]!;
     panel.update(view);
@@ -178,7 +199,7 @@ describe('BuildingPanel', () => {
   it('forgets an info line it takes away, so a language change does not rewrite it', () => {
     const translator = new Translator('en');
     const parent = new FakeElement();
-    const panel = new BuildingPanel(parent as unknown as HTMLElement, translator.scope(), () => {}, () => {}, () => {}, () => {});
+    const panel = new BuildingPanel(parent as unknown as HTMLElement, translator.scope(), () => {}, () => {}, () => {}, () => {}, () => {});
     const info = parent.children[0]!.children[1]!;
     panel.update(hovel(false));
     expect(info.children).toHaveLength(2);

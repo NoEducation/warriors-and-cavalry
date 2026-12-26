@@ -66,7 +66,7 @@ describe('wall placement rules', () => {
     expect(passable).toEqual([true, true, false, false, true]);
     expect(world.previewWallLine(at(3, 3), at(7, 3)).placeable).toEqual(passable);
     expect(world.canPlace(ObjectKind.Gate, 3, 3).ok).toBe(true);
-    expect(world.apply(line(3, 3, 7, 3))).toEqual({ ok: true, placed: 3, skipped: 2, unpaid: 0 });
+    expect(world.apply(line(3, 3, 7, 3))).toEqual({ ok: true, placed: 3, repaired: 0, skipped: 2, unpaid: 0 });
     expect(world.canPlace(ObjectKind.Stairs, 3, 4).ok).toBe(true);
   });
 
@@ -135,7 +135,7 @@ describe('placeWallLine', () => {
   it('places every piece it can pay for, in tile order', () => {
     const world = new World(flatMap(), new Economy(resources(0, 10, 0)));
     const changes = recordChanges(world);
-    expect(applyLine(world, lineCommand(5, 5, 9, 5))).toEqual({ ok: true, placed: 5, skipped: 0, unpaid: 0 });
+    expect(applyLine(world, lineCommand(5, 5, 9, 5))).toEqual({ ok: true, placed: 5, repaired: 0, skipped: 0, unpaid: 0 });
     expect(world.economy.amount(STONE)).toBe(0);
     expect(changes.map((c) => [c.type, c.object.kind, c.object.tx, c.object.ty])).toEqual(
       [5, 6, 7, 8, 9].map((tx) => ['added', ObjectKind.Wall, tx, 5]),
@@ -144,7 +144,7 @@ describe('placeWallLine', () => {
 
   it('stops at the first piece it cannot pay for', () => {
     const world = new World(flatMap(), new Economy(resources(0, 6, 0)));
-    expect(applyLine(world, lineCommand(5, 5, 9, 5))).toEqual({ ok: true, placed: 3, skipped: 0, unpaid: 2 });
+    expect(applyLine(world, lineCommand(5, 5, 9, 5))).toEqual({ ok: true, placed: 3, repaired: 0, skipped: 0, unpaid: 2 });
     expect(world.economy.amount(STONE)).toBe(0);
     expect(world.objectAt(8, 5)).toBeUndefined();
   });
@@ -152,11 +152,11 @@ describe('placeWallLine', () => {
   it('skips occupied tiles', () => {
     const treeWorld = new World(flatMap(), new Economy(resources(0, 10, 0)));
     treeWorld.spawn(ObjectKind.Tree, 7, 5);
-    expect(applyLine(treeWorld, lineCommand(5, 5, 9, 5))).toEqual({ ok: true, placed: 4, skipped: 1, unpaid: 0 });
+    expect(applyLine(treeWorld, lineCommand(5, 5, 9, 5))).toEqual({ ok: true, placed: 4, repaired: 0, skipped: 1, unpaid: 0 });
     // A 2 x 2 Hovel at (7, 5) covers (7, 5) and (8, 5) of the line.
     const hovelWorld = new World(flatMap(), new Economy(resources(0, 10, 0)));
     hovelWorld.spawn(ObjectKind.Hovel, 7, 5);
-    expect(applyLine(hovelWorld, lineCommand(5, 5, 9, 5))).toEqual({ ok: true, placed: 3, skipped: 2, unpaid: 0 });
+    expect(applyLine(hovelWorld, lineCommand(5, 5, 9, 5))).toEqual({ ok: true, placed: 3, repaired: 0, skipped: 2, unpaid: 0 });
   });
 
   it('fails with NotEnoughResources when valid tiles cannot be paid, changing nothing', () => {
@@ -180,7 +180,7 @@ describe('placeWallLine', () => {
 
   it('places the on-map tiles of a line that starts off the map', () => {
     const world = new World(flatMap(), new Economy(resources(0, 20, 0)));
-    expect(applyLine(world, lineCommand(-3, 5, 2, 5))).toEqual({ ok: true, placed: 3, skipped: 3, unpaid: 0 });
+    expect(applyLine(world, lineCommand(-3, 5, 2, 5))).toEqual({ ok: true, placed: 3, repaired: 0, skipped: 3, unpaid: 0 });
     for (const tx of [0, 1, 2]) expect(world.objectAt(tx, 5)?.kind).toBe(ObjectKind.Wall);
     const preview = world.previewWallLine(at(-3, 5), at(2, 5));
     expect(preview.placeable).toEqual([false, false, false, false, false, false]); // all built now

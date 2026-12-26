@@ -31,4 +31,9 @@ export const COMBAT_CONFIG = Object.freeze({
   captureTicks: 100,
   /** Tiles (max(|dx|, |dy|)) from a Gate within which one of its owner's soldiers guards it against capture. */
   captureGuardRange: 3,
+  /**
+   * Tiles (max(|dx|, |dy|)) from a footprint within which an enemy stops building and repairing there. Below what
+   * every building but a wall sees at night (`SIGHT_CONFIG`), so the enemy is usually in the player's sight.
+   */
+  enemyNearbyRange: 10,
 });

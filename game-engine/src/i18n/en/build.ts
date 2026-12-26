@@ -38,6 +38,7 @@ export const build = {
   limit: (count: number): string => `Maximum ${count}`,
   buildTip: (name: string, key: string, cost: string): string => `${name} (${key}): ${cost}`,
   wallLine: (pieces: number): string => `Wall: ${pieces} ${plural('en', pieces, { one: 'piece', many: 'pieces' })}`,
+  wallRepairs: (count: number): string => `${count} ${plural('en', count, { one: 'repair', many: 'repairs' })}`,
   facing: {
     directions: { north: 'North', east: 'East', south: 'South', west: 'West' } as Record<Facing, string>,
     line: (direction: string, auto: boolean): string => `Facing ${direction}${auto ? ' (auto)' : ''}`,
