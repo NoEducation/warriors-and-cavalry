@@ -144,7 +144,7 @@ export class Game {
 
   /** Dismiss the game menu before the online result screen is shown. */
   public closeMatchMenu(): void {
-    this.input.technology.close();
+    this.input.closePanels();
     this.menu.stop();
   }
 
@@ -275,7 +275,7 @@ export class Game {
     this.updateFog(dt);
     if (this.closeUp !== (this.rig.viewDistance <= GAME_CONFIG.detailDistance)) this.onResize();
     if (!this.lockstep && this.world.finished) {
-      this.input.technology.close();
+      this.input.closePanels();
       this.end.frame(this.world, this.rig, time, this.texts,
         () => Effect.runFork(this.loadMap(this.world.map.seed)), this.exit, (won) => this.audio.finale(won));
       this.rig.followGround((x, z) => groundHeightAt(this.world.map, x, z), dt);
@@ -298,6 +298,7 @@ export class Game {
     this.reachRings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);
     this.input.buildings.update(this.world);
     this.input.technology.update(this.world);
+    this.input.army.update(this.world);
     this.widgets.status.update(this.world);
     this.widgets.map.update(this.world, this.sight, time);
     this.widgets.fpsDisplay.addFrame(dt, time);

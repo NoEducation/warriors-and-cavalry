@@ -1,4 +1,4 @@
-// The tools a player can pick from the build bar, in bar order, and the category tabs they are grouped under.
+// The tools a player can pick, the build bar's in bar order, and the category tabs those are grouped under.
 import { ObjectKind } from '../sim/object-kind';
 import type { TextPick } from '../i18n/messages';
 import type { IconName } from './icons';
@@ -22,7 +22,7 @@ export interface BuildCategoryEntry {
   readonly icon: IconName;
 }
 
-/** One build bar button: its label, keyboard key (`KeyboardEvent.code`), tool, icon and, for buildings, its category. */
+/** One tool: its label, keyboard key (`KeyboardEvent.code`), tool, icon and, for buildings, its category. */
 export interface BuildToolEntry {
   readonly label: TextPick;
   readonly key: string;
@@ -39,6 +39,12 @@ export const BUILD_CATEGORIES: readonly BuildCategoryEntry[] = Object.freeze([
   { id: BuildCategory.Town, label: (m) => m.build.categories.town, icon: 'town' },
 ]);
 
+/** Demolish: chosen from the action menu, so it has no category and no button on the build bar. */
+export const DEMOLISH_TOOL: BuildToolEntry = Object.freeze<BuildToolEntry>({
+  label: (m) => m.build.tools.demolish, icon: 'demolish', key: 'KeyX', tool: { type: 'demolish' },
+});
+
+/** Every tool with a key: the build bar's buildings, then Demolish. */
 export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
   {
     label: (m) => m.build.tools.keep,
@@ -145,7 +151,7 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     tool: { type: 'build', kind: ObjectKind.Armourer },
     category: BuildCategory.Industry,
   },
-  { label: (m) => m.build.tools.demolish, icon: 'demolish', key: 'KeyX', tool: { type: 'demolish' } },
+  DEMOLISH_TOOL,
 ]);
 
 /** The key a button shows for `code`: `8` for `Digit8`, `X` for `KeyX`. */

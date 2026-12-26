@@ -1,4 +1,4 @@
-// The technology tree's wiring: opening it from the build bar or with U, starting research, and telling the player
+// The technology tree's wiring: opening it from the action menu or with U, starting research, and telling the player
 // when some is finished.
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';

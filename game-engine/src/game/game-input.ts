@@ -12,7 +12,9 @@ import type { Sight } from '../sim/sight';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import type { Hud } from '../ui/hud';
+import { ActionMenu } from '../ui/action-menu';
 import { SelectionSummary } from '../ui/selection-summary';
+import { ArmyInput } from './army-input';
 import { BuildingInput } from './building-input';
 import { BuildController } from './build-controller';
 import { BuildInput, type MapClickTarget } from './build-input';
@@ -66,6 +68,8 @@ export class GameInput {
   public readonly buildings: BuildingInput;
   /** The technology tree; refresh it every frame. */
   public readonly technology: TechnologyInput;
+  /** The army summary; refresh it every frame. */
+  public readonly army: ArmyInput;
   private readonly selectionInput: SelectionInput;
   private readonly selectionSummary: SelectionSummary;
   private readonly cameraDragInput: CameraDragInput;
@@ -106,7 +110,14 @@ export class GameInput {
       placeOf: targets.placeOf,
       onMessage: message,
     });
-    this.buildInput = new BuildInput(builder, buildBarRoot, window, pointer, () => this.mapClickTarget(), targets.texts, () => this.technology.show());
+    const actions = new ActionMenu(parent, targets.texts, {
+      onTechnology: () => this.technology.show(),
+      onArmy: () => this.army.toggle(),
+      onDemolish: () => this.buildInput.toggleDemolish(),
+    });
+    this.buildInput = new BuildInput(builder, buildBarRoot, window, pointer, () => this.mapClickTarget(), targets.texts, actions);
+    // After the others, so Escape first drops the tool and the selection.
+    this.army = new ArmyInput(parent, window, targets.currentWorld, targets.texts, (open) => actions.setArmyOpen(open));
     this.cameraDragInput = new CameraDragInput(pointer, rig);
     this.timeInput = new TimeInput(window, runner);
     this.listenToCanvas(canvas);
@@ -117,7 +128,13 @@ export class GameInput {
     this.buildInput.resetForNewMap();
     this.selectionInput.resetForNewMap();
     this.wallTargetHover.reset();
+    this.closePanels();
+  }
+
+  /** Closes the technology tree and the army summary. Call on a new map and when the match ends. */
+  public closePanels(): void {
     this.technology.close();
+    this.army.close();
   }
 
   /** Forgets dead selected soldiers and shows how many of each kind are selected. Call once per frame, after ticking. */

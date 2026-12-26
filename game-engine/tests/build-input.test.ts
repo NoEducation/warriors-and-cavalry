@@ -3,6 +3,7 @@ import { LocalInbox } from '../src/multiplayer/local-inbox';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BuildController } from '../src/game/build-controller';
 import { BuildInput } from '../src/game/build-input';
+import { ActionMenu } from '../src/ui/action-menu';
 import { Pointer } from '../src/input/pointer';
 import { Economy } from '../src/sim/economy';
 import { GameMap } from '../src/sim/game-map';
@@ -89,7 +90,9 @@ function setup(): Setup {
   const pointer = new Pointer(canvas as unknown as HTMLCanvasElement);
   const bar = new FakeElement() as unknown as HTMLElement;
   const cursor: { tile: TileCoord | null } = { tile: START };
-  const input = new BuildInput(builder, bar, keys, pointer, () => ({ world, tile: cursor.tile }), new Translator('en').scope(), () => {});
+  const texts = new Translator('en').scope();
+  const actions = new ActionMenu(bar, texts, { onTechnology: () => {}, onArmy: () => {}, onDemolish: () => {} });
+  const input = new BuildInput(builder, bar, keys, pointer, () => ({ world, tile: cursor.tile }), texts, actions);
   keys.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Digit8' })); // the Wall tool
   return { world, canvas, keys, builder, input, cursor };
 }
@@ -170,6 +173,14 @@ describe('BuildInput wall drags', () => {
     s.canvas.dispatchEvent(pointerEvent('pointermove', -1, 0, 85));
     expect(s.builder.isWallDragging).toBe(false);
     expect(s.world.objectCount).toBe(0);
+  });
+
+  it('switches demolition on and off from the action menu', () => {
+    const s = setup();
+    s.input.toggleDemolish();
+    expect(s.builder.tool?.type).toBe('demolish');
+    s.input.toggleDemolish();
+    expect(s.builder.tool).toBeNull();
   });
 
   it('leaves demolition behind when loading a new map', () => {

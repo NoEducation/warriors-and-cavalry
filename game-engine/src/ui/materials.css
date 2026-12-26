@@ -25,11 +25,11 @@
   text-shadow: 0 2px 2px var(--black);
 }
 /* Feather the map just outside the frame. Leave all text and icons sharp. */
-:is(#buildbar, #hud, #resources, .minimap, .opening-panel, .selection-summary, .facing-panel) {
+:is(#buildbar, #hud, #resources, .minimap, .opening-panel, .selection-summary, .facing-panel, .action-menu) {
   backdrop-filter: none;
   isolation: isolate;
 }
-:is(#buildbar, #hud, #resources, .minimap, .opening-panel, .selection-summary, .facing-panel)::before {
+:is(#buildbar, #hud, #resources, .minimap, .opening-panel, .selection-summary, .facing-panel, .action-menu)::before {
   content: '';
   position: absolute;
   inset: -10px;
@@ -110,7 +110,7 @@
   max-height: calc(100dvh - 60px);
   overflow: auto;
 }
-.building-panel { max-height: calc(100dvh - var(--tray-height) - 70px); }
+.building-panel { max-height: calc(100dvh - var(--side-base) - 60px); }
 #loading { z-index: 5; }
 #error:not([hidden]) { color: var(--parchment); background: var(--timber); font: 20px var(--serif); }
 @media (max-width: 1240px) {
