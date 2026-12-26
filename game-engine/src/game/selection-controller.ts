@@ -1,15 +1,17 @@
 // The player's selected soldiers: picking them by click or box, and turning a right-click into an order command.
 import type { TextPick } from '../i18n/messages';
 import { VoiceCue } from '../audio/sound-cue';
-import { isPlayerSlot } from '../sim/owner';
 import { ALL_SEEN, type Sight } from '../sim/sight';
-import { isSiege, UNIT_KIND_LIST, type UnitKind } from '../sim/unit-kind';
+import { UNIT_KIND_LIST, type UnitKind } from '../sim/unit-kind';
+import type { Stance } from '../sim/stance';
+import type { UnitView } from '../sim/unit-view';
 import type { SelectedCount } from '../ui/selection-summary';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
 import type { SubmitResult } from '../multiplayer/command-inbox';
 import type { CommandSender } from './command-sender';
-import { nearestEnemyUnit, nearestUnit } from './unit-pick';
+import { attackTargetAt } from './attack-target';
+import { nearestUnit } from './unit-pick';
 
 /** Lets a soldier of `kind` answer with `cue`. */
 export type SoldierVoice = (kind: UnitKind, cue: VoiceCue) => void;
@@ -72,35 +74,43 @@ export class SelectionController {
   }
 
   /**
-   * Right-click priority is a direct unit hit, an enemy structure, a nearby enemy, then a move.
-   * Returns null without a selection.
+   * A right click on `tile` with the enemy `aimed` at under the cursor, if any: attacks what `attackTargetAt` finds
+   * there (the same the highlight shows), else moves. Returns null without a selection.
    */
-  public orderAt(world: World, tile: TileCoord): SubmitResult | null {
+  public orderAt(world: World, tile: TileCoord, aimed: UnitView | null = null): SubmitResult | null {
     if (this.ids.size === 0) return null;
     const unitIds = this.selected;
-    const sight = this.sight();
-    const enemy = nearestEnemyUnit(world, tile, world.homeSlot, sight);
-    const { tx, ty } = tile;
-    const standing = world.objectAt(tx, ty);
-    const building = standing && sight.knows(standing) ? standing : undefined;
-    const owner = building?.owner;
-    const direct = enemy && enemy.tx === tx && enemy.ty === ty;
-    // Siege groups can target the structure even when a defender occupies the clicked tile.
-    const siege = direct && building && unitIds.some((id) => {
-      const unit = world.unitById(id);
-      return unit && isSiege(unit.kind);
-    });
-    if ((!direct || siege) && building && isPlayerSlot(owner) && owner !== world.homeSlot && world.buildingHitPoints(building.id)) {
-      const result = this.send(world, { type: 'orderAttack', unitIds, targetObjectId: building.id });
-      return this.voiced(world, VoiceCue.Attack, result, (m) => m.hud.attackOrder(m.names.objects[building.kind]));
+    const target = attackTargetAt(world, unitIds, tile, aimed, this.sight());
+    if (target?.building) {
+      const { id, kind } = target.building;
+      const result = this.send(world, { type: 'orderAttack', unitIds, targetObjectId: id });
+      return this.voiced(world, VoiceCue.Attack, result, (m) => m.hud.attackOrder(m.names.objects[kind]));
     }
-    if (enemy) {
-      const kind = enemy.kind;
-      const result = this.send(world, { type: 'orderAttack', unitIds, targetUnitId: enemy.id });
+    if (target) {
+      const { id, kind } = target.unit;
+      const result = this.send(world, { type: 'orderAttack', unitIds, targetUnitId: id });
       return this.voiced(world, VoiceCue.Attack, result, (m) => m.hud.attackOrder(m.names.units[kind]));
     }
+    const { tx, ty } = tile;
     const result = this.send(world, { type: 'orderMove', unitIds, tx, ty });
     return this.voiced(world, VoiceCue.Move, result, (m) => m.hud.moveOrder(tx, ty));
+  }
+
+  /** Gives the selected soldiers `stance`; null without a selection. */
+  public setStance(world: World, stance: Stance): SubmitResult | null {
+    return this.ids.size === 0 ? null : this.send(world, { type: 'setStance', unitIds: this.selected, stance });
+  }
+
+  /** The stance all selected soldiers of `world` share; null when they differ or none is selected. */
+  public stance(world: World): Stance | null {
+    let shared: Stance | null = null;
+    for (const id of this.ids) {
+      const stance = world.unitById(id)?.stance;
+      if (stance === undefined) continue;
+      if (shared !== null && stance !== shared) return null;
+      shared = stance;
+    }
+    return shared;
   }
 
   /** Has the first selected soldier answer `cue` when the order `result` was taken; returns `result`. */

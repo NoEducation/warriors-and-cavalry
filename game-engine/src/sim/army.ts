@@ -15,6 +15,7 @@ import { RaidSchedule, type RaidView, waveArchers, waveEvent, waveSize } from '.
 import { RaidSpawner } from './raid-spawner';
 import { RaiderBrain } from './raider-brain';
 import { SoldierBrain } from './soldier-brain';
+import { StanceBrain } from './stance-brain';
 import { StepWalker } from './step-walker';
 import { Training, type TrainingQueueView } from './training';
 import { Unit } from './unit';
@@ -22,7 +23,7 @@ import { type Owner, RAIDERS } from './owner';
 import { trainedAt, UnitKind, UNIT_KINDS } from './unit-kind';
 import type { UnitView } from './unit-view';
 import { UnitWalks } from './unit-walks';
-import type { CommandFailure, OrderCommand, OrderSuccess, TrainingCommand, TrainUnitSuccess } from './world-command';
+import type { CommandFailure, OrderCommand, OrderSuccess, StanceCommand, TrainingCommand, TrainUnitSuccess } from './world-command';
 
 /** Soldier totals for the UI: one slot's living soldiers, and the soldier limit. */
 export interface SoldierSummary {
@@ -69,7 +70,7 @@ export class Army {
     const walks = new UnitWalks(world, walker, field);
     this.orders = new ArmyOrders(world, this.byId);
     const breach = new Breach(world, walker);
-    this.soldierBrain = new SoldierBrain(field, walks, breach);
+    this.soldierBrain = new SoldierBrain(field, walks, breach, new StanceBrain(field, walks, this.buildings));
     const ground = { units: this.byId, buildings: this.buildings };
     this.raiderBrain = new RaiderBrain(field, walks, breach, ground);
     this.spawner = new RaidSpawner(world, walks.raiderWalkClass, breach);
@@ -191,6 +192,11 @@ export class Army {
   /** Gives `slot`'s soldiers a `move` or `attack` order; see `ArmyOrders.apply`. */
   public order(command: OrderCommand, slot: Owner): OrderSuccess | CommandFailure {
     return this.orders.apply(command, slot);
+  }
+
+  /** Changes how `slot`'s soldiers behave on their own; see `ArmyOrders.setStance`. */
+  public setStance(command: StanceCommand, slot: Owner): OrderSuccess | CommandFailure {
+    return this.orders.setStance(command, slot);
   }
 
   /** Where a move order to (tx, ty) would send `slot`'s soldiers `unitIds`; see `ArmyOrders.moveSpots`. */

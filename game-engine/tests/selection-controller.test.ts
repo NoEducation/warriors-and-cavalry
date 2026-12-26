@@ -56,6 +56,28 @@ describe('SelectionController', () => {
     ]);
   });
 
+  it('gives the selected soldiers a stance, and tells the one they share', () => {
+    const world = combatWorld();
+    const [a, b] = [5, 7].map((tx) => world.spawnUnit(0, UnitKind.Spearman, tx, 5).id);
+    const selection = new SelectionController(senderFor(new LocalInbox()));
+    expect([selection.setStance(world, 'stand'), selection.stance(world)]).toEqual([null, null]);
+    selection.select(world, [a], false);
+    expect(selection.setStance(world, 'raze')).toEqual({ ok: true, ordered: 1 });
+    expect(selection.stance(world)).toBe('raze');
+    selection.select(world, [b], true);
+    expect(selection.stance(world)).toBeNull();
+  });
+
+  it('attacks the enemy aimed at, wherever the ground under the cursor is', () => {
+    const world = combatWorld();
+    const mine = world.spawnUnit(0, UnitKind.Spearman, 5, 5).id;
+    const foe = world.spawnUnit(RAIDERS, UnitKind.Spearman, 20, 20);
+    const selection = new SelectionController(senderFor(new LocalInbox()));
+    selection.select(world, [mine], false);
+    selection.orderAt(world, { tx: 20, ty: 16 }, foe);
+    expect(world.unitById(mine)).toMatchObject({ order: 'attack', target: { type: 'unit', id: foe.id } });
+  });
+
   it('selects a soldier by clicking it, adds with shift, and clears on an empty click', () => {
     const world = combatWorld();
     const a = world.spawnUnit(0, UnitKind.Spearman, 5, 5).id;

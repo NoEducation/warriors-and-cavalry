@@ -1,6 +1,7 @@
 // The army's part of the world checksum: hit points, units, training queues and the raid schedule.
 import { feedInt32, feedTiles } from './checksum-feed';
 import { TARGET_TYPES, UNIT_ORDERS, type UnitView } from './unit-view';
+import { STANCES } from './stance';
 import type { World } from './world';
 
 /**
@@ -31,7 +32,8 @@ export function feedArmy(hash: number, world: World): number {
 /**
  * Everything a later tick reads of unit `u`: id, owner, kind, hit points, tx, ty, nextTx, nextTy, step progress,
  * step ticks, path index, the tiles still ahead on its path, walk mode, cooldown, order index, target type index
- * (-1 for none) and id, last strike tick, wait ticks, move tile, chase tile, ignored id and ticks, breach id, its level when above 0, and its army's skills when it has any.
+ * (-1 for none) and id, last strike tick, wait ticks, move tile, chase tile, ignored id and ticks, breach id, its level when above 0, its army's skills when it has any, and when they are
+ * not the usual ones its stance (index plus 100) and its attacker's id and ticks.
  */
 function feedUnit(hash: number, u: UnitView): number {
   const fields = [u.id, u.owner, u.kind, u.hitPoints, u.tx, u.ty, u.nextTx, u.nextTy, u.stepProgress, u.stepTicks, u.pathIndex];
@@ -44,5 +46,7 @@ function feedUnit(hash: number, u: UnitView): number {
   if (u.level > 0) hash = feedInt32(hash, u.level);
   const { toughness, arms } = u.skills;
   if (toughness + arms > 0) hash = feedInt32(feedInt32(hash, toughness), arms);
+  if (u.stance !== 'defensive') hash = feedInt32(hash, 100 + STANCES.indexOf(u.stance));
+  if (u.attackerId > 0) hash = feedInt32(feedInt32(hash, u.attackerId), u.attackerTicks);
   return hash;
 }

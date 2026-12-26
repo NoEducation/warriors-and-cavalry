@@ -1,24 +1,25 @@
 // One tick of a player soldier: walking to its move tile, attacking its named enemy unit or building (breaking through
-// the walls in the way), or standing and fighting.
+// the walls in the way), or acting on its own by its stance.
 import type { Battlefield, TargetPlace } from './battlefield';
 import type { Breach } from './breach';
+import type { StanceBrain } from './stance-brain';
 import type { Unit } from './unit';
-import { isRanged } from './unit-kind';
 import type { UnitWalks } from './unit-walks';
 
 export class SoldierBrain {
-  /** Soldiers fighting on `field`, walking with `walks`, breaking through with `breach`. Create once per world. */
+  /** Soldiers fighting on `field`, walking with `walks`, breaking through with `breach`, on their own acting by `stances`. Create once per world. */
   public constructor(
     private readonly field: Battlefield,
     private readonly walks: UnitWalks,
     private readonly breach: Breach,
+    private readonly stances: StanceBrain,
   ) {}
 
   /** Advances the player soldier `unit` by one tick of its order. Call once per tick per living soldier, by id. */
   public tick(unit: Unit): void {
     if (unit.order === 'move') this.move(unit);
     else if (unit.order === 'attack') this.attack(unit);
-    else this.stand(unit);
+    else this.stances.tick(unit);
   }
 
   /**
@@ -66,6 +67,7 @@ export class SoldierBrain {
       unit.setBreach(next);
       if (this.pursueBuilding(unit, next)) return;
     }
+    if (unit.stance === 'raze') unit.ignoreBuilding(goalId);
     this.giveUp(unit);
   }
 
@@ -81,32 +83,4 @@ export class SoldierBrain {
     this.walks.halt(unit);
     unit.setOrder('idle', null);
   }
-
-  /**
-   * Fights what comes near: a Spearman goes for the nearest enemy unit in sight it may strike (only within reach for a
-   * while after one was out of every way), a shooter only shoots the nearest in reach and never walks on its own (so
-   * archers stay on the walls). With no enemy unit, either strikes an enemy peasant in reach but never walks after one.
-   * With none it stands.
-   */
-  private stand(unit: Unit): void {
-    const chases = !isRanged(unit.kind) && unit.ignoreTicks === 0;
-    const sight = unit.stats.sight;
-    const kept = unit.target ? this.field.place(unit.target) : null;
-    const walksAfter = chases && unit.target?.type === 'unit';
-    const keep =
-      kept && unit.target && (walksAfter ? this.field.canStrike(unit, kept) && distanceOk(unit, kept, sight) : this.field.inReach(unit, kept));
-    if (!keep || unit.target?.type === 'peasant') unit.setTarget(this.field.nearestEnemy(unit, false, chases ? sight : 'reach') ?? this.field.nearestEnemy(unit, true, 'reach'));
-    const target = unit.target;
-    const place = target ? this.field.place(target) : null;
-    if (!target || !place) return this.walks.halt(unit);
-    if (this.walks.pursue(unit, target, place) === 'noWay') {
-      unit.ignoreTarget();
-      this.walks.halt(unit);
-    }
-  }
-}
-
-/** True when `place` is within `range` of where `unit` stands. */
-function distanceOk(unit: Unit, place: { tx: number; ty: number }, range: number): boolean {
-  return Math.max(Math.abs(place.tx - unit.tx), Math.abs(place.ty - unit.ty)) <= range;
 }

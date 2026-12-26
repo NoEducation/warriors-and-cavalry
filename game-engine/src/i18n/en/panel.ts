@@ -1,4 +1,5 @@
 // The building panel and its training section, in English.
+import type { Stance } from '../../sim/stance';
 import { plural } from '../plural';
 
 export const panel = {
@@ -41,4 +42,12 @@ export const panel = {
   selected: (count: number): string => `Selected: ${count} ${plural('en', count, { one: 'soldier', many: 'soldiers' })}`,
   /** One line of the selection panel: `unit` is the kind's name. */
   selectedKind: (unit: string, count: number): string => `${unit} ×${count}`,
+  /** What selected soldiers do without an order: the button's name and what it means. */
+  stances: {
+    aggressive: { name: 'Aggressive', hint: 'Go after every enemy they notice and stay where the fight ends' },
+    defensive: { name: 'Defensive', hint: 'Fight enemies near their post, then return to it' },
+    stand: { name: 'Stand ground', hint: 'Never move; strike only enemies in reach' },
+    raze: { name: 'Raze buildings', hint: 'Tear down one enemy building after another' },
+  } satisfies Record<Stance, { name: string; hint: string }> as Record<Stance, { name: string; hint: string }>,
+  stancesDiffer: 'Different stances',
 };

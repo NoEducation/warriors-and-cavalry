@@ -36,4 +36,11 @@ export const panel: Messages['panel'] = {
   soldiers: (count) => `Żołnierze ${count}`,
   selected: (count) => `Wybrano żołnierzy: ${count}`,
   selectedKind: (unit, count) => `${unit} ×${count}`,
+  stances: {
+    aggressive: { name: 'Agresywnie', hint: 'Ruszają na każdego zauważonego wroga i zostają tam, gdzie skończy się walka' },
+    defensive: { name: 'Obronnie', hint: 'Walczą z wrogami w pobliżu posterunku, potem na niego wracają' },
+    stand: { name: 'Trzymaj pozycję', hint: 'Nie ruszają się; biją tylko wrogów w zasięgu' },
+    raze: { name: 'Burz budynki', hint: 'Niszczą wrogie budynki jeden po drugim' },
+  },
+  stancesDiffer: 'Różne postawy',
 };

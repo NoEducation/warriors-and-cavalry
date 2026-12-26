@@ -2,7 +2,8 @@
 import { POPULATION_CONFIG } from './population-config';
 import { type ArmySkills, NO_SKILLS } from './army-skills';
 import type { TileCoord } from './tile-coord';
-import type { Owner } from './owner';
+import { isPlayerSlot, type Owner } from './owner';
+import { type Stance, STANCE_CONFIG } from './stance';
 import type { UnitKind, UnitKindInfo } from './unit-kind';
 import { unitStats } from './unit-levels';
 import type { StrikeAim, UnitOrder, UnitTarget, UnitView } from './unit-view';
@@ -37,6 +38,9 @@ export class Unit implements UnitView, Walker {
   public ignoreId = 0;
   public ignoreTicks = 0;
   public breachId = 0;
+  public stance: Stance = 'defensive';
+  public attackerId = 0;
+  public attackerTicks = 0;
 
   /** How far its kind had been improved for its owner; see `improve`. */
   public level: number;
@@ -109,16 +113,56 @@ export class Unit implements UnitView, Walker {
     return this.stepTicks === 0 && this.pathIndex >= this.path.length;
   }
 
-  /** Gives it a new order (and target), dropping its walk, any wait, its chase tile and its breach. */
+  /** Gives it a new order (and target), dropping its walk, any wait, its chase tile, its breach and who hit it. Idle, it takes up its post where it stands. */
   public setOrder(order: UnitOrder, target: UnitTarget | null, moveTx = this.moveTx, moveTy = this.moveTy): void {
     this.order = order;
     this.target = target;
     this.moveTx = moveTx;
     this.moveTy = moveTy;
+    if (order === 'idle') this.takePost();
+    this.attackerId = this.attackerTicks = 0;
     this.waitTicks = 0;
     this.chaseTx = this.chaseTy = -1;
     this.breachId = 0;
     this.startWalk(NO_TILES, this.walkMode);
+  }
+
+  /** Makes the tile it stands on (or is stepping onto) its post: where a defensive soldier returns to. */
+  public takePost(): void {
+    this.moveTx = this.nextTx;
+    this.moveTy = this.nextTy;
+  }
+
+  /**
+   * Changes how it behaves on its own. A razing soldier taken off that stance also drops the building it is attacking,
+   * since it may have picked that itself.
+   */
+  public setStance(stance: Stance): void {
+    if (this.stance === 'raze' && stance !== 'raze' && this.target?.type === 'building') this.setOrder('idle', null);
+    this.stance = stance;
+  }
+
+  /** Remembers that the unit `id` hit it; the one before stays remembered unless it is `gone`. Raiders remember nobody. */
+  public hitBy(id: number, gone: boolean): void {
+    if (!isPlayerSlot(this.owner) || (this.attackerId !== 0 && this.attackerId !== id && !gone)) return;
+    this.attackerId = id;
+    this.attackerTicks = STANCE_CONFIG.attackerTicks;
+  }
+
+  /** True for a while after it gave up chasing somebody it could not get to. */
+  public get gaveUpChase(): boolean {
+    return this.ignoreTicks > 0 && this.ignoreId > 0;
+  }
+
+  /** True for a while after it gave up on building `id`; see `ignoreBuilding`. */
+  public skipsBuilding(id: number): boolean {
+    return this.ignoreTicks > 0 && this.ignoreId === -id;
+  }
+
+  /** Skips building `id` for the retry wait. Kept as a negative id, so it is never taken for a unit's. */
+  public ignoreBuilding(id: number): void {
+    this.ignoreId = -id;
+    this.ignoreTicks = this.retryWait();
   }
 
   /** Forgets the chase tile, so its next pursuit searches its way again (after it stopped to fight something else). */
@@ -157,10 +201,11 @@ export class Unit implements UnitView, Walker {
     this.lastStrikeTick = tick;
   }
 
-  /** Counts its cooldown and its ignore time down by one tick. Call once per tick before it acts. */
+  /** Counts its cooldown, its ignore time and its memory of who hit it down by one tick. Call once per tick before it acts. */
   public countDown(): void {
     if (this.cooldown > 0) this.cooldown--;
     if (this.ignoreTicks > 0 && --this.ignoreTicks === 0) this.ignoreId = 0;
+    if (this.attackerTicks > 0 && --this.attackerTicks === 0) this.attackerId = 0;
   }
 
   /** After a failed search: waits `retryTicks` plus `id % retrySpread` ticks before searching again. */

@@ -463,6 +463,7 @@ export class World {
       case 'orderMove':
       case 'orderAttack':
         return this.army.order(command, slot);
+      case 'setStance': return this.army.setStance(command, slot);
       default: return { ok: false, reason: 'UnknownCommand' };
     }
   }

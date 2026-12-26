@@ -1,6 +1,7 @@
 // A small health bar over every damaged unit and building: a dark back with a coloured fill for what is left.
 import * as THREE from 'three';
 import { wallScale, walkLift } from '../sim/stand-height';
+import type { MapObject } from '../sim/map-object';
 import { OBJECT_KINDS } from '../sim/object-kind';
 import { RAIDERS } from '../sim/owner';
 import { ALL_SEEN, type Sight } from '../sim/sight';
@@ -29,6 +30,14 @@ export const HEALTH_BAR_CONFIG = Object.freeze({
   friend: 0x6cc04a,
   foe: 0xd8442f,
 });
+
+/** How high above its floor the health bar of the building `object` hangs; marks over a building start from it too. */
+export function buildingBarHeight(world: World, object: MapObject): number {
+  const { width, height } = OBJECT_KINDS[object.kind];
+  if (!isWall(object.kind)) return HEALTH_BAR_CONFIG.buildingHeight * Math.max(width, height);
+  const hp = world.buildingHitPoints(object.id) ?? { current: 1, max: 1 };
+  return (walkLift(object.kind, 0, 0) || THIN_WALL_SIZES.height) * wallScale(hp) + HEALTH_BAR_CONFIG.buildingHeight;
+}
 
 export class HealthBars implements WorldLayer {
   /** Add this to the scene; the back and fill meshes (`health-back`, `health-fill`). */
@@ -64,9 +73,7 @@ export class HealthBars implements WorldLayer {
       const hp = world.buildingHitPoints(object.id);
       if (!hp || hp.current >= hp.max || !this.sight.seesObject(object)) continue;
       const { width, height } = OBJECT_KINDS[object.kind];
-      const lift = isWall(object.kind)
-        ? (walkLift(object.kind, 0, 0) || THIN_WALL_SIZES.height) * wallScale(hp) + HEALTH_BAR_CONFIG.buildingHeight
-        : HEALTH_BAR_CONFIG.buildingHeight * Math.max(width, height);
+      const lift = buildingBarHeight(world, object);
       this.feet.set(object.tx + width / 2, floorHeight(world.map, object.kind, object.tx, object.ty) + lift, object.ty + height / 2);
       this.add(this.feet, width * HEALTH_BAR_CONFIG.buildingShare, hp.current / hp.max, true);
     }
