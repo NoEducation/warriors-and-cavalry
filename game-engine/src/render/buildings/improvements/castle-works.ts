@@ -58,15 +58,19 @@ export function addSpike(shape: ShapeBuilder, x: number, y: number, z: number, h
   shape.add(new THREE.ConeGeometry(0.03, height, 5).translate(x, y + height / 2, z), C.iron);
 }
 
-/** A Wall's improvements on its open `sides`: a buttress on each, then bands of dressed stone tied with iron. */
+/** The height of the plain wall's core, which the measures of the improvements are given for. */
+const WALL_CORE = 1.13;
+
+/** A wall's improvements on its open `sides`: a buttress on each, then bands of dressed stone tied with iron; as high up as its `core` is tall. */
 export function addWallWorks(shape: ShapeBuilder, core: BoxSpec, sides: readonly Facing[], level: number): void {
+  const up = core.y1 / WALL_CORE;
   sides.forEach((side, i) => {
     const frame = faceFrame(core, side);
-    if (level >= 1) addButtress(shape, frame, { along: 0.5, width: 0.32, top: 0.82, foot: 0.2, head: 0.075 }, SALT + i * 10);
+    if (level >= 1) addButtress(shape, frame, { along: 0.5, width: 0.32, top: 0.82 * up, foot: 0.2, head: 0.075 }, SALT + i * 10);
     if (level < 2) return;
-    addBand(shape, frame, 0.9, 1.02, 0.075, 2, C.dressedStone, SALT + 100 + i * 10);
-    addBand(shape, frame, 0.34, 0.42, 0.07, 2, C.dressedStone, SALT + 200 + i * 10);
-    addStuds(shape, frame, 0.96, 0.075, 3);
+    addBand(shape, frame, 0.9 * up, 0.9 * up + 0.12, 0.075, 2, C.dressedStone, SALT + 100 + i * 10);
+    addBand(shape, frame, 0.34 * up, 0.34 * up + 0.08, 0.07, 2, C.dressedStone, SALT + 200 + i * 10);
+    addStuds(shape, frame, 0.9 * up + 0.06, 0.075, 3);
   });
 }
 

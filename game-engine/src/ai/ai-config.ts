@@ -45,6 +45,8 @@ export interface LevelProfile {
   readonly flanks: boolean;
   /** Whether it rings its Keep with walls, a Gate and two Towers (`CastleAdvisor`) and posts Archers on them. */
   readonly walls: boolean;
+  /** Whether it upgrades its Keep and researches high walls to raise a finished ring (`wallUpgrade`). */
+  readonly betterWalls: boolean;
 }
 
 const K = ObjectKind;
@@ -130,6 +132,7 @@ export const AI_CONFIG: Readonly<{
       rebuildDelayTicks: 1200,
       flanks: false,
       walls: true,
+      betterWalls: false,
     }),
     medium: Object.freeze({
       thinkTicks: 20,
@@ -154,6 +157,7 @@ export const AI_CONFIG: Readonly<{
       rebuildDelayTicks: 0,
       flanks: false,
       walls: true,
+      betterWalls: true,
     }),
     hard: Object.freeze({
       thinkTicks: 10,
@@ -179,6 +183,7 @@ export const AI_CONFIG: Readonly<{
       rebuildDelayTicks: 0,
       flanks: true,
       walls: true,
+      betterWalls: true,
     }),
   }),
   siteTriesPerThink: 400,

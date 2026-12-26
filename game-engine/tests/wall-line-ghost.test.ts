@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BuildingMeshFactory } from '../src/render/building-mesh-factory';
 import { WallLineGhost } from '../src/render/wall-line-ghost';
 import { GameMap } from '../src/sim/game-map';
+import { ObjectKind } from '../src/sim/object-kind';
 import { resources } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
 import type { WallLinePreview } from '../src/sim/wall-builder';
@@ -21,6 +22,7 @@ function flatWorld(): World {
 function rowPreview(ty: number, placeable: readonly boolean[]): WallLinePreview {
   const placedCount = placeable.filter(Boolean).length;
   return {
+    kind: ObjectKind.Wall,
     tiles: placeable.map((_, tx) => ({ tx, ty })),
     placeable,
     placedCount,

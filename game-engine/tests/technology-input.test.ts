@@ -103,7 +103,7 @@ describe('the technology tree dialog', () => {
     input.update(world);
     expect(panels.map((p) => p.hidden)).toEqual([true, true, true, false]);
     expect(tabs.map((t) => t.attributes['aria-selected'])).toEqual(['false', 'false', 'false', 'true']);
-    expect(node(Technology.ButtressedWalls).attributes['aria-pressed']).toBe('true');
+    expect(node(Technology.HighWalls).attributes['aria-pressed']).toBe('true');
   });
 
   it('follows the language', () => {
@@ -127,7 +127,7 @@ describe('the effect of a technology in words', () => {
   });
 
   it('compares the health of castle pieces and describes the great gate', () => {
-    expect(words(Technology.ButtressedWalls)).toEqual(['Wall, health: 150 → 225']);
+    expect(words(Technology.ButtressedWalls)).toEqual(['Wall, health: 150 → 225', 'Low wall, health: 80 → 120', 'Great wall, health: 300 → 450']);
     expect(words(Technology.GreatGatehouse)).toEqual(['New building: Great gate', 'Size in tiles: 2 × 2', 'Health: 600']);
   });
 

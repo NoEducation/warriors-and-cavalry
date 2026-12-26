@@ -28,7 +28,7 @@ describe('building owner', () => {
 
   it('wall pieces belong to slot 0', () => {
     const world = playingWorld();
-    world.apply({ type: 'placeWallLine', fromTx: 40, fromTy: 40, toTx: 42, toTy: 40 });
+    world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 40, fromTy: 40, toTx: 42, toTy: 40 });
     expect(world.objectAt(41, 40)?.owner).toBe(0);
   });
 });

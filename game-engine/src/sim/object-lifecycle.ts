@@ -19,6 +19,7 @@ import type { Realms } from './realms';
 import type { Structures } from './structures';
 import type { Stumps } from './stumps';
 import type { WallSite } from './wall-builder';
+import type { WallKind } from './wall-kind';
 import type { ObjectCommandResult, PlacementCheck, WorldChange } from './world-command';
 
 /** The parts of a world that follow its objects, in the order they are told about a change. */
@@ -105,6 +106,35 @@ export class ObjectLifecycle implements WallSite {
     (stage === 0 ? realm.upgradedKeeps : realm.gothicKeeps).add(objectId);
     listeners.notify({ type: 'upgraded', object });
     return { ok: true, object };
+  }
+
+  /** The object on tile (tx, ty), if any. */
+  public objectAt(tx: number, ty: number): MapObject | undefined {
+    return this.parts.index.objectAt(tx, ty);
+  }
+
+  /** Whether `slot` may now raise its standing `wall` to `kind`: that is researched, and no enemy is near. Does not look at resources. */
+  public canRaiseWall(wall: MapObject, kind: WallKind, slot: Owner): PlacementCheck {
+    if (!this.parts.realms.of(slot)?.research.canBuild(kind)) return { ok: false, reason: 'NotResearched' };
+    const footprint = Footprint.of(wall.kind, wall.tx, wall.ty);
+    return enemyNearby(this.parts.army.units(), footprint, slot) ? { ok: false, reason: 'EnemyNearby' } : { ok: true };
+  }
+
+  /**
+   * Turns the standing `wall` into one of `kind`, whole and at its owner's researched level, keeping its id, so soldiers stay on it.
+   * Skips the building rules and the cost: `WallBuilder` has seen to both.
+   */
+  public raiseWall(wall: MapObject, kind: WallKind): void {
+    const { index, realms, structures, army, listeners } = this.parts;
+    const { level: _, ...plain } = wall;
+    const level = realms.ownerOf(wall)?.research.buildingLevel(kind) ?? 0;
+    const object: MapObject = Object.freeze({ ...plain, kind, ...(level > 0 ? { level } : {}) });
+    index.replace(object);
+    structures.added(object);
+    realms.removed(wall);
+    realms.added(object);
+    army.buildingImproved(object);
+    listeners.notify({ type: 'upgraded', object });
   }
 
   /** Raises every standing building of `kinds` owned by `slot` to `level`; one captured at a higher level keeps it. Call when a technology is finished. */

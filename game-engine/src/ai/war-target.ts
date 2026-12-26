@@ -3,13 +3,14 @@ import type { MapObject } from '../sim/map-object';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import type { UnitView } from '../sim/unit-view';
+import { WALK_WALLS } from '../sim/wall-kind';
 import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
 import { centreOf } from './rally-point';
 import type { RealmSnapshot } from './realm-snapshot';
 
 /** Kinds that guard a gathering building: an enemy one within `AI_CONFIG.exposedRadius` tiles makes it not exposed. */
-const GUARDS: readonly ObjectKind[] = Object.freeze([ObjectKind.Wall, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower]);
+const GUARDS: readonly ObjectKind[] = Object.freeze([...WALK_WALLS, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower]);
 
 /** Max of |dx|, |dy| between the footprints of `a` and `b` (0 when they touch or overlap). */
 function footprintGap(a: MapObject, b: MapObject): number {

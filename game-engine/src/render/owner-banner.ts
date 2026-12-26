@@ -4,6 +4,7 @@ import { ObjectKind } from '../sim/object-kind';
 import type { KeepStage } from '../sim/keep-stage';
 import type { Owner } from '../sim/owner';
 import { STAND_HEIGHTS } from '../sim/stand-height';
+import { WALL_KINDS } from '../sim/wall-kind';
 import { playerPalette } from './player-colors';
 
 /** Banner sizes in world units; frozen, tune by editing the source. */
@@ -18,7 +19,7 @@ export const OWNER_BANNER_CONFIG = Object.freeze({
 });
 
 /** Kinds that carry no banner: wall pieces and stairs, too many and too small to need one. */
-const NO_BANNER: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Stairs];
+const NO_BANNER: readonly ObjectKind[] = [...WALL_KINDS, ObjectKind.Stairs];
 
 export class OwnerBanner {
   /**

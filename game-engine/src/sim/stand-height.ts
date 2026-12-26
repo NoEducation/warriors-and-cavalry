@@ -6,11 +6,14 @@ import { type KeepStage, keepStage } from './keep-stage';
 import type { MapObject } from './map-object';
 import type { HitPoints } from './structures';
 import { ObjectKind } from './object-kind';
+import { isWall } from './wall-kind';
 
 /** Heights of the walks above a building's floor, in world units; frozen, tune by editing the source. */
 export const STAND_HEIGHTS = Object.freeze({
-  /** The wall walk of a wall (stairs climb to it). */
+  /** The walks of the low wall, the wall and the great wall (stairs climb to them). */
+  lowWallWalk: 0.7,
   wallWalk: 1.2,
+  greatWallWalk: 1.7,
   /** The top of a tower, inside its parapet. */
   towerTop: 2.55,
   /** The roof of the keep's corner tower: its 2 x 2 tiles at the keep's lowest corner. */
@@ -42,7 +45,9 @@ function keepLift(onTower: boolean, stage: KeepStage): number {
 
 /** The height of the walk a building of `kind` has on its tile (dx, dy) from its corner, above its floor; 0 for none. */
 export function walkLift(kind: ObjectKind, dx: number, dy: number, stage: KeepStage = 0): number {
+  if (kind === ObjectKind.LowWall) return STAND_HEIGHTS.lowWallWalk;
   if (kind === ObjectKind.Wall) return STAND_HEIGHTS.wallWalk;
+  if (kind === ObjectKind.GreatWall) return STAND_HEIGHTS.greatWallWalk;
   if (kind === ObjectKind.Tower) return STAND_HEIGHTS.towerTop;
   if (kind === ObjectKind.Keep) return keepLift(stage > 0 && dx <= 1 && dy <= 1, stage);
   return 0;
@@ -56,7 +61,7 @@ export function standHeight(ground: StandGround, tx: number, ty: number): number
   const object = ground.objectAt(tx, ty);
   const lift = object ? walkLift(object.kind, tx - object.tx, ty - object.ty, keepStage(object)) : 0;
   if (!object || lift === 0) return ground.map.tileHeight(tx, ty);
-  const scale = object.kind === ObjectKind.Wall ? wallScale(ground.buildingHitPoints?.(object.id)) : 1;
+  const scale = isWall(object.kind) ? wallScale(ground.buildingHitPoints?.(object.id)) : 1;
   return floorOf(ground.map, object) + lift * scale;
 }
 

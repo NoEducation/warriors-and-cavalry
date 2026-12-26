@@ -40,6 +40,7 @@ import type { UnitKind } from './unit-kind';
 import type { UnitView } from './unit-view';
 import type { WalkClass } from './walk-rules';
 import { WallBuilder, type WallLinePreview } from './wall-builder';
+import type { WallKind } from './wall-kind';
 import { Wildlife } from './wildlife';
 import { WorldArmyHost } from './world-army-host';
 import {
@@ -422,12 +423,12 @@ export class World {
   }
 
   /**
-   * What a `placeWallLine` command from `from` to `to` would build and repair now: its tiles, which get work, and the cost.
+   * What a `placeWallLine` command for walls of `kind` from `from` to `to` would build, raise and repair now: its tiles, which get work, and the cost.
    * Changes nothing; the command does exactly this work. Checked as `slot` (the home slot by default). Call
    * per frame for the drag ghost.
    */
-  public previewWallLine(from: TileCoord, to: TileCoord, slot: number = this.homeSlot): WallLinePreview {
-    return this.walls.preview(from, to, slot);
+  public previewWallLine(kind: WallKind, from: TileCoord, to: TileCoord, slot: number = this.homeSlot): WallLinePreview {
+    return this.walls.preview(kind, from, to, slot);
   }
 
   /**

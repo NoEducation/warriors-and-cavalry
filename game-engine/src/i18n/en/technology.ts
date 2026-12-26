@@ -35,6 +35,8 @@ const names: Readonly<Record<Technology, string>> = {
   [Technology.KeepCladding]: 'Stone cladding',
   [Technology.IronboundKeep]: 'Ironbound keep',
   [Technology.GothicKeep]: 'Gothic masonry',
+  [Technology.HighWalls]: 'High walls',
+  [Technology.GreatWalls]: 'Great walls',
 };
 
 const about: Readonly<Record<Technology, string>> = {
@@ -71,6 +73,8 @@ const about: Readonly<Record<Technology, string>> = {
   [Technology.KeepCladding]: 'Bands of squared stone cover the old rubble walls.',
   [Technology.IronboundKeep]: 'Iron bands hold the walls together and take the force out of every blow.',
   [Technology.GothicKeep]: 'Pointed arches, flying buttresses and coloured glass: the masons can rebuild your upgraded keep as a gothic castle.',
+  [Technology.HighWalls]: 'Lets you build full walls: stronger, and soldiers stand higher on them. Draw one over a low wall to raise it.',
+  [Technology.GreatWalls]: 'Lets you build great walls: the tallest and strongest, on a sloped foot. Draw one over a lower wall to raise it.',
 };
 
 export const technology = {

@@ -27,7 +27,7 @@ function dist(ax: number, ay: number, bx: number, by: number): number {
 function wallRing(world: World, x0: number, y0: number, x1: number, y1: number): void {
   const sides: [number, number, number, number][] = [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]];
   for (const [fromTx, fromTy, toTx, toTy] of sides) {
-    const result = world.apply({ type: 'placeWallLine', fromTx, fromTy, toTx, toTy });
+    const result = world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx, fromTy, toTx, toTy });
     if (!result.ok) throw new Error(`wall line failed: ${result.reason}`);
   }
 }
@@ -122,7 +122,7 @@ describe('Wildlife', () => {
     const goals = new AnimalGoals(world);
     run(world, 1);
     runUntil(world, () => deer.stepTicks === 0 && deer.pathIndex >= deer.path.length, 400);
-    place(world, ObjectKind.Wall, deer.tx, deer.ty);
+    place(world, ObjectKind.LowWall, deer.tx, deer.ty);
     runUntil(world, () => goals.walkClass(deer.tx, deer.ty) === WalkClass.Ground && deer.stepTicks === 0, 100);
   });
 
@@ -137,7 +137,7 @@ describe('Wildlife', () => {
     const line = across
       ? { fromTx: next.tx, fromTy: next.ty - 3, toTx: next.tx, toTy: next.ty + 3 }
       : { fromTx: next.tx - 3, fromTy: next.ty, toTx: next.tx + 3, toTy: next.ty };
-    expect(world.apply({ type: 'placeWallLine', ...line }).ok).toBe(true);
+    expect(world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, ...line }).ok).toBe(true);
     const before = { tx: deer.goalTx, ty: deer.goalTy };
     let blockedFor = 0;
     let searched = false;
@@ -257,7 +257,7 @@ describe('Wildlife', () => {
       world.spawnAnimal(AnimalKind.Wolf, 23, 22, wolf.id);
       run(world, 300);
       place(world, ObjectKind.Hovel, 14, 14);
-      world.apply({ type: 'placeWallLine', fromTx: 4, fromTy: 20, toTx: 16, toTy: 20 });
+      world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 4, fromTy: 20, toTx: 16, toTy: 20 });
       run(world, 1200);
       return [...world.animals()].map((a: AnimalView) => [a.tx, a.ty, a.nextTx, a.nextTy]);
     };

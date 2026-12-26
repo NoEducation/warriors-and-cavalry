@@ -111,12 +111,12 @@ describe('Barracks training', () => {
     // The ring of tiles round the Barracks (2..6) is the only land left; cover it with walls.
     const walls = [];
     for (let t = 2; t <= 6; t++) {
-      walls.push(world.apply({ type: 'placeWallLine', fromTx: 2, fromTy: t, toTx: 2, toTy: t }));
-      walls.push(world.apply({ type: 'placeWallLine', fromTx: 6, fromTy: t, toTx: 6, toTy: t }));
+      walls.push(world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 2, fromTy: t, toTx: 2, toTy: t }));
+      walls.push(world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 6, fromTy: t, toTx: 6, toTy: t }));
     }
     for (let t = 3; t <= 5; t++) {
-      world.apply({ type: 'placeWallLine', fromTx: t, fromTy: 2, toTx: t, toTy: 2 });
-      world.apply({ type: 'placeWallLine', fromTx: t, fromTy: 6, toTx: t, toTy: 6 });
+      world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: t, fromTy: 2, toTx: t, toTy: 2 });
+      world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: t, fromTy: 6, toTx: t, toTy: 6 });
     }
     expect(world.accessTiles(barracks.id)).toEqual([]);
     train(world, barracks.id);

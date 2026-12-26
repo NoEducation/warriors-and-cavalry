@@ -1,7 +1,7 @@
 // Player-facing text for every reason a command can fail, in the player's language. No DOM.
 import type { FailureReason } from '../i18n/en/failures';
 import type { TextPick } from '../i18n/messages';
-import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
 import { ResourceKind } from '../sim/resource-kind';
 import { TECHNOLOGIES } from '../sim/technology';
 import { type UnitKind, UNIT_KINDS } from '../sim/unit-kind';
@@ -46,7 +46,7 @@ export function commandFailureText(world: World, command: WorldCommand, reason: 
     case 'placeBuilding':
       return cannotBuild(buildFailureText(world, command.kind, reason));
     case 'placeWallLine':
-      return cannotBuild(buildFailureText(world, ObjectKind.Wall, reason));
+      return cannotBuild(buildFailureText(world, command.kind, reason));
     case 'demolish':
       return cannotDemolish(demolishFailureText(reason));
     case 'research': {

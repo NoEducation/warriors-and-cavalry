@@ -28,7 +28,7 @@ function attack(world: World, ids: readonly number[], objectId: number): void {
 /** A closed ring of slot-1 wall from (96, 91) to (100, 95) around its Barracks, with no gate. */
 function ring(world: World): void {
   for (const [fx, fy, tx, ty] of [[96, 91, 100, 91], [100, 92, 100, 95], [96, 95, 99, 95], [96, 92, 96, 94]]) {
-    const r = world.apply({ type: 'placeWallLine', fromTx: fx, fromTy: fy, toTx: tx, toTy: ty }, 1);
+    const r = world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: fx, fromTy: fy, toTx: tx, toTy: ty }, 1);
     if (!r.ok) throw new Error(`wall failed: ${r.reason}`);
   }
 }
@@ -36,7 +36,7 @@ function ring(world: World): void {
 /** `ring`, but with a slot-1 Gate at (98, 91) in its north side instead of a wall piece. */
 function ringWithGate(world: World): number {
   for (const [fx, fy, tx, ty] of [[96, 91, 97, 91], [99, 91, 100, 91], [100, 92, 100, 95], [96, 95, 99, 95], [96, 92, 96, 94]]) {
-    const r = world.apply({ type: 'placeWallLine', fromTx: fx, fromTy: fy, toTx: tx, toTy: ty }, 1);
+    const r = world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: fx, fromTy: fy, toTx: tx, toTy: ty }, 1);
     if (!r.ok) throw new Error(`wall failed: ${r.reason}`);
   }
   const gate = world.apply({ type: 'placeBuilding', kind: ObjectKind.Gate, tx: 98, ty: 91 }, 1);

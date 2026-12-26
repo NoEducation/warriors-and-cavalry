@@ -20,7 +20,7 @@ describe('commandFailureText', () => {
   });
 
   it('words a wall line, a demolition, training and an order', () => {
-    const wall = { type: 'placeWallLine', fromTx: 1, fromTy: 1, toTx: 3, toTy: 1 } as const;
+    const wall = { type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 1, fromTy: 1, toTx: 3, toTy: 1 } as const;
     expect(commandFailureText(world, wall, 'NotEnoughResources')(EN)).toBe('Cannot build: not enough stone');
     expect(commandFailureText(world, { type: 'demolish', objectId: 4 }, 'UnknownObject')(EN)).toBe('Cannot demolish: nothing here');
     expect(commandFailureText(world, { type: 'demolish', objectId: 4 }, 'UnknownObject')(PL)).toBe('Nie można zburzyć: nic tu nie ma');

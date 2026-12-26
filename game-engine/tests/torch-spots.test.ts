@@ -5,8 +5,9 @@ import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
 const BUILDINGS = Object.values(ObjectKind).filter((kind) => OBJECT_KINDS[kind].buildable);
 
 describe('torchSpots', () => {
-  it('gives every kind of building at least one torch', () => {
+  it('gives every kind of building but a thin wall at least one torch', () => {
     for (const kind of BUILDINGS) {
+      if (kind === ObjectKind.ThinWall) continue;
       expect(torchSpots({ kind, tx: 0, ty: 0 }, ['north']).length, `kind ${kind}`).toBeGreaterThan(0);
     }
   });

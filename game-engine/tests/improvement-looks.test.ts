@@ -7,6 +7,7 @@ import { UnitLayer } from '../src/render/unit-layer';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
 import { TECHNOLOGIES, TECHNOLOGY_LIST } from '../src/sim/technology';
 import { UnitKind } from '../src/sim/unit-kind';
+import { isWall } from '../src/sim/wall-kind';
 import { EN } from '../src/i18n/messages';
 import { combatWorld, run } from './combat-world';
 
@@ -33,7 +34,7 @@ describe('the look of improvements', () => {
         const before = factory.create(kind, undefined, {}, undefined, 0, effect.level - 1);
         const after = factory.create(kind, undefined, {}, undefined, 0, effect.level);
         // Walls stand by the hundred, so theirs is lean, and buttresses stand out past the tile.
-        const wall = kind === ObjectKind.Wall;
+        const wall = isWall(kind);
         const reach = wall ? 0.2 : EPSILON;
         expect(triangles(after)).toBeGreaterThan(triangles(before) + (wall ? 50 : 100));
         expect(triangles(after)).toBeLessThanOrEqual(8000);

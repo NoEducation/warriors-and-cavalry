@@ -35,7 +35,7 @@ describe('attackTarget for assaults and raids', () => {
     const world = warWorld();
     place(world, ObjectKind.Hovel, 42, 42);
     place(world, ObjectKind.WoodcutterHut, 45, 28);
-    place(world, ObjectKind.Wall, 49, 28); // 3 tiles from the hut's footprint (45..46)
+    place(world, ObjectKind.LowWall, 49, 28); // 3 tiles from the hut's footprint (45..46)
     const farm = place(world, ObjectKind.WheatFarm, 35, 62);
     expect(pick(world, { tx: 60, ty: 30 }, true)).toBe(farm);
   });
@@ -51,7 +51,7 @@ describe('attackTarget for assaults and raids', () => {
     const world = warWorld();
     const hovel = place(world, ObjectKind.Hovel, 42, 42);
     const hut = place(world, ObjectKind.WoodcutterHut, 45, 28);
-    place(world, ObjectKind.Wall, 49, 28);
+    place(world, ObjectKind.LowWall, 49, 28);
     expect(hut).toBeGreaterThan(0);
     expect(pick(world, centre, true)).toBe(hovel);
   });

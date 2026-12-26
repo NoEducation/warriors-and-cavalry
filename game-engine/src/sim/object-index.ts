@@ -6,6 +6,7 @@ import type { MapObject } from './map-object';
 import { isGate, ObjectKind } from './object-kind';
 import { canCrossTerrain } from './terrain-slope';
 import type { TileCoord } from './tile-coord';
+import { hasWallWalk } from './wall-kind';
 import { isGroundLevel, WalkClass } from './walk-rules';
 
 export class ObjectIndex {
@@ -44,7 +45,7 @@ export class ObjectIndex {
     return id === 0 ? undefined : this.byId.get(id);
   }
 
-  /** Swaps the stored object with `next`'s id for `next` (same footprint; a capture changes only its owner). */
+  /** Swaps the stored object with `next`'s id for `next` (same footprint; a capture changes only its owner, a raised wall its kind). */
   public replace(next: MapObject): void {
     if (!this.byId.has(next.id)) throw new RangeError(`no object ${next.id}`);
     this.byId.set(next.id, next);
@@ -67,7 +68,7 @@ export class ObjectIndex {
 
   /**
    * What tile (tx, ty) is to a walker: Blocked outside the map, on water, cliffs, peaks and under most buildings; Ground when free or
-   * under a tree or stump; Stairs under stairs and gates (a gate in a wall leads up onto it); Top (the wall walk) under a wall; Lookout under a tower;
+   * under a tree or stump; Stairs under stairs and gates (a gate in a wall leads up onto it); Top (the wall walk) under a wall that has one (a thin wall is Blocked); Lookout under a tower;
    * KeepRoof under a keep, KeepDoor on its two tiles behind the door.
    */
   public walkClass(tx: number, ty: number): WalkClass {
@@ -80,7 +81,7 @@ export class ObjectIndex {
     if (kind === ObjectKind.Stairs || isGate(kind)) return WalkClass.Stairs;
     if (kind === ObjectKind.Tower) return WalkClass.Lookout;
     if (object?.kind === ObjectKind.Keep) return isKeepDoor(tx - object.tx, ty - object.ty) ? WalkClass.KeepDoor : WalkClass.KeepRoof;
-    return kind === ObjectKind.Wall ? WalkClass.Top : WalkClass.Blocked;
+    return hasWallWalk(kind) ? WalkClass.Top : WalkClass.Blocked;
   }
 
   /** The walkable tiles sharing an edge with object `objectId`, row by row; [] for an unknown id. */

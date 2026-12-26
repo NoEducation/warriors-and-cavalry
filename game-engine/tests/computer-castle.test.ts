@@ -13,12 +13,13 @@ import type { TileCoord } from '../src/sim/tile-coord';
 import type { Unit } from '../src/sim/unit';
 import { UnitKind } from '../src/sim/unit-kind';
 import type { UnitView } from '../src/sim/unit-view';
+import { hasWallWalk, WALK_WALLS } from '../src/sim/wall-kind';
 import type { World } from '../src/sim/world';
 import type { WorldCommand } from '../src/sim/world-command';
 import { aiWorld, keepReachesBorder, runWithComputers } from './ai-world';
 import { openSlot } from './match-world';
 
-const CASTLE: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.Tower];
+const CASTLE: readonly ObjectKind[] = [...WALK_WALLS, ObjectKind.Gate, ObjectKind.Tower];
 
 /** A sink that applies every command at once through a `LocalInbox` and records slot 1's. */
 class RecordingInbox implements CommandSink {
@@ -42,6 +43,11 @@ function owned(world: World, kind: ObjectKind): number {
   return [...world.objects()].filter((o) => o.owner === 1 && o.kind === kind).length;
 }
 
+/** How many walls of any height slot 1 owns. */
+function ownedWalls(world: World): number {
+  return WALK_WALLS.reduce((sum, kind) => sum + owned(world, kind), 0);
+}
+
 /** Slot 1's gathering buildings. */
 function gatherers(world: World): number {
   return [...world.objects()].filter((o) => o.owner === 1 && OBJECT_KINDS[o.kind].gathering).length;
@@ -62,7 +68,7 @@ function standing(world: World, ring: WallRing): boolean {
  */
 function standingRing(world: World): WallRing | null {
   const own = [...world.objects()].filter((o) => o.owner === 1);
-  const lines = own.filter((o) => o.kind === ObjectKind.Wall || o.kind === ObjectKind.Gate);
+  const lines = own.filter((o) => hasWallWalk(o.kind) || o.kind === ObjectKind.Gate);
   const gate = own.find((o) => o.kind === ObjectKind.Gate);
   const towers = own.filter((o) => o.kind === ObjectKind.Tower).map((o) => ({ tx: o.tx, ty: o.ty }));
   if (gate === undefined || towers.length !== 2) return null;
@@ -83,7 +89,7 @@ function hardUntilRing(world: World, player: ComputerPlayer, inbox: LocalInbox):
     if (ring !== null && standing(world, ring)) return ring;
   }
   const stone = world.economyOf(1)!.amount(ResourceKind.Stone);
-  throw new Error(`no ring by ${world.tickCount}: stone ${stone}, walls ${owned(world, ObjectKind.Wall)}`);
+  throw new Error(`no ring by ${world.tickCount}: stone ${stone}, walls ${ownedWalls(world)}`);
 }
 
 /** The walkable tile inside `ring` nearest its north-west corner. */
@@ -140,7 +146,7 @@ describe('the Hard computer castle', () => {
     const ring = hardUntilRing(world, player, inbox);
     const south = world.objectAt(Math.floor((ring.x0 + ring.x1) / 2), ring.y1)!;
     const tower = world.objectAt(ring.towers[0]!.tx, ring.towers[0]!.ty)!;
-    expect([south.kind, tower.kind]).toEqual([ObjectKind.Wall, ObjectKind.Tower]);
+    expect([south.kind, tower.kind]).toEqual([ObjectKind.LowWall, ObjectKind.Tower]);
     for (const lost of [south, tower]) {
       expect(world.apply({ type: 'demolish', objectId: lost.id }, 1)).toMatchObject({ ok: true });
     }
@@ -156,7 +162,7 @@ describe('the Hard computer castle', () => {
       const inbox = new RecordingInbox();
       runWithComputers(world, inbox, [new ComputerPlayer(1, peaceful(level), 7)], 9000);
       expect(owned(world, ObjectKind.Barracks)).toBeGreaterThan(0);
-      expect(owned(world, ObjectKind.Wall)).toBeGreaterThan(0);
+      expect(ownedWalls(world)).toBeGreaterThan(0);
       expect(owned(world, ObjectKind.Gate)).toBe(1);
       expect(keepReachesBorder(world, 1)).toBe(true);
     }
@@ -220,8 +226,15 @@ describe('the Hard computer castle after a long peaceful game', () => {
     }
   });
 
-  it('builds every structure that needs no technology and delivers goods from the entire iron supply chain', () => {
+  it('upgrades its Keep, researches high walls and raises its whole ring to them', () => {
+    expect(owned(world, ObjectKind.LowWall)).toBe(0);
+    expect(owned(world, ObjectKind.Wall)).toBeGreaterThan(0);
+    expect(standing(world, ring)).toBe(true);
+  });
+
+  it('builds every structure that needs no technology, but for low walls it has raised and dividing walls, and delivers goods from the entire iron supply chain', () => {
     for (const kind of Object.values(ObjectKind)) {
+      if (kind === ObjectKind.LowWall || kind === ObjectKind.ThinWall) continue;
       if (OBJECT_KINDS[kind].buildable && technologyForBuilding(kind) === null) expect(owned(world, kind), `kind ${kind}`).toBeGreaterThan(0);
     }
     const economy = world.economyOf(1)!;

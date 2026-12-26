@@ -10,7 +10,7 @@ export const failures: Messages['failures'] = {
   cannotResearch: (why) => `Nie można opracować: ${why}`,
   unexplored: 'nikt jeszcze nie zbadał tych ziem',
   cannotOrder: 'Nie można wydać rozkazu: nie ma tam drogi',
-  wallPartial: (placed, total, shortfall) => `Mur: zbudowano ${placed} z ${total}, ${shortfall}`,
+  wallPartial: (wall, placed, total, shortfall) => `${wall}: zbudowano ${placed} z ${total}, ${shortfall}`,
   notEnough: {
     [ResourceKind.Wood]: 'za mało drewna',
     [ResourceKind.Stone]: 'za mało kamienia',

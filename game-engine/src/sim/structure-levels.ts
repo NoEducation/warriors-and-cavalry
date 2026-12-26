@@ -6,6 +6,8 @@ import { OBJECT_KINDS, ObjectKind } from './object-kind';
 /** Hit points at level 1, 2… of the kinds research strengthens; level 0 is `ObjectKindInfo.hitPoints`. */
 const LEVELS: Partial<Record<ObjectKind, readonly number[]>> = Object.freeze({
   [ObjectKind.Wall]: Object.freeze([225, 300]),
+  [ObjectKind.LowWall]: Object.freeze([120, 160]),
+  [ObjectKind.GreatWall]: Object.freeze([450, 600]),
   [ObjectKind.Gate]: Object.freeze([320]),
   [ObjectKind.Tower]: Object.freeze([550, 700]),
   [ObjectKind.Keep]: Object.freeze([900, 1200, 1200]),

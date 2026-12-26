@@ -13,7 +13,7 @@ import { warWorld } from './match-world';
 
 /** Slot 1's wall run of `owner-walk-class.test.ts`: walls (105..107, 108) and (109..110, 108), Gate (108, 108), Tower (111, 108), Stairs (109, 109). */
 function castle(world: World): { gate: number; tower: number } {
-  for (const [from, to] of [[105, 107], [109, 110]]) world.apply({ type: 'placeWallLine', fromTx: from, fromTy: 108, toTx: to, toTy: 108 }, 1);
+  for (const [from, to] of [[105, 107], [109, 110]]) world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: from, fromTy: 108, toTx: to, toTy: 108 }, 1);
   const at = (kind: ObjectKind, tx: number, ty: number): number => {
     const r = world.apply({ type: 'placeBuilding', kind, tx, ty }, 1);
     if (!r.ok || !('object' in r)) throw new Error('not placed');

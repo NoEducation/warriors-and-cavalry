@@ -9,6 +9,7 @@ import { standHeight } from '../src/sim/stand-height';
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/world';
 import { playingWorld, warWorld } from './match-world';
+import { knowWalls } from './know-walls';
 
 const SIZE = 16;
 
@@ -27,7 +28,7 @@ function banners(layer: BuildingLayer): THREE.Object3D[] {
 
 describe('BuildingLayer', () => {
   it('lowers only the attacked span and its walk, keeping it blocked until breached', () => {
-    const world = warWorld();
+    const world = knowWalls(warWorld(), 1);
     for (const tx of [98, 99]) {
       expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.Wall, tx, ty: 89 }, 1).ok).toBe(true);
     }
@@ -76,7 +77,7 @@ describe('BuildingLayer', () => {
 
   it('buildings carry a banner in a war match only', () => {
     const war = warWorld();
-    war.apply({ type: 'placeWallLine', fromTx: 34, fromTy: 34, toTx: 36, toTy: 34 });
+    war.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 34, fromTy: 34, toTx: 36, toTy: 34 });
     const layer = new BuildingLayer(war, new BuildingMeshFactory());
     expect(banners(layer)).toHaveLength(2); // Keep of each slot; no wall
     const raids = new BuildingLayer(playingWorld(), new BuildingMeshFactory());
@@ -135,8 +136,8 @@ describe('BuildingLayer', () => {
 
   it('turns a new Gate between two walls to the west and east of it north-south', () => {
     const world = flatWorld();
-    world.apply({ type: 'placeBuilding', kind: ObjectKind.Wall, tx: 4, ty: 5 });
-    world.apply({ type: 'placeBuilding', kind: ObjectKind.Wall, tx: 6, ty: 5 });
+    world.apply({ type: 'placeBuilding', kind: ObjectKind.LowWall, tx: 4, ty: 5 });
+    world.apply({ type: 'placeBuilding', kind: ObjectKind.LowWall, tx: 6, ty: 5 });
     const layer = new BuildingLayer(world, new BuildingMeshFactory());
     world.apply({ type: 'placeBuilding', kind: ObjectKind.Gate, tx: 5, ty: 5 });
     layer.update(world);

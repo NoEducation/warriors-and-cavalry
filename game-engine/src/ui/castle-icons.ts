@@ -64,6 +64,10 @@ export const CASTLE_ICONS = {
     path('M40 79V63Q41 55 48 50Q55 55 56 63V79Z', '#7d5d40') + path('M43 79V64Q44 58 48 54Q52 58 53 64V79Z', '#21160f')),
   tower: miniature(at(45, 4, PENNANT) + at(23, 24, turret, 1.3) + at(46, 80, arch, .67)),
   wall: miniature(curtain + at(42, 48, banner)),
+  thinWall: miniature(path('M8 62L14 58 90 46 90 50 14 63Z', '#ecd5ae') + at(14, 60, `<g transform="skewY(-9)">${masonry(76, 3)}</g>`) + path('M8 62L14 63V80L8 76Z', '#7d6249')),
+  lowWall: miniature(at(6, 62, `<g transform="skewY(11)">${masonry(16, 2)}${rect(0, 0, 16, 12, '#32181988')}</g>
+    <g transform="translate(16 3) skewY(-11)">${masonry(60, 2)}${rect(-2, -5, 64, 7, '#ecd5ae')}</g>`) + path('M4 58L64 45 84 44 22 60Z', '#967658')),
+  greatWall: miniature(at(6, 34, battlement(60, 7)) + path('M4 72L22 82 86 68 82 62 22 74 8 66Z', '#a08a6c') + at(24, 32, banner, .9) + at(58, 24, banner, .9)),
   gate: miniature(curtain + at(4, 45, turret + spire, .8) + at(61, 38, turret + spire, .8) +
     at(35, 77, arch, 1.25) + at(42, 25, banner, .7)),
   greatGate: miniature(at(18, 6, PENNANT) + at(70, 2, PENNANT) + at(8, 44, battlement(58, 6)) + at(2, 34, turret + spire, .95) +

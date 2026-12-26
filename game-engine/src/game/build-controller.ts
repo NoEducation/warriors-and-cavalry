@@ -1,11 +1,12 @@
 // Turns the selected build tool and clicked tile into World commands. No DOM, no three.js.
 import { autoFacing, type Facing, isTurnable, turnFacing } from '../sim/facing';
 import { Footprint } from '../sim/footprint';
-import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
 import type { PlacementPreview } from '../sim/placement-preview';
 import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { TileCoord } from '../sim/tile-coord';
 import type { WallLinePreview } from '../sim/wall-builder';
+import { isWall, type WallKind } from '../sim/wall-kind';
 import type { World } from '../sim/world';
 import type { SubmitResult } from '../multiplayer/command-inbox';
 import type { CommandSender } from './command-sender';
@@ -79,9 +80,10 @@ export class BuildController {
     this.chosenFacing = null;
   }
 
-  /** Starts a wall drag at `tile` when the Wall tool is selected and `tile` is not null. Call on a left press. */
+  /** Starts a wall drag at `tile` when a wall tool is selected and `tile` is not null. Call on a left press. */
   public startWallDrag(tile: TileCoord | null): void {
-    if (tile && this.isWallTool()) this.wallDrag = new WallDrag({ tx: tile.tx, ty: tile.ty });
+    const kind = this.wallTool();
+    if (tile && kind !== null) this.wallDrag = new WallDrag(kind, { tx: tile.tx, ty: tile.ty });
   }
 
   /**
@@ -101,12 +103,12 @@ export class BuildController {
   public finishWallDrag(world: World, tile: TileCoord | null): SubmitResult | null {
     const drag = this.wallDrag;
     if (!drag) return null;
-    const { start } = drag;
+    const { kind, start } = drag;
     const end = tile ?? drag.end;
     this.cancelWallDrag();
     if (!this.sight().explored(end.tx, end.ty) || !this.sight().explored(start.tx, start.ty)) return this.refuseUnexplored();
-    const result = this.send(world, { type: 'placeWallLine', fromTx: start.tx, fromTy: start.ty, toTx: end.tx, toTy: end.ty });
-    this.reportWallLine(world, result);
+    const result = this.send(world, { type: 'placeWallLine', kind, fromTx: start.tx, fromTy: start.ty, toTx: end.tx, toTy: end.ty });
+    this.reportWallLine(world, kind, result);
     return result;
   }
 
@@ -121,7 +123,7 @@ export class BuildController {
   }
 
   /**
-   * Where the selected building would go on `tile` of `world`; `ok` only when it fits there (the Wall tool: or repairs the wall there) and its cost can be paid.
+   * Where the selected building would go on `tile` of `world`; `ok` only when it fits there (a wall tool: or raises or repairs the wall there) and its cost can be paid.
    * Null without a build tool or tile. Call per frame.
    */
   public preview(world: World, tile: TileCoord | null): PlacementPreview | null {
@@ -134,12 +136,12 @@ export class BuildController {
   }
 
   /**
-   * Applies the selected tool to `tile` of `world`; null when there is no tool or tile, and with the Wall tool (its
+   * Applies the selected tool to `tile` of `world`; null when there is no tool or tile, and with a wall tool (its
    * release builds instead). Reports failures through `onMessage`. Call on a left click on the map.
    */
   public click(world: World, tile: TileCoord | null): SubmitResult | null {
     const tool = this.currentTool;
-    if (!tile || !tool || this.isWallTool()) return null;
+    if (!tile || !tool || this.wallTool() !== null) return null;
     if (tool.type === 'build') {
       if (!this.isExplored(tool.kind, tile)) return this.refuseUnexplored();
       const facing = isTurnable(tool.kind) ? (this.chosenFacing ?? undefined) : undefined;
@@ -155,9 +157,9 @@ export class BuildController {
     return result;
   }
 
-  /** Whether a click would build `kind` on `tile`, or with the Wall tool repair the wall there, and can be paid. */
+  /** Whether a click would build `kind` on `tile`, or with a wall tool raise or repair the wall there, and can be paid. */
   private fits(world: World, kind: ObjectKind, tile: TileCoord): boolean {
-    if (kind === ObjectKind.Wall) return world.previewWallLine(tile, tile).placeable[0] === true;
+    if (isWall(kind)) return world.previewWallLine(kind, tile, tile).placeable[0] === true;
     return world.canPlace(kind, tile.tx, tile.ty).ok && world.economy.canAfford(OBJECT_KINDS[kind].cost);
   }
 
@@ -173,14 +175,14 @@ export class BuildController {
   }
 
   /** Tells the player why a wall line failed, or how much of it the stone covered when it was not all built. */
-  private reportWallLine(world: World, result: SubmitResult): void {
+  private reportWallLine(world: World, kind: WallKind, result: SubmitResult): void {
     if (!result.ok) {
-      this.onMessage(cannotBuild(buildFailureText(world, ObjectKind.Wall, result.reason)));
+      this.onMessage(cannotBuild(buildFailureText(world, kind, result.reason)));
     } else if ('unpaid' in result && result.unpaid > 0) {
-      const shortfall = buildFailureText(world, ObjectKind.Wall, 'NotEnoughResources');
+      const shortfall = buildFailureText(world, kind, 'NotEnoughResources');
       const done = result.placed + result.repaired;
       const total = done + result.unpaid;
-      this.onMessage((m) => m.failures.wallPartial(done, total, shortfall(m)));
+      this.onMessage((m) => m.failures.wallPartial(m.names.objects[kind], done, total, shortfall(m)));
     }
   }
 
@@ -188,7 +190,8 @@ export class BuildController {
     return autoFacing(kind, tile.tx, tile.ty, (x, y) => world.objectAt(x, y)?.kind);
   }
 
-  private isWallTool(): boolean {
-    return this.currentTool?.type === 'build' && this.currentTool.kind === ObjectKind.Wall;
+  /** The kind of wall the selected tool draws, or null for any other tool. */
+  private wallTool(): WallKind | null {
+    return this.currentTool?.type === 'build' && isWall(this.currentTool.kind) ? this.currentTool.kind : null;
   }
 }

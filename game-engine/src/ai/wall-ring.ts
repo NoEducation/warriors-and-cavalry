@@ -146,7 +146,7 @@ export class WallRing {
     if (longest > WALL_LINE_CONFIG.maxTiles) return false;
     let trees = 0;
     for (const t of this.tiles()) {
-      if (placeableInPeace(world, ObjectKind.Wall, t.tx, t.ty, slot) || ownPiece(world, slot, t.tx, t.ty)) continue;
+      if (placeableInPeace(world, ObjectKind.LowWall, t.tx, t.ty, slot) || ownPiece(world, slot, t.tx, t.ty)) continue;
       if (!wallAfterClearing(world, slot, t.tx, t.ty) || ++trees > AI_CONFIG.wallTreeTiles) return false;
     }
     for (const t of this.towers) {

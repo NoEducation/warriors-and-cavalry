@@ -14,7 +14,7 @@ export const failures = {
   /** After `Cannot build:`, for ground under the fog of war. */
   unexplored: 'nobody has scouted this land yet',
   cannotOrder: 'Cannot order: no way there',
-  wallPartial: (placed: number, total: number, shortfall: string): string => `Wall: ${placed} of ${total} built, ${shortfall}`,
+  wallPartial: (wall: string, placed: number, total: number, shortfall: string): string => `${wall}: ${placed} of ${total} built, ${shortfall}`,
   notEnough: {
     [ResourceKind.Wood]: 'not enough wood',
     [ResourceKind.Stone]: 'not enough stone',

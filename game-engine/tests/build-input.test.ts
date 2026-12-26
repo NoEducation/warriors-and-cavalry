@@ -13,6 +13,7 @@ import type { TileCoord } from '../src/sim/tile-coord';
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/world';
 import { Translator } from '../src/i18n/translator';
+import { knowWalls } from './know-walls';
 
 const LEFT = 0;
 const RIGHT = 2;
@@ -83,7 +84,7 @@ interface Setup {
 function setup(): Setup {
   const tiles = new Uint8Array(SIZE * SIZE).fill(TileType.Grass);
   const map = new GameMap(SIZE, SIZE, 1, new Float32Array((SIZE + 1) * (SIZE + 1)), tiles);
-  const world = new World(map, new Economy(resources(0, 100, 0)));
+  const world = knowWalls(new World(map, new Economy(resources(0, 100, 0))));
   const canvas = new FakeCanvas();
   const keys = new EventTarget();
   const builder = new BuildController(() => {}, senderFor(new LocalInbox()));

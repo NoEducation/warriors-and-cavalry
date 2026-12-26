@@ -3,6 +3,7 @@ import { facesNorthSouth, type Facing } from '../sim/facing';
 import type { MapObject } from '../sim/map-object';
 import { Footprint } from '../sim/footprint';
 import { isGate, OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import { WALK_WALLS } from '../sim/wall-kind';
 import type { World } from '../sim/world';
 import { TOWER_WALL_GAP } from './buildings/tower-shape';
 import type { WallJoins } from './buildings/castle-parts';
@@ -16,7 +17,7 @@ const SIDES: ReadonlyArray<readonly [Facing, number, number]> = [
 ];
 
 /** Kinds whose model can reach past its tile to a Tower. */
-export const JOINING_KINDS: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.GreatGate];
+export const JOINING_KINDS: readonly ObjectKind[] = [...WALK_WALLS, ObjectKind.Gate, ObjectKind.GreatGate];
 
 /**
  * The joins of `object` in `world`: on every side whose neighbour is a Tower, the Tower's wall gap. A Gate joins only

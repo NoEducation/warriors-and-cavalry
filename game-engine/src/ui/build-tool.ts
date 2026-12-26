@@ -82,10 +82,31 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     category: BuildCategory.Food,
   },
   {
+    label: (m) => m.build.tools.thinWall,
+    icon: 'thinWall',
+    key: 'Digit4',
+    tool: { type: 'build', kind: ObjectKind.ThinWall },
+    category: BuildCategory.Castle,
+  },
+  {
+    label: (m) => m.build.tools.lowWall,
+    icon: 'lowWall',
+    key: 'Digit5',
+    tool: { type: 'build', kind: ObjectKind.LowWall },
+    category: BuildCategory.Castle,
+  },
+  {
     label: (m) => m.build.tools.wall,
     icon: 'wall',
     key: 'Digit8',
     tool: { type: 'build', kind: ObjectKind.Wall },
+    category: BuildCategory.Castle,
+  },
+  {
+    label: (m) => m.build.tools.greatWall,
+    icon: 'greatWall',
+    key: 'KeyH',
+    tool: { type: 'build', kind: ObjectKind.GreatWall },
     category: BuildCategory.Castle,
   },
   {

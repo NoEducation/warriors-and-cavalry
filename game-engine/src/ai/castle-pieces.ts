@@ -1,9 +1,10 @@
 // Which castle pieces a slot owns where (Walls, Gates and Towers of its wall ring), and where one could stand.
 import { ObjectKind } from '../sim/object-kind';
+import { WALK_WALLS } from '../sim/wall-kind';
 import type { World } from '../sim/world';
 
 /** The kinds a ring is built of. */
-const CASTLE_KINDS: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower];
+const CASTLE_KINDS: readonly ObjectKind[] = [...WALK_WALLS, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower];
 
 /** True when tile (tx, ty) holds a Wall, Gate or Tower of `slot`. */
 export function ownPiece(world: World, slot: number, tx: number, ty: number): boolean {

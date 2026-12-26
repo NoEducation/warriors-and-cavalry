@@ -5,6 +5,7 @@ import { FACINGS } from './facing';
 import { ObjectKind } from './object-kind';
 import { TECHNOLOGY_LIST } from './technology';
 import { UNIT_KIND_LIST } from './unit-kind';
+import { WALL_KINDS } from './wall-kind';
 
 /** A whole number a command may carry: tile coordinates, object, unit and slot ids (safe integers, no NaN). */
 const Whole = Schema.Int;
@@ -28,6 +29,7 @@ const Repair = Schema.Struct({ type: Schema.Literal('repair'), objectId: Whole }
 
 const PlaceWallLine = Schema.Struct({
   type: Schema.Literal('placeWallLine'),
+  kind: Schema.Literals(WALL_KINDS),
   fromTx: Whole,
   fromTy: Whole,
   toTx: Whole,

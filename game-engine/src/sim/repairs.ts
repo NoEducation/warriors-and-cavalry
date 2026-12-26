@@ -2,11 +2,12 @@
 import { enemyNearby } from './enemy-nearby';
 import { Footprint } from './footprint';
 import type { MapObject } from './map-object';
-import { OBJECT_KINDS, ObjectKind } from './object-kind';
+import { OBJECT_KINDS, type ObjectKind } from './object-kind';
 import type { ObjectFollowers } from './object-lifecycle';
 import type { Owner } from './owner';
 import { RESOURCE_KINDS, type ResourceAmounts, resources } from './resource-kind';
 import type { HitPoints } from './structures';
+import { isWall } from './wall-kind';
 import type { CommandFailure, ObjectCommandResult, RepairCheck } from './world-command';
 
 /** What repairing a building of `kind` from `hitPoints` costs: the lost share of its price, each resource rounded up. */
@@ -44,11 +45,16 @@ export class Repairs {
     return { ok: true, object };
   }
 
-  /** The damaged Wall of `slot` on tile (tx, ty), which a wall line repairs; null when there is none. */
+  /** The hit points of building `id`; null when it is not a standing attackable building. */
+  public hitPoints(id: number): HitPoints | null {
+    return this.parts.structures.hitPoints(id);
+  }
+
+  /** The damaged wall, of any kind, of `slot` on tile (tx, ty), which a wall line repairs; null when there is none. */
   public damagedWallAt(tx: number, ty: number, slot: Owner): MapObject | null {
     const { index, structures } = this.parts;
     const object = index.objectAt(tx, ty);
-    if (object?.kind !== ObjectKind.Wall || object.owner !== slot) return null;
+    if (!object || !isWall(object.kind) || object.owner !== slot) return null;
     const hitPoints = structures.hitPoints(object.id);
     return hitPoints && hitPoints.current < hitPoints.max ? object : null;
   }

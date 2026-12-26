@@ -2,17 +2,18 @@
 import * as THREE from 'three';
 import { keepStage } from '../sim/keep-stage';
 import type { MapObject } from '../sim/map-object';
-import { Footprint } from '../sim/footprint';
 import { wallScale } from '../sim/stand-height';
 import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import { isPlayerSlot } from '../sim/owner';
 import { ALL_SEEN, type Sight } from '../sim/sight';
+import { isWall } from '../sim/wall-kind';
 import type { World } from '../sim/world';
 import type { BuildingMeshFactory } from './building-mesh-factory';
 import { bankMesh } from './building-bank';
 import { disposeObject } from './dispose-object';
 import { floorHeight } from './floor-height';
 import { OwnerBanner } from './owner-banner';
+import { isFitted, pieceFit } from './piece-fit';
 import { JOINING_KINDS, wallJoins } from './wall-joins';
 import { WALK_KINDS, wallParapets } from './wall-parapets';
 import { WorldChangeQueue } from './world-change-queue';
@@ -51,7 +52,7 @@ export class BuildingLayer implements WorldLayer {
       }
       // A repair changes no mesh, only a wall's height, which must show even while the game is paused.
       if (change.type === 'repaired') this.lastTick = -1;
-      else if (change.type !== 'chopped' && WALK_KINDS.includes(change.object.kind)) this.rejoinAround(world, change.object);
+      else if (change.type !== 'chopped' && OBJECT_KINDS[change.object.kind].buildable) this.rejoinAround(world, change.object);
     });
     if (this.lastTick === world.tickCount) return;
     this.lastTick = world.tickCount;
@@ -76,10 +77,10 @@ export class BuildingLayer implements WorldLayer {
   private add(world: World, object: MapObject): void {
     const info = OBJECT_KINDS[object.kind];
     if (!info.buildable) return;
-    const model = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object), keepStage(object), object.level);
+    const model = this.factory.create(object.kind, object.facing, wallJoins(world, object), wallParapets(world, object), keepStage(object), object.level, pieceFit(world, object));
     // Only the masonry shrinks. Keep the terrain bank fixed on sloping ground.
-    const mesh = object.kind === ObjectKind.Wall ? new THREE.Group().add(model) : model;
-    if (object.kind === ObjectKind.Wall) {
+    const mesh = isWall(object.kind) ? new THREE.Group().add(model) : model;
+    if (isWall(object.kind)) {
       model.name = 'wall-masonry';
       this.walls.set(object.id, model);
       model.scale.y = wallScale(world.buildingHitPoints(object.id));
@@ -88,21 +89,31 @@ export class BuildingLayer implements WorldLayer {
     const floor = floorHeight(world.map, object.kind, object.tx, object.ty);
     mesh.position.set(object.tx, floor, object.ty);
     // The earth bank is a child, so it moves and is disposed with the building.
-    mesh.add(bankMesh(world.map, object.kind, object.tx, object.ty, floor));
+    // A thin wall stands in the grass, on its own footing.
+    if (object.kind !== ObjectKind.ThinWall) mesh.add(bankMesh(world.map, object.kind, object.tx, object.ty, floor));
     this.meshes.set(object.id, mesh);
     this.object.add(mesh);
   }
 
   /**
-   * Remakes the Wall and Gate meshes beside the footprint of `piece` (a castle piece the walk goes on into), which was
-   * just added or removed, so they reach across to a Tower and drop or raise their battlements on that side.
+   * Remakes the pieces round `piece`, a building just added, removed or changed, that are shaped to it: beside a castle
+   * piece the walk goes on into, walls and gates reach across to a Tower and drop or raise their battlements, and stairs
+   * climb as high as their wall; thin walls run to every building, at their corners too.
    */
   private rejoinAround(world: World, piece: MapObject): void {
-    for (const { tx, ty } of Footprint.of(piece.kind, piece.tx, piece.ty).edgeNeighbours()) {
-      const neighbour = world.objectAt(tx, ty);
-      if (!neighbour || !JOINING_KINDS.includes(neighbour.kind) || !this.meshes.has(neighbour.id)) continue;
-      this.remove(neighbour);
-      this.add(world, neighbour);
+    const { width, height } = OBJECT_KINDS[piece.kind];
+    const remade = new Set<number>();
+    for (let y = -1; y <= height; y++) {
+      for (let x = -1; x <= width; x++) {
+        const neighbour = world.objectAt(piece.tx + x, piece.ty + y);
+        if (!neighbour || neighbour.id === piece.id || remade.has(neighbour.id) || !this.meshes.has(neighbour.id)) continue;
+        const beside = (x >= 0 && x < width) || (y >= 0 && y < height);
+        const joined = beside && WALK_KINDS.includes(piece.kind) && (JOINING_KINDS.includes(neighbour.kind) || isFitted(neighbour.kind));
+        if (neighbour.kind !== ObjectKind.ThinWall && !joined) continue;
+        remade.add(neighbour.id);
+        this.remove(neighbour);
+        this.add(world, neighbour);
+      }
     }
   }
 

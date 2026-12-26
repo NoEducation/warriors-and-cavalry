@@ -7,6 +7,7 @@ import type { MapObject } from '../../sim/map-object';
 import { OBJECT_KINDS, ObjectKind } from '../../sim/object-kind';
 import { ALL_SEEN, type Sight } from '../../sim/sight';
 import { wallScale } from '../../sim/stand-height';
+import { hasWallWalk } from '../../sim/wall-kind';
 import type { World } from '../../sim/world';
 import type { BuildingMeshFactory } from '../building-mesh-factory';
 import { disposeObject } from '../dispose-object';
@@ -138,7 +139,7 @@ export class TorchLayer implements WorldLayer {
     const mounts = this.mountsOf(world, object);
     if (mounts.length === 0) return;
     const c = TORCH_LAYER_CONFIG;
-    const isWall = object.kind === ObjectKind.Wall;
+    const isWall = hasWallWalk(object.kind);
     const reach = object.kind === ObjectKind.Keep ? c.keepReach : isWall ? c.wallReach : c.reach;
     const floor = floorHeight(world.map, object.kind, object.tx, object.ty);
     if (isWall) this.scales.set(object.id, wallScale(world.buildingHitPoints(object.id)));
@@ -158,7 +159,7 @@ export class TorchLayer implements WorldLayer {
   private rehangAround(world: World, piece: MapObject): void {
     for (const { tx, ty } of Footprint.of(piece.kind, piece.tx, piece.ty).edgeNeighbours()) {
       const wall = world.objectAt(tx, ty);
-      if (wall?.kind === ObjectKind.Wall && this.sight.knows(wall)) this.add(world, wall);
+      if (wall && hasWallWalk(wall.kind) && this.sight.knows(wall)) this.add(world, wall);
     }
   }
 

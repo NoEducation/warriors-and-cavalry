@@ -1,5 +1,6 @@
 // Which way a turnable building faces: a Gate's passage, the side Stairs climb toward, a Tower's door.
 import { isGate, OBJECT_KINDS, ObjectKind } from './object-kind';
+import { hasWallWalk, WALL_KINDS } from './wall-kind';
 
 /** The four compass sides, clockwise from north (north is -y, east is +x). */
 export const FACINGS = ['north', 'east', 'south', 'west'] as const;
@@ -13,7 +14,7 @@ export type KindAt = (x: number, y: number) => ObjectKind | undefined;
 /** Kinds that carry a facing. */
 const TURNABLE: readonly ObjectKind[] = [ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Stairs, ObjectKind.Tower];
 /** Kinds that make up a castle wall line; a gate next to one of them is turned to pass through the line. */
-const WALL_LINE_KINDS: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower];
+const WALL_LINE_KINDS: readonly ObjectKind[] = [...WALL_KINDS, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower];
 /** The sides stairs look at for their wall, in this order, with the neighbour tile each side means. */
 const STAIRS_SIDES: ReadonlyArray<readonly [Facing, number, number]> = [
   ['north', 0, -1],
@@ -46,7 +47,7 @@ export function facesNorthSouth(facing: Facing): boolean {
 /**
  * The facing a building of `kind` at (tx, ty) gets when the player chooses none: a Gate passes north–south (north)
  * when a wall piece stands west or east of it, else east–west (east); Stairs climb toward the first side, of north,
- * west, east and south, with a Wall or Tower (north with none); anything else faces south.
+ * west, east and south, with a wall that has a walk or a Tower (north with none); anything else faces south.
  */
 export function autoFacing(kind: ObjectKind, tx: number, ty: number, kindAt: KindAt): Facing {
   if (isGate(kind)) {
@@ -63,7 +64,7 @@ export function autoFacing(kind: ObjectKind, tx: number, ty: number, kindAt: Kin
   if (kind === ObjectKind.Stairs) {
     for (const [facing, dx, dy] of STAIRS_SIDES) {
       const neighbour = kindAt(tx + dx, ty + dy);
-      if (neighbour === ObjectKind.Wall || neighbour === ObjectKind.Tower) return facing;
+      if (hasWallWalk(neighbour) || neighbour === ObjectKind.Tower) return facing;
     }
     return 'north';
   }

@@ -73,7 +73,7 @@ describe('placeBuilding with a facing', () => {
 
   it('stores no facing on a kind that does not turn', () => {
     const world = flatWorld();
-    const result = world.apply({ type: 'placeBuilding', kind: ObjectKind.Wall, tx: 3, ty: 3, facing: 'west' });
+    const result = world.apply({ type: 'placeBuilding', kind: ObjectKind.LowWall, tx: 3, ty: 3, facing: 'west' });
     expect(result.ok && 'facing' in result.object).toBe(false);
   });
 
