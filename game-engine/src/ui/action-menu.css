@@ -1,7 +1,8 @@
 /* The icon menu in the bottom-right corner and the army summary above it.
    --side-base is where the panels on the right start: above the build bar, and above the menu where there is no room
-   for it beside the bar. */
+   for it beside the bar. --beside-bar is the room the build bar leaves on each side, so the menu fits next to it. */
 :root {
+  --beside-bar: 166px;
   --action-size: 42px;
   --side-base: calc(var(--tray-height) + 10px);
 }
@@ -149,8 +150,11 @@
 
 body.in-menu :is(.action-menu, .army-summary) { display: none; }
 
-@media (max-width: 1180px) {
-  :root { --side-base: calc(var(--tray-height) + 74px); }
+@media (max-width: 1279px) {
+  :root {
+    --beside-bar: 0px;
+    --side-base: calc(var(--tray-height) + 74px);
+  }
   .action-menu { bottom: calc(var(--tray-height) + 8px); }
 }
 @media (prefers-reduced-motion: reduce) {

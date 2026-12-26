@@ -7,7 +7,7 @@
   left: 50%;
   translate: -50% 0;
   box-sizing: border-box;
-  width: min(840px, 97vw);
+  width: min(1116px, 97vw, 100vw - 2 * var(--beside-bar));
   height: var(--tray-height);
   padding: 5px 12px 6px;
   display: grid;
@@ -61,7 +61,7 @@
 }
 #buildbar .tray .tool {
   position: relative;
-  flex: 1 0 94px;
+  flex: 1 0 78px;
   max-width: 136px;
   flex-direction: column;
   padding: 2px 1px 3px;
