@@ -120,8 +120,10 @@ describe('the effect of a technology in words', () => {
 
   it('compares incomes and strengths, and lists a new soldier', () => {
     expect(words(Technology.GreatBellows)).toHaveLength(2);
+    expect(words(Technology.LightHorse).slice(0, 3)).toEqual(['Strong against: Archer, Crossbowman, Knight', 'Weak against: Spearman', 'Health: 95']);
+    expect(words(Technology.LightHorse)).toHaveLength(6);
     expect(words(Technology.Longbows)).toEqual(['Health: 40 → 45', 'Damage: 7 → 8', 'Range: 12 → 14']);
-    expect(words(Technology.Crossbows)[0]).toBe('New soldier at the Barracks: Crossbowman');
+    expect(words(Technology.Crossbows)[0]).toBe('Strong against: Knight');
   });
 
   it('compares the health of castle pieces and describes the great gate', () => {

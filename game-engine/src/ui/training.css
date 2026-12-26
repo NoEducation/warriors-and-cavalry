@@ -59,6 +59,24 @@
   height: 4px;
   background: var(--gold);
 }
+/* Whom the soldier pointed at beats and who beats it; as tall with the hint as with the soldiers. */
+.matchup-box {
+  box-sizing: border-box;
+  height: 62px;
+  padding: 3px 6px;
+  display: grid;
+  align-items: center;
+  background: var(--shadow-25);
+  border: 1px solid var(--bronze-faint);
+  border-radius: 3px;
+  font-size: 12.5px;
+}
+.matchup-box .hint { color: var(--parchment-dim); }
+.matchup-box .line { display: flex; align-items: center; gap: 3px; height: 26px; }
+.matchup-box .line > span:first-child { margin-right: auto; }
+.matchup-box .strong > span:first-child { color: var(--jade); }
+.matchup-box .weak > span:first-child { color: var(--danger); }
+.matchup-box .icon { display: block; width: 25px; height: 25px; }
 .queue-status {
   height: 18px;
   line-height: 18px;

@@ -90,7 +90,6 @@ export const technology: Messages['technology'] = {
   yields: (amount, seconds) => `${amount} co ${seconds} s`,
   stats: { hitPoints: 'Zdrowie', damage: 'Obrażenia', reach: 'Zasięg', strike: 'Czas między atakami' },
   seconds: (value) => `${String(value).replace('.', ',')} s`,
-  newUnit: (unit) => `Nowy żołnierz w koszarach: ${unit}`,
   newBuilding: (building) => `Nowa budowla: ${building}`,
   newKeep: 'Nowe ulepszenie twierdzy: gotycka twierdza',
   soldierLimit: 'Żołnierze, najwyżej',

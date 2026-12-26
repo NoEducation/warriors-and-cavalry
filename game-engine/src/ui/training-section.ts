@@ -1,4 +1,5 @@
-// The Barracks part of the building panel: a card per soldier kind, what is in training, the queue and the soldier
+// The Barracks part of the building panel: a card per soldier kind, whom the soldier pointed at
+// beats, what is in training, the queue and the soldier
 // count. Every part keeps its size whatever the queue holds, so a card never moves from under the cursor.
 import type { SoldierSummary } from '../sim/army';
 import { COMBAT_CONFIG } from '../sim/combat-config';
@@ -7,6 +8,7 @@ import type { TrainingQueueView } from '../sim/training';
 import { ObjectKind } from '../sim/object-kind';
 import { trainedAt, UNIT_KIND_LIST, type UnitKind, UNIT_KINDS } from '../sim/unit-kind';
 import { showGauge } from './building-gauge';
+import { MatchupBox } from './matchup-box';
 import { soldierCountText } from './raid-text';
 import { RecruitQueue } from './recruit-queue';
 import { SoldierCard } from './soldier-card';
@@ -26,6 +28,7 @@ export interface TrainingView {
 export class TrainingSection {
   private readonly root: HTMLDivElement;
   private readonly cards: readonly SoldierCard[];
+  private readonly matchups: MatchupBox;
   private readonly status: HTMLDivElement;
   private readonly recruits: RecruitQueue;
   private readonly soldierLine: HTMLDivElement;
@@ -45,7 +48,8 @@ export class TrainingSection {
     this.root.hidden = true;
     const grid = this.root.appendChild(document.createElement('div'));
     grid.className = 'soldier-cards';
-    this.cards = UNIT_KIND_LIST.map((kind) => new SoldierCard(grid, texts, kind, onTrain));
+    this.cards = UNIT_KIND_LIST.map((kind) => new SoldierCard(grid, texts, kind, onTrain, (each) => this.matchups.show(each)));
+    this.matchups = new MatchupBox(this.root, texts);
     this.status = this.root.appendChild(document.createElement('div'));
     this.status.className = 'queue-status';
     this.recruits = new RecruitQueue(this.root, texts, onCancel);
@@ -61,6 +65,7 @@ export class TrainingSection {
     if (!view) return;
     const { queue, soldiers, economy } = view;
     const full = queue.entries.length >= COMBAT_CONFIG.queueLimit || soldiers.count + view.queued >= soldiers.room;
+    this.matchups.setShown(view.building === ObjectKind.Barracks);
     const front = queue.entries[0]?.kind;
     const percent = front === undefined ? 0 : Math.min(100, Math.floor((100 * queue.progress) / queue.needed));
     for (const card of this.cards) {

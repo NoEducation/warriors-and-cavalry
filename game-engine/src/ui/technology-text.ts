@@ -2,6 +2,7 @@
 import type { TextPick } from '../i18n/messages';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { KEEP_CONFIG } from '../sim/keep-config';
+import { strongAgainst, weakAgainst } from '../sim/matchups';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import { ARMY_SKILL_PERCENT } from '../sim/army-skills';
 import { blowPercent, hitPointsAt } from '../sim/structure-levels';
@@ -29,7 +30,10 @@ export function researchPercent(research: ResearchView): number {
   return research.current === null ? 0 : Math.floor((100 * research.progress) / TECHNOLOGIES[research.current].ticks);
 }
 
-/** What `technology` does, a line each: an income or a strength before and after, or the new soldier's figures. */
+/**
+ * What `technology` does, a line each: an income or a strength before and after, or a new soldier's matchups and figures
+ * (the technology's description names the soldier).
+ */
 export function effectLines(technology: Technology): TextPick[] {
   const { effect } = TECHNOLOGIES[technology];
   if (effect.type === 'building') return effect.kinds.flatMap((kind) => buildingChanges(kind, effect.level));
@@ -47,7 +51,15 @@ export function effectLines(technology: Technology): TextPick[] {
   }
   if (effect.type === 'gothicKeep') return gothicLines();
   const { kind } = effect;
-  return [(m) => m.technology.newUnit(m.names.units[kind]), ...figures(kind, 0).map((f): TextPick => (m) => m.technology.fact(f.name(m), f.text(m)))];
+  const facts = figures(kind, 0).map((f): TextPick => (m) => m.technology.fact(f.name(m), f.text(m)));
+  return [...matchupLines(kind), ...facts];
+}
+
+/** `Strong against: Archer, Knight` and `Weak against: Spearman`. */
+function matchupLines(kind: UnitKind): TextPick[] {
+  const list = (kinds: readonly UnitKind[]): TextPick => (m) => kinds.map((each) => m.names.units[each]).join(', ');
+  const [strong, weak] = [list(strongAgainst(kind)), list(weakAgainst(kind))];
+  return [(m) => m.technology.fact(m.panel.strongAgainst, strong(m)), (m) => m.technology.fact(m.panel.weakAgainst, weak(m))];
 }
 
 /** What a building of `kind` gains at `level`: its income, its training time, or its strength. */

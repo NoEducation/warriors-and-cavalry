@@ -25,6 +25,10 @@ export const panel = {
   repairEnemyNearby: 'Enemy nearby: no repairs',
   trainButton: (unit: string, cost: string): string => `${unit} · ${cost}`,
   cancelRecruit: (unit: string): string => `Cancel training · ${unit} · Refund up to storage capacity`,
+  /** Before the kinds a soldier beats, and those that beat it. */
+  strongAgainst: 'Strong against',
+  weakAgainst: 'Weak against',
+  matchupHint: 'Point at a soldier to see whom it beats',
   workshopIdle: 'Choose an engine to build',
   catapultTip: 'Lobs rocks over walls. Hits structures only, up to 18 tiles away.',
   ramTip: 'Smashes structures at close range. Resists arrows but is vulnerable to infantry.',

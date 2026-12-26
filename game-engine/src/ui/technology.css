@@ -171,7 +171,7 @@
 .technology-dialog :is(.intro, .terms) { display: flex; flex-direction: column; gap: 8px; }
 .technology-dialog .terms { flex: 1; }
 .technology-dialog .detail .picture { align-self: center; }
-.technology-dialog .detail .picture .icon { width: 84px; height: 84px; }
+.technology-dialog .detail .picture .icon { width: 64px; height: 64px; }
 .technology-dialog .detail h2 { font-size: 21px; color: var(--gold); text-align: center; }
 .technology-dialog .detail p { font-size: 14px; line-height: 1.4; }
 .technology-dialog .detail h3 { font-size: 13px; color: var(--parchment-dim); }
