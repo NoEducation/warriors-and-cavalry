@@ -2,7 +2,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { AI_CONFIG, type LevelProfile } from '../src/ai/ai-config';
 import { type CommandSink, ComputerPlayer } from '../src/ai/computer-player';
 import { readRealm } from '../src/ai/realm-snapshot';
+import type { OuterWard, WardStep } from '../src/ai/outer-ward';
 import { WallRing } from '../src/ai/wall-ring';
+import { WardPlanner } from '../src/ai/ward-planner';
 import { LocalInbox } from '../src/multiplayer/local-inbox';
 import type { MapObject } from '../src/sim/map-object';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
@@ -62,23 +64,27 @@ function standing(world: World, ring: WallRing): boolean {
   });
 }
 
-/**
- * Slot 1's ring as its castle pieces stand: the box spanned by its Walls and Gate, its Gate and its Towers; null
- * before two Towers and a Gate stand.
- */
+/** Slot 1's inner ring: `WallRing.around` finds it again while its own pieces stand on it; null before a Keep stands. */
 function standingRing(world: World): WallRing | null {
-  const own = [...world.objects()].filter((o) => o.owner === 1);
-  const lines = own.filter((o) => hasWallWalk(o.kind) || o.kind === ObjectKind.Gate);
-  const gate = own.find((o) => o.kind === ObjectKind.Gate);
-  const towers = own.filter((o) => o.kind === ObjectKind.Tower).map((o) => ({ tx: o.tx, ty: o.ty }));
-  if (gate === undefined || towers.length !== 2) return null;
-  const xs = lines.map((o) => o.tx);
-  const ys = lines.map((o) => o.ty);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  // A single finished side cannot enclose the Keep.
-  if (x0 === x1 || y0 === y1) return null;
-  const side = gate.ty === y0 ? 'north' : gate.tx === x1 ? 'east' : gate.ty === y1 ? 'south' : 'west';
-  return new WallRing(x0, y0, x1, y1, side, { tx: gate.tx, ty: gate.ty }, towers);
+  return WallRing.around(world, readRealm(world, 1));
+}
+
+/** The outer ward of slot 1's castle, planned again over its standing pieces. */
+function wardOf(world: World, ring: WallRing): OuterWard {
+  const ward = new WardPlanner(world, readRealm(world, 1), ring).plan();
+  expect(ward).not.toBeNull();
+  return ward!;
+}
+
+/** The steps of `ward` that slot 1 has not built. */
+function missing(world: World, ward: OuterWard): WardStep[] {
+  return ward.steps.filter((step) => {
+    const tiles = step.type === 'run' ? step.tiles : [step];
+    return !tiles.every((t) => {
+      const object = world.objectAt(t.tx, t.ty);
+      return object?.owner === 1 && (step.type === 'run' ? hasWallWalk(object.kind) : object.kind === step.kind);
+    });
+  });
 }
 
 /** Runs a peaceful Hard computer on `aiWorld()` until its ring stands (at most 12000 ticks); returns the ring. */
@@ -129,10 +135,10 @@ describe('the Hard computer castle', () => {
     ring = hardUntilRing(world, new ComputerPlayer(1, peaceful('hard'), 7), inbox);
   }, 120_000);
 
-  it('by tick 12000 rings its Keep: every ring tile an own piece, 2 Towers and 1 Gate', () => {
+  it('by tick 12000 rings its Keep: every ring tile an own piece, with its Gate and both Towers', () => {
     expect(standing(world, ring)).toBe(true);
-    expect(owned(world, ObjectKind.Tower)).toBe(2);
-    expect(owned(world, ObjectKind.Gate)).toBe(1);
+    expect(world.objectAt(ring.gate.tx, ring.gate.ty)?.kind).toBe(ObjectKind.Gate);
+    for (const tower of ring.towers) expect(world.objectAt(tower.tx, tower.ty)?.kind).toBe(ObjectKind.Tower);
   });
 
   it('lets an own soldier inside walk out through the Gate to a tile 10 tiles beyond the ring', () => {
@@ -153,7 +159,6 @@ describe('the Hard computer castle', () => {
     expect(standing(world, ring)).toBe(false);
     runWithComputers(world, inbox, [player], 600);
     expect(standing(world, ring)).toBe(true);
-    expect(owned(world, ObjectKind.Tower)).toBe(2);
   }, 60_000);
 
   it('on Medium and Easy builds gated walls while keeping an exit', () => {
@@ -190,7 +195,7 @@ describe('the Hard computer castle', () => {
 });
 
 /** The tick of the long peaceful game's end, and the stretch before it in which income must still come in. */
-const LONG_GAME = { end: 18000, lastStretch: 3000 } as const;
+const LONG_GAME = { end: 21000, lastStretch: 3000 } as const;
 
 // The forest world supplies enough wood for sustained expansion with or without walls.
 describe('the Hard computer castle after a long peaceful game', () => {
@@ -230,6 +235,23 @@ describe('the Hard computer castle after a long peaceful game', () => {
     expect(owned(world, ObjectKind.LowWall)).toBe(0);
     expect(owned(world, ObjectKind.Wall)).toBeGreaterThan(0);
     expect(standing(world, ring)).toBe(true);
+  });
+
+  it('stands a whole outer ward round the ring: walls in sections, 8 more Gates and at least 7 more Towers', () => {
+    const ward = wardOf(world, ring);
+    expect(missing(world, ward)).toEqual([]);
+    // Trees of the forest stand where the other two Towers would go.
+    expect(ward.towers.length).toBeGreaterThanOrEqual(7);
+    expect(owned(world, ObjectKind.Tower)).toBe(2 + ward.towers.length);
+    expect(owned(world, ObjectKind.Gate)).toBe(9);
+  });
+
+  it('builds in the yards but leaves the lanes, the front court and the ways through the Gates free', () => {
+    const ward = wardOf(world, ring);
+    for (const { kind, owner, tx, ty } of world.objects()) {
+      if (owner !== 1 || CASTLE.includes(kind) || kind === ObjectKind.Stairs) continue;
+      for (const tile of Footprint.of(kind, tx, ty).tiles()) expect(ward.keepsClear(tile.tx, tile.ty)).toBe(false);
+    }
   });
 
   it('builds every structure that needs no technology, but for low walls it has raised and dividing walls, and delivers goods from the entire iron supply chain', () => {
@@ -280,15 +302,22 @@ function archersOn(world: World, tower: MapObject): number[] {
   return archers(world).filter((u) => footprint.covers(u.tx, u.ty)).map((u) => u.id);
 }
 
-/** True when both Towers stand and each has `AI_CONFIG.towerArchers` own Archers on it. */
-function manned(world: World): boolean {
-  const own = towers(world);
-  return own.length === 2 && own.every((t) => archersOn(world, t).length === AI_CONFIG.towerArchers);
+/** The Towers beside the outer Gate, which are manned first. */
+function gateTowers(world: World): (MapObject | undefined)[] {
+  const ring = standingRing(world);
+  if (ring === null) return [undefined];
+  const first = wardOf(world, ring).towers.slice(0, AI_CONFIG.towersManned);
+  return first.map(({ tx, ty }) => towers(world).find((t) => t.tx === tx && t.ty === ty));
 }
 
-/** Runs `player` until both Towers stand and slot 1 has ≥ 4 Archers (at most to tick `until`). */
+/** True when each of `posts` has `AI_CONFIG.towerArchers` own Archers on it. */
+function manned(world: World, posts: readonly MapObject[]): boolean {
+  return posts.every((t) => archersOn(world, t).length === AI_CONFIG.towerArchers);
+}
+
+/** Runs `player` until the Towers by its outer Gate stand and slot 1 has ≥ 4 Archers (at most to tick `until`). */
 function untilTowersAndArchers(world: World, player: ComputerPlayer, inbox: LocalInbox, until: number): void {
-  while (towers(world).length < 2 || archers(world).length < 4) {
+  while (gateTowers(world).includes(undefined) || archers(world).length < 4) {
     if (world.tickCount >= until) {
       throw new Error(`tick ${world.tickCount}: ${towers(world).length} towers, ${archers(world).length} archers`);
     }
@@ -296,12 +325,12 @@ function untilTowersAndArchers(world: World, player: ComputerPlayer, inbox: Loca
   }
 }
 
-/** Runs `player` until both Towers are manned, at most `ticks` ticks; returns the ticks it took. */
-function untilManned(world: World, player: ComputerPlayer, inbox: LocalInbox, ticks: number): number {
+/** Runs `player` until `posts` are manned, at most `ticks` ticks; returns the ticks it took. */
+function untilManned(world: World, player: ComputerPlayer, inbox: LocalInbox, posts: readonly MapObject[], ticks: number): number {
   const start = world.tickCount;
-  while (!manned(world)) {
+  while (!manned(world, posts)) {
     if (world.tickCount - start >= ticks) {
-      const on = towers(world).map((t) => archersOn(world, t).length);
+      const on = posts.map((t) => archersOn(world, t).length);
       throw new Error(`not manned after ${world.tickCount - start} ticks: ${on.join(', ')} on the towers`);
     }
     runWithComputers(world, inbox, [player], 10);
@@ -318,18 +347,19 @@ function attacking(world: World): boolean {
 }
 
 describe('the Hard computer tower archers', () => {
-  it('posts 2 Archers on each Tower within 600 ticks; they stay up while an attack group marches out', () => {
+  it('posts 2 Archers on each Tower by the outer Gate within 600 ticks; they stay up while an attack group marches out', () => {
     const world = aiWorld({ forest: true });
     const inbox = new LocalInbox();
     const player = new ComputerPlayer(1, AI_CONFIG.levels.hard, 7);
     untilTowersAndArchers(world, player, inbox, 20000);
-    expect(untilManned(world, player, inbox, 600)).toBeLessThanOrEqual(600);
-    const posted = towers(world).map((t) => archersOn(world, t));
+    const posts = gateTowers(world).map((tower) => tower!);
+    expect(untilManned(world, player, inbox, posts, 600)).toBeLessThanOrEqual(600);
+    const posted = posts.map((t) => archersOn(world, t));
     let marched = false;
     for (let i = 0; i < 400 && !(marched && i > 60); i++) {
       runWithComputers(world, inbox, [player], 10);
       marched ||= attacking(world);
-      expect(towers(world).map((t) => archersOn(world, t))).toEqual(posted);
+      expect(posts.map((t) => archersOn(world, t))).toEqual(posted);
     }
     expect(marched).toBe(true);
   }, 60_000);
@@ -339,13 +369,14 @@ describe('the Hard computer tower archers', () => {
     const inbox = new LocalInbox();
     const player = new ComputerPlayer(1, peaceful('hard'), 7);
     untilTowersAndArchers(world, player, inbox, 20000);
-    untilManned(world, player, inbox, 600);
-    const tower = towers(world)[0]!;
+    const posts = gateTowers(world).map((tower) => tower!);
+    untilManned(world, player, inbox, posts, 600);
+    const tower = posts[0]!;
     const killed = archersOn(world, tower)[0]!;
     (world.unitById(killed) as Unit).hitPoints = 0;
     world.tick();
     expect(world.unitById(killed)).toBeUndefined();
-    untilManned(world, player, inbox, 600);
+    untilManned(world, player, inbox, posts, 600);
     expect(archersOn(world, tower)).not.toContain(killed);
   }, 60_000);
 });

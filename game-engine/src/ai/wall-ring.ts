@@ -1,4 +1,4 @@
-// The shape of the computer's castle: a box of walls round its Keep and stores, a Gate and two Towers on one side.
+// The inner ring of the computer's castle: a box of walls round its Keep and stores, a Gate and two Towers on one side.
 import { FACINGS, type Facing } from '../sim/facing';
 import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
@@ -6,6 +6,7 @@ import { WALL_LINE_CONFIG } from '../sim/wall-line';
 import { WalkClass } from '../sim/walk-rules';
 import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
+import type { CastleGround } from './castle-ground';
 import { ownPiece, ownTowerAt, placeableInPeace } from './castle-pieces';
 import { enemySide } from './enemy-side';
 import { gateCorridor, inBox, type TileBox } from './gate-corridor';
@@ -25,7 +26,7 @@ export interface RingSide {
  * A planned ring: the inclusive perimeter (x0, y0)–(x1, y1), the enemy-facing `side` with the Gate in its middle, and
  * the footprint corners of the two 2 × 2 Towers at that side's ends (each over its corner tile, otherwise outside).
  */
-export class WallRing {
+export class WallRing implements CastleGround {
   /** The tiles outside the Gate kept free of buildings (see `gateCorridor`). */
   public readonly corridor: TileBox;
 
@@ -68,7 +69,7 @@ export class WallRing {
       bx1 = Math.max(bx1, building.tx + info.width - 1);
       by1 = Math.max(by1, building.ty + info.height - 1);
     }
-    const side = enemySide(snapshot);
+    const side = enemySide(world, snapshot);
     for (const m of AI_CONFIG.wallMargins) {
       const ring = WallRing.boxed(bx0 - m, by0 - m, bx1 + m, by1 + m, side);
       if (ring.fits(world, snapshot.slot) && keepsHomeOpen(world, snapshot, [], null, ring)) return ring;
@@ -124,6 +125,11 @@ export class WallRing {
     const onEdge = tx === this.x0 || tx === this.x1 || ty === this.y0 || ty === this.y1;
     if (onEdge && inBox(this, tx, ty)) return true;
     return this.towers.some((t) => tx >= t.tx && tx <= t.tx + 1 && ty >= t.ty && ty <= t.ty + 1);
+  }
+
+  /** True when tile (tx, ty) is the Gate's. */
+  public passes(tx: number, ty: number): boolean {
+    return tx === this.gate.tx && ty === this.gate.ty;
   }
 
   /** The ring on box (x0, y0)–(x1, y1) with its Gate and Towers on `side`. */

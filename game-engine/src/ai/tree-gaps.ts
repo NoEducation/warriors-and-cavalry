@@ -5,8 +5,13 @@ import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
 import { ownPiece } from './castle-pieces';
 import { TreeTally } from './tree-tally';
-import type { WallRing } from './wall-ring';
 import { wallAfterClearing } from './wall-trees';
+
+/** A planned part of the castle whose wall tiles may hold trees. */
+export interface WallTiles {
+  /** Every tile to be walled (Gates and Towers may be among them). */
+  tiles(): readonly TileCoord[];
+}
 
 const HUT = OBJECT_KINDS[ObjectKind.WoodcutterHut];
 
@@ -14,7 +19,7 @@ const HUT = OBJECT_KINDS[ObjectKind.WoodcutterHut];
  * The open tiles of `ring` holding a tree, when every open tile of it holds a tree or stump (a stump clears by
  * itself); [] otherwise. Reads the world only.
  */
-export function openTrees(world: World, slot: number, ring: WallRing): TileCoord[] {
+export function openTrees(world: World, slot: number, ring: WallTiles): TileCoord[] {
   const open = ring.tiles().filter((t) => !ownPiece(world, slot, t.tx, t.ty));
   if (!open.every((t) => wallAfterClearing(world, slot, t.tx, t.ty))) return [];
   return open.filter((t) => world.objectAt(t.tx, t.ty)?.kind === ObjectKind.Tree);

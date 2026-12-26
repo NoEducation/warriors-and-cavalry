@@ -4,11 +4,11 @@ import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
+import type { CastleGround } from './castle-ground';
 import { keepsHomeOpen } from './home-access';
 import type { RealmSnapshot } from './realm-snapshot';
 import { touchesRing } from './site-checks';
 import { hutDistance, treesBefore } from './tree-gaps';
-import type { WallRing } from './wall-ring';
 
 /**
  * A site for a `kind` hut (a Woodcutter hut) within `AI_CONFIG.clearingHutReach` of the tree at tile `near`: the
@@ -19,7 +19,7 @@ import type { WallRing } from './wall-ring';
 export function clearingSite(
   world: World,
   snapshot: RealmSnapshot,
-  ring: WallRing | null,
+  ring: CastleGround | null,
   kind: ObjectKind,
   near: TileCoord,
   planned: readonly Footprint[],

@@ -1,6 +1,7 @@
 // Every tunable of the computer player, per level and shared. Frozen; tune by editing the source.
 import { ObjectKind } from '../sim/object-kind';
 import type { Level } from '../sim/level';
+import { Technology } from '../sim/technology';
 import { UnitKind } from '../sim/unit-kind';
 
 /** What one level of computer player builds, wants and dares. */
@@ -45,12 +46,15 @@ export interface LevelProfile {
   readonly flanks: boolean;
   /** Whether it rings its Keep with walls, a Gate and two Towers (`CastleAdvisor`) and posts Archers on them. */
   readonly walls: boolean;
-  /** Whether it upgrades its Keep and researches high walls to raise a finished ring (`wallUpgrade`). */
-  readonly betterWalls: boolean;
+  /** Whether it builds an outer ward with sections, Gates and more Towers round that ring (`WardPlanner`). */
+  readonly outerWard: boolean;
+  /** What it researches for a finished castle, in order, after upgrading its Keep (`wallUpgrade`); none leaves its walls low. */
+  readonly castleStudies: readonly Technology[];
 }
 
 const K = ObjectKind;
 const U = UnitKind;
+const T = Technology;
 
 /** The computer player's settings. */
 export const AI_CONFIG: Readonly<{
@@ -107,8 +111,20 @@ export const AI_CONFIG: Readonly<{
   clearingSiteTries: number;
   /** Tiles outward from the Gate (3 wide) kept free of buildings, so the way out cannot be boxed in. */
   gateCorridorDepth: number;
-  /** Archers kept on each own Tower by a profile with `walls` (`TowerWatch`). */
+  /** Tiles from the inner ring to the outer ward's wall on each side, the preferred first; at least 4 for the cross walls. */
+  wardGaps: readonly number[];
+  /** Outer wards that fit the ground but shut in the home before the plan is given up. */
+  wardTries: number;
+  /** Stone the outer ward leaves for other buildings. */
+  wardStoneReserve: number;
+  /** Most tiles of the outer ward walled at once. */
+  wardLineTiles: number;
+  /** Archers kept on each manned Tower by a profile with `walls` (`TowerWatch`). */
   towerArchers: number;
+  /** Towers manned however small the army is. */
+  towersManned: number;
+  /** One more Tower is manned for every so many soldiers. */
+  soldiersPerTower: number;
 }> = Object.freeze({
   levels: Object.freeze({
     easy: Object.freeze({
@@ -132,7 +148,8 @@ export const AI_CONFIG: Readonly<{
       rebuildDelayTicks: 1200,
       flanks: false,
       walls: true,
-      betterWalls: false,
+      outerWard: false,
+      castleStudies: Object.freeze([]),
     }),
     medium: Object.freeze({
       thinkTicks: 20,
@@ -157,7 +174,8 @@ export const AI_CONFIG: Readonly<{
       rebuildDelayTicks: 0,
       flanks: false,
       walls: true,
-      betterWalls: true,
+      outerWard: false,
+      castleStudies: Object.freeze([T.HighWalls]),
     }),
     hard: Object.freeze({
       thinkTicks: 10,
@@ -183,7 +201,8 @@ export const AI_CONFIG: Readonly<{
       rebuildDelayTicks: 0,
       flanks: true,
       walls: true,
-      betterWalls: true,
+      outerWard: true,
+      castleStudies: Object.freeze([T.HighWalls, T.SplayedTowers, T.ButtressedWalls]),
     }),
   }),
   siteTriesPerThink: 400,
@@ -212,5 +231,11 @@ export const AI_CONFIG: Readonly<{
   clearingHutReach: 4,
   clearingSiteTries: 8,
   gateCorridorDepth: 3,
+  wardGaps: Object.freeze([6, 7, 5, 8, 4, 9]),
+  wardTries: 4,
+  wardStoneReserve: 30,
+  wardLineTiles: 10,
   towerArchers: 2,
+  towersManned: 2,
+  soldiersPerTower: 8,
 });
