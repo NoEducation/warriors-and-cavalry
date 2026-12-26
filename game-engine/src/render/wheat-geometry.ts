@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { hash2 } from '../sim/rng';
 import { WheatFarmShape } from './buildings/wheat-farm-shape';
+import vertexBody from './shaders/wheat/vertex-body.glsl';
+import vertexHead from './shaders/wheat/vertex-head.glsl';
 
 /** Wheat tuning, in world units; heights are shares of the crop's current height. */
 export const WHEAT_CONFIG = Object.freeze({
@@ -113,15 +115,10 @@ export interface WindClock {
 /** A new wheat material whose `color` is the crop's colour, swaying by the shared `wind`. */
 export function wheatMaterial(wind: WindClock): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  material.defines = { WHEAT_SWAY_X: (WHEAT_CONFIG.sway / 0.6).toFixed(4), WHEAT_SWAY_Z: (WHEAT_CONFIG.sway / 1.4).toFixed(4) };
   material.onBeforeCompile = (shader): void => {
     shader.uniforms.wind = wind;
-    // Gusts roll over the field; only what stands high moves, and stubble (a nearly flat model) hardly at all.
-    shader.vertexShader = 'uniform float wind;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vec3 field = (modelMatrix * vec4(position, 1.0)).xyz;
-      float tall = length(modelMatrix[1].xyz) * position.y * position.y;
-      float gust = sin(wind * 1.6 - field.x * 1.7 - field.z * 0.8) + 0.45 * sin(wind * 3.7 + field.z * 5.0 + field.x * 3.0);
-      transformed.x += ${(WHEAT_CONFIG.sway / 0.6).toFixed(4)} * tall * gust;
-      transformed.z += ${(WHEAT_CONFIG.sway / 1.4).toFixed(4)} * tall * gust;`);
+    shader.vertexShader = vertexHead + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertexBody}`);
   };
   material.customProgramCacheKey = (): string => 'wheat';
   return material;

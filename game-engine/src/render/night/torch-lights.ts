@@ -1,7 +1,8 @@
 // The light of every burning torch, drawn into a texture the size of the picture: light on what is seen (rgb) and the
 // glow of the air (alpha). Each torch costs only the pixels it reaches, so a castle may have hundreds.
 import * as THREE from 'three';
-import { TORCH_LIGHT_FRAGMENT_SHADER, TORCH_LIGHT_VERTEX_SHADER } from './torch-light-shader';
+import fragmentShader from '../shaders/torch-light/fragment.glsl';
+import vertexShader from '../shaders/torch-light/vertex.glsl';
 
 /** Frozen; tune by editing the source. */
 export const TORCH_LIGHT_CONFIG = Object.freeze({
@@ -31,8 +32,8 @@ export class TorchLights {
   /** No torch burns at first. */
   public constructor() {
     this.material = new THREE.ShaderMaterial({
-      vertexShader: TORCH_LIGHT_VERTEX_SHADER,
-      fragmentShader: TORCH_LIGHT_FRAGMENT_SHADER,
+      vertexShader,
+      fragmentShader,
       // The far side of the ball, so it still covers its pixels with the camera inside it.
       side: THREE.BackSide,
       depthTest: false,

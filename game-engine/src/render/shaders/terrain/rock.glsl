@@ -1,9 +1,7 @@
-// GLSL for mountain rock: crags, tilted beds of stone, cracks, grain and patchy snow, patterned in three dimensions so
-// steep faces never stretch. Besides a colour it gives a bump height, which bends the light over the same shapes.
-// Uses `tdHash` and `tdFade` of `terrain-detail-shader.ts`.
+// Mountain rock: crags, tilted beds of stone, cracks, grain and patchy snow, patterned in three dimensions so steep faces never
+// stretch. Besides a colour it gives a bump height, which bends the light over the same shapes. `tdRock` is the one to call.
+// Needs `tdHash` and `vWorld` of `fragment-head.glsl`.
 
-/** Pattern functions for the fragment shader; `tdRock` is the one to call. Needs the uniforms declared here. */
-export const ROCK_DETAIL_FRAGMENT_HEAD = /* glsl */ `
 uniform vec3 detailSnow;
 uniform vec3 detailMoss;
 uniform float detailSnowLine;
@@ -92,19 +90,3 @@ vec3 tdRock(vec3 base, vec3 p, float up, out vec2 bump) {
   bump = (bump - tdRockBump(p, n, fade)) * (1.0 - 0.7 * snow);
   return mix(c, detailSnow * (0.94 + 0.12 * small), snow);
 }
-`;
-
-/** Added after the fragment shader's normal is known: bends it over the bump's change per pixel, `tdBump` (Mikkelsen's method). */
-export const ROCK_DETAIL_FRAGMENT_NORMAL = /* glsl */ `
-{
-  vec3 bumpX = dFdx(-vViewPosition);
-  vec3 bumpY = dFdy(-vViewPosition);
-  vec3 r1 = cross(bumpY, normal);
-  vec3 r2 = cross(normal, bumpX);
-  float det = dot(bumpX, r1);
-  vec3 slope = sign(det) * (tdBump.x * r1 + tdBump.y * r2);
-  // Limited, so a fold in the ground seen edge-on cannot throw the light anywhere.
-  float limit = 1.3 * abs(det) / max(length(slope), 1e-9);
-  normal = normalize(abs(det) * normal - slope * min(1.0, limit));
-}
-`;

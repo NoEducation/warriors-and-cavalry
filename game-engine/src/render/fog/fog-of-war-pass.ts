@@ -1,5 +1,5 @@
 // Draws a scene by the light of the hour and under the fog of war: first into a texture with its depth, then the light of
-// the torches, then once over the whole picture with the night, the chart and the dimming (see `fog-shader.ts`).
+// the torches, then once over the whole picture with the night, the chart and the dimming (see `shaders/fog/`).
 import * as THREE from 'three';
 import type { GameMap } from '../../sim/game-map';
 import type { Sight } from '../../sim/sight';
@@ -9,7 +9,8 @@ import { nightLookAt } from '../night/night-look';
 import type { TorchLights } from '../night/torch-lights';
 import { SCENE_LOOK_CONFIG } from '../scene-look';
 import { chartTexture } from './chart-texture';
-import { FOG_FRAGMENT_SHADER, FOG_VERTEX_SHADER } from './fog-shader';
+import fragmentShader from '../shaders/fog/fragment.glsl';
+import vertexShader from '../shaders/fog/vertex.glsl';
 import { FogTexture } from './fog-texture';
 
 /** Look and timing; frozen, tune by editing the source. */
@@ -44,8 +45,8 @@ export class FogOfWarPass {
     this.chart = chartTexture(sketchChart(map));
     this.target = this.createTarget();
     this.material = new THREE.ShaderMaterial({
-      vertexShader: FOG_VERTEX_SHADER,
-      fragmentShader: FOG_FRAGMENT_SHADER,
+      vertexShader,
+      fragmentShader,
       depthTest: false,
       depthWrite: false,
       uniforms: {

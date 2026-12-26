@@ -9,6 +9,8 @@ import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import { MountainRelief } from './mountain-relief';
 import { reachOutline } from './reach-outline';
+import fragmentShader from './shaders/reach-rings/fragment.glsl';
+import vertexShader from './shaders/reach-rings/vertex.glsl';
 import type { UnitLayer } from './unit-layer';
 
 /** Band look; frozen, tune by editing the source. */
@@ -78,8 +80,8 @@ export class ReachRings {
     this.geometry.setDrawRange(0, 0);
     const material = new THREE.ShaderMaterial({
       uniforms: { color: { value: new THREE.Color(color) } },
-      vertexShader: 'attribute float alpha; varying float vAlpha; void main() { vAlpha = alpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 color; varying float vAlpha; void main() { gl_FragColor = vec4(color, vAlpha); }',
+      vertexShader,
+      fragmentShader,
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,

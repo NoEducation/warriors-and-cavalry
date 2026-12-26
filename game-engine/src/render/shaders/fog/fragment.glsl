@@ -1,17 +1,7 @@
-// GLSL of the fog-of-war pass: finds the spot on the map behind every pixel of the drawn scene, lights it by the hour and
-// the torches (the scene itself is always drawn in daylight), and shows it so,
-// dims it (explored, out of sight) or paints the chart over it (unexplored). Used by FogOfWarPass.
-import { CHART_GLSL } from './chart-shader';
+// The fog-of-war pass: finds the spot on the map behind every pixel of the drawn scene, lights it by the hour and the torches
+// (the scene itself is always drawn in daylight), and shows it so, dims it (explored, out of sight) or paints the chart over
+// it (unexplored). Used by FogOfWarPass.
 
-export const FOG_VERTEX_SHADER = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = vec4(position.xy, 0.0, 1.0);
-}
-`;
-
-export const FOG_FRAGMENT_SHADER = /* glsl */ `
 uniform sampler2D sceneColor;
 uniform highp sampler2D sceneDepth;
 uniform sampler2D fogMap;
@@ -30,7 +20,7 @@ uniform vec3 hourLight;
 uniform float darkness;
 uniform float time;
 varying vec2 vUv;
-${CHART_GLSL}
+#include "./chart.glsl"
 
 // Where the ray through this pixel meets the level y = height; far ahead when it never does.
 vec3 onLevel(vec3 dir, float height) {
@@ -103,4 +93,3 @@ void main() {
   }
   gl_FragColor = vec4(color, 1.0);
 }
-`;

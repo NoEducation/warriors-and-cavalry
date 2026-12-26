@@ -1,7 +1,6 @@
-// GLSL for the motion of the sea: noise, and the slope and height of its waves at a point.
+// The motion of the sea: noise, and the slope and height of its waves at a point. Defines `noise` and `waves`.
+// Needs `uniform float time`.
 
-/** Needs `uniform float time`. Defines `noise` and `waves`. */
-export const WATER_WAVES_GLSL = /* glsl */ `
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
   q += dot(q, q.yzx + 33.33);
@@ -60,4 +59,3 @@ vec3 waves(vec2 p, float pixel) {
   }
   return sum;
 }
-`;

@@ -1,6 +1,8 @@
 // One unlit, vertex-coloured mesh per volley. The point faces local +z, along the flight tangent.
 import * as THREE from 'three';
 import { profileGeometry } from './figure-profile';
+import vertexBody from './shaders/arrow/vertex-body.glsl';
+import vertexHead from './shaders/arrow/vertex-head.glsl';
 
 const SHAFT = 0.034;
 const MIN_PIXELS = 1.35;
@@ -27,6 +29,7 @@ export function arrowGeometry(): THREE.BufferGeometry {
 /** Keep the shaft legible in the low-resolution buffer without making close-up arrows bulky. */
 export function arrowMaterial(): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true });
+  material.defines = { ARROW_PIXEL_SCALE: MIN_PIXELS / SHAFT };
   const size = new THREE.Vector2();
   const bufferHeight = { value: 1 };
   material.onBeforeRender = (renderer): void => {
@@ -34,15 +37,7 @@ export function arrowMaterial(): THREE.MeshBasicMaterial {
   };
   material.onBeforeCompile = (shader): void => {
     shader.uniforms.arrowBufferHeight = bufferHeight;
-    shader.vertexShader = 'uniform float arrowBufferHeight; attribute float trailLength;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
-       float depth = -(modelViewMatrix * instanceMatrix[3]).z;
-       float pixel = 2.0 * depth / (projectionMatrix[1][1] * arrowBufferHeight);
-       transformed.xy *= clamp(pixel * ${MIN_PIXELS / SHAFT}, 1.0, 7.0);
-       transformed.z *= clamp(pixel * 7.0, 1.0, 1.8);
-       transformed.z = max(transformed.z, -trailLength);`,
-    );
+    shader.vertexShader = vertexHead + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertexBody}`);
   };
   material.customProgramCacheKey = (): string => 'arrow-size';
   return material;

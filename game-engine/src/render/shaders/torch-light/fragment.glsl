@@ -1,30 +1,12 @@
-// GLSL of one torch's light: a ball drawn round the torch that adds, for each pixel it covers, the light falling on the
-// spot behind that pixel (rgb) and the glow of the air round the flame in front of it (alpha). Used by TorchLights.
+// One torch's light: adds, for each pixel the ball covers, the light falling on the spot behind that pixel (rgb) and the glow
+// of the air round the flame in front of it (alpha). Used by TorchLights.
 
-export const TORCH_LIGHT_VERTEX_SHADER = /* glsl */ `
-attribute vec4 torch; // the flame's place, and how far its light reaches
-attribute float power;
-varying vec3 vFlame;
-varying float vReach;
-varying float vPower;
-void main() {
-  vFlame = torch.xyz;
-  vReach = torch.w;
-  vPower = power;
-  // A little larger than the reach, because the ball has flat faces.
-  gl_Position = projectionMatrix * viewMatrix * vec4(torch.xyz + position * torch.w * 1.26, 1.0);
-}
-`;
-
-export const TORCH_LIGHT_FRAGMENT_SHADER = /* glsl */ `
 uniform highp sampler2D sceneDepth;
 uniform vec2 pixels;
 uniform mat4 toWorld;
 uniform vec3 eye;
 uniform vec3 lightColor;
-varying vec3 vFlame;
-varying float vReach;
-varying float vPower;
+#include "./varyings.glsl"
 
 void main() {
   vec2 uv = gl_FragCoord.xy / pixels;
@@ -51,4 +33,3 @@ void main() {
 
   gl_FragColor = vec4(lightColor * light, glow) * vPower;
 }
-`;
