@@ -1,15 +1,13 @@
-// The terrain's one material: Lambert over vertex colours, with the per-pixel ground of `terrain-detail-shader.ts`,
+// The terrain's one material: Lambert over vertex colours, with the per-pixel ground of `shaders/terrain/`,
 // its bump, and the light baked into the vertices.
 import * as THREE from 'three';
-import { ROCK_DETAIL_FRAGMENT_NORMAL } from './rock-detail-shader';
+import fragmentBody from './shaders/terrain/fragment-body.glsl';
+import fragmentHead from './shaders/terrain/fragment-head.glsl';
+import fragmentLight from './shaders/terrain/fragment-light.glsl';
+import fragmentNormal from './shaders/terrain/fragment-normal.glsl';
+import vertexBody from './shaders/terrain/vertex-body.glsl';
+import vertexHead from './shaders/terrain/vertex-head.glsl';
 import { TERRAIN_LOOK_CONFIG } from './terrain-color';
-import {
-  TERRAIN_DETAIL_FRAGMENT_BODY,
-  TERRAIN_DETAIL_FRAGMENT_HEAD,
-  TERRAIN_DETAIL_FRAGMENT_LIGHT,
-  TERRAIN_DETAIL_VERTEX_BODY,
-  TERRAIN_DETAIL_VERTEX_HEAD,
-} from './terrain-detail-shader';
 
 /** Colours of the terrain detail, in sRGB hex. Tune by editing these values. */
 export const TERRAIN_DETAIL_CONFIG = Object.freeze({
@@ -44,14 +42,14 @@ export function createTerrainMaterial(): THREE.MeshLambertMaterial {
   };
   material.onBeforeCompile = (shader): void => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = (TERRAIN_DETAIL_VERTEX_HEAD + shader.vertexShader).replace(
+    shader.vertexShader = (vertexHead + shader.vertexShader).replace(
       '#include <begin_vertex>',
-      `#include <begin_vertex>\n${TERRAIN_DETAIL_VERTEX_BODY}`,
+      `#include <begin_vertex>\n${vertexBody}`,
     );
-    shader.fragmentShader = (TERRAIN_DETAIL_FRAGMENT_HEAD + shader.fragmentShader)
-      .replace('#include <color_fragment>', TERRAIN_DETAIL_FRAGMENT_BODY)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${ROCK_DETAIL_FRAGMENT_NORMAL}`)
-      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${TERRAIN_DETAIL_FRAGMENT_LIGHT}`);
+    shader.fragmentShader = (fragmentHead + shader.fragmentShader)
+      .replace('#include <color_fragment>', fragmentBody)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${fragmentNormal}`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${fragmentLight}`);
   };
   material.customProgramCacheKey = (): string => 'terrain-detail';
   return material;

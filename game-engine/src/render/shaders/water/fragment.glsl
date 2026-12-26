@@ -1,27 +1,7 @@
-// GLSL for the sea surface: colour by depth, waves that mirror the sky and glitter in the sun, light on the shallow
-// seabed, breakers and foam at the shore, and the scene's fog. Used by WaterLayer.
-import { WATER_WAVES_GLSL } from './water-waves-shader';
+// The sea surface, from the sea texture (depth in red, distance to the shore in green): colour by depth, waves that mirror
+// the sky and glitter in the sun, light on the shallow seabed, breakers and foam at the shore, and the scene's fog.
+// `time` drives every motion. Used by WaterLayer.
 
-/** Passes the world position and the sea-texture coordinate to the fragment shader. */
-export const WATER_VERTEX_SHADER = /* glsl */ `
-uniform vec2 mapSize;
-varying vec3 vWorld;
-varying vec2 vSeaUv;
-#include <fog_pars_vertex>
-
-void main() {
-  vec4 world = modelMatrix * vec4(position, 1.0);
-  vWorld = world.xyz;
-  // Corner (cx, cy) is texel (cx, cy) of a (width + 1) x (height + 1) texture: sample texel centres.
-  vSeaUv = (world.xz + 0.5) / (mapSize + 1.0);
-  vec4 mvPosition = viewMatrix * world;
-  gl_Position = projectionMatrix * mvPosition;
-  #include <fog_vertex>
-}
-`;
-
-/** Draws the sea from the sea texture (depth in red, distance to the shore in green); `time` drives every motion. */
-export const WATER_FRAGMENT_SHADER = /* glsl */ `
 uniform sampler2D seaMap;
 uniform vec2 mapSize;
 uniform float time;
@@ -39,10 +19,9 @@ uniform vec3 skyLow;
 uniform vec3 skyHigh;
 uniform vec3 sunGlint;
 uniform vec3 sunDirection;
-varying vec3 vWorld;
-varying vec2 vSeaUv;
+#include "./varyings.glsl"
 #include <fog_pars_fragment>
-${WATER_WAVES_GLSL}
+#include "./waves.glsl"
 
 /** Signed distance from p to the map's rectangle: negative inside (to the nearest edge), positive outside. */
 float mapEdgeDistance(vec2 p) {
@@ -119,4 +98,3 @@ void main() {
   #include <colorspace_fragment>
   #include <fog_fragment>
 }
-`;

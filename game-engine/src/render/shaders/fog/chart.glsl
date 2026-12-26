@@ -1,8 +1,8 @@
-// GLSL of the chart itself: old paper with an inked coast, sea strokes along it and small drawn mountains, all worked
-// out from `chartMap`, so the pen lines stay sharp at every zoom. Colours are display (sRGB) values.
+// The chart: old paper with an inked coast, sea strokes along it and small drawn mountains, all worked out from `chartMap`,
+// so the pen lines stay sharp at every zoom. Colours are display (sRGB) values.
+// `chartColor(p, pixel)` is the sheet at tile position `p`, where one pixel is `pixel` tiles wide.
+// Needs the uniforms `chartMap`, `mapSize` and `coastRange`.
 
-/** `chartColor(p, pixel)`: the sheet at tile position `p`, where one pixel is `pixel` tiles wide. */
-export const CHART_GLSL = /* glsl */ `
 const vec3 PAPER = vec3(0.70, 0.60, 0.43);
 const vec3 PAPER_SEA = vec3(0.60, 0.545, 0.43);
 const vec3 STAIN = vec3(0.50, 0.38, 0.23);
@@ -82,4 +82,3 @@ vec3 chartColor(vec2 p, float pixel) {
   ink *= 0.72 + 0.28 * chartNoise(p * 2.3);
   return mix(paper, INK, ink);
 }
-`;

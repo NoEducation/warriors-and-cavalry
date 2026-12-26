@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import type { GameMap } from '../sim/game-map';
 import { MIST_CONFIG, mistBanks } from './mist-banks';
-import { MIST_FRAGMENT_SHADER, MIST_VERTEX_SHADER } from './mist-shader';
+import fragmentShader from './shaders/mist/fragment.glsl';
+import vertexShader from './shaders/mist/vertex.glsl';
 import type { WorldLayer } from './world-layer';
 
 /** Longest frame step the wisps advance by, so a stalled tab does not jump them. */
@@ -30,8 +31,8 @@ export class MountainMist implements WorldLayer {
     geometry.setAttribute('bank', new THREE.InstancedBufferAttribute(bank, 4));
     geometry.setAttribute('phase', new THREE.InstancedBufferAttribute(phase, 1));
     const material = new THREE.ShaderMaterial({
-      vertexShader: MIST_VERTEX_SHADER,
-      fragmentShader: MIST_FRAGMENT_SHADER,
+      vertexShader,
+      fragmentShader,
       transparent: true,
       depthWrite: false,
       fog: true,

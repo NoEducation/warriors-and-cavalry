@@ -6,7 +6,8 @@ import { MAPGEN_CONFIG } from '../sim/map-generator';
 import { SCENE_LOOK_CONFIG } from './scene-look';
 import { shoreDistances } from './shore-distance';
 import { WATER_CONFIG } from './water-config';
-import { WATER_FRAGMENT_SHADER, WATER_VERTEX_SHADER } from './water-shader';
+import fragmentShader from './shaders/water/fragment.glsl';
+import vertexShader from './shaders/water/vertex.glsl';
 import type { WorldLayer } from './world-layer';
 
 /**
@@ -44,8 +45,8 @@ export class WaterLayer implements WorldLayer {
       .rotateX(-Math.PI / 2) // plane normal +z -> +y
       .translate(map.width / 2, MAPGEN_CONFIG.seaLevel, map.height / 2);
     const material = new THREE.ShaderMaterial({
-      vertexShader: WATER_VERTEX_SHADER,
-      fragmentShader: WATER_FRAGMENT_SHADER,
+      vertexShader,
+      fragmentShader,
       transparent: true,
       depthWrite: false,
       fog: true,

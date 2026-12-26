@@ -31,7 +31,9 @@ async function evaluate(expression) {
 
 async function serve(out) {
   mkdirSync(out, { recursive: true });
-  const { createServer } = await import(pathToFileURL(join(engine, 'node_modules/vite/dist/node/index.js')).href);
+  const { createServer, loadConfigFromFile } = await import(pathToFileURL(join(engine, 'node_modules/vite/dist/node/index.js')).href);
+  // The game's own plugins, so its `.glsl` files load here too.
+  const { config: game } = await loadConfigFromFile({ command: 'serve', mode: 'development' }, join(engine, 'vite.config.ts'), engine);
   const save = {
     name: 'save',
     configureServer(server) {
@@ -45,7 +47,7 @@ async function serve(out) {
   };
   const server = await createServer({
     configFile: false, root: repo, publicDir: join(engine, 'public'), cacheDir: join(out, 'vite'),
-    plugins: [save], define: { __DEV_AIDS__: 'false', __BUILD_ID__: '"film"' },
+    plugins: [save, ...game.plugins], define: { __DEV_AIDS__: 'false', __BUILD_ID__: '"film"' },
     resolve: { alias: [{ find: /^three$/, replacement: join(engine, 'node_modules/three/build/three.module.js') }, { find: /^three\/addons/, replacement: join(engine, 'node_modules/three/examples/jsm') }] },
     optimizeDeps: { noDiscovery: true }, server: { port: PORT, strictPort: true, hmr: false, watch: null },
   });

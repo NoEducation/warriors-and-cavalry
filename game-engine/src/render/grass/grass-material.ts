@@ -1,6 +1,10 @@
 // The material of the meadow plants: lit like the ground, swaying in gusts, and shrinking away with distance from the
 // point the camera looks at, so the edge of the drawn grass never shows.
 import * as THREE from 'three';
+import fragmentNormal from '../shaders/grass/fragment-normal.glsl';
+import vertexBody from '../shaders/grass/vertex-body.glsl';
+import vertexHead from '../shaders/grass/vertex-head.glsl';
+import vertexNormal from '../shaders/grass/vertex-normal.glsl';
 
 /** Values shared by every meadow material, set once per frame. */
 export interface GrassUniforms {
@@ -23,16 +27,10 @@ export function createGrassMaterial(uniforms: GrassUniforms): THREE.MeshLambertM
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   material.onBeforeCompile = (shader): void => {
     Object.assign(shader.uniforms, { grassWind: uniforms.wind, grassFocus: uniforms.focus, grassReach: uniforms.reach, grassGrow: uniforms.grow });
-    shader.vertexShader = `uniform float grassWind;\nuniform vec2 grassFocus;\nuniform float grassReach;\nuniform float grassGrow;\n${shader.vertexShader}`
-      .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
-      vec2 plant = instanceMatrix[3].xz;
-      float standing = grassGrow * (1.0 - smoothstep(0.72, 1.0, distance(plant, grassFocus) / grassReach));
-      float gust = sin(grassWind * 1.6 - plant.x * 0.9 - plant.y * 0.5) + 0.4 * sin(grassWind * 3.7 + plant.y * 2.1 + plant.x * 1.3);
-      transformed *= standing;
-      transformed.xz += 0.16 * gust * position.y * position.y * standing;`)
-      // Both faces of a blade are lit from the sky.
-      .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\ntransformedNormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;');
+    shader.vertexShader = (vertexHead + shader.vertexShader)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertexBody}`)
+      .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>\n${vertexNormal}`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', fragmentNormal);
   };
   material.customProgramCacheKey = (): string => 'grass';
   return material;

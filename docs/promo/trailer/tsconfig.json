@@ -8,5 +8,5 @@
       "three/addons/*": ["../../../game-engine/node_modules/@types/three/examples/jsm/*"]
     }
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "../../../game-engine/src/glsl.d.ts"]
 }

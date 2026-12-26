@@ -1,8 +1,6 @@
-// GLSL for the ground of deposits: the broken limestone of quarry ground and the rusty bog of iron ore.
-// Uses `tdHash`, `tdNoise`, `tdFade` and the uniforms of `terrain-detail-shader.ts`.
+// The ground of deposits: `tdQuarry` (broken limestone) and `tdIron` (rusty bog) turn a base colour at a ground point into the
+// detailed one. Needs `tdHash`, `tdNoise`, `tdFade` and the uniforms of `fragment-head.glsl`.
 
-/** Pattern functions for the fragment shader: `tdQuarry` and `tdIron` turn a base colour at a ground point into the detailed one. */
-export const DEPOSIT_DETAIL_FRAGMENT_HEAD = /* glsl */ `
 // Broken limestone: irregular blocks (the cells of a jittered grid), each its own shade, with dark cracks between them.
 vec3 tdQuarry(vec3 base, vec2 p) {
   vec2 q = p * 1.8;
@@ -39,4 +37,3 @@ vec3 tdIron(vec3 base, vec2 p) {
   vec3 water = mix(detailPool, detailRust, film * 0.45);
   return mix(c, water, pool * 0.9);
 }
-`;

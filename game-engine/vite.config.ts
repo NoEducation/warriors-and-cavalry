@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process';
 import { defineConfig, type ProxyOptions } from 'vite';
+import { glslPlugin } from './glsl-plugin';
 
 /**
  * The dev-server proxy that forwards `/hubs` (the server's SignalR hubs, WebSockets included) to the game server, so
@@ -43,6 +44,9 @@ export function devAidsEnabled(command: 'serve' | 'build', flag: string | undefi
 }
 
 export default defineConfig(({ command }) => ({
+  plugins: [glslPlugin()],
+  // Workers are bundled on their own, with their own plugins: the map generator's reaches the terrain material.
+  worker: { plugins: () => [glslPlugin()] },
   define: {
     __BUILD_ID__: JSON.stringify(resolveBuildId(process.env.BUILD_ID, buildId)),
     __DEV_AIDS__: JSON.stringify(devAidsEnabled(command, process.env.DEV_AIDS)),
