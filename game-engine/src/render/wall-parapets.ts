@@ -2,6 +2,7 @@
 import type { Facing } from '../sim/facing';
 import type { MapObject } from '../sim/map-object';
 import { ObjectKind } from '../sim/object-kind';
+import { hasWallWalk, WALK_WALLS } from '../sim/wall-kind';
 import type { World } from '../sim/world';
 
 /** Each side of a tile with the neighbour tile it means. */
@@ -13,14 +14,14 @@ const SIDES: ReadonlyArray<readonly [Facing, number, number]> = [
 ];
 
 /** Kinds the wall walk goes on into: a Wall beside one of these has no battlements on that side. */
-export const WALK_KINDS: readonly ObjectKind[] = [ObjectKind.Wall, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower, ObjectKind.Stairs];
+export const WALK_KINDS: readonly ObjectKind[] = [...WALK_WALLS, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower, ObjectKind.Stairs];
 
 /**
- * The sides of Wall `object` in `world` that face no other castle piece the walk goes on into, in north, east, south,
+ * The sides of the wall with a walk `object` in `world` that face no other castle piece the walk goes on into, in north, east, south,
  * west order; [] for other kinds. Call when a Wall mesh is made.
  */
 export function wallParapets(world: World, object: MapObject): Facing[] {
-  if (object.kind !== ObjectKind.Wall) return [];
+  if (!hasWallWalk(object.kind)) return [];
   const open: Facing[] = [];
   for (const [side, dx, dy] of SIDES) {
     const kind = world.objectAt(object.tx + dx, object.ty + dy)?.kind;

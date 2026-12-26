@@ -13,6 +13,7 @@ import { ObjectKind } from '../src/sim/object-kind';
 import { type ResourceAmounts, ResourceKind, resources } from '../src/sim/resource-kind';
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/world';
+import { knowWalls } from './know-walls';
 
 const SIZE = 16;
 const HOVEL: BuildTool = { type: 'build', kind: ObjectKind.Hovel };
@@ -25,7 +26,7 @@ const WALL: BuildTool = { type: 'build', kind: ObjectKind.Wall };
 function flatWorld(start?: ResourceAmounts): World {
   const heights = new Float32Array((SIZE + 1) * (SIZE + 1));
   const tiles = new Uint8Array(SIZE * SIZE).fill(TileType.Grass);
-  return new World(new GameMap(SIZE, SIZE, 1, heights, tiles), start ? new Economy(start) : undefined);
+  return knowWalls(new World(new GameMap(SIZE, SIZE, 1, heights, tiles), start ? new Economy(start) : undefined));
 }
 
 function setup(world: World = flatWorld()): { world: World; controller: BuildController; messages: string[] } {
@@ -35,14 +36,17 @@ function setup(world: World = flatWorld()): { world: World; controller: BuildCon
 }
 
 describe('BUILD_TOOLS', () => {
-  it('lists eight buildings on the digit keys 1-9 and 0, Great gate on G, Stairs on T, Barracks on B, Siege Workshop on J, Iron mine on I, Blacksmith on F, Armourer on M, then Demolish on X', () => {
+  it('lists ten buildings on the digit keys 1-9 and 0, Great wall on H, Great gate on G, Stairs on T, Barracks on B, Siege Workshop on J, Iron mine on I, Blacksmith on F, Armourer on M, then Demolish on X', () => {
     expect(BUILD_TOOLS.map((e) => [e.label(EN), e.key])).toEqual([
       ['Keep', 'Digit1'],
       ['Hovel', 'Digit2'],
       ['Woodcutter', 'Digit3'],
       ['Quarry', 'Digit6'],
       ['Farm', 'Digit7'],
+      ['Thin wall', 'Digit4'],
+      ['Low wall', 'Digit5'],
       ['Wall', 'Digit8'],
+      ['Great wall', 'KeyH'],
       ['Gate', 'Digit9'],
       ['Great gate', 'KeyG'],
       ['Tower', 'Digit0'],
@@ -54,14 +58,17 @@ describe('BUILD_TOOLS', () => {
       ['Armourer', 'KeyM'],
       ['Demolish', 'KeyX'],
     ]);
-    expect(BUILD_TOOLS.slice(0, 15).map((e) => e.tool)).toEqual(
+    expect(BUILD_TOOLS.slice(0, 18).map((e) => e.tool)).toEqual(
       [
         ObjectKind.Keep,
         ObjectKind.Hovel,
         ObjectKind.WoodcutterHut,
         ObjectKind.Quarry,
         ObjectKind.WheatFarm,
+        ObjectKind.ThinWall,
+        ObjectKind.LowWall,
         ObjectKind.Wall,
+        ObjectKind.GreatWall,
         ObjectKind.Gate,
         ObjectKind.GreatGate,
         ObjectKind.Tower,
@@ -73,7 +80,7 @@ describe('BUILD_TOOLS', () => {
         ObjectKind.Armourer,
       ].map((kind) => ({ type: 'build', kind })),
     );
-    expect(BUILD_TOOLS[15].tool).toEqual(DEMOLISH);
+    expect(BUILD_TOOLS[18].tool).toEqual(DEMOLISH);
   });
 });
 

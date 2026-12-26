@@ -64,12 +64,12 @@ describe('TorchLayer', () => {
 
   it('moves a wall torch off the side a new neighbour closes', () => {
     const world = playingWorld();
-    place(world, ObjectKind.Wall, 32, 32);
+    place(world, ObjectKind.LowWall, 32, 32);
     const layer = new TorchLayer(world, new BuildingMeshFactory(), new TorchLights());
     const sides = (): string[] => layer.torches().filter((t) => t.wallId === world.objectAt(32, 32)!.id).map((t) => t.side);
     const [first] = sides();
     const [dx, dy] = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }[first as 'north']!;
-    place(world, ObjectKind.Wall, 32 + dx, 32 + dy);
+    place(world, ObjectKind.LowWall, 32 + dx, 32 + dy);
     layer.update(world, 0);
     expect(sides()).toHaveLength(1);
     expect(sides()[0]).not.toBe(first);

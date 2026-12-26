@@ -29,7 +29,7 @@ describe('the opening stage', () => {
       ok: false,
       reason: 'NotDuringOpening',
     });
-    expect(world.apply({ type: 'placeWallLine', fromTx: 30, fromTy: 40, toTx: 30, toTy: 45 }).ok).toBe(false);
+    expect(world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 30, fromTy: 40, toTx: 30, toTy: 45 }).ok).toBe(false);
     expect(world.objectCount).toBe(0);
     expect(world.apply({ type: 'trainUnit', barracksId: 1, unitKind: 1 })).toEqual({
       ok: false,

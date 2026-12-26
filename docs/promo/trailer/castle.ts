@@ -29,7 +29,7 @@ export function wall(world: World, slot: number, x0: number, y0: number, x1: num
     enrich(world, slot);
     const [tx, ty] = [x0 + dx * i, y0 + dy * i];
     if (world.objectAt(tx, ty)) continue;
-    const r = world.apply({ type: 'placeWallLine', fromTx: tx, fromTy: ty, toTx: tx, toTy: ty }, slot);
+    const r = world.apply({ type: 'placeWallLine', kind: K.LowWall, fromTx: tx, fromTy: ty, toTx: tx, toTy: ty }, slot);
     if (!r.ok) log.push(`wall@${tx},${ty}: ${r.reason}`);
   }
 }

@@ -121,7 +121,7 @@ describe('SoundCues', () => {
     cues.update(world);
     place(world, ObjectKind.Hovel, 12, 12);
     expect(cuesOf(cues.update(world))).toEqual([SoundCue.BuildingPlaced]);
-    world.apply({ type: 'placeWallLine', fromTx: 20, fromTy: 4, toTx: 20, toTy: 6 });
+    world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 20, fromTy: 4, toTx: 20, toTy: 6 });
     const walls = cuesOf(cues.update(world));
     expect(walls.length).toBeGreaterThan(0);
     expect(new Set(walls)).toEqual(new Set([SoundCue.WallPlaced]));

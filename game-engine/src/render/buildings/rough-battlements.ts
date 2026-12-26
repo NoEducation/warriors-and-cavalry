@@ -33,6 +33,23 @@ export function addRoughParapet(shape: ShapeBuilder, area: WalkArea, sides: read
   }
 }
 
+/** Adds a plain breastwork on `sides` of `area` at height `walk`: two capped stones to a side, for the low wall. */
+export function addBreastwork(shape: ShapeBuilder, area: WalkArea, sides: readonly Facing[], walk: number, salt: number): void {
+  const { thickness: t, breastwork, cap, overhang: o } = BATTLEMENT_SIZES;
+  let index = 0;
+  for (const side of sides) {
+    const across = side === 'north' || side === 'south';
+    const [from, to] = across ? [area.x0, area.x1] : [area.z0, area.z1];
+    const middle = (from + to) / 2;
+    for (const [a, b] of [[from, middle], [middle, to]]) {
+      const stone = edgeBox(area, side, a, b, t, walk - 0.02, walk + breastwork);
+      shape.add(roughBox(stone, WEAR.chip / 2, salt + index, true), shadeVariant(SHAPE_COLORS.rubble, salt, index++, WEAR.shadeSwing), SHAPE_COLORS.rubble);
+      const top = edgeBox(area, side, a, b, t + o, walk + breastwork - 0.01, walk + breastwork + cap);
+      shape.add(roughBox(top, WEAR.chip, salt + index, true), shadeVariant(SHAPE_COLORS.dressedStone, salt, index++, WEAR.shadeSwing), SHAPE_COLORS.rubble);
+    }
+  }
+}
+
 /** Adds a roof walk of old boards along x over `area`, their tops at `height`. */
 export function addBoardWalk(shape: ShapeBuilder, area: WalkArea, height: number, salt: number): void {
   const count = Math.max(1, Math.round((area.z1 - area.z0) / WEAR.boardWidth));

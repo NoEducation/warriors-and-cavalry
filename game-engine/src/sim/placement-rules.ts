@@ -5,6 +5,7 @@ import { isPeak } from './mountain-lift';
 import { OBJECT_KINDS, ObjectKind, type ObjectKindInfo } from './object-kind';
 import { isCliff, SLOPE_CONFIG } from './terrain-slope';
 import { TileType } from './tiles';
+import { hasWallWalk } from './wall-kind';
 import type { PlacementCheck, PlacementFailure } from './world-command';
 
 /** How uneven the ground under a building may be. Frozen; tune by editing the values here. */
@@ -97,7 +98,7 @@ function allGround(map: GameMap, footprint: Footprint, ground: TileType): boolea
 function besideWall(footprint: Footprint, kindAt: (tx: number, ty: number) => ObjectKind | undefined): boolean {
   for (const tile of footprint.edgeNeighbours()) {
     const kind = kindAt(tile.tx, tile.ty);
-    if (kind === ObjectKind.Wall || kind === ObjectKind.Tower) return true;
+    if (hasWallWalk(kind) || kind === ObjectKind.Tower) return true;
   }
   return false;
 }

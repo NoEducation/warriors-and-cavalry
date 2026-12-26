@@ -13,6 +13,7 @@ import type { World } from '../src/sim/world';
 import type { WorldChange } from '../src/sim/world-command';
 import { combatWorld, place } from './combat-world';
 import { matchWorld, openSlotZero, warSetup, warWorld } from './match-world';
+import { knowWalls } from './know-walls';
 
 const RANGE = COMBAT_CONFIG.enemyNearbyRange;
 
@@ -92,13 +93,13 @@ describe('an enemy nearby', () => {
 
 describe('a wall line over damaged walls', () => {
   it('repairs them, fills the gaps and skips the sound ones', () => {
-    const world = combatWorld();
+    const world = knowWalls(combatWorld());
     const [hit, sound] = [place(world, ObjectKind.Wall, 5, 5), place(world, ObjectKind.Wall, 6, 5)];
     damage(world, hit, 60);
     const stone = world.economy.amount(ResourceKind.Stone);
-    const preview = world.previewWallLine({ tx: 5, ty: 5 }, { tx: 7, ty: 5 });
+    const preview = world.previewWallLine(ObjectKind.Wall, { tx: 5, ty: 5 }, { tx: 7, ty: 5 });
     expect(preview).toMatchObject({ placeable: [true, false, true], placedCount: 1, repairedCount: 1, cost: resources(0, 3, 0) });
-    const line = { type: 'placeWallLine', fromTx: 5, fromTy: 5, toTx: 7, toTy: 5 } as const;
+    const line = { type: 'placeWallLine', kind: ObjectKind.Wall, fromTx: 5, fromTy: 5, toTx: 7, toTy: 5 } as const;
     expect(world.apply(line)).toEqual({ ok: true, placed: 1, repaired: 1, skipped: 1, unpaid: 0 });
     expect(world.economy.amount(ResourceKind.Stone)).toBe(stone - 3);
     expect(world.objectAt(5, 5)).toBe(hit);
@@ -108,24 +109,24 @@ describe('a wall line over damaged walls', () => {
   });
 
   it('stops where the stone runs out, repairs included', () => {
-    const world = combatWorld(32, () => false, 1, resources(0, 7, 0));
+    const world = knowWalls(combatWorld(32, () => false, 1, resources(0, 7, 0)));
     const walls = [5, 6].map((tx) => place(world, ObjectKind.Wall, tx, 5));
     for (const wall of walls) damage(world, wall, 100);
     // 3 stone left: one repair of 2, and 1 that pays for nothing.
-    expect(world.apply({ type: 'placeWallLine', fromTx: 5, fromTy: 5, toTx: 7, toTy: 5 })).toEqual({ ok: true, placed: 0, repaired: 1, skipped: 0, unpaid: 2 });
+    expect(world.apply({ type: 'placeWallLine', kind: ObjectKind.Wall, fromTx: 5, fromTy: 5, toTx: 7, toTy: 5 })).toEqual({ ok: true, placed: 0, repaired: 1, skipped: 0, unpaid: 2 });
     expect(world.economy.amount(ResourceKind.Stone)).toBe(1);
   });
 
   it('says an enemy is nearby', () => {
-    const world = combatWorld();
+    const world = knowWalls(combatWorld());
     const wall = place(world, ObjectKind.Wall, 5, 5);
     damage(world, wall, 60);
     world.spawnUnit(RAIDERS, UnitKind.Spearman, 9, 5);
-    expect(world.apply({ type: 'placeWallLine', fromTx: 5, fromTy: 5, toTx: 5, toTy: 5 })).toEqual({ ok: false, reason: 'EnemyNearby' });
+    expect(world.apply({ type: 'placeWallLine', kind: ObjectKind.Wall, fromTx: 5, fromTy: 5, toTx: 5, toTy: 5 })).toEqual({ ok: false, reason: 'EnemyNearby' });
   });
 
   it('shows a damaged wall as buildable under the Wall tool, and notices an enemy during a drag', () => {
-    const world = combatWorld();
+    const world = knowWalls(combatWorld());
     const wall = place(world, ObjectKind.Wall, 5, 5);
     const controller = new BuildController(() => {}, senderFor(new LocalInbox()));
     controller.selectTool({ type: 'build', kind: ObjectKind.Wall });

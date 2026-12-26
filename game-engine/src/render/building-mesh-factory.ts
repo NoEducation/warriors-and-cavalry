@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { type Facing, facesNorthSouth } from '../sim/facing';
 import type { KeepStage } from '../sim/keep-stage';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import { hasWallWalk, WALK_WALLS } from '../sim/wall-kind';
 import { SiegeWorkshopShape } from './buildings/siege-workshop-shape';
 import { BarracksShape } from './buildings/barracks-shape';
 import { buildingMaterial } from './buildings/building-material';
@@ -18,7 +19,9 @@ import { QuarryShape } from './buildings/quarry-shape';
 import { StairsShape } from './buildings/stairs-shape';
 import { TowerShape } from './buildings/tower-shape';
 import type { WallJoins } from './buildings/castle-parts';
+import { ThinWallShape } from './buildings/thin-wall-shape';
 import { WallShape } from './buildings/wall-shape';
+import type { PieceFit } from './piece-fit';
 import { WheatFarmShape } from './buildings/wheat-farm-shape';
 import { WoodcutterHutShape } from './buildings/woodcutter-hut-shape';
 
@@ -39,7 +42,8 @@ export class BuildingMeshFactory {
   private readonly gate = new GateShape();
   private readonly greatGate = new GreatGateShape();
   private readonly stairs = new StairsShape();
-  private readonly wall = new WallShape();
+  private readonly walls = new Map(WALK_WALLS.map((kind) => [kind, new WallShape(kind)] as const));
+  private readonly thinWall = new ThinWallShape();
   private readonly shapes = new Map<ObjectKind, ImprovableShape>([
     [ObjectKind.Hovel, new HovelShape()],
     [ObjectKind.WoodcutterHut, new WoodcutterHutShape()],
@@ -60,25 +64,26 @@ export class BuildingMeshFactory {
    * climb toward; north when left out) and a Tower (the side its door faces; south when left out); it is ignored for
    * other kinds. `joins` reaches a Wall or gate past its tile to meet a Tower; `parapets` are the sides a Wall has
    * battlements on (all round when left out); `stage` is how far a Keep has been built up. `level` counts
-   * the improvements research has given the building (see `ImprovableShape.build`). Throws for kinds that are not buildings (trees).
+   * the improvements research has given the building (see `ImprovableShape.build`), and `fit` shapes walls and Stairs to their neighbours (see `pieceFit`). Throws for kinds that are not buildings (trees).
    */
-  public create(kind: ObjectKind, facing?: Facing, joins: WallJoins = {}, parapets?: readonly Facing[], stage: KeepStage = 0, level = 0): THREE.Mesh {
-    const variant = JSON.stringify([kind, facing, joins, parapets, stage, level]);
+  public create(kind: ObjectKind, facing?: Facing, joins: WallJoins = {}, parapets?: readonly Facing[], stage: KeepStage = 0, level = 0, fit: PieceFit = {}): THREE.Mesh {
+    const variant = JSON.stringify([kind, facing, joins, parapets, stage, level, fit]);
     const known = this.made.get(variant);
     if (known) return new THREE.Mesh(known.clone(), buildingMaterial());
-    const mesh = this.shape(kind, facing, joins, parapets, stage, level);
+    const mesh = this.shape(kind, facing, joins, parapets, stage, level, fit);
     this.made.set(variant, mesh.geometry.clone());
     return mesh;
   }
 
   /** Shapes a variant for the first time (see `create`). */
-  private shape(kind: ObjectKind, facing: Facing | undefined, joins: WallJoins, parapets: readonly Facing[] | undefined, stage: KeepStage, level: number): THREE.Mesh {
+  private shape(kind: ObjectKind, facing: Facing | undefined, joins: WallJoins, parapets: readonly Facing[] | undefined, stage: KeepStage, level: number, fit: PieceFit): THREE.Mesh {
     if (kind === ObjectKind.Keep) return new KeepShape().build(stage, level);
     const passage = facing !== undefined && facesNorthSouth(facing) ? 'northSouth' : 'eastWest';
     if (kind === ObjectKind.Gate) return this.gate.build(passage, joins, level);
     if (kind === ObjectKind.GreatGate) return this.greatGate.build(passage, joins);
-    if (kind === ObjectKind.Stairs) return this.stairs.build(facing);
-    if (kind === ObjectKind.Wall) return this.wall.build(joins, parapets, level);
+    if (kind === ObjectKind.Stairs) return this.stairs.build(facing, fit.rise);
+    if (kind === ObjectKind.ThinWall) return this.thinWall.build(fit.arms);
+    if (hasWallWalk(kind)) return this.walls.get(kind)!.build(joins, parapets, level, fit.steps);
     const shape = this.shapes.get(kind);
     if (!shape) throw new Error(`object kind ${kind} is not a building`);
     const mesh = shape.build(level);

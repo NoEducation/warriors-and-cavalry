@@ -4,6 +4,7 @@ import { BuildingMeshFactory } from '../src/render/building-mesh-factory';
 import { keepRoofAt } from '../src/render/buildings/keep-shape';
 import { WheatFarmShape } from '../src/render/buildings/wheat-farm-shape';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
+import { isWall } from '../src/sim/wall-kind';
 import { EN } from '../src/i18n/messages';
 
 /** Float32 rounding slack for shapes that fill their footprint exactly (walls and gates). */
@@ -12,7 +13,8 @@ const BUILDABLE_KINDS = Object.values(ObjectKind).filter((kind) => OBJECT_KINDS[
 
 /** Most triangles a building may have: walls get built by the hundred, so they stay lean. */
 function triangleBudget(kind: ObjectKind): number {
-  if (kind === ObjectKind.Wall) return 640; // a lone wall: battlements on all four sides
+  if (kind === ObjectKind.GreatWall) return 800; // more courses, and a band round the top
+  if (isWall(kind)) return 640; // a lone wall: battlements on all four sides
   if (kind === ObjectKind.Keep) return 6500; // one per player: separate stones and battlements round every roof
   if (kind === ObjectKind.GreatGate) return 6500; // one or two per castle: a keep's detail over 2 x 2 tiles
   return 5000;
@@ -49,8 +51,8 @@ function hits(mesh: THREE.Mesh, origin: THREE.Vector3, direction: THREE.Vector3)
 describe('BuildingMeshFactory', () => {
   const factory = new BuildingMeshFactory();
 
-  it('has fifteen buildable kinds', () => {
-    expect(BUILDABLE_KINDS).toHaveLength(15);
+  it('has eighteen buildable kinds', () => {
+    expect(BUILDABLE_KINDS).toHaveLength(18);
   });
 
   it('creates a non-empty group within its triangle budget and within the footprint for every buildable kind', () => {
@@ -163,6 +165,9 @@ const DETAIL_FLOOR: ReadonlyArray<readonly [ObjectKind, number]> = [
   [ObjectKind.WoodcutterHut, 1500],
   [ObjectKind.Keep, 3500],
   [ObjectKind.Wall, 400],
+  [ObjectKind.ThinWall, 100],
+  [ObjectKind.LowWall, 200],
+  [ObjectKind.GreatWall, 450],
   [ObjectKind.Gate, 1000],
   [ObjectKind.Tower, 2000],
   [ObjectKind.GreatGate, 2500],

@@ -39,6 +39,14 @@ export class ShapeBuilder {
     return this.add(boxGeometry(spec), color, base);
   }
 
+  /** Turns every part `draw` adds by `angle` about the upright line through the middle of tile (0, 0). Returns this builder. */
+  public turned(angle: number, draw: () => void): this {
+    const first = this.parts.length;
+    draw();
+    for (const part of this.parts.slice(first)) part.translate(-0.5, 0, -0.5).rotateY(angle).translate(0.5, 0, 0.5);
+    return this;
+  }
+
   /**
    * Adds the foundation of a `w` x `d` footprint: inset by `FOOTPRINT_MARGIN`, reaching `FOUNDATION_DEPTH` below the
    * floor and showing `lift` above it. Returns this builder.

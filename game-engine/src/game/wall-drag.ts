@@ -2,6 +2,7 @@
 import { ResourceKind } from '../sim/resource-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import type { WallLinePreview } from '../sim/wall-builder';
+import type { WallKind } from '../sim/wall-kind';
 import type { World } from '../sim/world';
 
 /** A preview and what it was computed from; the same inputs give an equal preview. */
@@ -18,8 +19,8 @@ export class WallDrag {
   private lastEnd: TileCoord | null = null;
   private cached: CachedPreview | null = null;
 
-  /** A drag started on tile `start`. */
-  public constructor(public readonly start: TileCoord) {}
+  /** A drag of walls of `kind` started on tile `start`. */
+  public constructor(public readonly kind: WallKind, public readonly start: TileCoord) {}
 
   /** Where the line ends: the last tile `previewTo` saw, else the start. */
   public get end(): TileCoord {
@@ -33,7 +34,7 @@ export class WallDrag {
   public previewTo(world: World, tile: TileCoord | null): WallLinePreview {
     if (tile && (tile.tx !== this.end.tx || tile.ty !== this.end.ty)) this.lastEnd = { tx: tile.tx, ty: tile.ty };
     if (this.cached && this.isCurrent(this.cached, world)) return this.cached.preview;
-    const preview = world.previewWallLine(this.start, this.end);
+    const preview = world.previewWallLine(this.kind, this.start, this.end);
     const stone = world.economy.amount(ResourceKind.Stone);
     this.cached = { preview, world, end: this.end, objectCount: world.objectCount, stone, tick: world.tickCount };
     return preview;

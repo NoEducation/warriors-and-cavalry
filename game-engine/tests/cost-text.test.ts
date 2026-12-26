@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EN, PL } from '../src/i18n/messages';
+import { ObjectKind } from '../src/sim/object-kind';
 import { NO_RESOURCES, ResourceKind, resources } from '../src/sim/resource-kind';
 import { costParts, costText, wallLineText } from '../src/ui/cost-text';
 
@@ -36,19 +37,19 @@ describe('costParts', () => {
 
 describe('wallLineText', () => {
   it('counts repairs apart from new pieces', () => {
-    const line = { placedCount: 2, repairedCount: 3, cost: resources(0, 7, 0) };
+    const line = { kind: ObjectKind.Wall, placedCount: 2, repairedCount: 3, cost: resources(0, 7, 0) };
     expect(wallLineText(line)(EN)).toBe('Wall: 2 pieces, 3 repairs, 7 stone');
     expect(wallLineText(line)(PL)).toBe('Mur: 2 odcinki, 3 naprawy, 7 kamienia');
   });
 
   it('counts the pieces a wall drag places and what they cost', () => {
-    expect(wallLineText({ placedCount: 12, repairedCount: 0, cost: resources(0, 24, 0) })(EN)).toBe('Wall: 12 pieces, 24 stone');
-    expect(wallLineText({ placedCount: 1, repairedCount: 0, cost: resources(0, 2, 0) })(EN)).toBe('Wall: 1 piece, 2 stone');
-    expect(wallLineText({ placedCount: 12, repairedCount: 0, cost: resources(0, 24, 0) })(PL)).toBe('Mur: 12 odcinków, 24 kamienia');
-    expect(wallLineText({ placedCount: 3, repairedCount: 0, cost: resources(0, 6, 0) })(PL)).toBe('Mur: 3 odcinki, 6 kamienia');
+    expect(wallLineText({ kind: ObjectKind.Wall, placedCount: 12, repairedCount: 0, cost: resources(0, 24, 0) })(EN)).toBe('Wall: 12 pieces, 24 stone');
+    expect(wallLineText({ kind: ObjectKind.Wall, placedCount: 1, repairedCount: 0, cost: resources(0, 2, 0) })(EN)).toBe('Wall: 1 piece, 2 stone');
+    expect(wallLineText({ kind: ObjectKind.Wall, placedCount: 12, repairedCount: 0, cost: resources(0, 24, 0) })(PL)).toBe('Mur: 12 odcinków, 24 kamienia');
+    expect(wallLineText({ kind: ObjectKind.Wall, placedCount: 3, repairedCount: 0, cost: resources(0, 6, 0) })(PL)).toBe('Mur: 3 odcinki, 6 kamienia');
   });
 
   it('leaves out the cost when nothing would be placed', () => {
-    expect(wallLineText({ placedCount: 0, repairedCount: 0, cost: resources(0, 0, 0) })(EN)).toBe('Wall: 0 pieces');
+    expect(wallLineText({ kind: ObjectKind.Wall, placedCount: 0, repairedCount: 0, cost: resources(0, 0, 0) })(EN)).toBe('Wall: 0 pieces');
   });
 });

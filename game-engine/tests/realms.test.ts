@@ -117,7 +117,7 @@ describe('Realms', () => {
     const world = twoSlotWorld();
     const own = world.economyOf(1)!.amount(Stone);
     const home = world.economy.amount(Stone);
-    const result = world.apply({ type: 'placeWallLine', fromTx: 88, fromTy: 100, toTx: 92, toTy: 100 }, 1);
+    const result = world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 88, fromTy: 100, toTx: 92, toTy: 100 }, 1);
     expect(result.ok).toBe(true);
     if (!result.ok || !('placed' in result)) throw new Error('wall line failed');
     expect(result.placed).toBeGreaterThan(0);

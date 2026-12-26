@@ -41,6 +41,8 @@ export const technology: Messages['technology'] = {
     [Technology.KeepCladding]: 'Kamienna okładzina',
     [Technology.IronboundKeep]: 'Okuta twierdza',
     [Technology.GothicKeep]: 'Gotyckie murarstwo',
+    [Technology.HighWalls]: 'Wysokie mury',
+    [Technology.GreatWalls]: 'Wielkie mury',
   },
   about: {
     [Technology.SharpAxes]: 'Kamień szlifierski na każdym podwórzu dba o ostrze toporów.',
@@ -76,6 +78,8 @@ export const technology: Messages['technology'] = {
     [Technology.KeepCladding]: 'Pasy ciosanego kamienia okrywają stare mury.',
     [Technology.IronboundKeep]: 'Żelazne obręcze spinają mury i osłabiają każde uderzenie.',
     [Technology.GothicKeep]: 'Ostre łuki, łuki przyporowe i kolorowe szkło: murarze mogą przebudować ulepszoną twierdzę w gotycki zamek.',
+    [Technology.HighWalls]: 'Pozwala budować pełne mury: są mocniejsze, a żołnierze stoją na nich wyżej. Przeciągnij taki mur po niskim, aby go podwyższyć.',
+    [Technology.GreatWalls]: 'Pozwala budować wielkie mury: najwyższe i najmocniejsze, na pochyłej podstawie. Przeciągnij taki mur po niższym, aby go podwyższyć.',
   },
   states: { finished: 'Opracowano', current: 'W toku', available: 'Dostępne', locked: 'Zablokowane' },
   progress: 'Postęp badań',

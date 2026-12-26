@@ -10,8 +10,8 @@ import type { World } from '../sim/world';
 export function wallAfterClearing(world: World, slot: number, tx: number, ty: number): boolean {
   const kind = world.objectAt(tx, ty)?.kind;
   if (kind !== ObjectKind.Tree && kind !== ObjectKind.Stump) return false;
-  const check = world.canPlace(ObjectKind.Wall, tx, ty, slot);
+  const check = world.canPlace(ObjectKind.LowWall, tx, ty, slot);
   if (check.ok || check.reason !== 'Occupied') return false;
   const kindAt = (x: number, y: number): ObjectKind | undefined => world.objectAt(x, y)?.kind;
-  return checkPlacement(world.map, ObjectKind.Wall, tx, ty, () => true, kindAt).ok;
+  return checkPlacement(world.map, ObjectKind.LowWall, tx, ty, () => true, kindAt).ok;
 }

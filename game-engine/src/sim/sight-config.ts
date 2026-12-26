@@ -23,7 +23,10 @@ export const SIGHT_CONFIG = Object.freeze({
     [ObjectKind.Keep]: 52,
     [ObjectKind.Tower]: 42,
     [ObjectKind.GreatGate]: 28,
+    [ObjectKind.ThinWall]: 16,
+    [ObjectKind.LowWall]: 16,
     [ObjectKind.Wall]: 16,
+    [ObjectKind.GreatWall]: 18,
     [ObjectKind.Stairs]: 16,
   }) as Readonly<Partial<Record<ObjectKind, number>>>,
   /** What is left of every radius above at full night; it shrinks and grows back with the light. */

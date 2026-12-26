@@ -34,7 +34,7 @@ describe('home area placement', () => {
   });
 
   it('builds the wall pieces of a line inside the own area and skips the rest', () => {
-    const result = playingWorld().apply({ type: 'placeWallLine', fromTx: 30, fromTy: 50, toTx: 30, toTy: 60 });
+    const result = playingWorld().apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 30, fromTy: 50, toTx: 30, toTy: 60 });
     let inside = 0;
     for (let ty = 50; ty <= 60; ty++) if (tileInArea(OWN, 30, ty)) inside++;
     expect(result).toMatchObject({ ok: true, placed: inside });

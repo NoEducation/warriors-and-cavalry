@@ -7,6 +7,7 @@ import type { UnitView } from '../src/sim/unit-view';
 import { WalkClass } from '../src/sim/walk-rules';
 import type { World } from '../src/sim/world';
 import { combatWorld, place, run, runUntil } from './combat-world';
+import { knowWalls } from './know-walls';
 
 const unit = (world: World, id: number): UnitView | undefined => world.unitById(id);
 const at = (world: World, id: number): number[] => [unit(world, id)!.tx, unit(world, id)!.ty];
@@ -41,7 +42,7 @@ describe('lookouts: towers and the keep roof', () => {
   it('lets a soldier climb onto a wall through the tower beside it', () => {
     const world = combatWorld();
     place(world, ObjectKind.Tower, 10, 10);
-    const line = world.apply({ type: 'placeWallLine', fromTx: 12, fromTy: 10, toTx: 16, toTy: 10 });
+    const line = world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 12, fromTy: 10, toTx: 16, toTy: 10 });
     if (!line.ok) throw new Error('wall failed');
     const archer = world.spawnUnit(0, UnitKind.Archer, 4, 10).id;
     place(world, ObjectKind.Stairs, 9, 10);
@@ -139,7 +140,7 @@ describe('lookouts: towers and the keep roof', () => {
   it('gives an Archer on a tower 12 more tiles of reach, and on a wall 8 more', () => {
     const world = combatWorld(64);
     place(world, ObjectKind.Tower, 10, 10);
-    const line = world.apply({ type: 'placeWallLine', fromTx: 10, fromTy: 50, toTx: 12, toTy: 50 });
+    const line = world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 10, fromTy: 50, toTx: 12, toTy: 50 });
     if (!line.ok) throw new Error('wall failed');
     const onTower = world.spawnUnit(0, UnitKind.Archer, 10, 10).id;
     const onWall = world.spawnUnit(0, UnitKind.Archer, 10, 50).id;
@@ -154,8 +155,8 @@ describe('lookouts: towers and the keep roof', () => {
   });
 
   it('lets an Archer on a wall strike 20 tiles away', () => {
-    const world = combatWorld();
-    const line = world.apply({ type: 'placeWallLine', fromTx: 10, fromTy: 30, toTx: 12, toTy: 30 });
+    const world = knowWalls(combatWorld());
+    const line = world.apply({ type: 'placeWallLine', kind: ObjectKind.Wall, fromTx: 10, fromTy: 30, toTx: 12, toTy: 30 });
     if (!line.ok) throw new Error('wall failed');
     const onWall = world.spawnUnit(0, UnitKind.Archer, 10, 30).id;
     world.spawnUnit(RAIDERS, UnitKind.Spearman, 30, 30);
@@ -177,7 +178,7 @@ describe('lookouts: towers and the keep roof', () => {
 describe('spreading on the wall walk', () => {
   it('sends a second archer to a free wall tile instead of the one an archer already holds', () => {
     const world = combatWorld();
-    const line = world.apply({ type: 'placeWallLine', fromTx: 10, fromTy: 4, toTx: 10, toTy: 14 });
+    const line = world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 10, fromTy: 4, toTx: 10, toTy: 14 });
     if (!line.ok) throw new Error('wall failed');
     place(world, ObjectKind.Stairs, 9, 9);
     const first = world.spawnUnit(0, UnitKind.Archer, 2, 9).id;
@@ -192,7 +193,7 @@ describe('spreading on the wall walk', () => {
 
   it('spreads a group along a long wall run, one per tile', () => {
     const world = combatWorld();
-    const line = world.apply({ type: 'placeWallLine', fromTx: 10, fromTy: 2, toTx: 10, toTy: 28 });
+    const line = world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 10, fromTy: 2, toTx: 10, toTy: 28 });
     if (!line.ok) throw new Error('wall failed');
     const ids = Array.from({ length: 12 }, (_, i) => world.spawnUnit(0, UnitKind.Archer, 2, 2 + i).id);
     world.apply({ type: 'orderMove', unitIds: ids, tx: 10, ty: 15 });

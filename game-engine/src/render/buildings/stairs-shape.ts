@@ -21,14 +21,14 @@ const SALT = 0x5a3;
 const TURN: Record<StairsFacing, number> = { north: 0, west: Math.PI / 2, east: -Math.PI / 2, south: Math.PI };
 
 export class StairsShape implements BuildingShape {
-  /** Creates a new Stairs model (see `BuildingShape.build`) climbing toward `facing` (north when left out). */
-  public build(facing: StairsFacing = 'north'): THREE.Mesh {
+  /** Creates a new Stairs model (see `BuildingShape.build`) climbing toward `facing` (north when left out) up to `rise`. */
+  public build(facing: StairsFacing = 'north', rise: number = WALL_SIZES.walkHeight): THREE.Mesh {
     const { steps, tread, side } = STAIRS_SIZES;
     const shape = new ShapeBuilder().addBox(castleFoundation(0, 0, 1, 1), SHAPE_COLORS.foundation);
     for (let i = 0; i < steps; i++) {
       // Step i runs from the back of the tile (z = 1) toward the wall (z = 0), each one higher.
       const [z0, z1] = [1 - (i + 1) / steps, 1 - i / steps];
-      const top = (WALL_SIZES.walkHeight * (i + 1)) / steps;
+      const top = (rise * (i + 1)) / steps;
       const riser = { x0: side, x1: 1 - side, z0, z1: z1 - 0.02, y0: 0, y1: top - tread };
       shape.addBox(riser, SHAPE_COLORS.rubble, SHAPE_COLORS.stone);
       addMasonry(shape, riser, { salt: SALT + i * 50, courseHeight: 0.2, stoneLength: 0.2, proud: side, faces: ['east', 'west'], mortar: false });

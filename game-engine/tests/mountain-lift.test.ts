@@ -48,8 +48,8 @@ describe('mountain peaks', () => {
 
   it('cannot be built on, not even with walls', () => {
     const world = ridgeWorld();
-    expect(world.canPlace(ObjectKind.Wall, 9, 10)).toEqual({ ok: false, reason: 'BadTerrain' });
-    expect(world.canPlace(ObjectKind.Wall, 4, 10).ok).toBe(true);
+    expect(world.canPlace(ObjectKind.LowWall, 9, 10)).toEqual({ ok: false, reason: 'BadTerrain' });
+    expect(world.canPlace(ObjectKind.LowWall, 4, 10).ok).toBe(true);
   });
 });
 
@@ -63,7 +63,7 @@ describe('mountain passes', () => {
     expect(soldier.ty).toBe(0);
     runUntil(world, () => soldier.tx === 15 && soldier.ty === 15, 400);
     expect(world.walkClass(8, 10)).toBe(WalkClass.Blocked);
-    expect(world.canPlace(ObjectKind.Wall, 8, 10)).toEqual({ ok: false, reason: 'TooSteep' });
+    expect(world.canPlace(ObjectKind.LowWall, 8, 10)).toEqual({ ok: false, reason: 'TooSteep' });
   });
 
   it('sends raiders to break the wall across the only pass', () => {
@@ -86,7 +86,7 @@ describe('mountain passes', () => {
     const soldier = world.spawnUnit(0, UnitKind.Spearman, 0, 0);
     world.apply({ type: 'orderMove', unitIds: [soldier.id], tx: 5, ty: 0 });
     runUntil(world, () => soldier.tx === 5, 100);
-    expect(world.canPlace(ObjectKind.Wall, 1, 0).ok).toBe(false);
-    expect(world.canPlace(ObjectKind.Wall, 3, 0).ok).toBe(false);
+    expect(world.canPlace(ObjectKind.LowWall, 1, 0).ok).toBe(false);
+    expect(world.canPlace(ObjectKind.LowWall, 3, 0).ok).toBe(false);
   });
 });

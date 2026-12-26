@@ -59,7 +59,7 @@ describe('Woodcutters', () => {
     place(world, ObjectKind.Keep, 2, 2);
     place(world, ObjectKind.WoodcutterHut, 8, 6);
     const near = world.spawn(ObjectKind.Tree, 12, 6);
-    for (const [tx, ty] of [[11, 6], [13, 6], [12, 5], [12, 7]]) place(world, ObjectKind.Wall, tx, ty);
+    for (const [tx, ty] of [[11, 6], [13, 6], [12, 5], [12, 7]]) place(world, ObjectKind.LowWall, tx, ty);
     const far = world.spawn(ObjectKind.Tree, 511, 511);
     const before = wood(world);
     tickUntil(world, () => wood(world) > before, 8000);
@@ -185,7 +185,7 @@ describe('Woodcutters', () => {
   it('skip a walled-in tree and fell a reachable one', () => {
     const { world, trees } = camp([[25, 7], [23, 12]]);
     for (let ty = 6; ty <= 8; ty++) {
-      for (let tx = 24; tx <= 26; tx++) if (tx !== 25 || ty !== 7) place(world, ObjectKind.Wall, tx, ty);
+      for (let tx = 24; tx <= 26; tx++) if (tx !== 25 || ty !== 7) place(world, ObjectKind.LowWall, tx, ty);
     }
     tickUntil(world, () => {
       expect(peasants(world).some((p) => p.treeId === trees[0].id)).toBe(false);
@@ -197,7 +197,7 @@ describe('Woodcutters', () => {
   it('report that the worker cannot reach when the only tree in reach is walled in', () => {
     const { world, huts } = camp([[25, 7]]);
     for (let ty = 6; ty <= 8; ty++) {
-      for (let tx = 24; tx <= 26; tx++) if (tx !== 25 || ty !== 7) place(world, ObjectKind.Wall, tx, ty);
+      for (let tx = 24; tx <= 26; tx++) if (tx !== 25 || ty !== 7) place(world, ObjectKind.LowWall, tx, ty);
     }
     tickUntil(world, () => world.productionState(huts[0].id)?.status === 'workerCannotReach');
     expect(world.objectAt(25, 7)?.kind).toBe(ObjectKind.Tree);
@@ -206,7 +206,7 @@ describe('Woodcutters', () => {
   it('keep the job of a woodcutter whose only tree is walled in, and fell it once the wall opens', () => {
     const { world, huts } = camp([[25, 7]]);
     for (let ty = 6; ty <= 8; ty++) {
-      for (let tx = 24; tx <= 26; tx++) if (tx !== 25 || ty !== 7) place(world, ObjectKind.Wall, tx, ty);
+      for (let tx = 24; tx <= 26; tx++) if (tx !== 25 || ty !== 7) place(world, ObjectKind.LowWall, tx, ty);
     }
     tickUntil(world, () => world.productionState(huts[0].id)?.status === 'workerCannotReach');
     for (let i = 0; i < 300; i++) world.tick();

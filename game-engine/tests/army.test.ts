@@ -12,7 +12,7 @@ const settled = (u: UnitView | undefined): boolean => !!u && u.stepTicks === 0 &
 
 /** A wall from (10, 4) to (10, 14) with stairs on its west side at (9, 9). */
 function wallWithStairs(world: World): void {
-  const line = world.apply({ type: 'placeWallLine', fromTx: 10, fromTy: 4, toTx: 10, toTy: 14 });
+  const line = world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: 10, fromTy: 4, toTx: 10, toTy: 14 });
   if (!line.ok) throw new Error('wall failed');
   place(world, ObjectKind.Stairs, 9, 9);
 }

@@ -53,6 +53,9 @@ function layFace(shape: ShapeBuilder, wall: BoxSpec, face: WallFace, options: Ma
   const faces = options.faces ?? ALL_FACES;
   const coverAt = (side: WallFace): number => ((face === 'south' || face === 'north') && faces.includes(side) ? proud : 0);
   const [coverStart, coverEnd] = [coverAt('west'), coverAt('east')];
+  // A sloped base widens a face only toward a side that is laid too: elsewhere the wall runs on level into the next one.
+  const [startSide, endSide]: readonly WallFace[] = face === 'south' || face === 'north' ? ['west', 'east'] : ['north', 'south'];
+  const [startLean, endLean] = [faces.includes(startSide) ? 1 : 0, faces.includes(endSide) ? 1 : 0];
   const mortar: Facet[] = [];
   let stone = 0;
   const levels = courseLevels(wall.y0, wall.y1, courseHeight, salt);
@@ -60,10 +63,10 @@ function layFace(shape: ShapeBuilder, wall: BoxSpec, face: WallFace, options: Ma
     const [y0, y1] = [levels[row], levels[row + 1]];
     const [l0, l1] = [lean(y0), lean(y1)];
     mortar.push({
-      corners: [frame.point(frame.from - l0, y0, l0), frame.point(frame.to + l0, y0, l0), frame.point(frame.to + l1, y1, l1), frame.point(frame.from - l1, y1, l1)],
+      corners: [frame.point(frame.from - l0 * startLean, y0, l0), frame.point(frame.to + l0 * endLean, y0, l0), frame.point(frame.to + l1 * endLean, y1, l1), frame.point(frame.from - l1 * startLean, y1, l1)],
       behind: frame.point((frame.from + frame.to) / 2, y0, -1),
     });
-    for (const [from, to] of runs(frame, face, (y0 + y1) / 2, l1 + coverStart, l1 + coverEnd, options.holes ?? [])) {
+    for (const [from, to] of runs(frame, face, (y0 + y1) / 2, l1 * startLean + coverStart, l1 * endLean + coverEnd, options.holes ?? [])) {
       const seam = options.seamless === true && row % 2 === 1;
       for (const [a, b] of stonesIn(from, to, options.stoneLength, salt + row * 17)) {
         const ends = [seam && coverStart === 0 && a === frame.from, seam && coverEnd === 0 && b === frame.to] as const;

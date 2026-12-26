@@ -7,6 +7,7 @@ import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/world';
 import type { CommandResult, ObjectCommandResult, WorldChange, WorldCommand } from '../src/sim/world-command';
 import { EN } from '../src/i18n/messages';
+import { knowWalls } from './know-walls';
 
 const SIZE = 16;
 
@@ -55,6 +56,9 @@ describe('OBJECT_KINDS', () => {
       ['Armourer', 2, 2, true],
       ['Siege Workshop', 3, 3, true],
       ['Great gate', 2, 2, true],
+      ['Low wall', 1, 1, true],
+      ['Great wall', 1, 1, true],
+      ['Thin wall', 1, 1, true],
     ]);
   });
 
@@ -84,6 +88,9 @@ describe('OBJECT_KINDS', () => {
       [[40, 10, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], true, null, false, 0, { resource: armour, cycleTicks: 400, yield: 1, input: { resource: iron, amount: 3 } }],
       [[40, 15, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, false, 0, null],
       [[20, 30, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, true, 0, null],
+      [[0, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, true, 0, null],
+      [[0, 5, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, true, 0, null],
+      [[0, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, true, 0, null],
     ]);
   });
 });
@@ -130,7 +137,7 @@ describe('World.canPlace', () => {
 
   it('allows a corner height range of 0.3 per tile of the longer footprint side, and at least 0.6', () => {
     const cases: [ObjectKind, number, number][] = [
-      [ObjectKind.Wall, 0.6, 0.7], // 1 x 1: the 0.6 floor
+      [ObjectKind.LowWall, 0.6, 0.7], // 1 x 1: the 0.6 floor
       [ObjectKind.Hovel, 0.6, 0.7], // 2 x 2
       [ObjectKind.Barracks, 0.9, 1.0], // 3 x 3
       [ObjectKind.Keep, 1.2, 1.3], // 4 x 4
@@ -152,7 +159,7 @@ describe('World.canPlace', () => {
   it('places Stairs only beside a Wall or Tower, for 3 stone', () => {
     const world = new World(flatMap());
     expect(world.canPlace(ObjectKind.Stairs, 5, 5)).toEqual({ ok: false, reason: 'NeedsWall' });
-    world.apply({ type: 'placeBuilding', kind: ObjectKind.Wall, tx: 6, ty: 6 });
+    world.apply({ type: 'placeBuilding', kind: ObjectKind.LowWall, tx: 6, ty: 6 });
     expect(world.canPlace(ObjectKind.Stairs, 5, 5)).toEqual({ ok: false, reason: 'NeedsWall' }); // only diagonal
     expect(world.canPlace(ObjectKind.Stairs, 6, 5).ok).toBe(true);
     world.apply({ type: 'placeBuilding', kind: ObjectKind.Tower, tx: 1, ty: 1 });
@@ -174,7 +181,7 @@ describe('World.canPlace', () => {
     const site = flatMap();
     setTile(site, 4, 4, TileType.Quarry);
     for (const kind of [ObjectKind.Hovel, ObjectKind.Barracks, ObjectKind.Wall, ObjectKind.Tower]) {
-      expect(new World(site).canPlace(kind, 4, 4), EN.names.objects[kind]).toEqual({ ok: false, reason: 'BadTerrain' });
+      expect(knowWalls(new World(site)).canPlace(kind, 4, 4), EN.names.objects[kind]).toEqual({ ok: false, reason: 'BadTerrain' });
     }
   });
 
@@ -191,7 +198,7 @@ describe('World.canPlace', () => {
     const site = flatMap();
     setTile(site, 4, 4, TileType.IronOre);
     for (const kind of [ObjectKind.Hovel, ObjectKind.Barracks, ObjectKind.Wall, ObjectKind.Tower]) {
-      expect(new World(site).canPlace(kind, 4, 4), EN.names.objects[kind]).toEqual({ ok: false, reason: 'BadTerrain' });
+      expect(knowWalls(new World(site)).canPlace(kind, 4, 4), EN.names.objects[kind]).toEqual({ ok: false, reason: 'BadTerrain' });
     }
     const quarry = flatMap(TileType.Quarry);
     expect(new World(quarry).canPlace(ObjectKind.IronMine, 4, 4)).toEqual({ ok: false, reason: 'NeedsIronOre' });

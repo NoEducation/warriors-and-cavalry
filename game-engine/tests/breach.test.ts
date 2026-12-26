@@ -9,7 +9,7 @@ import { combatWorld, place, run, runUntil } from './combat-world';
 /** A closed square of wall from (9, 9) to (18, 18) with a gate at (13, 9), and a Keep inside at (12, 12). */
 function walledKeep(world: World): { keepId: number; gateId: number } {
   const corners: [number, number, number, number][] = [[9, 9, 18, 9], [18, 9, 18, 18], [18, 18, 9, 18], [9, 18, 9, 9]];
-  for (const [fromTx, fromTy, toTx, toTy] of corners) world.apply({ type: 'placeWallLine', fromTx, fromTy, toTx, toTy });
+  for (const [fromTx, fromTy, toTx, toTy] of corners) world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx, fromTy, toTx, toTy });
   const piece = world.objectAt(13, 9)!;
   world.apply({ type: 'demolish', objectId: piece.id });
   const gate = world.spawn(ObjectKind.Gate, 13, 9); // spawned: the ring's stone uses up the store
@@ -51,7 +51,7 @@ describe('gates and breaching', () => {
   it('searches the way to a walled Keep once for a wave standing on one tile', () => {
     const world = combatWorld(64, () => false, 1);
     const corners: [number, number, number, number][] = [[9, 9, 18, 9], [18, 9, 18, 18], [18, 18, 9, 18], [9, 18, 9, 9]];
-    for (const [fromTx, fromTy, toTx, toTy] of corners) world.apply({ type: 'placeWallLine', fromTx, fromTy, toTx, toTy });
+    for (const [fromTx, fromTy, toTx, toTy] of corners) world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx, fromTy, toTx, toTy });
     world.spawn(ObjectKind.Keep, 12, 12);
     for (let i = 0; i < 6; i++) world.spawnUnit(RAIDERS, UnitKind.Spearman, 40, 40);
     const searches = vi.spyOn(PathFinder.prototype, 'findWith');

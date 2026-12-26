@@ -1,6 +1,8 @@
 // Where each kind of building carries its torches: on which sides, how far along them and how high.
 import { type Facing, facesNorthSouth } from '../../sim/facing';
 import { ObjectKind } from '../../sim/object-kind';
+import { walkLift } from '../../sim/stand-height';
+import { hasWallWalk } from '../../sim/wall-kind';
 
 /** A place for a torch on a side of a building's footprint. */
 export interface TorchSpot {
@@ -22,6 +24,8 @@ export interface TorchBearer {
 /** Long walls carry a torch on every this many pieces. */
 export const WALL_TORCH_STEP = 4;
 
+/** Height of a wall's torch, as a share of its walk's height. */
+const WALL_TORCH_HEIGHT = 0.75;
 const LOW = 0.95;
 const HIGH = 1.25;
 const SIDES: readonly Facing[] = ['north', 'east', 'south', 'west'];
@@ -46,10 +50,11 @@ const SPOTS: Readonly<Partial<Record<ObjectKind, readonly TorchSpot[]>>> = {
   [ObjectKind.WheatFarm]: FIELD,
 };
 
-/** The torches of `building`; a Wall has them on its open sides, `parapets`, and only on every fourth piece. */
+/** The torches of `building`; a wall with a walk has them on its open sides, `parapets`, and only on every fourth piece, a thin wall none. */
 export function torchSpots(building: TorchBearer, parapets: readonly Facing[] = []): readonly TorchSpot[] {
   const { kind, facing } = building;
-  if (kind === ObjectKind.Wall) return wallSpots(building, parapets);
+  if (kind === ObjectKind.ThinWall) return [];
+  if (hasWallWalk(kind)) return wallSpots(building, parapets);
   if (kind === ObjectKind.Gate || kind === ObjectKind.GreatGate) {
     // On both outer faces of the passage, beside the arch.
     const faces: readonly Facing[] = facing !== undefined && facesNorthSouth(facing) ? ['north', 'south'] : ['east', 'west'];
@@ -61,7 +66,7 @@ export function torchSpots(building: TorchBearer, parapets: readonly Facing[] = 
 }
 
 /** Along a wall the torches change sides, so both the yard and the land outside get light. */
-function wallSpots({ tx, ty }: TorchBearer, parapets: readonly Facing[]): readonly TorchSpot[] {
+function wallSpots({ kind, tx, ty }: TorchBearer, parapets: readonly Facing[]): readonly TorchSpot[] {
   if (parapets.length === 0 || (tx + ty) % WALL_TORCH_STEP !== 0) return [];
-  return [spot(parapets[((tx + ty) / WALL_TORCH_STEP) % parapets.length], 0.5, 0.9)];
+  return [spot(parapets[((tx + ty) / WALL_TORCH_STEP) % parapets.length], 0.5, WALL_TORCH_HEIGHT * walkLift(kind, 0, 0))];
 }

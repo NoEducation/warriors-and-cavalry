@@ -22,6 +22,9 @@ export const ObjectKind = {
   Armourer: 17,
   SiegeWorkshop: 18,
   GreatGate: 19,
+  LowWall: 20,
+  GreatWall: 21,
+  ThinWall: 22,
 } as const;
 export type ObjectKind = (typeof ObjectKind)[keyof typeof ObjectKind];
 
@@ -55,7 +58,7 @@ export interface ObjectKindInfo {
   readonly ground: TileType | null;
   /** True when footprint tiles may also be Rock (walls, gates and towers, so castles can stand on hills). */
   readonly rockAllowed: boolean;
-  /** True when one of its tiles' edge neighbours must be a Wall or Tower (stairs lean on one). */
+  /** True when one of its tiles' edge neighbours must be a wall with a walk or a Tower (stairs lean on one). */
   readonly needsWall: boolean;
   /** True for gathering buildings, which may stand outside the home area (but not in another player's). */
   readonly gathering: boolean;
@@ -144,6 +147,9 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
     production: { resource: ResourceKind.Food, cycleTicks: 200, yield: 2 },
   },
   [ObjectKind.Wall]: { ...CASTLE, hitPoints: 150, width: 1, height: 1, cost: resources(0, 2, 0) },
+  [ObjectKind.LowWall]: { ...CASTLE, hitPoints: 80, width: 1, height: 1, cost: resources(0, 1, 0) },
+  [ObjectKind.GreatWall]: { ...CASTLE, hitPoints: 300, width: 1, height: 1, cost: resources(0, 5, 0) },
+  [ObjectKind.ThinWall]: { ...CASTLE, hitPoints: 60, width: 1, height: 1, cost: resources(0, 1, 0) },
   [ObjectKind.Gate]: { ...CASTLE, hitPoints: 200, width: 1, height: 1, cost: resources(0, 6, 0) },
   [ObjectKind.GreatGate]: { ...CASTLE, hitPoints: 600, width: 2, height: 2, cost: resources(20, 30, 0) },
   [ObjectKind.Tower]: { ...CASTLE, hitPoints: 400, width: 2, height: 2, cost: resources(0, 20, 0) },

@@ -3,6 +3,7 @@ import { ObjectKind } from '../src/sim/object-kind';
 import { UnitKind, UNIT_KINDS } from '../src/sim/unit-kind';
 import { combatWorld, place, run, runUntil } from './combat-world';
 import { warWorld } from './match-world';
+import { knowWalls } from './know-walls';
 
 it('builds siege engines only at a workshop and keeps soldiers at barracks', () => {
   const world = combatWorld();
@@ -46,11 +47,11 @@ it('approaches to range and lobs a delayed stone over a wall', () => {
 });
 
 function placeEnemyWall(world: ReturnType<typeof warWorld>): void {
-  expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.Wall, tx: 98, ty: 90 }, 1).ok).toBe(true);
+  expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.LowWall, tx: 98, ty: 90 }, 1).ok).toBe(true);
 }
 
 it.each([ObjectKind.Wall, ObjectKind.Tower])('rams break adjacent fortification %i in seconds despite arrows', kind => {
-  const world = warWorld();
+  const world = knowWalls(warWorld(), 1);
   expect(world.apply({ type: 'placeBuilding', kind, tx: 98, ty: 89 }, 1).ok).toBe(true);
   const goal = world.objectAt(98, 89)!;
   const ram = world.spawnUnit(0, UnitKind.BatteringRam, 98, 88);

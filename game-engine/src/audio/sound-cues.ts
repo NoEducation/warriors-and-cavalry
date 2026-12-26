@@ -4,6 +4,7 @@ import { ARROW_TIMING, arrowFlightTicks } from '../sim/arrow-timing';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import { isRanged } from '../sim/unit-kind';
+import { WALL_KINDS } from '../sim/wall-kind';
 import type { World } from '../sim/world';
 import type { WorldChange } from '../sim/world-command';
 import { AUDIO_CONFIG } from './audio-config';
@@ -12,7 +13,7 @@ import type { GroundSpot, SoundEvent } from './sound-event';
 import { WorkerSounds } from './worker-sounds';
 
 /** Kinds that sound like stone and timber walls when they go up. */
-const WALL_KINDS: ReadonlySet<ObjectKind> = new Set<ObjectKind>([ObjectKind.Wall, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower, ObjectKind.Stairs]);
+const STONEWORK: ReadonlySet<ObjectKind> = new Set<ObjectKind>([...WALL_KINDS, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower, ObjectKind.Stairs]);
 
 interface ArrowSound {
   readonly tick: number;
@@ -105,7 +106,7 @@ export class SoundCues {
     if (change.type === 'removed' && object.kind === ObjectKind.Tree) out.push({ cue: SoundCue.TreeFall, at, delaySeconds: 0 });
     if (object.owner === undefined || object.kind === ObjectKind.Stump) return;
     if (change.type === 'added' || change.type === 'repaired') {
-      out.push({ cue: WALL_KINDS.has(object.kind) ? SoundCue.WallPlaced : SoundCue.BuildingPlaced, at, delaySeconds: 0 });
+      out.push({ cue: STONEWORK.has(object.kind) ? SoundCue.WallPlaced : SoundCue.BuildingPlaced, at, delaySeconds: 0 });
     } else if (change.type === 'removed') {
       out.push({ cue: SoundCue.BuildingDestroyed, at, delaySeconds: 0 });
     }

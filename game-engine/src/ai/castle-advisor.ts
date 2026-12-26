@@ -13,6 +13,7 @@ import type { RealmSnapshot } from './realm-snapshot';
 import { TreeClearing } from './tree-clearing';
 import { WallRing } from './wall-ring';
 import { wallAfterClearing } from './wall-trees';
+import { knownWall, wallUpgrade } from './wall-upgrade';
 
 /** A `placeBuilding` command. */
 type PlaceBuilding = Extract<WorldCommand, { type: 'placeBuilding' }>;
@@ -55,7 +56,7 @@ export class CastleAdvisor {
   /**
    * At most one command: the next missing piece of the ring, in order the first Tower, the second, the Gate (each
    * when `economy` can pay for it), then each side as a corner-to-corner `placeWallLine` until every tile of it holds
-   * an own castle piece; a side whose only missing tiles hold a tree or stump is passed over until those clear.
+   * an own castle piece, of the best wall it knows, and last, with `profile.betterWalls`, the steps of `wallUpgrade`; a side whose only missing tiles hold a tree or stump is passed over until those clear.
    * Nothing until building has begun (the opening over, a Barracks, `profile.attackMinSoldiers` soldiers). A step
    * that fails a rule other than cost or an enemy nearby is a failed try; after `AI_CONFIG.giveUpTries` of them the ring is dropped at
    * `tick`. Call once per think, after `plan`.
@@ -80,13 +81,14 @@ export class CastleAdvisor {
       const command = { type: 'placeBuilding', kind: ObjectKind.Gate, tx, ty, facing: ring.gateFacing } as const;
       return this.piece(world, economy, command, slot, tick);
     }
+    const wall = knownWall(world, slot);
     for (const { from, to } of ring.sides()) {
       const missing = wallLineTiles(from, to).filter((t) => !ownPiece(world, slot, t.tx, t.ty));
       // Done, or only trees and stumps are left on it: a later think walls those once a woodcutter clears them.
       if (missing.every((t) => wallAfterClearing(world, slot, t.tx, t.ty))) continue;
-      const { placedCount, repairedCount } = world.previewWallLine(from, to, slot);
+      const { placedCount, repairedCount } = world.previewWallLine(wall, from, to, slot);
       if (placedCount + repairedCount > 0) {
-        return this.done({ type: 'placeWallLine', fromTx: from.tx, fromTy: from.ty, toTx: to.tx, toTy: to.ty });
+        return this.done({ type: 'placeWallLine', kind: wall, fromTx: from.tx, fromTy: from.ty, toTx: to.tx, toTy: to.ty });
       }
       // Nothing placeable now: only the stone is short or an enemy is near while some tile is valid, else the line breaks a rule.
       return this.anyValid(world, from, to, slot) ? this.waiting() : this.failed(tick);
@@ -98,7 +100,8 @@ export class CastleAdvisor {
         if (world.canPlace(kind, tx, ty, slot).ok) return [{ type: 'placeBuilding', kind, tx, ty }];
       }
     }
-    return [];
+    const better = profile.betterWalls ? wallUpgrade(world, snapshot, economy, ring) : null;
+    return better === null ? [] : [better];
   }
 
   /**
@@ -120,9 +123,9 @@ export class CastleAdvisor {
     return this.started;
   }
 
-  /** True when some tile of the line from `from` to `to` may take a Wall for `slot` (cost and enemies nearby aside). */
+  /** True when some tile of the line from `from` to `to` may take a wall for `slot` (cost and enemies nearby aside). */
   private anyValid(world: World, from: TileCoord, to: TileCoord, slot: number): boolean {
-    return wallLineTiles(from, to).some((t) => placeableInPeace(world, ObjectKind.Wall, t.tx, t.ty, slot));
+    return wallLineTiles(from, to).some((t) => placeableInPeace(world, ObjectKind.LowWall, t.tx, t.ty, slot));
   }
 
   /** `command` (a Tower or the Gate) as this think's step; none while stone is short or an enemy is near; a failed try if it may not be. */

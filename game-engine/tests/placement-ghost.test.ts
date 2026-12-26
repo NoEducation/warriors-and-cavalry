@@ -58,8 +58,8 @@ describe('PlacementGhost', () => {
 
   it('turns a Gate ghost facing north to pass north-south', () => {
     const world = flatWorld();
-    world.apply({ type: 'placeBuilding', kind: ObjectKind.Wall, tx: 4, ty: 5 });
-    world.apply({ type: 'placeBuilding', kind: ObjectKind.Wall, tx: 6, ty: 5 });
+    world.apply({ type: 'placeBuilding', kind: ObjectKind.LowWall, tx: 4, ty: 5 });
+    world.apply({ type: 'placeBuilding', kind: ObjectKind.LowWall, tx: 6, ty: 5 });
     const ghost = new PlacementGhost(new BuildingMeshFactory());
     ghost.show(world, { kind: ObjectKind.Gate, tx: 5, ty: 5, ok: true, facing: 'north' });
     ghost.object.updateMatrixWorld(true);
@@ -71,7 +71,7 @@ describe('PlacementGhost', () => {
 
   it('rebuilds its mesh only when the kind or the facing changes', () => {
     const world = flatWorld();
-    world.apply({ type: 'placeBuilding', kind: ObjectKind.Wall, tx: 4, ty: 5 });
+    world.apply({ type: 'placeBuilding', kind: ObjectKind.LowWall, tx: 4, ty: 5 });
     const ghost = new PlacementGhost(new BuildingMeshFactory());
     ghost.show(world, { kind: ObjectKind.Gate, tx: 9, ty: 9, ok: true, facing: 'east' });
     const [lone] = meshesOf(ghost.object);

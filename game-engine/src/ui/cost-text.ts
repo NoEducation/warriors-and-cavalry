@@ -21,9 +21,9 @@ export function costParts(cost: ResourceAmounts): readonly CostPart[] {
 }
 
 /** `Wall: 12 pieces, 3 repairs, 27 stone`: what a wall drag would place and repair, and the cost; no cost for nothing. */
-export function wallLineText({ placedCount, repairedCount, cost }: Pick<WallLinePreview, 'placedCount' | 'repairedCount' | 'cost'>): TextPick {
+export function wallLineText({ kind, placedCount, repairedCount, cost }: Pick<WallLinePreview, 'kind' | 'placedCount' | 'repairedCount' | 'cost'>): TextPick {
   return (m) => {
-    const parts = [m.build.wallLine(placedCount)];
+    const parts = [m.build.wallLine(m.names.objects[kind], placedCount)];
     if (repairedCount > 0) parts.push(m.build.wallRepairs(repairedCount));
     if (placedCount + repairedCount > 0) parts.push(costText(m, cost));
     return parts.join(', ');

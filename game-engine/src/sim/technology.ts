@@ -11,6 +11,7 @@ export const Technology = {
   ButtressedWalls: 17, DressedWalls: 18, SplayedTowers: 19, IronboundTowers: 20, IronGates: 21, GreatGatehouse: 22,
   LightHorse: 23, VeteranRiders: 24, PaddedCollars: 25, SteelShoulders: 26, Whetstones: 27, WeaponMasters: 28, DrillYard: 29,
   KeepWalls: 30, KeepCladding: 31, IronboundKeep: 32, GothicKeep: 33,
+  HighWalls: 34, GreatWalls: 35,
 } as const;
 export type Technology = (typeof Technology)[keyof typeof Technology];
 
@@ -79,16 +80,18 @@ export const TECHNOLOGIES: Readonly<Record<Technology, TechnologyInfo>> = Object
   [T.Whetstones]: { path: 'army', row: 1, column: 0, needs: null, cost: resources(30, 40, 0, 10), ticks: 400, effect: army('arms', 1) },
   [T.WeaponMasters]: { path: 'army', row: 1, column: 1, needs: T.Whetstones, cost: resources(0, 0, 100, 50), ticks: 800, effect: army('arms', 2) },
   [T.DrillYard]: { path: 'army', row: 2, column: 0, needs: null, cost: resources(100, 60, 60), ticks: 600, effect: building(1, ObjectKind.Barracks) },
-  [T.ButtressedWalls]: { path: 'defence', row: 0, column: 0, needs: null, cost: resources(20, 80, 0), ticks: 300, effect: building(1, ObjectKind.Wall) },
-  [T.DressedWalls]: { path: 'defence', row: 0, column: 1, needs: T.ButtressedWalls, cost: resources(30, 140, 0, 20), ticks: 600, effect: building(2, ObjectKind.Wall) },
-  [T.SplayedTowers]: { path: 'defence', row: 1, column: 0, needs: null, cost: resources(30, 90, 0), ticks: 300, effect: building(1, ObjectKind.Tower) },
-  [T.IronboundTowers]: { path: 'defence', row: 1, column: 1, needs: T.SplayedTowers, cost: resources(40, 120, 0, 40), ticks: 600, effect: building(2, ObjectKind.Tower) },
-  [T.IronGates]: { path: 'defence', row: 2, column: 0, needs: null, cost: resources(50, 30, 0, 20), ticks: 300, effect: building(1, ObjectKind.Gate) },
-  [T.GreatGatehouse]: { path: 'defence', row: 2, column: 1, needs: T.IronGates, cost: resources(90, 130, 0, 40), ticks: 900, effect: construct(ObjectKind.GreatGate) },
-  [T.KeepWalls]: { path: 'defence', row: 3, column: 0, needs: null, cost: resources(40, 100, 0), ticks: 400, effect: building(1, ObjectKind.Keep) },
-  [T.KeepCladding]: { path: 'defence', row: 3, column: 1, needs: T.KeepWalls, cost: resources(60, 150, 0, 20), ticks: 800, effect: building(2, ObjectKind.Keep) },
-  [T.IronboundKeep]: { path: 'defence', row: 3, column: 2, needs: T.KeepCladding, cost: resources(60, 120, 0, 60), ticks: 900, effect: building(3, ObjectKind.Keep) },
-  [T.GothicKeep]: { path: 'defence', row: 4, column: 1, needs: T.KeepWalls, cost: resources(120, 160, 0, 40), ticks: 900, effect: Object.freeze({ type: 'gothicKeep' }) },
+  [T.HighWalls]: { path: 'defence', row: 0, column: 0, needs: null, cost: resources(20, 60, 0), ticks: 300, effect: construct(ObjectKind.Wall) },
+  [T.GreatWalls]: { path: 'defence', row: 0, column: 1, needs: T.HighWalls, cost: resources(60, 140, 0, 40), ticks: 900, effect: construct(ObjectKind.GreatWall) },
+  [T.ButtressedWalls]: { path: 'defence', row: 1, column: 0, needs: null, cost: resources(20, 80, 0), ticks: 300, effect: building(1, ObjectKind.Wall, ObjectKind.LowWall, ObjectKind.GreatWall) },
+  [T.DressedWalls]: { path: 'defence', row: 1, column: 1, needs: T.ButtressedWalls, cost: resources(30, 140, 0, 20), ticks: 600, effect: building(2, ObjectKind.Wall, ObjectKind.LowWall, ObjectKind.GreatWall) },
+  [T.SplayedTowers]: { path: 'defence', row: 2, column: 0, needs: null, cost: resources(30, 90, 0), ticks: 300, effect: building(1, ObjectKind.Tower) },
+  [T.IronboundTowers]: { path: 'defence', row: 2, column: 1, needs: T.SplayedTowers, cost: resources(40, 120, 0, 40), ticks: 600, effect: building(2, ObjectKind.Tower) },
+  [T.IronGates]: { path: 'defence', row: 3, column: 0, needs: null, cost: resources(50, 30, 0, 20), ticks: 300, effect: building(1, ObjectKind.Gate) },
+  [T.GreatGatehouse]: { path: 'defence', row: 3, column: 1, needs: T.IronGates, cost: resources(90, 130, 0, 40), ticks: 900, effect: construct(ObjectKind.GreatGate) },
+  [T.KeepWalls]: { path: 'defence', row: 4, column: 0, needs: null, cost: resources(40, 100, 0), ticks: 400, effect: building(1, ObjectKind.Keep) },
+  [T.KeepCladding]: { path: 'defence', row: 4, column: 1, needs: T.KeepWalls, cost: resources(60, 150, 0, 20), ticks: 800, effect: building(2, ObjectKind.Keep) },
+  [T.IronboundKeep]: { path: 'defence', row: 4, column: 2, needs: T.KeepCladding, cost: resources(60, 120, 0, 60), ticks: 900, effect: building(3, ObjectKind.Keep) },
+  [T.GothicKeep]: { path: 'defence', row: 5, column: 1, needs: T.KeepWalls, cost: resources(120, 160, 0, 40), ticks: 900, effect: Object.freeze({ type: 'gothicKeep' }) },
 });
 
 /** Every technology, in display and checksum order. */

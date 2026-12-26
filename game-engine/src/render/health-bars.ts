@@ -1,12 +1,14 @@
 // A small health bar over every damaged unit and building: a dark back with a coloured fill for what is left.
 import * as THREE from 'three';
-import { wallScale, STAND_HEIGHTS } from '../sim/stand-height';
-import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
+import { wallScale, walkLift } from '../sim/stand-height';
+import { OBJECT_KINDS } from '../sim/object-kind';
 import { RAIDERS } from '../sim/owner';
 import { ALL_SEEN, type Sight } from '../sim/sight';
 import { isMounted } from '../sim/unit-kind';
 import { unitStats } from '../sim/unit-levels';
+import { isWall } from '../sim/wall-kind';
 import type { World } from '../sim/world';
+import { THIN_WALL_SIZES } from './buildings/thin-wall-shape';
 import { floorHeight } from './floor-height';
 import type { UnitLayer } from './unit-layer';
 import type { WorldLayer } from './world-layer';
@@ -62,8 +64,8 @@ export class HealthBars implements WorldLayer {
       const hp = world.buildingHitPoints(object.id);
       if (!hp || hp.current >= hp.max || !this.sight.seesObject(object)) continue;
       const { width, height } = OBJECT_KINDS[object.kind];
-      const lift = object.kind === ObjectKind.Wall
-        ? STAND_HEIGHTS.wallWalk * wallScale(hp) + HEALTH_BAR_CONFIG.buildingHeight
+      const lift = isWall(object.kind)
+        ? (walkLift(object.kind, 0, 0) || THIN_WALL_SIZES.height) * wallScale(hp) + HEALTH_BAR_CONFIG.buildingHeight
         : HEALTH_BAR_CONFIG.buildingHeight * Math.max(width, height);
       this.feet.set(object.tx + width / 2, floorHeight(world.map, object.kind, object.tx, object.ty) + lift, object.ty + height / 2);
       this.add(this.feet, width * HEALTH_BAR_CONFIG.buildingShare, hp.current / hp.max, true);

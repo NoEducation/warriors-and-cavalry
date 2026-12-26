@@ -24,7 +24,7 @@ function placeAs(world: World, slot: number, kind: ObjectKind, tx: number, ty: n
 /** Builds slot 1's wall run; with `withStairs`, Stairs at (109, 109) lead up onto it. */
 function castle(world: World, withStairs = true): Castle {
   for (const [from, to] of [[105, 107], [109, 110]]) {
-    const r = world.apply({ type: 'placeWallLine', fromTx: from, fromTy: 108, toTx: to, toTy: 108 }, 1);
+    const r = world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: from, fromTy: 108, toTx: to, toTy: 108 }, 1);
     if (!r.ok) throw new Error(`wall failed: ${r.reason}`);
   }
   const gate = placeAs(world, 1, ObjectKind.Gate, 108, 108);
@@ -108,7 +108,7 @@ describe('ownerWalkClass', () => {
     const world = warWorld();
     // A closed ring around (105..109, 99..103): wall on its edge, one Gate on the south side.
     for (const [fx, fy, tx, ty] of [[104, 98, 110, 98], [110, 99, 110, 104], [104, 104, 106, 104], [108, 104, 109, 104], [104, 99, 104, 103]]) {
-      const r = world.apply({ type: 'placeWallLine', fromTx: fx, fromTy: fy, toTx: tx, toTy: ty }, 1);
+      const r = world.apply({ type: 'placeWallLine', kind: ObjectKind.LowWall, fromTx: fx, fromTy: fy, toTx: tx, toTy: ty }, 1);
       if (!r.ok) throw new Error(`wall failed: ${r.reason}`);
     }
     placeAs(world, 1, ObjectKind.Gate, 107, 104);
