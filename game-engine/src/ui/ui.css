@@ -130,72 +130,11 @@
 .building-panel .upgrade:disabled {
   opacity: 0.65;
 }
-.building-panel .training {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--bronze) 60%, transparent);
-}
-.building-panel .training[hidden] {
-  display: none;
-}
-.training progress {
-  width: 100%;
-  height: 14px;
-  accent-color: var(--gold);
-}
-.recruits:not([hidden]) {
-  display: flex;
-  gap: 4px;
-}
-.recruits button {
-  display: grid;
-  justify-items: center;
-  flex: 1;
-  padding: 4px;
-  font-size: 12px;
-  background: var(--plaque-bottom);
-  border: 1px solid var(--bronze);
-  border-radius: 4px;
-}
-.recruits button:first-child {
-  border-color: var(--gold);
-  background: var(--plaque-active-top);
-}
-.recruits button:hover {
-  background: var(--bronze);
-}
-.recruits .icon {
-  width: 24px;
-  height: 24px;
-}
 .building-panel .close {
   background: none;
   border: none;
   padding: 0 2px;
 }
-.building-panel .train {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  text-align: left;
-  background: linear-gradient(180deg, var(--plaque-top) 0%, var(--plaque-bottom) 100%);
-  border: 1px solid var(--bronze);
-  border-radius: 4px;
-}
-.building-panel .train:hover {
-  background: linear-gradient(180deg, var(--plaque-active-top) 0%, var(--plaque-active-bottom) 100%);
-}
-.building-panel .train .portrait .icon {
-  width: 32px;
-  height: 32px;
-}
-.building-panel .train.unaffordable {
-  opacity: 0.5;
-}
-
 /* "Your Keep has fallen": across the middle of the screen, letting clicks through to the map. */
 .defeat-banner {
   position: absolute;
@@ -1193,10 +1132,6 @@ body.in-menu .online-badge {
   grid-column: 1 / -1;
   font-size: 13px;
   color: var(--danger);
-}
-
-.building-panel .train[hidden] {
-  display: none;
 }
 
 .war-objective {

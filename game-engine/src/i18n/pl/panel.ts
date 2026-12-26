@@ -19,8 +19,6 @@ export const panel: Messages['panel'] = {
   upgradeUnlocks: 'Ulepszenie twierdzy odblokuje drzewo technologii: wydajniejsze budynki, nowych żołnierzy i mocniejszy zamek',
   upgraded: 'Ulepszona twierdza · Limity',
   trainButton: (unit, cost) => `${unit} · ${cost}`,
-  trainingProgress: 'Postęp szkolenia',
-  cancel: 'Anuluj',
   cancelRecruit: (unit) => `Anuluj szkolenie · ${unit} · Zwrot do limitu magazynu`,
   workshopIdle: 'Wybierz maszynę do budowy',
   catapultTip: 'Miota głazy ponad murami. Atakuje tylko budowle w zasięgu 18 pól.',

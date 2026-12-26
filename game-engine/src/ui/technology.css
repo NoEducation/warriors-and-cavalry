@@ -205,8 +205,3 @@
   .technology-dialog .node { grid-template-columns: 1fr; min-height: 96px; }
   .technology-dialog .stores { font-size: 13px; }
 }
-
-/* The tree's button on an upgraded keep's panel, and a soldier that still needs its technology. */
-.train .needed { margin-left: auto; font-size: 11px; color: var(--parchment-dim); text-align: right; }
-.train .needed[hidden], .train .training-cost[hidden] { display: none; }
-.train.locked .portrait { filter: grayscale(1); opacity: 0.6; }

@@ -21,8 +21,6 @@ export const panel = {
   upgradeUnlocks: 'Upgrading the keep unlocks the technology tree: richer buildings, new soldiers and a stronger castle',
   upgraded: 'Upgraded keep · Limits',
   trainButton: (unit: string, cost: string): string => `${unit} · ${cost}`,
-  trainingProgress: 'Training progress',
-  cancel: 'Cancel',
   cancelRecruit: (unit: string): string => `Cancel training · ${unit} · Refund up to storage capacity`,
   workshopIdle: 'Choose an engine to build',
   catapultTip: 'Lobs rocks over walls. Hits structures only, up to 18 tiles away.',
