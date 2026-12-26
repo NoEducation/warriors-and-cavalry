@@ -26,11 +26,15 @@ its score, on top of the level's usual mix of spearmen and archers.
 worker, an iron mine, a smithy, an armourer and a second mine, then the keep's upgrade and the technologies. Knights
 come first because they need no research. Research is skipped when a soldier it can raise already does half as well.
 
-- While it saves for a step, training past half the wanted army leaves that wood and food alone, and the castle leaves
-  the stone. It never saves for something nobody gathers.
+- It saves for a step only once an attack group and the home guard stand (and half the wanted army); then training
+  leaves that wood and food alone, and the castle leaves the stone. It never saves for something nobody gathers.
 - The last 4 places in the army are kept from spearmen and archers while a better soldier is on its way.
 - Without iron ore near its home it keeps to spearmen and archers.
 
-**Fixed on the way.** On some maps (seed 1) the Hard computer never built a Barracks: a hut that only the *planned* wall
-ring cut off made every new building look like the one closing the way. A building is now judged with the ring in place
-both before and after it.
+**Fixed on the way** (`home-access.ts`, which judges whether a new building closes a way the realm needs)
+
+- On some maps (seed 1) the Hard computer never built a Barracks: a hut that only the *planned* wall ring cut off made
+  every new building look like the one closing the way. A building is now judged with the ring in place both before and
+  after it.
+- The computer could shut in its own army between farms: the check accepted any open side of a Barracks, while soldiers
+  always step out at the same one. It now checks that side, the soldiers themselves and the place they gather.

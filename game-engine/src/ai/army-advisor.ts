@@ -56,8 +56,8 @@ export class ArmyAdvisor {
    * army that answers the enemy (`armyWeights` over the kinds of `profile.raises` this realm can train and has the iron
    * and arms for), at the Barracks with the shortest queue (lowest id on a tie), queues below
    * `COMBAT_CONFIG.queueLimit`; at most one per Barracks per think; none while that kind's wood or food is short. Never
-   * below the wood kept for a hut (`woodReserve`) nor, once `profile.attackMinSoldiers` and half the wanted army stand, below what `plan`
-   * saves up. The last `AI_CONFIG.answerRoom` places are not filled with Spearmen and Archers while `plan` is under way or
+   * below the wood kept for a hut (`woodReserve`) nor, once an attack group, the home guard and half the wanted army
+   * stand, below what `plan` saves up. The last `AI_CONFIG.answerRoom` places are not filled with Spearmen and Archers while `plan` is under way or
    * a kind it would raise next waits for its arms. Reads the training queues of the slot's own Barracks only. Call once per think,
    * after the builder spent its share.
    */
@@ -86,11 +86,12 @@ export class ArmyAdvisor {
     const spent = RESOURCE_KINDS.map(() => 0);
     const wood = ResourceKind.Wood;
     const hutReserve = woodReserve(snapshot, profile);
-    const expanding = queues.length === 1 && profile.barracks > 1 && (!this.lostBarracks || profile.rebuildsBarracks);
+    const expanding = plan === null && queues.length === 1 && profile.barracks > 1 && (!this.lostBarracks || profile.rebuildsBarracks);
     const research = world.researchOf(snapshot.slot);
     const trainable = profile.raises.filter((kind) => research?.canTrain(kind));
     const savings = plan?.savings ?? NO_RESOURCES;
-    const most = Math.max(Math.min(cap, profile.attackMinSoldiers + profile.homeGuard), cap - AI_CONFIG.answerRoom);
+    const force = Math.min(cap, profile.attackMinSoldiers + profile.homeGuard);
+    const most = Math.max(force, cap - AI_CONFIG.answerRoom);
     const weights = armyWeights(trainable, snapshot.enemyUnits, profile.mix);
     const forging = snapshot.counts.has(ObjectKind.Blacksmith) && snapshot.counts.has(ObjectKind.Armourer);
     const left = (r: ResourceKind): number => economy.amount(r) - spent[r]!;
@@ -104,9 +105,9 @@ export class ArmyAdvisor {
       if (kind === null || (awaited && size >= most && ORDINARY.includes(kind))) break;
       const cost = UNIT_KINDS[kind].cost;
       const ready = size >= profile.attackMinSoldiers;
-      // Once a fighting force is ready, keep enough wood to expand parallel training, and what research saves up for.
+      // Once a fighting force is ready, keep enough wood for a second Barracks, or what the plan saves up for.
       const kept = (r: ResourceKind): number => {
-        const saved = size * 2 >= cap && ready ? savings[r] : 0;
+        const saved = size * 2 >= cap && size >= force ? savings[r] : 0;
         if (r !== wood) return saved;
         return Math.max(hutReserve, saved, expanding && ready ? OBJECT_KINDS[ObjectKind.Barracks].cost[wood] : 0);
       };
