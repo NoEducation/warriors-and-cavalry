@@ -15,6 +15,14 @@ soldiers behave on their own.
 - **Target marks.** Every enemy one of the player's soldiers is ordered to attack keeps an arrowhead over it until it
   dies or the order changes, whether or not the soldiers stay selected. Enemies that selected soldiers fight on their
   own are marked too. Nothing the fog hides is marked.
+- **Tile indicator.** Corner brackets with a dark rim replace the thin white square: parchment for a plain hover, green
+  where soldiers will go (with a ring on the spot each of them takes), red round an enemy building. They are drawn over
+  the finished picture, so night does not dim them.
+- **Cannot go there.** Where none of the selected soldiers can get to, the indicator is a red cross and the cursor the
+  "not allowed" sign; a right click there gives no order and says why. That is water, cliffs and peaks, land cut off by
+  them, and wall tops without a way up. Clicking a building still sends soldiers beside it. Ground the player has never
+  seen, and enemy buildings they do not know of, never show the cross, so nothing hidden is given away. `MoveReach`
+  floods the map once per group (`ReachMap`) and keeps the result until something is built or falls, at most 10 s.
 - **Archers close in.** An Archer or Crossbowman on the ground that is hit by an enemy it cannot reach walks until it can
   shoot that enemy, shoots, and goes back to its post. It shoots whatever is already in reach first. On a wall, tower or
   keep roof it stays where it is.

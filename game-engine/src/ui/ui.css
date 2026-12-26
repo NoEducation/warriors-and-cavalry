@@ -493,6 +493,9 @@ body.in-menu .opening-panel {
 #game.aiming {
   cursor: crosshair;
 }
+#game.blocked {
+  cursor: not-allowed;
+}
 
 /* Which way the chosen Gate, Stairs or Tower will face: centred just above the build bar. */
 .facing-panel {

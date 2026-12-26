@@ -48,6 +48,7 @@ export class TileHover {
    */
   public update(camera: THREE.Camera, world: World): void {
     const tile = this.tileUnderCursor(camera, world.map);
+    this.highlight.follow(camera);
     if (this.builder.isWallDragging) this.updateWallDrag(world, tile);
     else this.updatePlacement(world, tile);
     this.updateHudLine(world, tile);

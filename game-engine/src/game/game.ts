@@ -122,8 +122,9 @@ export class Game {
     this.input = this.createInput(canvas, buildBarRoot);
     this.menu = new GameMenuInput(hudRoot.parentElement ?? document.body, this.runner, texts, exit);
     this.widgets = this.createWidgets(resourceRoot, hudRoot.parentElement ?? hudRoot);
-    // The hover outline and the ghosts stay in the scene across maps.
-    this.worldView.scene.add(this.highlight.object, this.ghost.object, this.wallGhost.object, this.rings.object, this.reachRings.object, this.wallTarget.object);
+    // These stay across maps: the ghosts in the scene, the tile indicator over the picture with the target marks.
+    this.marks.scene.add(this.highlight.object);
+    this.worldView.scene.add(this.ghost.object, this.wallGhost.object, this.rings.object, this.reachRings.object, this.wallTarget.object);
     this.showWorld(first);
   }
 
@@ -274,8 +275,8 @@ export class Game {
   }
 
   private readonly onFrame = (time: number): void => {
-    // Frame order: ticks → sight and fog → camera → hover and wall target → world view update (at the tick fraction) → enemy hover and target marks → selection rings and building
-    // panel → status → FPS → render, the target marks last.
+    // Frame order: ticks → sight and fog → camera → hover and wall target → world view update (at the tick fraction) → enemy and move hover and target marks → selection rings and building
+    // panel → status → FPS → render, the tile indicator and target marks last.
     const dt = this.advance(time, GAME_CONFIG.maxTicksPerFrame);
     this.updateFog(dt);
     if (this.closeUp !== (this.rig.viewDistance <= GAME_CONFIG.detailDistance)) this.onResize();
@@ -300,6 +301,7 @@ export class Game {
     this.audio.update(this.world, { ...focus, radius: hearingRadius(this.rig.viewDistance), heading: this.rig.heading }, this.sight);
     this.input.showSelection(this.world);
     this.input.enemyHover.update(this.rig.camera, this.world);
+    this.input.moveHover.update(this.world);
     this.marks.update(this.world, attackedBy(this.world, this.input.selection.selected, this.sight), this.worldView.units, this.drawFraction, this.rig.camera);
     this.rings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);
     this.reachRings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);
@@ -310,7 +312,7 @@ export class Game {
     this.widgets.map.update(this.world, this.sight, time);
     this.widgets.fpsDisplay.addFrame(dt, time);
     this.pixelRenderer.render(this.worldView.scene, this.rig.camera, this.fog);
-    if (this.marks.any) this.pixelRenderer.renderOver(this.marks.scene, this.rig.camera);
+    if (this.marks.any || this.highlight.object.visible) this.pixelRenderer.renderOver(this.marks.scene, this.rig.camera);
     requestAnimationFrame(this.onFrame);
   };
 

@@ -28,6 +28,8 @@ export interface SelectionTargets {
   readonly orderTile: () => TileCoord | null;
   /** The enemy soldier under the cursor right now, or null. Ask before `orderTile`. */
   readonly aimedEnemy: (world: World) => UnitView | null;
+  /** False when none of the selected soldiers can get where the cursor points. Ask after `aimedEnemy`. */
+  readonly canGo: () => boolean;
   /** Where `unit` is drawn this frame, into `out`; false while no unit layer is shown. */
   readonly placeOf: (world: World, unit: UnitView, out: THREE.Vector3) => boolean;
   readonly onMessage: (text: TextPick) => void;
@@ -108,6 +110,7 @@ export class SelectionInput {
       const aimed = this.targets.aimedEnemy(world);
       const target = this.targets.orderTile() ?? aimed;
       if (this.toolAtRightPress || !target) return;
+      if (!this.targets.canGo()) return this.targets.onMessage((m) => m.failures.cannotOrder);
       const result = this.targets.selection.orderAt(world, target, aimed);
       if (result && !result.ok) this.targets.onMessage((m) => result.reason === 'StructuresOnly' ? m.failures.reasons.StructuresOnly : m.failures.cannotOrder);
       return;

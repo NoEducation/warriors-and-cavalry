@@ -24,6 +24,7 @@ import { CameraDragInput } from './camera-drag-input';
 import type { CommandSender } from './command-sender';
 import { EnemyHover } from './enemy-hover';
 import { GAME_CONFIG } from './game-config';
+import { MoveHover } from './move-hover';
 import { SelectionController, type SoldierVoice } from './selection-controller';
 import { SelectionInput } from './selection-input';
 import type { SimulationRunner } from './simulation-runner';
@@ -68,6 +69,8 @@ export class GameInput {
   public readonly wallTargetHover: WallTargetHover;
   /** Lights the enemy a right click would attack; call its `update` every frame after the world view's. */
   public readonly enemyHover: EnemyHover;
+  /** Shows where a right click sends the soldiers; call its `update` every frame after `enemyHover`. */
+  public readonly moveHover: MoveHover;
   /** The build bar and build keys; shows which buildings can be paid. */
   public readonly buildInput: BuildInput;
   /** The selected soldiers; the selection rings read it every frame. */
@@ -106,6 +109,10 @@ export class GameInput {
       pointer, marks: targets.marks, outline: highlight, wallHighlight: targets.wallTarget, commanded, orderTile,
       shownAt: targets.shownAt, sight: targets.sight, onAim: (aiming) => canvas.classList.toggle('aiming', aiming),
     });
+    this.moveHover = new MoveHover({
+      outline: highlight, wallHighlight: targets.wallTarget, commanded, orderTile, sight: targets.sight,
+      attacking: () => this.enemyHover.attacking, onBlocked: (blocked) => canvas.classList.toggle('blocked', blocked),
+    });
     const parent = canvas.parentElement ?? document.body;
     this.technology = new TechnologyInput(parent, window, targets.currentWorld, message, targets.send, targets.texts);
     this.buildings = new BuildingInput(parent, targets.currentWorld, message, targets.send, targets.texts, targets.sight);
@@ -127,8 +134,10 @@ export class GameInput {
       aimedEnemy: (world) => {
         this.wallTargetHover.update(rig.camera, world);
         this.enemyHover.update(rig.camera, world);
+        this.moveHover.update(world);
         return this.enemyHover.aimed(world);
       },
+      canGo: () => !this.moveHover.blocked,
       placeOf: targets.placeOf,
       onMessage: message,
     });
@@ -151,6 +160,7 @@ export class GameInput {
     this.selectionInput.resetForNewMap();
     this.wallTargetHover.reset();
     this.enemyHover.reset();
+    this.moveHover.reset();
     this.closePanels();
   }
 

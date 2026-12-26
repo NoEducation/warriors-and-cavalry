@@ -60,6 +60,11 @@ export class EnemyHover {
     return unit && unit.hitPoints > 0 ? unit : null;
   }
 
+  /** True when a right click would have attacked something at the last update. */
+  public get attacking(): boolean {
+    return this.aiming;
+  }
+
   /** Finds and lights the enemy under the cursor in `world`. Call once per frame, after the world view and `WallTargetHover`. */
   public update(camera: THREE.Camera, world: World): void {
     const { pointer, commanded, orderTile, marks, sight = () => ALL_SEEN } = this.targets;
