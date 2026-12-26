@@ -51,6 +51,6 @@ win, and behind a wall or a row of spears the crossbowmen do.
 **In the game**
 
 - A box of fixed height under the Barracks' cards shows both rows, as portraits, for the soldier last pointed at.
-- The technology tree lists both for a soldier it unlocks.
+- The technology tree lists both for a soldier it unlocks, in place of the line that repeated its name.
 - The computer player weighs its army against the enemy's by the same table when it decides to attack or retreat. It
   still trains only spearmen and archers.

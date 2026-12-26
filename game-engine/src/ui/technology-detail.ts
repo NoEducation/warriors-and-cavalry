@@ -10,8 +10,8 @@ import { iconSvg, RESOURCE_ICONS } from './icons';
 import { technologyIcon } from './technology-icons';
 import { awaitsKeep, effectLines, researchPercent, technologyState } from './technology-text';
 
-/** The most effect lines a technology has: a new soldier and its four figures. */
-const EFFECT_ROWS = 5;
+/** The most effect lines a technology has: a new soldier's two matchups and four figures. */
+const EFFECT_ROWS = 6;
 
 export class TechnologyDetail {
   private readonly picture: HTMLSpanElement;

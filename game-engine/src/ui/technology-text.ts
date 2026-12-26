@@ -30,7 +30,10 @@ export function researchPercent(research: ResearchView): number {
   return research.current === null ? 0 : Math.floor((100 * research.progress) / TECHNOLOGIES[research.current].ticks);
 }
 
-/** What `technology` does, a line each: an income or a strength before and after, or the new soldier's figures. */
+/**
+ * What `technology` does, a line each: an income or a strength before and after, or a new soldier's matchups and figures
+ * (the technology's description names the soldier).
+ */
 export function effectLines(technology: Technology): TextPick[] {
   const { effect } = TECHNOLOGIES[technology];
   if (effect.type === 'building') return effect.kinds.flatMap((kind) => buildingChanges(kind, effect.level));
@@ -49,7 +52,7 @@ export function effectLines(technology: Technology): TextPick[] {
   if (effect.type === 'gothicKeep') return gothicLines();
   const { kind } = effect;
   const facts = figures(kind, 0).map((f): TextPick => (m) => m.technology.fact(f.name(m), f.text(m)));
-  return [(m) => m.technology.newUnit(m.names.units[kind]), ...facts, ...matchupLines(kind)];
+  return [...matchupLines(kind), ...facts];
 }
 
 /** `Strong against: Archer, Knight` and `Weak against: Spearman`. */

@@ -97,7 +97,6 @@ export const technology = {
   yields: (amount: string, seconds: number): string => `${amount} every ${seconds} s`,
   stats: { hitPoints: 'Health', damage: 'Damage', reach: 'Range', strike: 'Attack interval' },
   seconds: (value: number): string => `${value} s`,
-  newUnit: (unit: string): string => `New soldier at the Barracks: ${unit}`,
   newBuilding: (building: string): string => `New building: ${building}`,
   /** What the gothic keep brings, once built from the keep's panel. */
   newKeep: 'New upgrade of the keep: Gothic keep',
