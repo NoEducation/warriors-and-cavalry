@@ -13,8 +13,8 @@ export const BIRD_CONFIG = Object.freeze({
   maxBirds: 8,
   /** Height above the ground of a bird in flight. */
   cruiseHeight: 6,
-  /** Height above the ground of a settled bird: the treetops (trees stand 1.3 to 2.5 tall). */
-  perchHeight: 1.8,
+  /** Height above the ground of a settled bird: the treetops (most trees stand 2 to 4.5 tall). */
+  perchHeight: 3.2,
   circleRadius: 3,
   wanderRadius: 10,
   cycleSeconds: 40,

@@ -7,7 +7,7 @@ export const FALLING_TREE_CONFIG = Object.freeze({
   /** How far it tips, in radians: flat on the ground at the end. */
   angle: Math.PI / 2,
   /** How far it sinks into the ground by the end. */
-  sink: 0.6,
+  sink: 1.1,
 });
 
 /** One falling tree: its instance, its standing matrix, the axis it tips about and when it started. */

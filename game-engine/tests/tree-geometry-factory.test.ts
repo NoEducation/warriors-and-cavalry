@@ -28,8 +28,13 @@ describe('TreeGeometryFactory', () => {
 
   it('stays within the triangle budget', () => {
     const counts = ALL_TREE_SPECIES.map((s) => triangles(geometries.get(s)!));
-    for (const count of counts) expect(count).toBeLessThanOrEqual(70);
-    expect(counts.reduce((a, b) => a + b, 0) / counts.length).toBeLessThanOrEqual(55);
+    for (const count of counts) expect(count).toBeLessThanOrEqual(850);
+    // Far trees are drawn by the thousand.
+    for (const species of ALL_TREE_SPECIES) {
+      const far = factory.create(species, 'far');
+      expect(triangles(far), `species ${species}`).toBeLessThanOrEqual(170);
+      far.dispose();
+    }
   });
 
   it('stands every tree on y = 0 and makes it as tall as its species', () => {
@@ -37,6 +42,50 @@ describe('TreeGeometryFactory', () => {
       expect(box(species).min.y).toBeCloseTo(0, 5);
       expect(box(species).max.y).toBeCloseTo(TREE_SPECIES[species].height, 1);
     }
+  });
+
+  it('keeps far trees the size and shape of near ones', () => {
+    for (const species of ALL_TREE_SPECIES) {
+      const far = factory.create(species, 'far').boundingBox!;
+      expect(far.max.y).toBeCloseTo(box(species).max.y, 5);
+      expect((far.max.x - far.min.x) / (box(species).max.x - box(species).min.x)).toBeGreaterThan(0.75);
+      expect((far.max.x - far.min.x) / (box(species).max.x - box(species).min.x)).toBeLessThan(1.25);
+    }
+  });
+
+  it('reaches about as far as its species says, which sizes its shadow', () => {
+    for (const species of ALL_TREE_SPECIES) {
+      const { crownRadius } = TREE_SPECIES[species];
+      const reach = (box(species).max.x - box(species).min.x) / 2;
+      expect(reach, `species ${species}`).toBeGreaterThan(crownRadius * 0.75);
+      expect(reach, `species ${species}`).toBeLessThan(crownRadius * 1.3);
+    }
+  });
+
+  it('turns every face of a crown to the side it is lit from, so none is culled', () => {
+    const [a, b, c, n] = [0, 1, 2, 3].map(() => new THREE.Vector3());
+    for (const species of [TreeSpecies.Pine, TreeSpecies.Oak, TreeSpecies.Birch]) {
+      const { position, normal, foliage } = geometries.get(species)!.attributes;
+      let leaves = 0;
+      let away = 0;
+      for (let i = 0; i < position.count; i += 3) {
+        if (foliage.getX(i) === 0) continue;
+        leaves++;
+        a.fromBufferAttribute(position, i);
+        const face = b.fromBufferAttribute(position, i + 1).sub(a).cross(c.fromBufferAttribute(position, i + 2).sub(a));
+        if (face.dot(n.fromBufferAttribute(normal, i)) <= 0) away++;
+      }
+      expect(leaves).toBeGreaterThan(50);
+      expect(away / leaves, `species ${species}`).toBeLessThan(0.05);
+    }
+  });
+
+  it('marks wood and leaves apart: only leaves sway', () => {
+    const dead = geometries.get(TreeSpecies.Dead)!.getAttribute('foliage');
+    for (let i = 0; i < dead.count; i++) expect(dead.getX(i)).toBe(0);
+    const oak = geometries.get(TreeSpecies.Oak)!.getAttribute('foliage').array;
+    expect(oak).toContain(0);
+    expect(Math.max(...oak)).toBeCloseTo(1, 1);
   });
 
   it('gives the dead tree no green vertex', () => {
@@ -55,9 +104,9 @@ describe('TreeGeometryFactory', () => {
     expect(width(TreeSpecies.Oak)).toBeGreaterThan(width(TreeSpecies.Birch));
   });
 
-  it('keeps the average tree about 1.6 units tall', () => {
+  it('keeps the average tree about 3 units tall, well above people and hovels', () => {
     const avg = ALL_TREE_SPECIES.reduce<number>((sum, s) => sum + box(s).max.y, 0) / ALL_TREE_SPECIES.length;
-    expect(avg).toBeGreaterThan(1.4);
-    expect(avg).toBeLessThan(1.8);
+    expect(avg).toBeGreaterThan(2.8);
+    expect(avg).toBeLessThan(3.4);
   });
 });

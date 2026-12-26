@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { GameMap } from '../sim/game-map';
 import { ObjectKind } from '../sim/object-kind';
 import type { World } from '../sim/world';
-import { treeAppearance } from './tree-appearance';
+import { treeAppearance, type TreeAppearance } from './tree-appearance';
 import { TREE_LAYER_CONFIG } from './tree-layer';
 import { TREE_SPECIES } from './tree-species';
 import { TreeStages } from './tree-stages';
@@ -14,7 +14,7 @@ import type { WorldLayer } from './world-layer';
 /** Shadow tuning in world units. Tune by editing these values. */
 export const TREE_SHADOW_CONFIG = Object.freeze({
   /** Disc radius as a multiple of the tree's crown radius. */
-  radiusScale: 1.25,
+  radiusScale: 1.12,
   /** Ground offset per unit of tree height, pointing away from the sun (which shines from -x, -z). */
   offsetX: 0.18,
   offsetZ: 0.08,
@@ -22,7 +22,7 @@ export const TREE_SHADOW_CONFIG = Object.freeze({
   lift: 0.03,
   opacity: 0.3,
   color: 0x0c0a06,
-  segments: 9,
+  segments: 11,
 });
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -65,7 +65,6 @@ export class TreeShadowLayer implements WorldLayer {
     for (const object of world.objects()) {
       if (object.kind !== ObjectKind.Tree) continue;
       const look = treeAppearance(map, object.tx, object.ty);
-      const species = TREE_SPECIES[look.species];
       const region =
         Math.floor(object.ty / TREE_LAYER_CONFIG.regionSize) * regionsPerRow + Math.floor(object.tx / TREE_LAYER_CONFIG.regionSize);
       let batch = regions.get(region);
@@ -73,9 +72,8 @@ export class TreeShadowLayer implements WorldLayer {
         batch = { ids: [], matrices: [] };
         regions.set(region, batch);
       }
-      const height = species.height * look.heightScale;
       batch.ids.push(object.id);
-      batch.matrices.push(this.matrixFor(map, object.tx, object.ty, height, species.crownRadius * look.widthScale));
+      batch.matrices.push(this.matrixFor(map, look, object.tx, object.ty));
     }
     for (const [, batch] of [...regions.entries()].sort((a, b) => a[0] - b[0])) {
       const mesh = this.createMesh(batch.matrices);
@@ -116,9 +114,11 @@ export class TreeShadowLayer implements WorldLayer {
     this.meshes.length = 0;
   }
 
-  /** A disc lying on the slope of tile (tx, ty), shifted away from the sun by the tree's `height`. */
-  private matrixFor(map: GameMap, tx: number, ty: number, height: number, radius: number): THREE.Matrix4 {
+  /** The disc of the tree `look` on tile (tx, ty): lying on the slope, shifted away from the sun by the tree's height. */
+  private matrixFor(map: GameMap, look: TreeAppearance, tx: number, ty: number): THREE.Matrix4 {
     const c = TREE_SHADOW_CONFIG;
+    const species = TREE_SPECIES[look.species];
+    const height = species.height * look.heightScale;
     const h00 = map.heightAt(tx, ty);
     const h10 = map.heightAt(tx + 1, ty);
     const h01 = map.heightAt(tx, ty + 1);
@@ -126,12 +126,12 @@ export class TreeShadowLayer implements WorldLayer {
     const slopeX = (h10 - h00 + (h11 - h01)) / 2;
     const slopeZ = (h01 - h00 + (h11 - h10)) / 2;
     const normal = new THREE.Vector3(-slopeX, 1, -slopeZ).normalize();
-    const dx = c.offsetX * height;
-    const dz = c.offsetZ * height;
+    const dx = look.offsetX + c.offsetX * height;
+    const dz = look.offsetZ + c.offsetZ * height;
     const ground = map.tileHeight(tx, ty) + slopeX * dx + slopeZ * dz;
     const position = new THREE.Vector3(tx + 0.5 + dx, ground, ty + 0.5 + dz).addScaledVector(normal, c.lift);
     const tilt = new THREE.Quaternion().setFromUnitVectors(UP, normal);
-    const size = radius * c.radiusScale;
+    const size = species.crownRadius * look.widthScale * c.radiusScale;
     return new THREE.Matrix4().compose(position, tilt, new THREE.Vector3(size, 1, size));
   }
 
