@@ -49,8 +49,8 @@ export class EconomyAdvisor {
     return this.gathererWanted(snapshot, economy, profile, skipped);
   }
 
-  /** True when every home is full and the job buildings outnumber the housing. */
-  private needsHousing(snapshot: RealmSnapshot, population: PopulationSummary): boolean {
+  /** True when every home is full and the job buildings outnumber the housing: a building stands idle for want of a worker. */
+  public needsHousing(snapshot: RealmSnapshot, population: PopulationSummary): boolean {
     if (population.count < population.housing) return false;
     let jobs = 0;
     for (const kind of JOB_KINDS) jobs += snapshot.counts.get(kind) ?? 0;

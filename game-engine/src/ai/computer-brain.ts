@@ -1,10 +1,12 @@
 // The computer player's mind: one think reads the realm, gathers the advisors' wishes and turns them into commands.
 import type { EconomyView } from '../sim/economy';
-import type { ObjectKind } from '../sim/object-kind';
+import { ObjectKind } from '../sim/object-kind';
 import type { PopulationSummary } from '../sim/population';
+import { NO_RESOURCES, ResourceKind } from '../sim/resource-kind';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import type { LevelProfile } from './ai-config';
+import { AnswerAdvisor, type AnswerPlan } from './answer-advisor';
 import { ArmyAdvisor } from './army-advisor';
 import { type BuildRequest, Builder } from './builder';
 import { CastleAdvisor } from './castle-advisor';
@@ -17,6 +19,9 @@ import { SiteFinder } from './site-finder';
 import { TowerWatch } from './tower-watch';
 import { WarPlanner } from './war-planner';
 
+/** What the economy still gets while the computer saves up for its answer to the enemy: homes, and its fewest huts. */
+const NEEDED: readonly ObjectKind[] = [ObjectKind.Hovel, ObjectKind.WoodcutterHut];
+
 /** Thinks for one slot: asks the advisors, places through the builder, and retries what it gave up after a while. */
 export class ComputerBrain {
   private readonly finder: SiteFinder;
@@ -24,6 +29,7 @@ export class ComputerBrain {
   private readonly opening: OpeningAdvisor;
   private readonly economy = new EconomyAdvisor();
   private readonly army = new ArmyAdvisor();
+  private readonly answers = new AnswerAdvisor();
   private readonly towers = new TowerWatch();
   private readonly war = new WarPlanner(this.towers.posted);
   private readonly drops: DropBook;
@@ -50,7 +56,9 @@ export class ComputerBrain {
    * whose count fell below the most it had is not asked for until `profile.rebuildDelayTicks` passed. The castle
    * advisor plans its wall ring first (the finder keeps sites off it), asks for a Woodcutter hut to clear trees off it
    * when none can, and names its next piece after the placements.
-   * Then come the army's `trainUnit` commands (only on a think that placed no building or castle piece, so training
+   * The answer advisor's step (`AnswerAdvisor`) goes first among the later buildings; while it saves up, the castle
+   * waits when it needs stone, and training leaves its savings.
+   * Then come the army's `trainUnit` commands (only on a think that paid for nothing else, so training
    * never spends what a building was paid with), the tower watch's posting of Archers on own Towers, the home defence
    * (sparing the attack group and the posted Archers) and, last, the war planner's commands.
    */
@@ -65,8 +73,9 @@ export class ComputerBrain {
     this.losses.look(snapshot);
     const step = this.openingStep(world, snapshot);
     const requests: BuildRequest[] = step === null ? [] : [{ kind: step.kind, reason: 'opening' }];
+    const plan = this.answerPlan(world, snapshot, economy, population);
     if (world.openingOf(this.slot)?.phase !== 'opening') {
-      requests.push(...this.laterRequests(world, snapshot, economy, population));
+      requests.push(...this.laterRequests(world, snapshot, economy, population, plan));
     }
     // Last, so an unaffordable clearing hut never holds back the economy's and army's requests.
     const clearing = this.castle.clearingRequest(world, snapshot);
@@ -74,9 +83,19 @@ export class ComputerBrain {
     const commands = this.builder.place(world, snapshot, requests, economy, this.profile);
     this.drops.noteDrops(step, world.tickCount);
     // Finish the economic opening before sending workers on longer trips through a single gate.
-    const castle = step !== null ? [] : this.castle.commands(world, snapshot, economy, this.profile, world.tickCount);
-    const army = this.armyCommands(world, snapshot, economy, commands.length + castle.length > 0);
-    return [...commands, ...castle, ...army, ...this.war.plan(world, snapshot, this.profile)];
+    const castle = step !== null || (plan !== null && plan.savings[ResourceKind.Stone] > 0) ? [] : this.castle.commands(world, snapshot, economy, this.profile, world.tickCount);
+    const study = commands.length === 0 && castle.length === 0 && plan?.command ? [plan.command] : [];
+    const placed = commands.length + castle.length + study.length > 0;
+    const army = this.armyCommands(world, snapshot, economy, placed, plan);
+    return [...commands, ...castle, ...study, ...army, ...this.war.plan(world, snapshot, this.profile)];
+  }
+
+  /** The next step toward soldiers that answer the enemy's army; null without one, or when its ground is nowhere near. */
+  private answerPlan(world: World, snapshot: RealmSnapshot, economy: EconomyView, population: PopulationSummary): AnswerPlan | null {
+    const research = world.researchOf(this.slot);
+    if (research === null) return null;
+    const plan = this.answers.plan(snapshot, research, economy, this.profile, this.drops.droppedKinds, this.economy.needsHousing(snapshot, population));
+    return plan?.build && !this.drops.possible(world, plan.build, snapshot) ? null : plan;
   }
 
   /**
@@ -100,24 +119,32 @@ export class ComputerBrain {
     }
   }
 
-  /** After the opening: the army's Barracks and the economy's building, minus dropped, impossible and held kinds. */
+  /**
+   * After the opening: the building of `plan`, then the army's Barracks and the economy's building, minus dropped,
+   * impossible and held kinds. While `plan` saves up, only its building and what the economy cannot do without.
+   */
   private laterRequests(
     world: World,
     snapshot: RealmSnapshot,
     economy: EconomyView,
     population: PopulationSummary,
+    plan: AnswerPlan | null,
   ): BuildRequest[] {
-    const out = this.army.buildRequests(snapshot, this.war.armyProfile(this.profile, snapshot.keep?.upgraded)).filter(
+    if (plan?.command) return []; // it is paid this think
+    const saving = plan !== null && plan.savings !== NO_RESOURCES;
+    const out: BuildRequest[] = plan?.build ? [{ kind: plan.build, reason: 'answer' }] : [];
+    const barracks = this.army.buildRequests(snapshot, this.war.armyProfile(this.profile, snapshot.keep?.upgraded)).filter(
       (request) =>
         !this.drops.droppedKinds.has(request.kind) &&
         !this.held(request.kind, snapshot) &&
         this.drops.possible(world, request.kind, snapshot),
     );
+    if (!saving) out.push(...barracks);
     const skipped = new Set(this.drops.droppedKinds);
     for (;;) {
       const wanted = this.economy.wants(snapshot, economy, population, this.profile, skipped);
       if (wanted === null) return out;
-      if (this.held(wanted, snapshot)) skipped.add(wanted);
+      if (this.held(wanted, snapshot) || wanted === plan?.build || (saving && !NEEDED.includes(wanted))) skipped.add(wanted);
       else if (this.drops.possible(world, wanted, snapshot)) return [...out, { kind: wanted, reason: 'economy' }];
       else skipped.add(wanted);
     }
@@ -129,8 +156,9 @@ export class ComputerBrain {
   }
 
   /** The army's `trainUnit` commands (none when `placed`), the tower watch's posts and the home area's defence. */
-  private armyCommands(world: World, snapshot: RealmSnapshot, economy: EconomyView, placed: boolean): WorldCommand[] {
-    const out: WorldCommand[] = placed ? [] : [...this.army.train(world, snapshot, economy, this.war.armyProfile(this.profile, snapshot.keep?.upgraded))];
+  private armyCommands(world: World, snapshot: RealmSnapshot, economy: EconomyView, placed: boolean, plan: AnswerPlan | null): WorldCommand[] {
+    const profile = this.war.armyProfile(this.profile, snapshot.keep?.upgraded);
+    const out: WorldCommand[] = placed ? [] : [...this.army.train(world, snapshot, economy, profile, plan)];
     const area = world.homeAreas.find((home) => home.slot === this.slot);
     out.push(...this.towers.commands(snapshot, this.profile, this.war.group));
     const posted = this.towers.posted;

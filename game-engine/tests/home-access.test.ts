@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { Builder } from '../src/ai/builder';
 import { keepsHomeOpen } from '../src/ai/home-access';
+import { rallyPoint } from '../src/ai/rally-point';
 import { readRealm } from '../src/ai/realm-snapshot';
 import { SiteFinder } from '../src/ai/site-finder';
+import { WallRing } from '../src/ai/wall-ring';
 import { AI_CONFIG } from '../src/ai/ai-config';
 import { Footprint } from '../src/sim/footprint';
 import { ObjectKind } from '../src/sim/object-kind';
+import { UnitKind } from '../src/sim/unit-kind';
 import type { World } from '../src/sim/world';
 import { aiWorld } from './ai-world';
 import { openSlot } from './match-world';
@@ -91,6 +94,52 @@ describe('keepsHomeOpen', () => {
     const snapshot = readRealm(world, 1);
     expect(keepsHomeOpen(world, snapshot, [], new Footprint(110, 113, 1, 1))).toBe(false);
     expect(keepsHomeOpen(world, snapshot, [], new Footprint(111, 114, 1, 1))).toBe(true);
+  });
+
+  it('refuses a footprint that shuts in the tile where a Barracks\' soldiers step out, though another side is open', () => {
+    const world = aiWorld();
+    openSlot(world, 1);
+    expect(world.apply({ type: 'placeBuilding', kind: ObjectKind.Barracks, tx: 110, ty: 110 }, 1).ok).toBe(true);
+    // Soldiers step out at (110, 113): walls around it but for the way west.
+    for (const [tx, ty] of [[109, 114], [110, 114], [111, 114], [111, 113]] as const) world.spawn(ObjectKind.Wall, tx, ty);
+    const snapshot = readRealm(world, 1);
+    expect(keepsHomeOpen(world, snapshot, [], new Footprint(109, 113, 1, 1))).toBe(false);
+    // Built over itself, they step out at the next free tile, (112, 113), which is open.
+    expect(keepsHomeOpen(world, snapshot, [], new Footprint(110, 113, 1, 1))).toBe(true);
+  });
+
+  it('refuses a footprint that shuts soldiers in, or the place they gather', () => {
+    const world = aiWorld();
+    openSlot(world, 1);
+    const rally = rallyPoint(world, readRealm(world, 1))!;
+    // Walls on every tile around the rally point but the one west of it.
+    for (let ty = rally.ty - 1; ty <= rally.ty + 1; ty++) {
+      for (let tx = rally.tx - 1; tx <= rally.tx + 1; tx++) {
+        const free = ty === rally.ty && tx <= rally.tx;
+        if (!free) world.spawn(ObjectKind.Wall, tx, ty);
+      }
+    }
+    const last = new Footprint(rally.tx - 1, rally.ty, 1, 1);
+    expect(keepsHomeOpen(world, readRealm(world, 1), [], last)).toBe(false);
+    expect(keepsHomeOpen(world, readRealm(world, 1), [], new Footprint(rally.tx, rally.ty, 1, 1))).toBe(true);
+    world.spawnUnit(1, UnitKind.Spearman, rally.tx, rally.ty);
+    expect(keepsHomeOpen(world, readRealm(world, 1), [], last)).toBe(false);
+    expect(keepsHomeOpen(world, readRealm(world, 1), [], Footprint.of(ObjectKind.Hovel, 110, 110))).toBe(true);
+  });
+
+  it('does not blame a footprint for a hut that the reserved wall ring cuts off', () => {
+    const world = aiWorld();
+    openSlot(world, 1);
+    const kind = ObjectKind.WoodcutterHut;
+    expect(world.apply({ type: 'placeBuilding', kind, tx: 100, ty: 94 }, 1).ok).toBe(true);
+    // The hut's one way in is (99, 94), on the ring's east side.
+    for (const tile of Footprint.of(kind, 100, 94).edgeNeighbours()) {
+      if (tile.tx !== 99 || tile.ty !== 94) world.spawn(ObjectKind.Wall, tile.tx, tile.ty);
+    }
+    const ring = new WallRing(88, 88, 99, 99, 'south', { tx: 93, ty: 99 }, []);
+    const snapshot = readRealm(world, 1);
+    expect(keepsHomeOpen(world, snapshot, [], null, ring)).toBe(false);
+    expect(keepsHomeOpen(world, snapshot, [], Footprint.of(ObjectKind.Hovel, 110, 110), ring)).toBe(true);
   });
 
   it('allows any footprint when the way out is closed already (refusing all would only stop the builder)', () => {
