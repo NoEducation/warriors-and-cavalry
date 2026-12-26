@@ -26,7 +26,7 @@ export interface SelectionTargets {
   readonly tileUnderCursor: () => TileCoord | null;
   /** The tile a right click orders the soldiers to: the lit wall walk tile, else the tile under the cursor. */
   readonly orderTile: () => TileCoord | null;
-  /** The enemy soldier lit under the cursor, or null. */
+  /** The enemy soldier under the cursor right now, or null. Ask before `orderTile`. */
   readonly aimedEnemy: (world: World) => UnitView | null;
   /** Where `unit` is drawn this frame, into `out`; false while no unit layer is shown. */
   readonly placeOf: (world: World, unit: UnitView, out: THREE.Vector3) => boolean;

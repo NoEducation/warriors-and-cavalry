@@ -38,8 +38,6 @@ export const TARGET_MARK_CONFIG = Object.freeze({
   turnsPerSecond: 0.2,
 });
 
-const UP = new THREE.Vector3(0, 1, 0);
-
 /** An enemy to mark: a soldier or a building. */
 export interface MarkedTarget {
   readonly unit?: UnitView;
@@ -83,7 +81,7 @@ export class TargetMarks {
   /** Places the marks over `targets` and the aimed enemy where `units` draws them, as seen from `camera`. Call once per frame, after the world view and `aimAt`. */
   public update(world: World, targets: readonly MarkedTarget[], units: UnitLayer | null, tickFraction: number, camera: THREE.Camera): void {
     const seconds = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
-    this.eye.setFromMatrixPosition(camera.matrixWorld);
+    camera.matrixWorld.decompose(this.eye, this.turn, this.size); // the marks face the way the camera looks
     this.count = 0;
     this.ring.visible = false;
     const { aimed } = this;
@@ -136,7 +134,6 @@ export class TargetMarks {
     const scale = growth * (building ? c.buildingScale : 1) * (aimed ? c.aimedScale : 1);
     if (unit) this.at.y += HEALTH_BAR_CONFIG.unitHeight + (isMounted(unit.kind) ? HEALTH_BAR_CONFIG.horseHeight : 0);
     this.at.y += c.gap + scale * (c.height * 0.71 + c.dip * (0.5 + 0.5 * Math.sin(seconds * c.dipsPerSecond * Math.PI * 2)));
-    this.turn.setFromAxisAngle(UP, Math.atan2(this.eye.x - this.at.x, this.eye.z - this.at.z));
     this.matrix.compose(this.at, this.turn, this.size.setScalar(scale));
     this.edges.setMatrixAt(this.count, this.matrix);
     this.heads.setMatrixAt(this.count, this.matrix);
@@ -144,7 +141,7 @@ export class TargetMarks {
     this.count++;
   }
 
-  /** Instanced flat arrowheads pointing down, centred on their middle, turned to the camera when placed. */
+  /** Instanced flat arrowheads pointing down, centred on their middle, facing the camera when placed. */
   private createHeads(name: string, halfWidth: number, height: number, color: number, order: number): THREE.InstancedMesh {
     const shape = new THREE.Shape([
       new THREE.Vector2(0, -height / 2), new THREE.Vector2(halfWidth, height / 2),

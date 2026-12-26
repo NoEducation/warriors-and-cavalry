@@ -123,7 +123,12 @@ export class GameInput {
       camera: () => rig.camera,
       tileUnderCursor: () => this.mapClickTarget().tile,
       orderTile,
-      aimedEnemy: (world) => this.enemyHover.aimed(world),
+      // Looks again at the click, which may come before the next frame on a slow machine.
+      aimedEnemy: (world) => {
+        this.wallTargetHover.update(rig.camera, world);
+        this.enemyHover.update(rig.camera, world);
+        return this.enemyHover.aimed(world);
+      },
       placeOf: targets.placeOf,
       onMessage: message,
     });
