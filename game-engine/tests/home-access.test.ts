@@ -3,6 +3,7 @@ import { Builder } from '../src/ai/builder';
 import { keepsHomeOpen } from '../src/ai/home-access';
 import { readRealm } from '../src/ai/realm-snapshot';
 import { SiteFinder } from '../src/ai/site-finder';
+import { WallRing } from '../src/ai/wall-ring';
 import { AI_CONFIG } from '../src/ai/ai-config';
 import { Footprint } from '../src/sim/footprint';
 import { ObjectKind } from '../src/sim/object-kind';
@@ -91,6 +92,21 @@ describe('keepsHomeOpen', () => {
     const snapshot = readRealm(world, 1);
     expect(keepsHomeOpen(world, snapshot, [], new Footprint(110, 113, 1, 1))).toBe(false);
     expect(keepsHomeOpen(world, snapshot, [], new Footprint(111, 114, 1, 1))).toBe(true);
+  });
+
+  it('does not blame a footprint for a hut that the reserved wall ring cuts off', () => {
+    const world = aiWorld();
+    openSlot(world, 1);
+    const kind = ObjectKind.WoodcutterHut;
+    expect(world.apply({ type: 'placeBuilding', kind, tx: 100, ty: 94 }, 1).ok).toBe(true);
+    // The hut's one way in is (99, 94), on the ring's east side.
+    for (const tile of Footprint.of(kind, 100, 94).edgeNeighbours()) {
+      if (tile.tx !== 99 || tile.ty !== 94) world.spawn(ObjectKind.Wall, tile.tx, tile.ty);
+    }
+    const ring = new WallRing(88, 88, 99, 99, 'south', { tx: 93, ty: 99 }, []);
+    const snapshot = readRealm(world, 1);
+    expect(keepsHomeOpen(world, snapshot, [], null, ring)).toBe(false);
+    expect(keepsHomeOpen(world, snapshot, [], Footprint.of(ObjectKind.Hovel, 110, 110), ring)).toBe(true);
   });
 
   it('allows any footprint when the way out is closed already (refusing all would only stop the builder)', () => {

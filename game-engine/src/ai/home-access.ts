@@ -32,9 +32,10 @@ export function keepsHomeOpen(
   if (area === undefined || keep === null) return true;
   const sites = candidate ? [...planned, candidate] : planned;
   const after = routes(world, snapshot.slot, area, keep, sites, ring);
-  // Only repeat the fill when a route is missing. An already isolated site must not veto all future building.
+  // Only repeat the fill when a route is missing. An already isolated site must not veto all future building, nor must
+  // a route that the reserved ring itself cuts: only the ring's own check answers for that one.
   let previous: Routes | undefined;
-  const before = (): Routes => previous ??= routes(world, snapshot.slot, area, keep, planned, null);
+  const before = (): Routes => previous ??= routes(world, snapshot.slot, area, keep, planned, candidate === null ? null : ring);
   if (!after.out) return !before().out;
   for (const site of sites) {
     if (![...site.edgeNeighbours()].some(after.reaches)) return false;
