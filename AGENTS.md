@@ -24,4 +24,6 @@ Warriors and Cavalry is a browser strategy game in the spirit of Stronghold, wit
 - **Two languages.** Everything shown to the player — names of buildings, units, resources and terrain, buttons,
   labels, hints, messages and errors — has an English and a Polish version. The game holds the text
   (`game-engine/src/i18n/`). The server sends codes, never sentences, and the game turns them into text.
+- **Shader code (GLSL) lives in `.glsl` files**, never in strings inside TypeScript. `game-engine/AGENTS.md` (*Rendering*) says
+  where they go and how they are shared; a test enforces it.
 - TypeScript file names are kebab-case (`world-loader.ts`, never `WorldLoader.ts` or `worldLoader.ts`); `game-engine/AGENTS.md` has the details.
