@@ -114,7 +114,7 @@ export class PeasantLayer implements WorldLayer {
         peasantPose({ activity: 'walk', distance, time, phase: workPhase(peasant.id) }, this.pose);
       }
     }
-    if (!this.view.sees(this.position)) return;
+    if (!this.view.sees(this.position, peasant.owner)) return;
     this.shadows.push(this.position, PEASANT_RENDER_CONFIG.shadowHeight);
     this.position.y += this.pose.bob;
     this.body.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);

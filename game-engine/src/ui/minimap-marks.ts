@@ -1,10 +1,11 @@
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import type { PlayerSight } from '../sim/player-sight';
 import type { World } from '../sim/world';
 import { markColor, MINIMAP_MARKS as ink } from './minimap-colors';
 import type { MinimapCamera } from './minimap';
 
-/** Draw the home boundary and live markers. One pixel is expressed in world tiles at the current zoom. */
-export function drawMarks(ctx: CanvasRenderingContext2D, world: World, pixel: number): void {
+/** Draw the home boundary, the buildings `sight` knows of and the units it sees. One pixel is expressed in world tiles at the current zoom. */
+export function drawMarks(ctx: CanvasRenderingContext2D, world: World, sight: PlayerSight, pixel: number): void {
   const own = world.homeAreas.find(area => area.slot === world.homeSlot);
   if (own) {
     ctx.save();
@@ -19,7 +20,7 @@ export function drawMarks(ctx: CanvasRenderingContext2D, world: World, pixel: nu
   ctx.strokeStyle = ink.ink;
   ctx.lineWidth = pixel * .7;
   const war = world.isWar;
-  for (const object of world.objects()) {
+  for (const object of sight.buildings()) {
     const info = OBJECT_KINDS[object.kind];
     if (!info.buildable) continue;
     const x = object.tx + info.width / 2;
@@ -35,6 +36,7 @@ export function drawMarks(ctx: CanvasRenderingContext2D, world: World, pixel: nu
     }
   }
   for (const unit of world.units()) {
+    if (!sight.seesFigure(unit.owner, unit.tx, unit.ty)) continue;
     ctx.fillStyle = markColor(unit.owner, war, ink.soldier);
     ctx.beginPath();
     ctx.arc(unit.tx + .5, unit.ty + .5, 1.8 * pixel, 0, Math.PI * 2);

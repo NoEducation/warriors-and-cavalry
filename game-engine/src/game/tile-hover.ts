@@ -7,8 +7,10 @@ import type { TilePicker } from '../render/tile-picker';
 import type { WallLineGhost } from '../render/wall-line-ghost';
 import { Footprint } from '../sim/footprint';
 import type { GameMap } from '../sim/game-map';
+import type { MapObject } from '../sim/map-object';
 import { OBJECT_KINDS } from '../sim/object-kind';
 import type { PlacementPreview } from '../sim/placement-preview';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { TileCoord } from '../sim/tile-coord';
 import type { WallLinePreview } from '../sim/wall-builder';
 import type { World } from '../sim/world';
@@ -22,7 +24,7 @@ export class TileHover {
   /** The wall line the ghost and the message line show now; an identical preview needs no redraw. */
   private shownWallLine: WallLinePreview | null = null;
 
-  /** Uses the given pointer, picker, highlight, ghosts, HUD and build controller; owns none of them. */
+  /** Uses the given pointer, picker, highlight, ghosts, HUD and build controller; owns none of them. Tells only what the current `sight` knows. */
   public constructor(
     private readonly pointer: Pointer,
     private readonly picker: TilePicker,
@@ -31,6 +33,7 @@ export class TileHover {
     private readonly wallGhost: WallLineGhost,
     private readonly hud: Hud,
     private readonly builder: BuildController,
+    private readonly sight: () => Sight = () => ALL_SEEN,
   ) {}
 
   /** The tile under the cursor right now, or null. Call when handling a click. */
@@ -86,19 +89,25 @@ export class TileHover {
 
   private highlightedFootprint(world: World, tile: TileCoord, preview: PlacementPreview | null): Footprint {
     if (preview) return Footprint.of(preview.kind, preview.tx, preview.ty);
-    const object = world.objectAt(tile.tx, tile.ty);
+    const object = this.knownObjectAt(world, tile);
     if (object) return Footprint.of(object.kind, object.tx, object.ty);
     return new Footprint(tile.tx, tile.ty, 1, 1);
   }
 
+  /** What stands on `tile`, unless it is a building the player does not know of. */
+  private knownObjectAt(world: World, tile: TileCoord): MapObject | undefined {
+    const object = world.objectAt(tile.tx, tile.ty);
+    return object && (object.owner === undefined || this.sight().knows(object)) ? object : undefined;
+  }
+
   /** Shows the hovered tile's position, terrain, height, object and its production state on the HUD, or a dash. */
   private updateHudLine(world: World, tile: TileCoord | null): void {
-    if (!tile) {
+    if (!tile || !this.sight().explored(tile.tx, tile.ty)) {
       this.hud.setTile(null);
       return;
     }
     const { map } = world;
-    const object = world.objectAt(tile.tx, tile.ty);
+    const object = this.knownObjectAt(world, tile);
     const type = map.tileAt(tile.tx, tile.ty);
     const name: TextPick = type === undefined ? () => '?' : (m) => m.names.terrain[type];
     const kind = object?.kind;

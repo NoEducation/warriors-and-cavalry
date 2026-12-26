@@ -2,6 +2,7 @@
 import type { TextPick } from '../i18n/messages';
 import { VoiceCue } from '../audio/sound-cue';
 import { isPlayerSlot } from '../sim/owner';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import { isSiege, UNIT_KIND_LIST, type UnitKind } from '../sim/unit-kind';
 import type { SelectedCount } from '../ui/selection-summary';
 import type { TileCoord } from '../sim/tile-coord';
@@ -17,11 +18,15 @@ export class SelectionController {
   /** Selected unit ids; render and UI read them, only the player's clicks change them. */
   private readonly ids = new Set<number>();
 
-  /** `send` carries the orders to the world; `speak` gives the soldiers a voice when selected and ordered. */
+  /**
+   * `send` carries the orders to the world; `speak` gives the soldiers a voice when selected and ordered; only enemies
+   * the current `sight` shows can be ordered attacked.
+   */
   public constructor(
     private readonly send: CommandSender,
     private readonly speak: SoldierVoice = () => {},
     private readonly confirmOrder: (text: TextPick) => void = () => {},
+    private readonly sight: () => Sight = () => ALL_SEEN,
   ) {}
 
   /** The selected unit ids in ascending order. */
@@ -73,9 +78,11 @@ export class SelectionController {
   public orderAt(world: World, tile: TileCoord): SubmitResult | null {
     if (this.ids.size === 0) return null;
     const unitIds = this.selected;
-    const enemy = nearestEnemyUnit(world, tile, world.homeSlot);
+    const sight = this.sight();
+    const enemy = nearestEnemyUnit(world, tile, world.homeSlot, sight);
     const { tx, ty } = tile;
-    const building = world.objectAt(tx, ty);
+    const standing = world.objectAt(tx, ty);
+    const building = standing && sight.knows(standing) ? standing : undefined;
     const owner = building?.owner;
     const direct = enemy && enemy.tx === tx && enemy.ty === ty;
     // Siege groups can target the structure even when a defender occupies the clicked tile.

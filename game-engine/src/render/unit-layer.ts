@@ -53,7 +53,7 @@ export class UnitLayer implements WorldLayer {
    */
   public update(world: World, tickFraction: number): void {
     this.tracks.refresh(world);
-    this.siege.update(world, tickFraction);
+    this.siege.update(world, tickFraction, this.view);
     this.corpses.begin();
     let count = 0;
     for (const unit of world.units()) {
@@ -92,9 +92,9 @@ export class UnitLayer implements WorldLayer {
     this.corpses.clear();
   }
 
-  /** True when unit `id` is out of sight this frame (climbing inside a tower or the keep). */
-  public isHidden(id: number): boolean {
-    return this.tracks.isHidden(id);
+  /** True when `unit` is not shown this frame: climbing inside a tower or the keep, or out of the player's sight. */
+  public isHidden(unit: UnitView): boolean {
+    return this.tracks.isHidden(unit.id) || !this.view.shows(unit.owner, this.position.set(unit.tx + 0.5, 0, unit.ty + 0.5));
   }
 
   private draw(world: World, unit: UnitView, tickFraction: number, time: number): void {
@@ -110,8 +110,8 @@ export class UnitLayer implements WorldLayer {
       heading = Math.atan2(this.aim.x - this.position.x, this.aim.z - this.position.z);
       this.tracks.face(unit.id, heading);
     }
-    if (isSiege(unit.kind)) return this.siege.draw(unit, this.position, heading, age);
-    if (!this.view.sees(this.position)) return;
+    if (isSiege(unit.kind)) return this.siege.draw(unit, this.position, heading, age, this.view.shows(unit.owner, this.position));
+    if (!this.view.sees(this.position, unit.owner)) return;
     const knife = striking && unit.lastStrikeWithKnife;
     const distance = moving ? this.tracks.distance(unit.id, tickFraction) : null;
     soldierPose({

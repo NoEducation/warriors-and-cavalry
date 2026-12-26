@@ -2,9 +2,11 @@
 // + and − zoom in and out round the camera, and a click moves the camera there.
 import { drawMarks, drawView } from './minimap-marks';
 import { COMPASS_ROSE } from './minimap-compass';
+import type { PlayerSight } from '../sim/player-sight';
 import type { World } from '../sim/world';
 import { MINIMAP_MARKS } from './minimap-colors';
 import { type MinimapWindow, minimapWindow, nextZoom } from './minimap-math';
+import { MinimapFog } from './minimap-fog';
 import { MinimapTerrain } from './minimap-terrain';
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
@@ -29,6 +31,7 @@ export class Minimap {
   private readonly zoomLabel: HTMLSpanElement;
   private readonly compass: HTMLSpanElement;
   private terrain: MinimapTerrain | null = null;
+  private fog: MinimapFog | null = null;
   private zoom = 1;
   /** The part of the map drawn last; a click is read against it. */
   private window: MinimapWindow = { x0: 0, y0: 0, size: 1 };
@@ -71,10 +74,11 @@ export class Minimap {
   public showWorld(world: World): void {
     this.terrain?.dispose();
     this.terrain = new MinimapTerrain(world);
+    this.fog = new MinimapFog(world.map);
   }
 
-  /** Draws the ground, the player's home area, buildings, soldiers, raiders and the camera's view. A few times a second. */
-  public draw(world: World, camera: MinimapCamera): void {
+  /** Draws the ground under the fog of war, the player's home area, what `sight` has of buildings, soldiers and raiders, and the camera's view. A few times a second. */
+  public draw(world: World, sight: PlayerSight, camera: MinimapCamera): void {
     const context = this.context;
     if (!context || !this.terrain) return;
     const { width, height } = world.map;
@@ -86,11 +90,13 @@ export class Minimap {
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
     context.drawImage(this.terrain.image, x0, y0, size, size, 0, 0, this.canvas.width, this.canvas.height);
+    this.fog?.update(sight);
+    if (this.fog) context.drawImage(this.fog.image, x0, y0, size, size, 0, 0, this.canvas.width, this.canvas.height);
     context.save();
     context.scale(scale, scale);
     context.translate(-x0, -y0);
     const pixel = size / (this.canvas.clientWidth || 146);
-    drawMarks(context, world, pixel);
+    drawMarks(context, world, sight, pixel);
     drawView(context, camera, pixel, size);
     this.compass.style.setProperty('--bearing', `${-camera.heading}rad`);
     context.restore();

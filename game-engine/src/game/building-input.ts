@@ -4,6 +4,7 @@ import { keepUpgradeCost } from '../sim/keep-config';
 import { keepStage } from '../sim/keep-stage';
 import type { MapObject } from '../sim/map-object';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { TileCoord } from '../sim/tile-coord';
 import type { UnitKind } from '../sim/unit-kind';
 import type { WorldCommand } from '../sim/world-command';
@@ -19,13 +20,14 @@ export class BuildingInput {
   /** The building the panel shows; null while closed. */
   private buildingId: number | null = null;
 
-  /** Builds the panel in `parent`; `currentWorld` gives the world shown, `onMessage` tells the player of failures, `send` carries training commands; words are bound in `texts`. */
+  /** Builds the panel in `parent`; `currentWorld` gives the world shown, `onMessage` tells the player of failures, `send` carries training commands; words are bound in `texts`; only buildings the current `sight` sees open. */
   public constructor(
     parent: HTMLElement,
     private readonly currentWorld: () => World,
     private readonly onMessage: (text: TextPick) => void,
     private readonly send: CommandSender,
     texts: TextScope,
+    private readonly sight: () => Sight = () => ALL_SEEN,
   ) {
     this.panel = new BuildingPanel(parent, texts, (kind) => this.train(kind), (id) => this.cancel(id), () => this.close(), () => {
       if (this.buildingId !== null) this.submit({ type: 'upgradeKeep', objectId: this.buildingId });
@@ -40,7 +42,7 @@ export class BuildingInput {
   /** Opens the panel for the building on `tile` of `world`; false (nothing opened) when there is none (or a tree). */
   public openAt(world: World, tile: TileCoord): boolean {
     const object = world.objectAt(tile.tx, tile.ty);
-    if (!object || OBJECT_KINDS[object.kind].hitPoints === 0) return false;
+    if (!object || OBJECT_KINDS[object.kind].hitPoints === 0 || !this.sight().seesObject(object)) return false;
     this.buildingId = object.id;
     this.panel.show(object.kind);
     this.update(world);
@@ -53,11 +55,11 @@ export class BuildingInput {
     this.panel.hide();
   }
 
-  /** Refreshes the open panel from `world`, closing it when its building is gone. Call once per frame. */
+  /** Refreshes the open panel from `world`, closing it when its building is gone or out of sight. Call once per frame. */
   public update(world: World): void {
     if (this.buildingId === null) return;
     const object = world.objectById(this.buildingId);
-    if (!object) return this.close();
+    if (!object || !this.sight().seesObject(object)) return this.close();
     const enemy = object.owner !== world.homeSlot;
     const research = world.researchOf(world.homeSlot);
     const queue = enemy ? null : world.trainingQueue(object.id);

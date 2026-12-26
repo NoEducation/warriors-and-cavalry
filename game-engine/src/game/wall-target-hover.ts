@@ -7,6 +7,7 @@ import type { TilePicker } from '../render/tile-picker';
 import type { WallTargetHighlight } from '../render/wall-target-highlight';
 import type { MapObject } from '../sim/map-object';
 import { isPlayerSlot } from '../sim/owner';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { TileCoord } from '../sim/tile-coord';
 import { canClimb } from '../sim/unit-kind';
 import type { World } from '../sim/world';
@@ -17,7 +18,7 @@ export class WallTargetHover {
 
   /**
    * Uses the given pointer, picker, target highlight and hover outline; owns none of them. `commanded` gives the
-   * selected unit ids, none while a build tool is chosen.
+   * selected unit ids, none while a build tool is chosen; walls the current `sight` does not know are passed over.
    */
   public constructor(
     private readonly pointer: Pointer,
@@ -25,6 +26,7 @@ export class WallTargetHover {
     private readonly highlight: WallTargetHighlight,
     private readonly outline: TileHighlight,
     private readonly commanded: () => readonly number[],
+    private readonly sight: () => Sight = () => ALL_SEEN,
   ) {}
 
   /** The wall walk tile a right click would send the soldiers onto, or null. Read when handling a click. */
@@ -36,9 +38,10 @@ export class WallTargetHover {
   public update(camera: THREE.Camera, world: World): void {
     const ndc = this.pointer.ndc;
     const unitIds = this.commanded();
-    const hit = ndc && unitIds.length > 0 ? this.picker.pickWallTop(ndc, camera, world) : null;
+    const top = ndc && unitIds.length > 0 ? this.picker.pickWallTop(ndc, camera, world) : null;
+    const object = top ? world.objectAt(top.tx, top.ty) : undefined;
+    const hit = object && this.sight().knows(object) ? top : null;
     this.hovered = hit ? { tx: hit.tx, ty: hit.ty } : null;
-    const object = hit ? world.objectAt(hit.tx, hit.ty) : undefined;
     if (hit && object && this.show(world, object, hit, unitIds)) this.outline.hide();
     else this.highlight.hide();
   }

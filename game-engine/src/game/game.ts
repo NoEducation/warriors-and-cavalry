@@ -5,6 +5,7 @@ import { LocalInbox } from '../multiplayer/local-inbox';
 import type { LockstepMatch } from '../multiplayer/lockstep-match';
 import { BuildingMeshFactory } from '../render/building-mesh-factory';
 import { OpeningPanel } from '../ui/opening-panel';
+import { FogOfWarPass } from '../render/fog/fog-of-war-pass';
 import { CameraRig } from '../render/camera-rig';
 import { CAMERA_CONFIG } from '../render/camera-math';
 import { groundHeightAt } from '../render/ground-height-at';
@@ -19,6 +20,7 @@ import { WorldView } from '../render/world-view';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import type * as THREE from 'three';
 import type { UnitView } from '../sim/unit-view';
+import { PlayerSight } from '../sim/player-sight';
 import type { Level } from '../sim/level';
 import type { World } from '../sim/world';
 import type { OutcomeView } from '../sim/world-command';
@@ -79,6 +81,9 @@ export class Game {
   private readonly widgets: GameWidgets;
   /** The world currently shown. Game is its only owner and passes it to whoever needs it; `loadMap` replaces it. */
   private world: World;
+  /** What the player sees of `world`, and the fog drawn over the rest; made anew with each new map. */
+  private sight: PlayerSight;
+  private fog: FogOfWarPass | null = null;
   /** Every command of every player goes through it: the lockstep match's in an online match; cleared with each new map. */
   private readonly inbox: CommandInbox;
   /** The computer players of the current world (none online or outside a war match); made anew with each new map. */
@@ -105,6 +110,7 @@ export class Game {
     const { canvas, hudRoot, resourceRoot, buildBarRoot } = elements;
     this.pixelRenderer = elements.renderer.get();
     this.world = first.world;
+    this.sight = new PlayerSight(first.world);
     this.inbox = lockstep?.inbox ?? new LocalInbox();
     this.seats = new ComputerSeats(this.world, computerLevel, lockstep !== null);
     this.audio = elements.audio;
@@ -176,6 +182,7 @@ export class Game {
       this.loading = true;
       const load = this.loadWorld(seed, (loaded) => {
         this.world = loaded.world;
+        this.sight = new PlayerSight(loaded.world);
         this.inbox.clear();
         this.seats = new ComputerSeats(this.world, this.computerLevel, false);
         this.input.resetForNewMap();
@@ -204,7 +211,7 @@ export class Game {
       if (units) units.placeOf(world, unit, this.drawFraction, out);
       return units !== null;
     };
-    return new GameInput(canvas, buildBarRoot, { hud, texts, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, send: senderFor(this.inbox), placeOf, speak: this.audio.speak });
+    return new GameInput(canvas, buildBarRoot, { hud, texts, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, sight: () => this.sight, send: senderFor(this.inbox), placeOf, speak: this.audio.speak });
   }
 
   /** Creates the FPS reading, the clock, resource bar and affordability display, the minimap and raid warning. Call after `createInput`. */
@@ -228,7 +235,9 @@ export class Game {
    */
   private showWorld(loaded: LoadedWorld): void {
     if (!this.lockstep) this.end.watch(this.world);
-    this.worldView.showWorld(this.world, loaded.terrain);
+    this.worldView.showWorld(this.world, loaded.terrain, this.sight);
+    this.fog?.dispose();
+    this.fog = new FogOfWarPass(this.world.map);
     this.widgets.map.showWorld(this.world);
     const own = this.world.homeAreas.find((area) => area.slot === this.world.homeSlot);
     if (own) this.rig.focusOn(own.cx + 0.5, own.cy + 0.5, CAMERA_CONFIG.homeAreaDistance);
@@ -260,9 +269,10 @@ export class Game {
   }
 
   private readonly onFrame = (time: number): void => {
-    // Frame order: ticks → camera → hover and wall target → world view update (at the tick fraction) → selection rings and building
+    // Frame order: ticks → sight and fog → camera → hover and wall target → world view update (at the tick fraction) → selection rings and building
     // panel → status → FPS → render.
     const dt = this.advance(time, GAME_CONFIG.maxTicksPerFrame);
+    this.updateFog(dt);
     if (this.closeUp !== (this.rig.viewDistance <= GAME_CONFIG.detailDistance)) this.onResize();
     if (!this.lockstep && this.world.finished) {
       this.input.technology.close();
@@ -271,7 +281,7 @@ export class Game {
       this.rig.followGround((x, z) => groundHeightAt(this.world.map, x, z), dt);
       this.worldView.look(this.rig.camera, this.rig.focusPoint, this.rig.viewDistance);
       this.worldView.finale(this.world, this.end.seconds(time), this.end.centre);
-      this.pixelRenderer.render(this.worldView.scene, this.rig.camera);
+      this.pixelRenderer.render(this.worldView.scene, this.rig.camera, this.fog);
       requestAnimationFrame(this.onFrame);
       return;
     }
@@ -282,18 +292,25 @@ export class Game {
     const focus = this.rig.focusPoint;
     this.worldView.look(this.rig.camera, focus, this.rig.viewDistance);
     this.worldView.update(this.world, this.drawFraction);
-    this.audio.update(this.world, { ...focus, radius: hearingRadius(this.rig.viewDistance), heading: this.rig.heading });
+    this.audio.update(this.world, { ...focus, radius: hearingRadius(this.rig.viewDistance), heading: this.rig.heading }, this.sight);
     this.input.showSelection(this.world);
     this.rings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);
     this.reachRings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);
     this.input.buildings.update(this.world);
     this.input.technology.update(this.world);
     this.widgets.status.update(this.world);
-    this.widgets.map.update(this.world, time);
+    this.widgets.map.update(this.world, this.sight, time);
     this.widgets.fpsDisplay.addFrame(dt, time);
-    this.pixelRenderer.render(this.worldView.scene, this.rig.camera);
+    this.pixelRenderer.render(this.worldView.scene, this.rig.camera, this.fog);
     requestAnimationFrame(this.onFrame);
   };
+
+  /** Looks around for the player and rolls the fog on by `dt` seconds; it lifts once the match is over for them. */
+  private updateFog(dt: number): void {
+    if (this.world.finished) this.sight.reveal(this.world);
+    this.sight.refresh(this.world);
+    this.fog?.update(this.sight, dt, this.sight.isRevealed);
+  }
 
   /**
    * Runs the ticks due for the real time since the last frame or background step, `time` being a `performance.now()`

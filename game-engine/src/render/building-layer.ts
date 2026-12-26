@@ -6,6 +6,7 @@ import { Footprint } from '../sim/footprint';
 import { wallScale } from '../sim/stand-height';
 import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import { isPlayerSlot } from '../sim/owner';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { World } from '../sim/world';
 import type { BuildingMeshFactory } from './building-mesh-factory';
 import { bankMesh } from './building-bank';
@@ -27,11 +28,11 @@ export class BuildingLayer implements WorldLayer {
 
   /**
    * Shows the buildings already in `world` and follows its additions and removals, at each `update`, until `dispose`.
-   * Never changes the world.
+   * Never changes the world. Others' buildings are shown as `sight` last saw them.
    */
-  public constructor(world: World, private readonly factory: BuildingMeshFactory) {
-    for (const object of world.objects()) this.add(world, object);
-    this.changes = new WorldChangeQueue(world);
+  public constructor(world: World, private readonly factory: BuildingMeshFactory, private readonly sight: Sight = ALL_SEEN) {
+    this.changes = new WorldChangeQueue(world, sight);
+    this.changes.standing(world, (object) => this.add(world, object));
   }
 
   /** Number of buildings currently shown. */
@@ -52,7 +53,10 @@ export class BuildingLayer implements WorldLayer {
     });
     if (this.lastTick === world.tickCount) return;
     this.lastTick = world.tickCount;
-    for (const [id, wall] of this.walls) wall.scale.y = wallScale(world.buildingHitPoints(id));
+    for (const [id, wall] of this.walls) {
+      const object = world.objectById(id);
+      if (object && this.sight.seesObject(object)) wall.scale.y = wallScale(world.buildingHitPoints(id));
+    }
   }
 
   /** Stops following the world and frees every building mesh. Call after removing `object` from the scene. */

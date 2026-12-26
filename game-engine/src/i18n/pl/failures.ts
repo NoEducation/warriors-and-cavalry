@@ -7,6 +7,7 @@ export const failures: Messages['failures'] = {
   cannotDemolish: (why) => `Nie można zburzyć: ${why}`,
   cannotTrain: (why) => `Nie można szkolić: ${why}`,
   cannotResearch: (why) => `Nie można opracować: ${why}`,
+  unexplored: 'nikt jeszcze nie zbadał tych ziem',
   cannotOrder: 'Nie można wydać rozkazu: nie ma tam drogi',
   wallPartial: (placed, total, shortfall) => `Mur: zbudowano ${placed} z ${total}, ${shortfall}`,
   notEnough: {

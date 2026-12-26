@@ -21,6 +21,12 @@ export const MINIMAP_MARKS = {
   ink: '#21170d',
   forest: '#294f32',
   background: '#162f3b',
+  /** Explored land nobody watches: laid over the terrain, as [red, green, blue, alpha]. */
+  unwatched: [22, 24, 32, 105],
+  /** The chart of unexplored land: paper over land and sea, and the pen. */
+  paper: [190, 164, 118],
+  paperSea: [164, 147, 114],
+  pen: [70, 48, 28],
   homeArea: 'rgba(255, 215, 120, 0.85)',
   /** Each player slot's buildings and soldiers in a war match: blue, crimson, green, gold. */
   slots: Object.freeze(['#4a7ee0', '#e0404e', '#50b858', '#e8b840']),

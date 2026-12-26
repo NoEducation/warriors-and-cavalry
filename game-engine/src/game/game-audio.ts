@@ -16,6 +16,7 @@ import type { Listener } from '../audio/sound-math';
 import { Voices } from '../audio/voices';
 import type { Language } from '../i18n/language';
 import { TICKS_PER_SECOND } from '../sim/game-time';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { UnitKind } from '../sim/unit-kind';
 import type { World } from '../sim/world';
 import type { SoundChoice } from '../ui/sound-control';
@@ -100,12 +101,17 @@ export class GameAudio {
     this.playing?.music.setMood('menu');
   }
 
-  /** Plays what `world` did since the last frame for `listener`, and fits the music. Call once per frame of a match. */
-  public update(world: World, listener: Listener): void {
+  /**
+   * Plays what `world` did since the last frame for `listener`, and fits the music. What happens out of `sight` is not
+   * heard. Call once per frame of a match.
+   */
+  public update(world: World, listener: Listener, sight: Sight = ALL_SEEN): void {
     this.inMatch = true;
     const playing = this.playing;
     if (!playing) return;
-    for (const event of this.cues.update(world)) playing.mixer.play(event, listener);
+    for (const event of this.cues.update(world)) {
+      if (!event.at || sight.sees(event.at.x, event.at.z)) playing.mixer.play(event, listener);
+    }
     const last = this.cues.lastHomeStrikeTick;
     const secondsSinceHomeStrike = last < 0 ? Infinity : (world.tickCount - last) / TICKS_PER_SECOND;
     playing.music.setMood(musicMood({ inMatch: true, raidersAlive: world.raids.raidersAlive, secondsSinceHomeStrike }));
