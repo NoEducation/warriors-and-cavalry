@@ -400,7 +400,7 @@ export class World {
 
   /**
    * Whether a building of `kind` may be placed with its footprint starting at (tx, ty); the first failing rule wins
-   * (see `checkPlacement`), checked as `slot` (the home slot by default). Does not look at resources. An unknown
+   * (see `checkPlacement`; `BlocksKeepDoor` last), checked as `slot` (the home slot by default). Does not look at resources. An unknown
    * `kind` is reported as NotBuildable.
    */
   public canPlace(kind: ObjectKind, tx: number, ty: number, slot: number = this.homeSlot): PlacementCheck {

@@ -38,6 +38,7 @@ export const failures = {
     TooSteep: 'too steep',
     NeedsQuarryGround: 'needs quarry ground',
     NeedsIronOre: 'needs iron ore',
+    BlocksKeepDoor: "keep the way to the keep's door clear",
     NeedsWall: 'must stand beside a wall or tower',
     OutsideHomeArea: 'build inside your home area',
     InOtherHomeArea: "too close to another lord's castle",

@@ -14,6 +14,7 @@ export type PlacementFailure =
   | 'NeedsQuarryGround'
   | 'NeedsIronOre'
   | 'NeedsWall'
+  | 'BlocksKeepDoor'
   | 'OutsideHomeArea'
   | 'InOtherHomeArea'
   | 'NotDuringOpening'

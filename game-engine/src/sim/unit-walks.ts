@@ -49,7 +49,7 @@ export class UnitWalks {
 
   /**
    * Plans `unit`'s walk to the nearest of `goals` over its owner's walk classes: raiders, siege engines and horsemen on
-   * the ground only, other player soldiers also up stairs and into their own keep. False, and no walk, when none is reachable within `maxExpanded`.
+   * the ground only, other player soldiers also up stairs and in by their own keep's door. False, and no walk, when none is reachable within `maxExpanded`.
    */
   public plan(unit: Unit, goals: readonly TileCoord[], maxExpanded: number = PATH_CONFIG.maxExpanded): boolean {
     if (unit.owner === RAIDERS) return this.walker.walkTo(unit, goals, maxExpanded, WalkMode.Ground, this.raiderWalkClass);

@@ -1,5 +1,5 @@
 // Deterministic multi-goal A* over the tile grid, 8 directions, each step allowed by the walk rules (no corner cutting
-// on the ground; the wall walk only by stairs, or through the walker's own keep).
+// on the ground; the wall walk only by stairs, a keep only by its door).
 import { MinHeap } from './min-heap';
 import { PathGoals } from './path-goals';
 import { PATH_CONFIG } from './path-config';
