@@ -2,6 +2,7 @@
 import type { ArmyHost } from './army-host';
 import { COMBAT_CONFIG } from './combat-config';
 import { Footprint } from './footprint';
+import { matchupDamage } from './matchups';
 import { ObjectKind } from './object-kind';
 import type { Owner } from './owner';
 import type { TileCoord } from './tile-coord';
@@ -183,7 +184,7 @@ export class Battlefield {
       const other = this.units.get(target.id);
       if (!other) return;
       const resisted = other.kind === UnitKind.BatteringRam && isRanged(unit.kind);
-      other.hitPoints -= resisted ? COMBAT_CONFIG.arrowDamageToRam : damage;
+      other.hitPoints -= resisted ? COMBAT_CONFIG.arrowDamageToRam : matchupDamage(unit.kind, other.kind, damage);
     } else if (target.type === 'peasant') {
       this.world.damagePeasant(target.id, damage);
     } else if (unit.kind === UnitKind.Catapult) {

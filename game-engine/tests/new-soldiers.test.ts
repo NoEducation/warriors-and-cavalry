@@ -38,7 +38,7 @@ describe('soldiers unlocked by research', () => {
     const shooter = world.spawnUnit(0, UnitKind.Crossbowman, 5, 10);
     const near = world.spawnUnit(RAIDERS, UnitKind.Archer, 16, 10);
     run(world, 1);
-    expect(near.hitPoints).toBe(35 - 16);
+    expect(near.hitPoints).toBe(35 - 22);
     expect(shooter.lastStrikeWithKnife).toBe(false);
     const far = combatWorld();
     const still = far.spawnUnit(0, UnitKind.Crossbowman, 5, 10);

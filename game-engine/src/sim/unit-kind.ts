@@ -91,13 +91,13 @@ export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freez
     reach: 1,
     sight: 6,
   }),
-  // Few, heavy bolts: slower and shorter than a bow, but one goes through a Spearman's guard. Needs `Crossbows`.
+  // Few, heavy bolts: slower and shorter than a bow, made for plate (see `matchups.ts`). Needs `Crossbows`.
   [UnitKind.Crossbowman]: Object.freeze({
     cost: resources(15, 0, 15, 5),
     trainTicks: 150,
     hitPoints: 45,
-    damage: 16,
-    strikeTicks: 32,
+    damage: 45,
+    strikeTicks: 50,
     reach: 11,
     sight: 16,
   }),
