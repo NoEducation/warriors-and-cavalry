@@ -48,7 +48,11 @@ class FakeElement {
     if (type === 'click') this.click = handler;
   }
 
-  public setAttribute(): void {}
+  public disabled = false;
+  public readonly attributes: Record<string, string> = {};
+  public setAttribute(name: string, value: string): void { this.attributes[name] = value; }
+  public removeAttribute(name: string): void { delete this.attributes[name]; }
+  public blur(): void {}
 }
 
 const max = OBJECT_KINDS[ObjectKind.Hovel].hitPoints;
@@ -110,21 +114,46 @@ describe('BuildingPanel', () => {
     input.openAt(world, first);
     input.openAt(world, second);
     const section = parent.children[0]!.lastElementChild!;
-    const recruits = section.children.find((child) => child.className === 'recruits')!;
-    const progress = section.children[section.children.indexOf(recruits) - 1]!;
-    expect(progress.value).toBe(50);
-    expect(recruits.children).toHaveLength(2);
+    const places = section.children.find((child) => child.className === 'recruits')!.children;
+    const taken = (): number => places.filter((place) => !place.disabled).length;
+    expect(places[0]!.style.getPropertyValue('--fill')).toBe('50%');
+    expect(taken()).toBe(2);
     translator.setLanguage('pl');
-    expect(recruits.children[1]!.lastElementChild!.textContent).toBe('Anuluj');
-    recruits.children[1]!.click();
+    expect(places[1]!.attributes.title).toContain('Anuluj szkolenie · Włócznik');
+    places[1]!.click();
     input.update(world);
     expect(world.trainingQueue(second.id)?.entries.map((entry) => entry.id)).toEqual([1]);
-    expect(progress.value).toBe(50);
-    recruits.children[0]!.click();
+    expect(places[0]!.style.getPropertyValue('--fill')).toBe('50%');
+    expect(places[1]!.attributes).toEqual({});
+    places[0]!.click();
     input.update(world);
-    expect(progress.hidden).toBe(true);
-    expect(recruits.hidden).toBe(true);
+    expect(places[0]!.style.getPropertyValue('--fill')).toBe('0%');
+    expect(taken()).toBe(0);
     expect(world.trainingQueue(first.id)?.entries).toHaveLength(1);
+  });
+
+  it('keeps every part of the Barracks in place while soldiers are queued, and counts them on their card', () => {
+    const world = combatWorld();
+    const barracks = place(world, ObjectKind.Barracks, 4, 4);
+    const parent = new FakeElement();
+    const input = new BuildingInput(parent as unknown as HTMLElement, () => world, vi.fn(), senderFor(new LocalInbox()), new Translator('en').scope());
+    input.openAt(world, barracks);
+    const section = parent.children[0]!.lastElementChild!;
+    const layout = (): unknown[] => section.children.map((part) => [part.className, part.hidden, part.className === 'recruits' ? part.children.length : 0]);
+    const idle = layout();
+    const spearman = section.children[0]!.children[0]!;
+    const count = spearman.children.find((child) => child.className === 'count')!;
+    const bar = spearman.children.find((child) => child.className === 'bar')!;
+    expect(count.hidden).toBe(true);
+    expect(bar.hidden).toBe(true);
+    spearman.click();
+    spearman.click();
+    run(world, 25);
+    input.update(world);
+    expect(layout()).toEqual(idle);
+    expect(count.hidden).toBe(false);
+    expect(count.textContent).toBe('2');
+    expect(bar.style.getPropertyValue('--fill')).toBe('25%');
   });
 
   it('updates health and housing tracks, then clears the track when a row becomes plain text', () => {

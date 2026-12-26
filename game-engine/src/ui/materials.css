@@ -99,7 +99,7 @@
   box-shadow: inset 0 2px 5px var(--black), 0 1px var(--gold-faint);
   border-radius: 2px;
 }
-.training progress, .sound-row input { accent-color: var(--gold); }
+.sound-row input { accent-color: var(--gold); }
 .building-panel .title .portrait .icon { width: 37px; height: 37px; }
 .building-panel .title, .selection-summary .title, .lobby-header {
   padding-bottom: 5px;
