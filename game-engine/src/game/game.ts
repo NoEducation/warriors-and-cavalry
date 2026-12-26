@@ -13,6 +13,7 @@ import { PixelRenderer } from '../render/pixel-renderer';
 import { PlacementGhost } from '../render/placement-ghost';
 import { ReachRings } from '../render/reach-rings';
 import { SelectionRings } from '../render/selection-rings';
+import { TargetMarks } from '../render/target-marks';
 import { TileHighlight } from '../render/tile-highlight';
 import { WallLineGhost } from '../render/wall-line-ghost';
 import { WallTargetHighlight } from '../render/wall-target-highlight';
@@ -27,6 +28,7 @@ import type { OutcomeView } from '../sim/world-command';
 import { Hud } from '../ui/hud';
 import { ResourceBar } from '../ui/resource-bar';
 import { DEV_AIDS } from './dev-aids';
+import { attackedBy } from './attack-target';
 import { BackgroundClock } from './background-clock';
 import { backToStart } from './back-to-menu';
 import { FpsDisplay } from './fps-display';
@@ -68,6 +70,7 @@ export class Game {
   private readonly rings = new SelectionRings();
   private readonly reachRings = new ReachRings();
   private readonly wallTarget = new WallTargetHighlight();
+  private readonly marks = new TargetMarks();
   private readonly rig = new CameraRig(GAME_CONFIG.mapSize, GAME_CONFIG.mapSize);
   private readonly runner = new SimulationRunner(TICKS_PER_SECOND);
   /** Steps the simulation while the tab is hidden and no frames come. */
@@ -204,14 +207,16 @@ export class Game {
 
   /** Creates the keyboard, pointer and canvas input, acting on the HUD, hover outline, ghosts, camera and runner. */
   private createInput(canvas: HTMLCanvasElement, buildBarRoot: HTMLElement): GameInput {
-    const { hud, texts, highlight, ghost, wallGhost, wallTarget, rig, runner } = this;
+    const { hud, texts, highlight, ghost, wallGhost, wallTarget, marks, rig, runner } = this;
     const currentWorld = (): World => this.world;
     const placeOf = (world: World, unit: UnitView, out: THREE.Vector3): boolean => {
       const units = this.worldView.units;
       if (units) units.placeOf(world, unit, this.drawFraction, out);
       return units !== null;
     };
-    return new GameInput(canvas, buildBarRoot, { hud, texts, highlight, ghost, wallGhost, wallTarget, rig, runner, currentWorld, sight: () => this.sight, send: senderFor(this.inbox), placeOf, speak: this.audio.speak });
+    const shownAt = (world: World, unit: UnitView, out: THREE.Vector3): boolean =>
+      this.worldView.units?.isHidden(unit) === false && placeOf(world, unit, out);
+    return new GameInput(canvas, buildBarRoot, { hud, texts, highlight, ghost, wallGhost, wallTarget, marks, rig, runner, currentWorld, sight: () => this.sight, send: senderFor(this.inbox), placeOf, shownAt, speak: this.audio.speak });
   }
 
   /** Creates the FPS reading, the clock, resource bar and affordability display, the minimap and raid warning. Call after `createInput`. */
@@ -269,8 +274,8 @@ export class Game {
   }
 
   private readonly onFrame = (time: number): void => {
-    // Frame order: ticks → sight and fog → camera → hover and wall target → world view update (at the tick fraction) → selection rings and building
-    // panel → status → FPS → render.
+    // Frame order: ticks → sight and fog → camera → hover and wall target → world view update (at the tick fraction) → enemy hover and target marks → selection rings and building
+    // panel → status → FPS → render, the target marks last.
     const dt = this.advance(time, GAME_CONFIG.maxTicksPerFrame);
     this.updateFog(dt);
     if (this.closeUp !== (this.rig.viewDistance <= GAME_CONFIG.detailDistance)) this.onResize();
@@ -294,6 +299,8 @@ export class Game {
     this.worldView.update(this.world, this.drawFraction);
     this.audio.update(this.world, { ...focus, radius: hearingRadius(this.rig.viewDistance), heading: this.rig.heading }, this.sight);
     this.input.showSelection(this.world);
+    this.input.enemyHover.update(this.rig.camera, this.world);
+    this.marks.update(this.world, attackedBy(this.world, this.input.selection.selected, this.sight), this.worldView.units, this.drawFraction, this.rig.camera);
     this.rings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);
     this.reachRings.update(this.world, this.input.selection.selected, this.worldView.units, this.drawFraction);
     this.input.buildings.update(this.world);
@@ -303,6 +310,7 @@ export class Game {
     this.widgets.map.update(this.world, this.sight, time);
     this.widgets.fpsDisplay.addFrame(dt, time);
     this.pixelRenderer.render(this.worldView.scene, this.rig.camera, this.fog);
+    if (this.marks.any) this.pixelRenderer.renderOver(this.marks.scene, this.rig.camera);
     requestAnimationFrame(this.onFrame);
   };
 

@@ -151,15 +151,17 @@ export class Battlefield {
   /**
    * The nearest enemy `unit` may strike within `range` tiles (by default its sight; `'reach'` for only those in its
    * reach from where it stands): units of any other owner, then (with `peasants`) workers of any other owner; ties go
-   * to units, then to the lowest id. Its ignored target is skipped.
+   * to units, then to the lowest id. Its ignored target is skipped. With `around` (and a range in tiles), only those
+   * within that range of `around` too.
    */
-  public nearestEnemy(unit: Unit, peasants: boolean, range: number | 'reach' = unit.stats.sight): UnitTarget | null {
+  public nearestEnemy(unit: Unit, peasants: boolean, range: number | 'reach' = unit.stats.sight, around: TileCoord | null = null): UnitTarget | null {
     if (isSiege(unit.kind)) return null;
     const inReach = range === 'reach';
     let best: UnitTarget | null = null;
     let bestDistance = (inReach ? maxReach(unit.kind, unit.level) : range) + 1;
     for (const other of this.units.values()) {
       if (other.owner === unit.owner || !other.alive || other.id === unit.ignoreId) continue;
+      if (around && !inReach && Math.max(Math.abs(other.tx - around.tx), Math.abs(other.ty - around.ty)) > range) continue;
       const d = this.closer(unit, other, bestDistance, inReach);
       if (d < bestDistance) [best, bestDistance] = [{ type: 'unit', id: other.id }, d];
     }
@@ -185,6 +187,7 @@ export class Battlefield {
       if (!other) return;
       const resisted = other.kind === UnitKind.BatteringRam && isRanged(unit.kind);
       other.hitPoints -= resisted ? COMBAT_CONFIG.arrowDamageToRam : matchupDamage(unit.kind, other.kind, damage);
+      other.hitBy(unit.id, !this.units.get(other.attackerId)?.alive);
     } else if (target.type === 'peasant') {
       this.world.damagePeasant(target.id, damage);
     } else if (unit.kind === UnitKind.Catapult) {

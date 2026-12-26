@@ -3,6 +3,7 @@
 import * as Schema from 'effect/Schema';
 import { FACINGS } from './facing';
 import { ObjectKind } from './object-kind';
+import { STANCES } from './stance';
 import { TECHNOLOGY_LIST } from './technology';
 import { UNIT_KIND_LIST } from './unit-kind';
 import { WALL_KINDS } from './wall-kind';
@@ -71,8 +72,11 @@ const OrderAttack = Schema.Union([
   }),
 ]);
 
+/** How the listed soldiers behave while they have no order. */
+const SetStance = Schema.Struct({ type: Schema.Literal('setStance'), unitIds: Schema.Array(Whole), stance: Schema.Literals(STANCES) });
+
 /** Every command that changes a World. */
-export const WorldCommandSchema = Schema.Union([PlaceBuilding, UpgradeKeep, Research, Demolish, Repair, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack]);
+export const WorldCommandSchema = Schema.Union([PlaceBuilding, UpgradeKeep, Research, Demolish, Repair, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack, SetStance]);
 
 /** A command and the player slot that issued it. */
 export const PlayerCommandSchema = Schema.Struct({ slot: Whole, command: WorldCommandSchema });

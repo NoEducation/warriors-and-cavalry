@@ -1,6 +1,7 @@
 // What render, UI and game code may read of a soldier or raider, and the values it is described by.
 import type { ArmySkills } from './army-skills';
 import type { Owner } from './owner';
+import type { Stance } from './stance';
 import type { TileCoord } from './tile-coord';
 import type { UnitKind } from './unit-kind';
 import type { WalkerView } from './walker';
@@ -9,7 +10,7 @@ import type { WalkerView } from './walker';
 export const UNIT_ORDERS = Object.freeze(['idle', 'move', 'attack'] as const);
 
 /**
- * A player soldier's order: standing and fighting what comes into sight, walking to a tile (ignoring enemies), or
+ * A player soldier's order: acting on its own by its stance, walking to a tile (ignoring enemies), or
  * attacking a named enemy unit or building.
  */
 export type UnitOrder = (typeof UNIT_ORDERS)[number];
@@ -56,15 +57,20 @@ export interface UnitView extends WalkerView {
   readonly lastStrikeWithKnife: boolean;
   /** Ticks left before it searches again after a failed search; 0 when not waiting. */
   readonly waitTicks: number;
-  /** The tile a `move` order walks it to. */
+  /** The tile a `move` order walks it to; while idle, its post, which a defensive soldier returns to. */
   readonly moveTx: number;
   readonly moveTy: number;
   /** The tile its target stood on when its walk toward it was planned (a chase re-plans when it moves). */
   readonly chaseTx: number;
   readonly chaseTy: number;
-  /** A unit or peasant it gave up chasing (out of reach), skipped until `ignoreTicks` run out; 0 for none. */
+  /** A unit or peasant it gave up chasing (out of reach), skipped until `ignoreTicks` run out; 0 for none; negative, the id of a building. */
   readonly ignoreId: number;
   readonly ignoreTicks: number;
   /** The building it breaks through on the way to the building it was ordered to attack; 0 for none. */
   readonly breachId: number;
+  /** How it behaves while it has no order. */
+  readonly stance: Stance;
+  /** The unit that hit it lately, for `attackerTicks` more ticks; 0 for none. */
+  readonly attackerId: number;
+  readonly attackerTicks: number;
 }

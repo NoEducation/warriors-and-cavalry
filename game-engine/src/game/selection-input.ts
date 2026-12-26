@@ -26,6 +26,8 @@ export interface SelectionTargets {
   readonly tileUnderCursor: () => TileCoord | null;
   /** The tile a right click orders the soldiers to: the lit wall walk tile, else the tile under the cursor. */
   readonly orderTile: () => TileCoord | null;
+  /** The enemy soldier lit under the cursor, or null. */
+  readonly aimedEnemy: (world: World) => UnitView | null;
   /** Where `unit` is drawn this frame, into `out`; false while no unit layer is shown. */
   readonly placeOf: (world: World, unit: UnitView, out: THREE.Vector3) => boolean;
   readonly onMessage: (text: TextPick) => void;
@@ -103,9 +105,10 @@ export class SelectionInput {
     const tile = this.targets.tileUnderCursor();
     if (button === RIGHT_BUTTON) {
       this.targets.buildings.close();
-      const target = this.targets.orderTile();
+      const aimed = this.targets.aimedEnemy(world);
+      const target = this.targets.orderTile() ?? aimed;
       if (this.toolAtRightPress || !target) return;
-      const result = this.targets.selection.orderAt(world, target);
+      const result = this.targets.selection.orderAt(world, target, aimed);
       if (result && !result.ok) this.targets.onMessage((m) => result.reason === 'StructuresOnly' ? m.failures.reasons.StructuresOnly : m.failures.cannotOrder);
       return;
     }

@@ -44,13 +44,16 @@ export type TrainingCommand = Extract<WorldCommand, { type: 'trainUnit' | 'cance
 /** The commands that give player soldiers an order. */
 export type OrderCommand = Extract<WorldCommand, { type: 'orderMove' | 'orderAttack' }>;
 
+/** The command that changes how soldiers behave on their own. */
+export type StanceCommand = Extract<WorldCommand, { type: 'setStance' }>;
+
 /** A successful training queue change: the Barracks' queue is now `queued` long. */
 export interface TrainUnitSuccess {
   readonly ok: true;
   readonly queued: number;
 }
 
-/** A successful `orderMove` or `orderAttack`: `ordered` units got the order. */
+/** A successful `orderMove`, `orderAttack` or `setStance`: `ordered` units got it. */
 export interface OrderSuccess {
   readonly ok: true;
   readonly ordered: number;

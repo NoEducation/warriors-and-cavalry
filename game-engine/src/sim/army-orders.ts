@@ -7,7 +7,7 @@ import { isPlayerSlot, type Owner, RAIDERS } from './owner';
 import { spreadTiles } from './spread-tiles';
 import { isSiege } from './unit-kind';
 import type { UnitTarget } from './unit-view';
-import type { CommandFailure, OrderCommand, OrderSuccess } from './world-command';
+import type { CommandFailure, OrderCommand, OrderSuccess, StanceCommand } from './world-command';
 
 export class ArmyOrders {
   /** Orders for the units `units` of `world`. Create once per world. */
@@ -48,6 +48,18 @@ export class ArmyOrders {
       const tiles = this.spread(soldiers, command.tx, command.ty);
       soldiers.forEach((unit, i) => unit.setOrder('move', null, tiles[i].tx, tiles[i].ty));
     }
+    return { ok: true, ordered: soldiers.length };
+  }
+
+  /**
+   * Gives the listed living units of `slot` a stance, which they keep through later orders. Fails, changing nothing,
+   * when a listed id is a living unit of another owner (`NotYours`) or none is a living unit of `slot` (`NoUnits`).
+   */
+  public setStance({ unitIds, stance }: StanceCommand, slot: Owner): OrderSuccess | CommandFailure {
+    if (unitIds.some((id) => this.isOthers(id, slot))) return { ok: false, reason: 'NotYours' };
+    const soldiers = this.soldiers(unitIds, slot);
+    if (soldiers.length === 0) return { ok: false, reason: 'NoUnits' };
+    for (const unit of soldiers) unit.setStance(stance);
     return { ok: true, ordered: soldiers.length };
   }
 

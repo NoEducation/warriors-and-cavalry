@@ -435,8 +435,9 @@ body.in-menu .opening-panel {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 150px;
-  padding: 6px 10px;
+  width: 232px;
+  box-sizing: border-box;
+  padding: 8px 12px;
   border-radius: 6px;
   font-size: 14px;
   pointer-events: none;
@@ -455,6 +456,42 @@ body.in-menu .opening-panel {
 .selection-summary .portrait .icon {
   width: 22px;
   height: 22px;
+}
+.selection-summary .stances {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-top: 4px;
+  pointer-events: auto;
+}
+.selection-summary .stances button {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  padding: 0;
+}
+.selection-summary .stances .icon {
+  width: 26px;
+  height: 26px;
+}
+.selection-summary .stances button[aria-pressed='true'] {
+  background: var(--velvet);
+  border-color: var(--gold);
+  box-shadow: 0 0 6px var(--gold-glow);
+}
+/* Room for the longest hint in either language, so the panel never changes size under the cursor. */
+.selection-summary .stance-words {
+  height: 66px;
+  font-size: 12.5px;
+  line-height: 16px;
+  color: var(--parchment-dim);
+}
+.selection-summary .stance-words strong {
+  display: block;
+  color: var(--gold);
+}
+#game.aiming {
+  cursor: crosshair;
 }
 
 /* Which way the chosen Gate, Stairs or Tower will face: centred just above the build bar. */

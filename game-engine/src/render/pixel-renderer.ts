@@ -33,4 +33,11 @@ export class PixelRenderer {
     if (fog) fog.render(this.webgl, scene, camera);
     else this.webgl.render(scene, camera);
   }
+
+  /** Draws `scene` over the finished picture, untouched by fog and night. Call after `render`; its materials must not test depth. */
+  public renderOver(scene: THREE.Scene, camera: THREE.Camera): void {
+    this.webgl.autoClear = false;
+    this.webgl.render(scene, camera);
+    this.webgl.autoClear = true;
+  }
 }
