@@ -4,6 +4,7 @@ import type { Army } from './army';
 import { autoFacing, type Facing, isTurnable } from './facing';
 import { Footprint } from './footprint';
 import type { GameMap } from './game-map';
+import { blocksKeepDoor, keepDoorstep } from './keep-door';
 import { keepUpgradeCost } from './keep-config';
 import { keepStage } from './keep-stage';
 import type { Listeners } from './listeners';
@@ -53,7 +54,15 @@ export class ObjectLifecycle implements WallSite {
     }
     const isFree = (footprint: Footprint): boolean => index.isFree(footprint);
     const kindAt = (x: number, y: number): ObjectKind | undefined => index.objectAt(x, y)?.kind;
-    return checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint, slot));
+    const check = checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint, slot));
+    return check.ok && this.shutsKeepDoor(kind, tx, ty) ? { ok: false, reason: 'BlocksKeepDoor' } : check;
+  }
+
+  /** True when a building of `kind` at (tx, ty) would shut a Keep's door, or is a Keep whose door would open onto no walkable tile. */
+  private shutsKeepDoor(kind: ObjectKind, tx: number, ty: number): boolean {
+    const { index } = this.parts;
+    if (kind === ObjectKind.Keep && !keepDoorstep(tx, ty).some((tile) => index.isWalkable(tile.tx, tile.ty))) return true;
+    return blocksKeepDoor(kind, Footprint.of(kind, tx, ty), (x, y) => index.objectAt(x, y));
   }
 
   /**

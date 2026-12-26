@@ -106,7 +106,7 @@ describe('World.canPlace', () => {
   it('rejects footprints outside the map', () => {
     const world = new World(flatMap());
     expect(world.canPlace(ObjectKind.Keep, SIZE - 3, 0)).toEqual({ ok: false, reason: 'OutOfBounds' });
-    expect(world.canPlace(ObjectKind.Keep, SIZE - 4, SIZE - 4)).toEqual({ ok: true });
+    expect(world.canPlace(ObjectKind.Keep, SIZE - 4, SIZE - 5)).toEqual({ ok: true }); // one row left for its door to open onto
     expect(world.canPlace(ObjectKind.Hovel, -1, 0)).toEqual({ ok: false, reason: 'OutOfBounds' });
     expect(world.canPlace(ObjectKind.Hovel, 0, -1)).toEqual({ ok: false, reason: 'OutOfBounds' });
     expect(world.canPlace(ObjectKind.Hovel, 1.5, 0)).toEqual({ ok: false, reason: 'OutOfBounds' });

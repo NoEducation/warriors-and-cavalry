@@ -33,6 +33,7 @@ export const failures: Messages['failures'] = {
     TooSteep: 'zbyt stromo',
     NeedsQuarryGround: 'wymaga złoża kamienia',
     NeedsIronOre: 'wymaga rudy żelaza',
+    BlocksKeepDoor: 'zostaw wolne przejście do drzwi twierdzy',
     NeedsWall: 'musi stać obok muru lub wieży',
     OutsideHomeArea: 'buduj na swoich ziemiach',
     InOtherHomeArea: 'zbyt blisko zamku innego pana',

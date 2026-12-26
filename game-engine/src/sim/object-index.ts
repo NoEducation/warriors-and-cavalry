@@ -1,6 +1,7 @@
 // The objects standing on a map: by id and by tile, and the read-only questions asked about them.
 import { Footprint } from './footprint';
 import type { GameMap } from './game-map';
+import { isKeepDoor } from './keep-door';
 import type { MapObject } from './map-object';
 import { isGate, ObjectKind } from './object-kind';
 import { canCrossTerrain } from './terrain-slope';
@@ -66,16 +67,19 @@ export class ObjectIndex {
 
   /**
    * What tile (tx, ty) is to a walker: Blocked outside the map, on water, cliffs, peaks and under most buildings; Ground when free or
-   * under a tree or stump; Stairs under stairs and gates (a gate in a wall leads up onto it); Top (the wall walk) under a wall; Lookout under a tower or keep.
+   * under a tree or stump; Stairs under stairs and gates (a gate in a wall leads up onto it); Top (the wall walk) under a wall; Lookout under a tower;
+   * KeepRoof under a keep, KeepDoor on its two tiles behind the door.
    */
   public walkClass(tx: number, ty: number): WalkClass {
     if (!this.isPassable(tx, ty)) return WalkClass.Blocked;
     const id = this.occupancy[ty * this.map.width + tx];
     if (id === 0) return WalkClass.Ground;
-    const kind = this.byId.get(id)?.kind;
+    const object = this.byId.get(id);
+    const kind = object?.kind;
     if (kind === undefined || kind === ObjectKind.Tree || kind === ObjectKind.Stump) return WalkClass.Ground;
     if (kind === ObjectKind.Stairs || isGate(kind)) return WalkClass.Stairs;
-    if (kind === ObjectKind.Tower || kind === ObjectKind.Keep) return WalkClass.Lookout;
+    if (kind === ObjectKind.Tower) return WalkClass.Lookout;
+    if (object?.kind === ObjectKind.Keep) return isKeepDoor(tx - object.tx, ty - object.ty) ? WalkClass.KeepDoor : WalkClass.KeepRoof;
     return kind === ObjectKind.Wall ? WalkClass.Top : WalkClass.Blocked;
   }
 

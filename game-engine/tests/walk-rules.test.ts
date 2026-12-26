@@ -86,21 +86,32 @@ describe('canStep with lookouts (towers and the keep roof)', () => {
     }
   });
 
-  it('enters a keep of its own from the ground too, straight and only in Climb mode, and leaves it in every mode', () => {
-    const { OwnKeep } = WalkClass;
+  it('enters a keep from the ground only at its door, straight and in Climb mode, and leaves it there in every mode', () => {
+    const { KeepDoor, KeepRoof } = WalkClass;
     for (const side of [Ground, Stairs]) {
-      expect(straight(side, OwnKeep, WalkMode.Climb)).toBe(true);
-      expect(straight(side, OwnKeep, WalkMode.Ground)).toBe(false);
-      expect(canStep(side, OwnKeep, true, Ground, Ground, WalkMode.Climb)).toBe(false);
+      expect(straight(side, KeepDoor, WalkMode.Climb)).toBe(true);
+      expect(straight(side, KeepDoor, WalkMode.Ground)).toBe(false);
+      expect(straight(side, KeepRoof, WalkMode.Climb)).toBe(false);
+      expect(canStep(side, KeepDoor, true, Ground, Ground, WalkMode.Climb)).toBe(false);
       for (const mode of MODES) {
-        expect(straight(OwnKeep, side, mode)).toBe(true);
-        expect(canStep(OwnKeep, side, true, Ground, Ground, mode)).toBe(false);
+        expect(straight(KeepDoor, side, mode)).toBe(true);
+        expect(straight(KeepRoof, side, mode)).toBe(false);
+        expect(canStep(KeepDoor, side, true, Ground, Ground, mode)).toBe(false);
       }
     }
-    for (const mode of MODES) expect(straight(OwnKeep, Top, mode) && straight(Top, OwnKeep, mode)).toBe(true);
   });
 
-  it('tells lookouts, an own keep and wall tops as the top level', () => {
-    expect([Blocked, Ground, Stairs, Top, Lookout, WalkClass.OwnKeep].map(isTopLevel)).toEqual([false, false, false, true, true, true]);
+  it('walks over a keep roof, but never between it and a wall or tower beside it', () => {
+    const { KeepDoor, KeepRoof } = WalkClass;
+    for (const mode of MODES) {
+      for (const [a, b] of [[KeepDoor, KeepRoof], [KeepRoof, KeepDoor], [KeepRoof, KeepRoof]] as const) expect(straight(a, b, mode)).toBe(true);
+      for (const keep of [KeepDoor, KeepRoof]) {
+        for (const wall of [Top, Lookout]) expect(straight(keep, wall, mode) || straight(wall, keep, mode)).toBe(false);
+      }
+    }
+  });
+
+  it('tells lookouts, keeps and wall tops as the top level', () => {
+    expect([Blocked, Ground, Stairs, Top, Lookout, WalkClass.KeepRoof, WalkClass.KeepDoor].map(isTopLevel)).toEqual([false, false, false, true, true, true, true]);
   });
 });

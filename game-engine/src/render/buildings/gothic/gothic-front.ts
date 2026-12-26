@@ -4,13 +4,12 @@ import type { FaceSpot, WallFace } from '../detail-parts';
 import { blockFacets, faceFrame, facetGeometry, type Vec3 } from '../rough-geometry';
 import type { ShapeBuilder } from '../shape-builder';
 import { type BoxSpec, SHAPE_COLORS as C } from '../shape-parts';
-import { FRONT_TOWERS, GOTHIC_COLORS as G, NAVE, NAVE_RIDGE } from './gothic-plan';
+import { FRONT_TOWERS, GOTHIC_COLORS as G, NAVE, NAVE_RIDGE, PORCH } from './gothic-plan';
 import { addAshlar, addMoulding, addPinnacle, addSpire, gable } from './gothic-spires';
 import { addLancet, addPortal, addRose } from './gothic-windows';
 
 const SALT = 0x607;
 const MIDDLE = (NAVE.x0 + NAVE.x1) / 2;
-const PORCH: BoxSpec = { x0: MIDDLE - 0.36, x1: MIDDLE + 0.36, z0: NAVE.z1, z1: NAVE.z1 + 0.22, y0: 0, y1: 1.32 };
 
 /** Adds the nave: its clerestory windows, gables, steep roof with a gilded crest, and the slender spire over it. */
 export function addNave(shape: ShapeBuilder): void {

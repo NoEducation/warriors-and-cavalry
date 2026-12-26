@@ -2,11 +2,11 @@
 // it may climb onto the wall walk or drop off it. Pure, so the path-finder and the walker apply the same rule.
 
 /**
- * What a tile is to a walker: blocked, ground, stairs (joining ground and wall walk), a wall top, a lookout (a tower
- * or the keep roof: on the top level), or the walker's own keep (a lookout with a door: also climbed from the ground;
- * only `ownerWalkClass` gives it).
+ * What a tile is to a walker: blocked, ground, stairs (joining ground and wall walk), a wall top, a lookout (a tower),
+ * the roof of a keep, or the part of that roof behind the keep's door (where the way up from the ground comes out).
+ * The last four are the top level.
  */
-export const WalkClass = { Blocked: 0, Ground: 1, Stairs: 2, Top: 3, Lookout: 4, OwnKeep: 5 } as const;
+export const WalkClass = { Blocked: 0, Ground: 1, Stairs: 2, Top: 3, Lookout: 4, KeepRoof: 5, KeepDoor: 6 } as const;
 export type WalkClass = (typeof WalkClass)[keyof typeof WalkClass];
 
 /**
@@ -24,26 +24,35 @@ export function isGroundLevel(c: WalkClass): boolean {
   return c === WalkClass.Ground || c === WalkClass.Stairs;
 }
 
-/** True for the classes on the top level: wall tops and lookouts. */
+/** True for the classes on the top level: wall tops, lookouts and keep roofs. */
 export function isTopLevel(c: WalkClass): boolean {
-  return c === WalkClass.Top || isLookout(c);
+  return c === WalkClass.Top || c === WalkClass.Lookout || isKeep(c);
 }
 
-/** True for a lookout, the walker's own keep included. */
-function isLookout(c: WalkClass): boolean {
-  return c === WalkClass.Lookout || c === WalkClass.OwnKeep;
+/** True for the tiles of a keep. */
+export function isKeep(c: WalkClass): boolean {
+  return c === WalkClass.KeepRoof || c === WalkClass.KeepDoor;
 }
 
-/** True for a step between the ground level and a lookout: a climb up or down inside a tower or the keep. */
+/** True for a step between the ground level and a lookout or keep: a climb up or down inside it. */
 export function isLookoutClimb(from: WalkClass, to: WalkClass): boolean {
-  return (isLookout(from) && !isTopLevel(to)) || (isLookout(to) && !isTopLevel(from));
+  const inside = (c: WalkClass): boolean => c === WalkClass.Lookout || isKeep(c);
+  return (inside(from) && !isTopLevel(to)) || (inside(to) && !isTopLevel(from));
+}
+
+/**
+ * True when two neighbouring top-level tiles are one walk: wall tops and towers join each other, and a keep's roof
+ * only itself, because the keep is entered by its door and never from a wall beside it.
+ */
+export function joinsOnTop(a: WalkClass, b: WalkClass): boolean {
+  return isTopLevel(a) && isTopLevel(b) && isKeep(a) === isKeep(b);
 }
 
 /**
  * Whether a walker may step from a tile of class `from` to a neighbour of class `to` in `mode`; `sideA` and `sideB`
  * are the classes of the two tiles beside a diagonal step (ignored for a straight one). A `from` of `Blocked` (a tile
  * built over under the walker) counts as ground, so walkers can walk off it. The wall walk joins the ground only by
- * stairs; the walker's own keep also by its door, on any side.
+ * stairs; a keep's roof joins the ground only by its door, and nothing else.
  */
 export function canStep(
   from: WalkClass,
@@ -56,10 +65,13 @@ export function canStep(
   const start = from === WalkClass.Blocked ? WalkClass.Ground : from;
   if (to === WalkClass.Blocked) return false;
   if (isTopLevel(start)) {
-    if (isTopLevel(to)) return true; // along the walk, diagonals too: wall runs join at their corners
+    if (isTopLevel(to)) return joinsOnTop(start, to); // along the walk, diagonals too: wall runs join at their corners
     if (diagonal) return false;
-    return to === WalkClass.Stairs || start === WalkClass.OwnKeep;
+    return isKeep(start) ? start === WalkClass.KeepDoor : to === WalkClass.Stairs;
   }
-  if (isTopLevel(to)) return !diagonal && (start === WalkClass.Stairs || to === WalkClass.OwnKeep) && mode === WalkMode.Climb;
+  if (isTopLevel(to)) {
+    if (diagonal || mode !== WalkMode.Climb) return false;
+    return isKeep(to) ? to === WalkClass.KeepDoor : start === WalkClass.Stairs;
+  }
   return !diagonal || (isGroundLevel(sideA) && isGroundLevel(sideB));
 }
