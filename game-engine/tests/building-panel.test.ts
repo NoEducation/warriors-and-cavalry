@@ -44,9 +44,11 @@ class FakeElement {
 
   public value = 0;
   public click: () => void = () => {};
+  public point: () => void = () => {};
 
   public addEventListener(type: string, handler: () => void): void {
     if (type === 'click') this.click = handler;
+    if (type === 'pointerenter') this.point = handler;
   }
 
   public disabled = false;
@@ -175,6 +177,29 @@ describe('BuildingPanel', () => {
     expect(count.hidden).toBe(false);
     expect(count.textContent).toBe('2');
     expect(bar.style.getPropertyValue('--fill')).toBe('25%');
+  });
+
+  it('shows whom the soldier pointed at beats, in a box that is always there', () => {
+    const world = combatWorld();
+    const barracks = place(world, ObjectKind.Barracks, 4, 4);
+    const workshop = place(world, ObjectKind.SiegeWorkshop, 12, 4);
+    const parent = new FakeElement();
+    const translator = new Translator('en');
+    const input = new BuildingInput(parent as unknown as HTMLElement, () => world, vi.fn(), senderFor(new LocalInbox()), translator.scope());
+    input.openAt(world, barracks);
+    const section = parent.children[0]!.lastElementChild!;
+    const box = section.children.find((child) => child.className === 'matchup-box')!;
+    const shown = (): (string | null | undefined)[][] => box.children.filter((page) => !page.hidden)
+      .flatMap((page) => page.children.map((line) => line.children.map((part) => part.attributes['aria-label'] ?? part.textContent)));
+    expect(box.hidden).toBe(false);
+    expect(box.children[0]!.hidden).toBe(false);
+    section.children[0]!.children[0]!.point();
+    expect(box.children[0]!.hidden).toBe(true);
+    expect(shown()).toEqual([['Strong against', 'Light cavalry', 'Crossbowman', 'Mounted knight'], ['Weak against', 'Archer', 'Knight']]);
+    translator.setLanguage('pl');
+    expect(shown()[0]).toEqual(['Przewaga', 'Lekka kawaleria', 'Kusznik', 'Konny rycerz']);
+    input.openAt(world, workshop);
+    expect(box.hidden).toBe(true);
   });
 
   it('updates health and housing tracks, then clears the track when a row becomes plain text', () => {

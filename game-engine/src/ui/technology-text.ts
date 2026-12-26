@@ -2,6 +2,7 @@
 import type { TextPick } from '../i18n/messages';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { KEEP_CONFIG } from '../sim/keep-config';
+import { strongAgainst, weakAgainst } from '../sim/matchups';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import { ARMY_SKILL_PERCENT } from '../sim/army-skills';
 import { blowPercent, hitPointsAt } from '../sim/structure-levels';
@@ -47,7 +48,15 @@ export function effectLines(technology: Technology): TextPick[] {
   }
   if (effect.type === 'gothicKeep') return gothicLines();
   const { kind } = effect;
-  return [(m) => m.technology.newUnit(m.names.units[kind]), ...figures(kind, 0).map((f): TextPick => (m) => m.technology.fact(f.name(m), f.text(m)))];
+  const facts = figures(kind, 0).map((f): TextPick => (m) => m.technology.fact(f.name(m), f.text(m)));
+  return [(m) => m.technology.newUnit(m.names.units[kind]), ...facts, ...matchupLines(kind)];
+}
+
+/** `Strong against: Archer, Knight` and `Weak against: Spearman`. */
+function matchupLines(kind: UnitKind): TextPick[] {
+  const list = (kinds: readonly UnitKind[]): TextPick => (m) => kinds.map((each) => m.names.units[each]).join(', ');
+  const [strong, weak] = [list(strongAgainst(kind)), list(weakAgainst(kind))];
+  return [(m) => m.technology.fact(m.panel.strongAgainst, strong(m)), (m) => m.technology.fact(m.panel.weakAgainst, weak(m))];
 }
 
 /** What a building of `kind` gains at `level`: its income, its training time, or its strength. */

@@ -34,12 +34,16 @@ export class SoldierCard {
   private readonly count: HTMLSpanElement;
   private readonly bar: HTMLSpanElement;
 
-  /** Builds the card of `kind` inside `parent`, its words bound in `texts`; `onTrain` runs when it is clicked. */
+  /**
+   * Builds the card of `kind` inside `parent`, its words bound in `texts`; `onTrain` runs when it is clicked, `onPoint`
+   * when the cursor or the keyboard comes to it.
+   */
   public constructor(
     parent: HTMLElement,
     texts: TextScope,
     private readonly kind: UnitKind,
     onTrain: (kind: UnitKind) => void,
+    onPoint: (kind: UnitKind) => void,
   ) {
     this.button = parent.appendChild(document.createElement('button'));
     this.button.type = 'button';
@@ -65,6 +69,7 @@ export class SoldierCard {
     }
     this.count = this.span('count');
     this.bar = this.span('bar');
+    for (const event of ['pointerenter', 'focus']) this.button.addEventListener(event, () => onPoint(kind));
     this.button.addEventListener('click', () => {
       this.button.blur();
       onTrain(kind);
