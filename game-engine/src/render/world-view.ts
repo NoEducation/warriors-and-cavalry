@@ -44,6 +44,7 @@ export class WorldView {
   private readonly effects = new KingdomFinale();
   private unitLayer: UnitLayer | null = null;
   private grass: GrassLayer | null = null;
+  private trees: TreeLayer | null = null;
   private figureView = new FigureView();
 
   /** Creates the scene with background, fog and lights; no world is shown until `showWorld`. */
@@ -72,11 +73,12 @@ export class WorldView {
     this.terrainChunks = terrain ? this.terrainBuilder.fromData(terrain) : this.terrainBuilder.build(map);
     this.scene.add(this.terrainChunks);
     this.grass = new GrassLayer(world);
+    this.trees = new TreeLayer(world);
     this.layers.push(
       this.grass,
       new WaterLayer(map),
       new TreeShadowLayer(world),
-      new TreeLayer(world),
+      this.trees,
       new StumpLayer(world),
       new DepositRocks(world),
       new HomeAreaLayer(world),
@@ -96,12 +98,13 @@ export class WorldView {
   }
 
   /**
-   * Says that `camera` looks at `focus` from `distance` away: grass grows there, and only figures in view are drawn.
+   * Says that `camera` looks at `focus` from `distance` away: grass grows there, trees show their leaves up close, and only figures in view are drawn.
    * Call before `update` or `finale` whenever the camera may have moved; before the first call every figure is drawn.
    */
   public look(camera: THREE.Camera, focus: { readonly x: number; readonly z: number }, distance: number): void {
     this.figureView.aim(camera, distance);
     this.grass?.look(focus.x, focus.z, distance);
+    this.trees?.look(distance);
   }
 
   /**
@@ -153,5 +156,6 @@ export class WorldView {
     this.layers.length = 0;
     this.unitLayer = null;
     this.grass = null;
+    this.trees = null;
   }
 }

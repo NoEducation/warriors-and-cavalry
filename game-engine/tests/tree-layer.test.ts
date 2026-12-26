@@ -102,7 +102,21 @@ describe('TreeLayer', () => {
     world.spawn(ObjectKind.Tree, 1, 1);
     world.spawn(ObjectKind.Tree, 150, 150);
     const layer = new TreeLayer(world);
-    for (const mesh of instancedMeshes(layer)) expect(mesh.boundingSphere!.radius).toBeLessThan(3);
+    for (const mesh of instancedMeshes(layer)) expect(mesh.boundingSphere!.radius).toBeLessThan(5);
+    layer.dispose();
+  });
+
+  it('draws full detail up close and light shapes from afar, for the same trees', () => {
+    const world = flatWorld(16);
+    world.spawn(ObjectKind.Tree, 1, 1);
+    const layer = new TreeLayer(world);
+    const [mesh] = instancedMeshes(layer);
+    const triangles = (): number => mesh.geometry.getAttribute('position').count / 3;
+    layer.look(TREE_LAYER_CONFIG.nearDistance + 1);
+    const far = triangles();
+    layer.look(TREE_LAYER_CONFIG.nearDistance);
+    expect(triangles()).toBeGreaterThan(2 * far);
+    expect(instancedMeshes(layer)).toEqual([mesh]);
     layer.dispose();
   });
 

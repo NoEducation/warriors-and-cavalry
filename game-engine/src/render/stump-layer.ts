@@ -5,19 +5,20 @@ import { ObjectKind } from '../sim/object-kind';
 import type { World } from '../sim/world';
 import { ShapeBuilder } from './buildings/shape-builder';
 import { disposeObject } from './dispose-object';
+import { treeOffset } from './tree-appearance';
 import { WorldChangeQueue } from './world-change-queue';
 import type { WorldLayer } from './world-layer';
 
 /** Stump drawing tuning, in tiles. Frozen; tune by editing the source. */
 export const STUMP_CONFIG = Object.freeze({
   initialCapacity: 64,
-  radius: 0.13,
-  height: 0.14,
+  radius: 0.2,
+  height: 0.2,
   /** Sunk into the ground, so stumps do not float on slopes. */
   sink: 0.03,
   bark: 0x4a3420,
   cut: 0xa8885a,
-  sides: 7,
+  sides: 8,
 });
 
 export class StumpLayer implements WorldLayer {
@@ -74,7 +75,8 @@ export class StumpLayer implements WorldLayer {
     }
     this.stumps.forEach((stump, i) => {
       const y = world.map.tileHeight(stump.tx, stump.ty) - STUMP_CONFIG.sink;
-      this.mesh.setMatrixAt(i, this.matrix.makeTranslation(stump.tx + 0.5, y, stump.ty + 0.5));
+      const { offsetX, offsetZ } = treeOffset(world.map.seed, stump.tx, stump.ty);
+      this.mesh.setMatrixAt(i, this.matrix.makeTranslation(stump.tx + 0.5 + offsetX, y, stump.ty + 0.5 + offsetZ));
     });
     this.mesh.count = this.stumps.length;
     this.mesh.visible = this.stumps.length > 0;

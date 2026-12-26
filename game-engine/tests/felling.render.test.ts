@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FALLING_TREE_CONFIG } from '../src/render/falling-trees';
 import { StumpLayer } from '../src/render/stump-layer';
+import { treeOffset } from '../src/render/tree-appearance';
 import { TreeLayer } from '../src/render/tree-layer';
 import { TreeShadowLayer } from '../src/render/tree-shadow-layer';
 import { Economy } from '../src/sim/economy';
@@ -131,7 +132,10 @@ describe('felling, as drawn', () => {
     layer.update(world);
     expect(stumps().count).toBe(1);
     const position = new THREE.Vector3().setFromMatrixPosition(matrixOf({ mesh: stumps(), index: 0 }));
-    expect([position.x, position.z]).toEqual([24.5, 7.5]);
+    // Where the tree itself stood, a little off the tile's centre.
+    const { offsetX, offsetZ } = treeOffset(world.map.seed, 24, 7);
+    expect(position.x).toBeCloseTo(24.5 + offsetX, 5);
+    expect(position.z).toBeCloseTo(7.5 + offsetZ, 5);
     for (let i = 0; i < POPULATION_CONFIG.stumpTicks; i++) world.tick();
     layer.update(world);
     expect(stumps().count).toBe(0);

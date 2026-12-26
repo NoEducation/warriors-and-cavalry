@@ -1,4 +1,4 @@
-// How each tree looks: species, size, turn, lean and tint, derived from the map seed, the tile and its altitude.
+// How each tree looks: species, size, spot on its tile, turn, lean and tint, derived from the map seed, the tile and its altitude.
 // Render-only: the simulation knows only "a tree stands here", so these looks never affect the world or its checksum.
 import { unevenGround } from '../sim/even-ground';
 import type { GameMap } from '../sim/game-map';
@@ -26,6 +26,8 @@ export const TREE_APPEARANCE_CONFIG = Object.freeze({
   widthRange: [0.8, 1.2],
   tintRange: [0.85, 1.15],
   maxLeanRad: (6 * Math.PI) / 180,
+  /** How far a tree stands from the centre of its tile along each axis, at most, so forests show no rows. */
+  maxOffset: 0.27,
 });
 
 /** Mixed into the map seed, one per property, so each property varies independently of the others. */
@@ -39,6 +41,9 @@ const SALT = Object.freeze({
   leanDirection: 0x7feb352d,
   leanAmount: 0x846ca68b,
   tint: 0x4f1bbcdc,
+  warmth: 0x31c5a7e3,
+  offsetX: 0x6e2d1f09,
+  offsetZ: 0x19d3b84b,
 });
 
 /** The look of one tree, applied on top of its species' base shape. Angles in radians. */
@@ -55,6 +60,11 @@ export interface TreeAppearance {
   readonly leanZ: number;
   /** Brightness multiplier for the whole tree, in [0.85, 1.15]. */
   readonly tint: number;
+  /** How far the tree has turned: -1 is still greenish, 1 the reddest of its species. */
+  readonly warmth: number;
+  /** Where it stands, from the centre of its tile. */
+  readonly offsetX: number;
+  readonly offsetZ: number;
 }
 
 /** The look of the tree on tile (tx, ty) of `map`. Pure: the same map and tile always give the same look. */
@@ -71,7 +81,15 @@ export function treeAppearance(map: GameMap, tx: number, ty: number): TreeAppear
     leanX: lean * Math.cos(leanDirection),
     leanZ: lean * Math.sin(leanDirection),
     tint: lerp(c.tintRange, h(SALT.tint)),
+    warmth: 2 * h(SALT.warmth) - 1,
+    ...treeOffset(map.seed, tx, ty),
   };
+}
+
+/** Where the tree on tile (tx, ty) of the map of `seed` stands, from the tile's centre; its stump stands there too. */
+export function treeOffset(seed: number, tx: number, ty: number): { readonly offsetX: number; readonly offsetZ: number } {
+  const along = (salt: number): number => TREE_APPEARANCE_CONFIG.maxOffset * (2 * hash2((seed ^ salt) | 0, tx, ty) - 1);
+  return { offsetX: along(SALT.offsetX), offsetZ: along(SALT.offsetZ) };
 }
 
 /** Pines on high ground, birches on low ground, oaks between; patch noise blends the zones; a few trees are dead. */

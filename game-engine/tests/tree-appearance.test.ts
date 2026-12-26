@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { treeAppearance, type TreeAppearance } from '../src/render/tree-appearance';
+import { TREE_APPEARANCE_CONFIG, treeAppearance, type TreeAppearance } from '../src/render/tree-appearance';
 import { ALL_TREE_SPECIES, TreeSpecies } from '../src/render/tree-species';
 import { MapGenerator } from '../src/sim/map-generator';
 import type { MapObject } from '../src/sim/map-object';
@@ -63,7 +63,7 @@ describe('treeAppearance', () => {
     }
   });
 
-  it('keeps scale, rotation, lean and tint inside their ranges', () => {
+  it('keeps scale, rotation, lean, tint and place inside their ranges', () => {
     // Checked with plain comparisons and asserted once: an expect per value over every tree of three 512 x 512 maps
     // made this test hit the 5 s limit when the whole suite runs.
     const inRange = (look: TreeAppearance): boolean =>
@@ -75,7 +75,9 @@ describe('treeAppearance', () => {
       look.rotation < 2 * Math.PI &&
       Math.hypot(look.leanX, look.leanZ) <= MAX_LEAN &&
       look.tint >= 0.85 &&
-      look.tint <= 1.15;
+      look.tint <= 1.15 &&
+      Math.abs(look.warmth) <= 1 &&
+      Math.max(Math.abs(look.offsetX), Math.abs(look.offsetZ)) <= TREE_APPEARANCE_CONFIG.maxOffset;
     for (const seed of SEEDS) {
       const trees = samples.get(seed)!;
       expect(trees.length).toBeGreaterThan(0);
