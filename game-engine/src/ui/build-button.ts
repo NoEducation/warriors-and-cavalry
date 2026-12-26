@@ -1,5 +1,5 @@
 import { BUILDING_LIMITS, type BuildingLimits } from '../sim/building-limits';
-// One build bar button: the tool's icon, name, key badge and, for buildings, its cost with resource icons.
+// One build bar button: the building's icon, name, key badge and its cost with resource icons.
 import { type BuildToolEntry, keyLabel } from './build-tool';
 import { OBJECT_KINDS } from '../sim/object-kind';
 import { technologyForBuilding } from '../sim/technology';
@@ -34,7 +34,6 @@ export class BuildButton {
     button.insertAdjacentHTML('beforeend', iconSvg(entry.icon));
     texts.bind(this.addSpan(button, 'name', ''), entry.label);
     this.addSpan(button, 'key', keyLabel(entry.key));
-    const key = keyLabel(entry.key);
     if (entry.tool.type === 'build') {
       const { kind } = entry.tool;
       const { cost } = OBJECT_KINDS[kind];
@@ -46,8 +45,6 @@ export class BuildButton {
       }
       if (costLine.childElementCount === 0) texts.bind(costLine, (m) => m.build.free);
       this.setLimit(BUILDING_LIMITS);
-    } else {
-      texts.bindAttribute(button, 'title', (m) => m.build.toolTip(entry.label(m), key));
     }
     button.addEventListener('click', () => {
       // Drop focus so Space/Enter or digit keys later do not press the button again.

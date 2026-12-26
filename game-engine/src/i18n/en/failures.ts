@@ -8,6 +8,7 @@ export type FailureReason = Extract<CommandResult, { ok: false }>['reason'];
 export const failures = {
   cannotBuild: (why: string): string => `Cannot build: ${why}`,
   cannotDemolish: (why: string): string => `Cannot demolish: ${why}`,
+  cannotRepair: (why: string): string => `Cannot repair: ${why}`,
   cannotTrain: (why: string): string => `Cannot train: ${why}`,
   cannotResearch: (why: string): string => `Cannot research: ${why}`,
   /** After `Cannot build:`, for ground under the fog of war. */
@@ -38,6 +39,7 @@ export const failures = {
     TooSteep: 'too steep',
     NeedsQuarryGround: 'needs quarry ground',
     NeedsIronOre: 'needs iron ore',
+    BlocksKeepDoor: "keep the way to the keep's door clear",
     NeedsWall: 'must stand beside a wall or tower',
     OutsideHomeArea: 'build inside your home area',
     InOtherHomeArea: "too close to another lord's castle",
@@ -45,11 +47,13 @@ export const failures = {
     BuildingLimit: 'limit reached for this building type',
     AlreadyPlaced: 'already placed',
     OneKeepOnly: 'you already have a keep',
+    EnemyNearby: 'an enemy is nearby',
     GameOver: 'the game is over',
     // Used only if the economy cannot name the missing resource; `notEnough` normally says which.
     NotEnoughResources: 'not enough resources',
     UnknownObject: 'nothing here',
     NotDemolishable: 'trees cannot be removed',
+    NotDamaged: 'it is in good repair',
     KeepDuringOpening: 'the keep stays during the opening',
     UnknownCommand: 'unknown command',
     NotABarracks: 'this building cannot produce that unit',

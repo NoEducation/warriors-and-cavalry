@@ -1,9 +1,11 @@
 // Adding and removing objects: the building rules and cost, then every part of the world that follows the objects,
 // updated in one fixed order.
 import type { Army } from './army';
+import { enemyNearby } from './enemy-nearby';
 import { autoFacing, type Facing, isTurnable } from './facing';
 import { Footprint } from './footprint';
 import type { GameMap } from './game-map';
+import { blocksKeepDoor, keepDoorstep } from './keep-door';
 import { keepUpgradeCost } from './keep-config';
 import { keepStage } from './keep-stage';
 import type { Listeners } from './listeners';
@@ -41,7 +43,7 @@ export class ObjectLifecycle implements WallSite {
 
   /** Whether `slot` may place a building of `kind` at (tx, ty); see `World.canPlace`. Does not look at resources. */
   public canPlace(kind: ObjectKind, tx: number, ty: number, slot: Owner): PlacementCheck {
-    const { index, match } = this.parts;
+    const { index, match, army } = this.parts;
     if (!OBJECT_KINDS[kind]?.buildable) return { ok: false, reason: 'NotBuildable' };
     const matchFailure = match.placeFailure(kind, slot);
     if (matchFailure) return { ok: false, reason: matchFailure };
@@ -53,7 +55,19 @@ export class ObjectLifecycle implements WallSite {
     }
     const isFree = (footprint: Footprint): boolean => index.isFree(footprint);
     const kindAt = (x: number, y: number): ObjectKind | undefined => index.objectAt(x, y)?.kind;
-    return checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint, slot));
+    const check = checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint, slot));
+    if (!check.ok) return check;
+    if (this.shutsKeepDoor(kind, tx, ty)) return { ok: false, reason: 'BlocksKeepDoor' };
+    // Last, so any other reason is told first. Not in the opening: an enemy on the start spot would keep the Keep from standing.
+    if (match.openingOf(slot)?.phase === 'opening') return check;
+    return enemyNearby(army.units(), Footprint.of(kind, tx, ty), slot) ? { ok: false, reason: 'EnemyNearby' } : check;
+  }
+
+  /** True when a building of `kind` at (tx, ty) would shut a Keep's door, or is a Keep whose door would open onto no walkable tile. */
+  private shutsKeepDoor(kind: ObjectKind, tx: number, ty: number): boolean {
+    const { index } = this.parts;
+    if (kind === ObjectKind.Keep && !keepDoorstep(tx, ty).some((tile) => index.isWalkable(tile.tx, tile.ty))) return true;
+    return blocksKeepDoor(kind, Footprint.of(kind, tx, ty), (x, y) => index.objectAt(x, y));
   }
 
   /**

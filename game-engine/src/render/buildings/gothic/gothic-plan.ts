@@ -20,6 +20,8 @@ export const BODY: BoxSpec = { x0: 0.72, z0: 0.5, x1: 3.28, z1: 3.1, y0: 0, y1: 
 /** The nave: a tall aisle down the middle, whose steep roof rises above the terraces. */
 export const NAVE: BoxSpec = { x0: 1.57, z0: 0.5, x1: 2.43, z1: 3.32, y0: 0, y1: 3.45 };
 export const NAVE_RIDGE = 4.72;
+/** The gabled porch at the front of the nave, with the keep's door in it. */
+export const PORCH: BoxSpec = { x0: 1.64, x1: 2.36, z0: NAVE.z1, z1: NAVE.z1 + 0.22, y0: 0, y1: 1.32 };
 /** The great tower, on the same tiles as the upgraded keep's corner tower. */
 export const GREAT_TOWER: BoxSpec = { x0: 0.24, z0: 0.24, x1: 1.55, z1: 1.55, y0: 0, y1: TOWER_TOP };
 /** The twin towers of the front. */

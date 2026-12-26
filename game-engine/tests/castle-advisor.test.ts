@@ -115,6 +115,19 @@ describe('CastleAdvisor', () => {
     expect(advisor.reserved()).toBe(ring);
   });
 
+  it('waits out an enemy beside its ring instead of giving the ring up', () => {
+    const world = treeWorld();
+    const mind = new CastleMind();
+    const enemy = world.spawnUnit(0, UnitKind.Spearman, 93, 88);
+    for (let i = 0; i < AI_CONFIG.giveUpTries + 2; i++) mind.think(world);
+    const ring = mind.advisor.reserved();
+    expect(ring).not.toBeNull();
+    expect(gaps(world, ring!)).toHaveLength(ring!.tiles().length);
+    world['army']['byId'].delete(enemy.id);
+    mind.think(world);
+    expect(gaps(world, ring!).length).toBeLessThan(ring!.tiles().length);
+  });
+
   it('asks the builder for a Woodcutter hut by a tree gap no hut stands by, outside the ring, only once', () => {
     const world = treeWorld(false);
     const mind = new CastleMind();

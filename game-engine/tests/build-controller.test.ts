@@ -218,7 +218,7 @@ describe('BuildController wall drags', () => {
     expect(controller.wallDragPreview(world, null)?.placedCount).toBe(5); // off the map: still the line to END
     expect(world.objectCount).toBe(0);
     const result = controller.finishWallDrag(world, END);
-    expect(result).toEqual({ ok: true, placed: 5, skipped: 0, unpaid: 0 });
+    expect(result).toEqual({ ok: true, placed: 5, repaired: 0, skipped: 0, unpaid: 0 });
     for (let tx = 5; tx <= 9; tx++) expect(world.objectAt(tx, 5)?.kind).toBe(ObjectKind.Wall);
     expect(world.economy.amount(ResourceKind.Stone)).toBe(90);
     expect(controller.isWallDragging).toBe(false);
@@ -257,7 +257,7 @@ describe('BuildController wall drags', () => {
     const { world, controller } = stoneSetup();
     controller.startWallDrag(START);
     expect(controller.wallDragPreview(world, null)?.tiles).toEqual([START]);
-    expect(controller.finishWallDrag(world, null)).toEqual({ ok: true, placed: 1, skipped: 0, unpaid: 0 });
+    expect(controller.finishWallDrag(world, null)).toEqual({ ok: true, placed: 1, repaired: 0, skipped: 0, unpaid: 0 });
     expect(world.objectAt(5, 5)?.kind).toBe(ObjectKind.Wall);
     expect(world.objectCount).toBe(1);
   });
@@ -268,7 +268,7 @@ describe('BuildController wall drags', () => {
     controller.wallDragPreview(world, { tx: 7, ty: 5 });
     controller.wallDragPreview(world, END);
     controller.wallDragPreview(world, null);
-    expect(controller.finishWallDrag(world, null)).toEqual({ ok: true, placed: 5, skipped: 0, unpaid: 0 });
+    expect(controller.finishWallDrag(world, null)).toEqual({ ok: true, placed: 5, repaired: 0, skipped: 0, unpaid: 0 });
     expect(world.objectCount).toBe(5);
   });
 
@@ -278,14 +278,14 @@ describe('BuildController wall drags', () => {
     controller.wallDragPreview(world, END);
     controller.cancelWallDrag();
     controller.startWallDrag({ tx: 2, ty: 2 });
-    expect(controller.finishWallDrag(world, null)).toEqual({ ok: true, placed: 1, skipped: 0, unpaid: 0 });
+    expect(controller.finishWallDrag(world, null)).toEqual({ ok: true, placed: 1, repaired: 0, skipped: 0, unpaid: 0 });
     expect(world.objectAt(2, 2)?.kind).toBe(ObjectKind.Wall);
   });
 
   it('says how many pieces of a partly paid line were built', () => {
     const { world, controller, messages } = stoneSetup(6);
     controller.startWallDrag(START);
-    expect(controller.finishWallDrag(world, END)).toEqual({ ok: true, placed: 3, skipped: 0, unpaid: 2 });
+    expect(controller.finishWallDrag(world, END)).toEqual({ ok: true, placed: 3, repaired: 0, skipped: 0, unpaid: 2 });
     expect(messages).toEqual(['Wall: 3 of 5 built, not enough stone']);
   });
 

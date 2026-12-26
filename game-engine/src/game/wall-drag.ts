@@ -11,6 +11,7 @@ interface CachedPreview {
   readonly end: TileCoord;
   readonly objectCount: number;
   readonly stone: number;
+  readonly tick: number;
 }
 
 export class WallDrag {
@@ -27,14 +28,14 @@ export class WallDrag {
 
   /**
    * What the line from the start to `tile` (null: to `end`) would build in `world`. Returns the same object as the
-   * previous call while the end tile, the world's object count and its stone stay the same. Call per frame.
+   * previous call while the end tile, the world's object count, its stone and its tick (walls take damage, enemies come near) stay the same. Call per frame.
    */
   public previewTo(world: World, tile: TileCoord | null): WallLinePreview {
     if (tile && (tile.tx !== this.end.tx || tile.ty !== this.end.ty)) this.lastEnd = { tx: tile.tx, ty: tile.ty };
     if (this.cached && this.isCurrent(this.cached, world)) return this.cached.preview;
     const preview = world.previewWallLine(this.start, this.end);
     const stone = world.economy.amount(ResourceKind.Stone);
-    this.cached = { preview, world, end: this.end, objectCount: world.objectCount, stone };
+    this.cached = { preview, world, end: this.end, objectCount: world.objectCount, stone, tick: world.tickCount };
     return preview;
   }
 
@@ -44,6 +45,7 @@ export class WallDrag {
       cached.world === world &&
       cached.end === this.end &&
       cached.objectCount === world.objectCount &&
+      cached.tick === world.tickCount &&
       cached.stone === world.economy.amount(ResourceKind.Stone)
     );
   }

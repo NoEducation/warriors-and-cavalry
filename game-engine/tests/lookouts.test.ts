@@ -19,12 +19,13 @@ function walkTo(world: World, id: number, tx: number, ty: number): void {
 }
 
 describe('lookouts: towers and the keep roof', () => {
-  it('tells tower and keep tiles as lookouts', () => {
+  it('tells tower tiles as lookouts, keep tiles as its roof, and the two behind its door', () => {
     const world = combatWorld();
     place(world, ObjectKind.Tower, 10, 10);
     world.spawn(ObjectKind.Keep, 20, 20);
     expect(world.walkClass(11, 11)).toBe(WalkClass.Lookout);
-    expect(world.walkClass(22, 23)).toBe(WalkClass.Lookout);
+    expect([20, 21, 22, 23].map((tx) => world.walkClass(tx, 23))).toEqual([WalkClass.KeepRoof, WalkClass.KeepDoor, WalkClass.KeepDoor, WalkClass.KeepRoof]);
+    expect(world.walkClass(22, 22)).toBe(WalkClass.KeepRoof);
     expect(world.isWalkable(11, 11)).toBe(false);
   });
 
@@ -56,6 +57,43 @@ describe('lookouts: towers and the keep roof', () => {
     expect(at(world, archer)).toEqual([12, 12]);
     walkTo(world, archer, 4, 4);
     expect(at(world, archer)).toEqual([4, 4]);
+  });
+
+  it('goes into and out of the keep only by its door in the middle of the south side', () => {
+    const world = combatWorld();
+    world.spawn(ObjectKind.Keep, 10, 10);
+    const archer = world.spawnUnit(0, UnitKind.Archer, 11, 6).id; // on the north side, away from the door
+    const crossed: string[] = [];
+    let last = at(world, archer);
+    const watch = (tx: number, ty: number): void => {
+      const result = world.apply({ type: 'orderMove', unitIds: [archer], tx, ty });
+      if (!result.ok) throw new Error(`order failed: ${result.reason}`);
+      runUntil(world, () => {
+        const now = at(world, archer);
+        const inKeep = ([x, y]: number[]): boolean => world.objectAt(x, y)?.kind === ObjectKind.Keep;
+        if (inKeep(last) !== inKeep(now)) crossed.push(`${last}>${now}`);
+        last = now;
+        return unit(world, archer)?.order === 'idle';
+      }, 800);
+      expect(at(world, archer)).toEqual([tx, ty]);
+    };
+    watch(11, 10);
+    watch(11, 6);
+    expect(crossed).toHaveLength(2);
+    expect(['11,14>11,13', '12,14>12,13']).toContain(crossed[0]);
+    expect(['11,13>11,14', '12,13>12,14']).toContain(crossed[1]);
+  });
+
+  it('does not let soldiers onto the keep from a wall beside it, nor spread a group from the roof onto that wall', () => {
+    const world = combatWorld();
+    world.spawn(ObjectKind.Keep, 10, 10);
+    for (let tx = 14; tx < 18; tx++) world.spawn(ObjectKind.Wall, tx, 11);
+    const archer = world.spawnUnit(0, UnitKind.Archer, 16, 11).id; // on the wall, with no stairs down
+    world.apply({ type: 'orderMove', unitIds: [archer], tx: 12, ty: 11 });
+    run(world, 100);
+    expect(at(world, archer)).toEqual([16, 11]);
+    const group = Array.from({ length: 14 }, (_, i) => world.spawnUnit(0, UnitKind.Archer, 2, 2 + i).id);
+    for (const { tx, ty } of world.moveSpots(group, 13, 11)) expect(world.objectAt(tx, ty)?.kind).toBe(ObjectKind.Keep);
   });
 
   it('spreads a group over the keep roof, one per tile, and all of them get there', () => {

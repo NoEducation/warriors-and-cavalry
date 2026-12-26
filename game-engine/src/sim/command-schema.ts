@@ -24,6 +24,8 @@ const Research = Schema.Struct({ type: Schema.Literal('research'), technology: S
 
 const Demolish = Schema.Struct({ type: Schema.Literal('demolish'), objectId: Whole });
 
+const Repair = Schema.Struct({ type: Schema.Literal('repair'), objectId: Whole });
+
 const PlaceWallLine = Schema.Struct({
   type: Schema.Literal('placeWallLine'),
   fromTx: Whole,
@@ -68,7 +70,7 @@ const OrderAttack = Schema.Union([
 ]);
 
 /** Every command that changes a World. */
-export const WorldCommandSchema = Schema.Union([PlaceBuilding, UpgradeKeep, Research, Demolish, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack]);
+export const WorldCommandSchema = Schema.Union([PlaceBuilding, UpgradeKeep, Research, Demolish, Repair, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack]);
 
 /** A command and the player slot that issued it. */
 export const PlayerCommandSchema = Schema.Struct({ slot: Whole, command: WorldCommandSchema });

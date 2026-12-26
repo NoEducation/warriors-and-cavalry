@@ -24,6 +24,7 @@ function rowPreview(ty: number, placeable: readonly boolean[]): WallLinePreview 
     tiles: placeable.map((_, tx) => ({ tx, ty })),
     placeable,
     placedCount,
+    repairedCount: 0,
     cost: resources(0, placedCount * 2, 0),
   };
 }

@@ -61,7 +61,9 @@ describe('ownerWalkClass', () => {
       expect(ownerWalkClass(world, 1)(tx, ty)).toBe(WalkClass.Lookout);
     }
     expect(ownerWalkClass(world, 0)(93, 93)).toBe(WalkClass.Blocked);
-    expect(ownerWalkClass(world, 1)(93, 93)).toBe(WalkClass.OwnKeep);
+    expect(ownerWalkClass(world, 1)(93, 93)).toBe(WalkClass.KeepRoof);
+    expect(ownerWalkClass(world, 0)(93, 95)).toBe(WalkClass.Blocked);
+    expect(ownerWalkClass(world, 1)(93, 95)).toBe(WalkClass.KeepDoor);
   });
 
   it('enemy soldiers climb enemy stairs onto the wall walk', () => {

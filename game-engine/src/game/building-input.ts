@@ -9,7 +9,7 @@ import type { TileCoord } from '../sim/tile-coord';
 import type { UnitKind } from '../sim/unit-kind';
 import type { WorldCommand } from '../sim/world-command';
 import type { World } from '../sim/world';
-import { BuildingPanel, type KeepUpgradeView } from '../ui/building-panel';
+import { BuildingPanel, type KeepUpgradeView, type RepairView } from '../ui/building-panel';
 import type { CommandSender } from './command-sender';
 import type { TextPick } from '../i18n/messages';
 import { commandFailureText } from './failure-text';
@@ -31,6 +31,8 @@ export class BuildingInput {
   ) {
     this.panel = new BuildingPanel(parent, texts, (kind) => this.train(kind), (id) => this.cancel(id), () => this.close(), () => {
       if (this.buildingId !== null) this.submit({ type: 'upgradeKeep', objectId: this.buildingId });
+    }, () => {
+      if (this.buildingId !== null) this.submit({ type: 'repair', objectId: this.buildingId });
     });
   }
 
@@ -76,6 +78,7 @@ export class BuildingInput {
         enemy,
       },
       upgrade: enemy ? null : this.upgradeOf(world, object),
+      repair: enemy ? null : this.repairOf(world, object),
       training: queue ? { building: object.kind, queue, queued: world.queuedSoldiers, soldiers: world.soldiers, economy: world.economy, canTrain: (kind) => research?.canTrain(kind) ?? true } : null,
     });
   }
@@ -88,6 +91,13 @@ export class BuildingInput {
     const gothic = stage === 1;
     if (gothic && !world.researchOf(world.homeSlot)?.gothicKeep) return null;
     return { cost, affordable: world.economy.canAfford(cost), gothic };
+  }
+
+  /** What the Repair button of the own building `object` shows now. */
+  private repairOf(world: World, object: MapObject): RepairView {
+    const check = world.canRepair(object.id);
+    if (!check.ok) return { cost: null, affordable: false, enemyNearby: check.reason === 'EnemyNearby' };
+    return { cost: check.cost, affordable: world.economy.canAfford(check.cost), enemyNearby: false };
   }
 
   private train(kind: UnitKind): void {
