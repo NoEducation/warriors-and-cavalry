@@ -13,6 +13,7 @@ Music and sounds are the game's CC0 files, plus a synthesised boom and rush of a
 | `titles.ts` | The words and the end card |
 | `sound.ts` | The soundtrack |
 | `look.ts`, `post.ts` | Sky and light; shutter and grading |
+| `shaders/` | Their GLSL, one `.glsl` file per shader |
 | `castle.ts`, `stage.ts`, `film.ts` | Building castles; the stage and its clock; filming and encoding |
 | `tsconfig.json` | Type-checks the film: `npx tsc -p ../docs/promo/trailer/tsconfig.json` from `game-engine/` |
 | `rig.mjs`, `aac.ps1`, `mux.mjs` | Vite and headless Chrome; the AAC encoder of Windows; the MP4 writer |
