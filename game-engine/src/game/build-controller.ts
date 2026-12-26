@@ -87,7 +87,7 @@ export class BuildController {
   /**
    * What the wall drag would build if released over `tile`; with `tile` null (cursor off the map), the line to the
    * last tile seen, else just the start piece. Null without a drag. The same object as the previous call while the
-   * end tile, the world's objects and its stone are unchanged. Call per frame.
+   * end tile, the world's objects, stone and tick are unchanged. Call per frame.
    */
   public wallDragPreview(world: World, tile: TileCoord | null): WallLinePreview | null {
     return this.wallDrag?.previewTo(world, tile) ?? null;
@@ -121,13 +121,13 @@ export class BuildController {
   }
 
   /**
-   * Where the selected building would go on `tile` of `world`; `ok` only when it fits there and its cost can be paid.
+   * Where the selected building would go on `tile` of `world`; `ok` only when it fits there (the Wall tool: or repairs the wall there) and its cost can be paid.
    * Null without a build tool or tile. Call per frame.
    */
   public preview(world: World, tile: TileCoord | null): PlacementPreview | null {
     const tool = this.currentTool;
     if (!tile || tool?.type !== 'build') return null;
-    const ok = this.isExplored(tool.kind, tile) && world.canPlace(tool.kind, tile.tx, tile.ty).ok && world.economy.canAfford(OBJECT_KINDS[tool.kind].cost);
+    const ok = this.isExplored(tool.kind, tile) && this.fits(world, tool.kind, tile);
     if (!isTurnable(tool.kind)) return { kind: tool.kind, tx: tile.tx, ty: tile.ty, ok };
     const facing = this.chosenFacing ?? this.autoFacingAt(world, tool.kind, tile);
     return { kind: tool.kind, tx: tile.tx, ty: tile.ty, ok, facing };
@@ -155,6 +155,12 @@ export class BuildController {
     return result;
   }
 
+  /** Whether a click would build `kind` on `tile`, or with the Wall tool repair the wall there, and can be paid. */
+  private fits(world: World, kind: ObjectKind, tile: TileCoord): boolean {
+    if (kind === ObjectKind.Wall) return world.previewWallLine(tile, tile).placeable[0] === true;
+    return world.canPlace(kind, tile.tx, tile.ty).ok && world.economy.canAfford(OBJECT_KINDS[kind].cost);
+  }
+
   private isExplored(kind: ObjectKind, tile: TileCoord): boolean {
     for (const { tx, ty } of Footprint.of(kind, tile.tx, tile.ty).tiles()) if (!this.sight().explored(tx, ty)) return false;
     return true;
@@ -172,8 +178,9 @@ export class BuildController {
       this.onMessage(cannotBuild(buildFailureText(world, ObjectKind.Wall, result.reason)));
     } else if ('unpaid' in result && result.unpaid > 0) {
       const shortfall = buildFailureText(world, ObjectKind.Wall, 'NotEnoughResources');
-      const { placed, unpaid } = result;
-      this.onMessage((m) => m.failures.wallPartial(placed, placed + unpaid, shortfall(m)));
+      const done = result.placed + result.repaired;
+      const total = done + result.unpaid;
+      this.onMessage((m) => m.failures.wallPartial(done, total, shortfall(m)));
     }
   }
 
