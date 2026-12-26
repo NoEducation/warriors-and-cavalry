@@ -22,7 +22,7 @@ soldiers behave on their own.
   "not allowed" sign; a right click there gives no order and says why. That is water, cliffs and peaks, land cut off by
   them, and wall tops without a way up. Clicking a building still sends soldiers beside it. Ground the player has never
   seen, and enemy buildings they do not know of, never show the cross, so nothing hidden is given away. `MoveReach`
-  floods the map once per group (`ReachMap`) and keeps the result until something is built or falls, at most 10 s.
+  floods the map once per group (`ReachMap`) and keeps the result until something the player knows of is built or falls, at most 30 s.
 - **Archers close in.** An Archer or Crossbowman on the ground that is hit by an enemy it cannot reach walks until it can
   shoot that enemy, shoots, and goes back to its post. It shoots whatever is already in reach first. On a wall, tower or
   keep roof it stays where it is.

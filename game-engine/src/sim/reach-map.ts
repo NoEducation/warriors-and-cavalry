@@ -27,10 +27,13 @@ export class ReachMap {
       const from = classAt(x, y);
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
-          const to = classAt(x + dx, y + dy);
-          if (to === WalkClass.Blocked || (dx === 0 && dy === 0)) continue;
-          const i = (y + dy) * width + x + dx;
-          if (this.reached[i] === 1 || !canStep(from, to, dx !== 0 && dy !== 0, classAt(x + dx, y), classAt(x, y + dy), mode)) continue;
+          const tx = x + dx;
+          const ty = y + dy;
+          const i = ty * width + tx;
+          // Most neighbours are reached already: asked first, that keeps the flood quick.
+          if (tx < 0 || ty < 0 || tx >= width || ty >= height || this.reached[i] === 1) continue;
+          const to = classAt(tx, ty);
+          if (to === WalkClass.Blocked || !canStep(from, to, dx !== 0 && dy !== 0, classAt(tx, y), classAt(x, ty), mode)) continue;
           this.reached[i] = 1;
           queue[end++] = i;
         }

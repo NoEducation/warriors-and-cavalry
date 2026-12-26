@@ -3,7 +3,7 @@ import type { MoveSpot } from '../sim/move-spot';
 import { isPlayerSlot } from '../sim/owner';
 import { ownerWalkClass } from '../sim/owner-walk-class';
 import { ReachMap } from '../sim/reach-map';
-import type { Sight } from '../sim/sight';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { TileCoord } from '../sim/tile-coord';
 import { canClimb } from '../sim/unit-kind';
 import type { UnitView } from '../sim/unit-view';
@@ -11,12 +11,13 @@ import { WalkClass, type WalkClassOf, WalkMode } from '../sim/walk-rules';
 import type { World } from '../sim/world';
 
 /** Ticks after which what soldiers can reach is worked out again although nothing was built: the player may know more by now. */
-const KEEP_TICKS = 100;
+const KEEP_TICKS = 300;
 
 export class MoveReach {
   /** The maps worked out so far for soldiers on foot who climb, and for those who keep to the ground. */
   private maps: { readonly mode: WalkMode; readonly map: ReachMap }[] = [];
   private world: World | null = null;
+  private sight: Sight = ALL_SEEN;
   private since = 0;
   private unsubscribe = (): void => {};
 
@@ -31,7 +32,7 @@ export class MoveReach {
     if (!sight.explored(tx, ty)) return spots;
     // Water, cliffs and peaks: soldiers would only go to their edge. Beside a building is where one is sent to it.
     if (world.walkClass(tx, ty) === WalkClass.Blocked && !world.objectAt(tx, ty)) return [];
-    this.refresh(world);
+    this.refresh(world, sight);
     return spots.filter((spot) => {
       const unit = world.unitById(spot.unitId);
       return unit !== undefined && this.canReach(world, unit, spot, sight);
@@ -52,14 +53,15 @@ export class MoveReach {
     return map.has(spot.tx, spot.ty);
   }
 
-  /** Forgets the maps when the world is another one, something was built or fell, or they have grown old. */
-  private refresh(world: World): void {
+  /** Forgets the maps when the world is another one, something the player knows of was built or fell, or they have grown old. */
+  private refresh(world: World, sight: Sight): void {
+    this.sight = sight;
     if (world !== this.world) {
       this.unsubscribe();
       this.world = world;
       this.maps = [];
       this.unsubscribe = world.onChange(({ type, object }) => {
-        if (object.owner !== undefined && type !== 'repaired') this.maps = [];
+        if (object.owner !== undefined && type !== 'repaired' && this.sight.knows(object)) this.maps = [];
       });
     }
     if (world.tickCount - this.since < KEEP_TICKS && this.maps.length > 0) return;
