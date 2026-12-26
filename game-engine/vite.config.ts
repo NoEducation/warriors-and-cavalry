@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { defineConfig, type ProxyOptions } from 'vite';
-import { glslPlugin } from './glsl-plugin';
+import { glslPlugin } from './glsl-plugin.ts';
 
 /**
  * The dev-server proxy that forwards `/hubs` (the server's SignalR hubs, WebSockets included) to the game server, so
@@ -17,7 +17,7 @@ export function hubProxy(serverUrl: string | undefined): Record<string, ProxyOpt
  * changes, or `dev` without git (docs/multiplayer-protocol.md, *Builds*).
  */
 export function buildId(): string {
-  const git = (args: string): string => execSync(`git ${args}`, { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  const git = (args: string): string => execSync(`git ${args}`, { cwd: import.meta.dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
   try {
     const commit = git('rev-parse --short HEAD');
     return git('status --porcelain -- .') === '' ? commit : `${commit}-dirty`;
