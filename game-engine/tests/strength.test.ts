@@ -13,6 +13,16 @@ describe('strength', () => {
     expect(strengthOf([spear, archer])).toBe(74);
   });
 
+  it('counts a strike for what it does to the foes on average', () => {
+    const world = warWorld();
+    const spear = world.spawnUnit(0, UnitKind.Spearman, 30, 30);
+    const rider = world.spawnUnit(1, UnitKind.LightCavalry, 40, 30);
+    const knight = world.spawnUnit(1, UnitKind.Knight, 41, 30);
+    expect(strengthOf([spear], [rider])).toBe(120);
+    expect(strengthOf([spear], [knight])).toBe(30);
+    expect(strengthOf([spear], [rider, knight])).toBe(75);
+  });
+
   it('is 0 for no units', () => {
     expect(strengthOf([])).toBe(0);
   });

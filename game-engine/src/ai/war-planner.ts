@@ -88,7 +88,7 @@ export class WarPlanner {
     const walkers = free.filter((s) => needsRally(s, rally)).map((s) => s.id);
     if (walkers.length > 0) commands.push({ type: 'orderMove', unitIds: walkers, tx: rally.tx, ty: rally.ty });
     const since = snapshot.tick - (this.lastAttackTick ?? profile.firstAttackTick);
-    const strong = strengthOf(gathered) * 10 >= strengthOf(snapshot.enemyUnits) * profile.attackMarginTenths;
+    const strong = strengthOf(gathered, snapshot.enemyUnits) * 10 >= strengthOf(snapshot.enemyUnits, gathered) * profile.attackMarginTenths;
     const capacity = this.armyProfile(profile, snapshot.keep?.upgraded).wantedArmy - profile.homeGuard - this.posted.size;
     const desired = Math.max(profile.attackMinSoldiers + this.growth, this.lastSize + AI_CONFIG.waveGrowth);
     const goal = Math.max(profile.attackMinSoldiers, Math.min(capacity, desired));
