@@ -34,6 +34,14 @@ export const PORTRAITS = {
   peasant: relief(cloak('#dea755', '#764122') + face +
     path('M7 15L13 5 29 3 39 15Z', '#ce8d30') + rect(10, 11, 26, 4, '#8a3c18') +
     path('M0 15L24 13 47 15 43 18H4Z', '#ffdb82')),
+  // The player: a bearded lord in a red cloak with an ermine collar, crowned.
+  lord: relief(cloak('#d0442c', '#6e1717') +
+    path('M9 14L12 32 17 36 31 36 36 32 39 14Z', '#6e4629') + face +
+    path('M14 24L24 28 34 24 31 35 24 41 17 35Z', '#6e4629') + path('M19 29H29L27 31H21Z', '#b56837') +
+    path('M4 40L13 32 24 42 35 32 44 40 40 45 24 48 8 45Z', C.parchment) +
+    [[12, 38], [18, 43], [30, 43], [36, 38]].map(([x, y]) => rect(x, y, 2, 3, C.dark)).join('') +
+    path('M8 15L6 1 15 8 24 -2 33 8 42 1 40 15Z', '#d9952c') + path('M8 15L6 1 15 8 24 -2V15Z', '#ffdb87') +
+    rect(8, 12, 32, 4, C.gold) + disc(24, 11, 2.5, '#d0442c') + disc(14, 13, 1.5, '#577fbe') + disc(34, 13, 1.5, '#577fbe')),
   soldier: relief(guard),
   spearman: relief(guard + shield + line(42, 45, 42, 8, 3, C.ring) +
     path('M42 0L47 12 42 15 37 12Z', '#f5f0d9') + path('M42 0L47 12 42 15Z', '#8494ae')),

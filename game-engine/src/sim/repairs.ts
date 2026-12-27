@@ -19,17 +19,17 @@ export function repairCost(kind: ObjectKind, { current, max }: HitPoints): Resou
 
 export class Repairs {
   /** Repairs of the buildings `parts` follow. Create once per world. */
-  public constructor(private readonly parts: Pick<ObjectFollowers, 'index' | 'realms' | 'structures' | 'army' | 'listeners'>) {}
+  public constructor(private readonly parts: Pick<ObjectFollowers, 'index' | 'realms' | 'structures' | 'army' | 'listeners' | 'match'>) {}
 
   /** Whether `slot` may repair building `objectId` now, and for how much; does not look at its resources. */
   public check(objectId: number, slot: Owner): RepairCheck | CommandFailure {
-    const { index, structures, army } = this.parts;
+    const { index, structures, army, match } = this.parts;
     const object = index.objectById(objectId);
     if (!object) return { ok: false, reason: 'UnknownObject' };
     if (object.owner !== slot) return { ok: false, reason: 'NotYours' };
     const hitPoints = structures.hitPoints(objectId);
     if (!hitPoints || hitPoints.current >= hitPoints.max) return { ok: false, reason: 'NotDamaged' };
-    if (enemyNearby(army.units(), Footprint.of(object.kind, object.tx, object.ty), slot)) return { ok: false, reason: 'EnemyNearby' };
+    if (enemyNearby(army.units(), Footprint.of(object.kind, object.tx, object.ty), slot, match.allied)) return { ok: false, reason: 'EnemyNearby' };
     return { ok: true, cost: repairCost(object.kind, hitPoints) };
   }
 

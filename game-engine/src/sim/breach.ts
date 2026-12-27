@@ -22,21 +22,21 @@ export class Breach {
   }
 
   /**
-   * The id of the first building on the way from `unit` to the building at `goal` if no building of another owner
-   * stood (terrain and `owner`'s own buildings that cannot be walked through still stop it), not counting `goalId`
-   * itself; null when it is cut off or no other building is in the way. Never one of `owner`'s buildings.
+   * The id of the first building on the way from `unit` to the building at `goal` if no enemy building
+   * stood (terrain and buildings of `owner`'s own team that cannot be walked through still stop it), not counting `goalId`
+   * itself; null when it is cut off or no other building is in the way. Never one of `owner`'s or an ally's.
    */
   public find(unit: Unit, goal: TargetPlace, goalId: number, owner: Owner): number | null {
     const classes: WalkClassOf = (tx, ty) => {
       const c = this.throughBuildings(tx, ty);
-      if (c === WalkClass.Blocked || this.world.objectAt(tx, ty)?.owner !== owner) return c;
+      if (c === WalkClass.Blocked || !this.world.allied(this.world.objectAt(tx, ty)?.owner, owner)) return c;
       return isGroundLevel(this.world.walkClass(tx, ty)) ? c : WalkClass.Blocked;
     };
     const path = this.walker.findPath({ tx: unit.nextTx, ty: unit.nextTy }, footprintTiles(goal), classes, WalkMode.Ground);
     if (!path) return null;
     for (const { tx, ty } of path) {
       const object = this.world.objectAt(tx, ty);
-      if (!object || object.owner === owner || !this.world.isAttackable(object.id)) continue;
+      if (!object || this.world.allied(object.owner, owner) || !this.world.isAttackable(object.id)) continue;
       return object.id === goalId ? null : object.id;
     }
     return null;

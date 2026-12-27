@@ -58,6 +58,7 @@ export type IconName =
   | 'map'
   | 'dice'
   | 'crest'
+  | 'lord'
   | 'speaker'
   | 'stanceAggressive'
   | 'stanceDefensive'

@@ -31,11 +31,11 @@ describe('POPULATION_CONFIG fear', () => {
 
 describe('SpawnFear', () => {
   it('is calm at first', () => {
-    expect(new SpawnFear(0).blocks(SPAWN, NONE)).toBe(false);
+    expect(new SpawnFear(0, (a, b) => a === b).blocks(SPAWN, NONE)).toBe(false);
   });
 
   it('blocks while a living enemy stands within fearRadius of the spawn tile', () => {
-    const fear = new SpawnFear(0);
+    const fear = new SpawnFear(0, (a, b) => a === b);
     const r = POPULATION_CONFIG.fearRadius;
     expect(fear.blocks(SPAWN, [unit(1, SPAWN.tx + r, SPAWN.ty - r)])).toBe(true);
     expect(fear.blocks(SPAWN, [unit(255, SPAWN.tx, SPAWN.ty + 1)])).toBe(true);

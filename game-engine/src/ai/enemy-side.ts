@@ -1,5 +1,6 @@
 // Which side of the computer's castle faces its enemy: the compass side pointing most toward the enemy Keep.
 import type { Facing } from '../sim/facing';
+import type { HomeArea } from '../sim/home-area';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
 import { enemiesOf } from './enemies-of';
@@ -38,10 +39,14 @@ export function enemySide(world: World, snapshot: RealmSnapshot): Facing {
   return best;
 }
 
-/** The enemy Keep's centre, else the centre of the first enemy's home area; null without an enemy. */
+/** The enemy Keep's centre, else the centre of the nearest enemy's home area; null without an enemy. */
 function enemyCentre(world: World, snapshot: RealmSnapshot): TileCoord | null {
   if (snapshot.enemyKeep !== null) return centreOf(snapshot.enemyKeep);
   const enemies = enemiesOf(world, snapshot.slot);
-  const area = world.homeAreas.find((home) => enemies.includes(home.slot));
-  return area === undefined ? null : { tx: area.cx, ty: area.cy };
+  const own = world.homeAreas.find((home) => home.slot === snapshot.slot);
+  const gap = (area: HomeArea): number => (own ? (area.cx - own.cx) ** 2 + (area.cy - own.cy) ** 2 : 0);
+  const areas = world.homeAreas.filter((home) => enemies.includes(home.slot));
+  if (areas.length === 0) return null;
+  const area = areas.reduce((best, each) => (gap(each) < gap(best) ? each : best));
+  return { tx: area.cx, ty: area.cy };
 }

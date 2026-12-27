@@ -37,9 +37,9 @@ describe('one keep each, and winning and losing', () => {
 
   it('demolishing your keep after the opening puts you out', () => {
     const world = warWorld();
-    expect(world.outcome).toEqual({ phase: 'playing', winner: null, out: [] });
+    expect(world.outcome).toEqual({ phase: 'playing', winners: [], out: [], beaten: [] });
     expect(world.apply({ type: 'demolish', objectId: keepOf(world) }).ok).toBe(true);
-    expect(world.outcome).toEqual({ phase: 'ended', winner: 1, out: [0] });
+    expect(world.outcome).toEqual({ phase: 'ended', winners: [1], out: [0], beaten: [0] });
   });
 
   it('a keep destroyed by enemy soldiers ends the match', () => {
@@ -48,20 +48,20 @@ describe('one keep each, and winning and losing', () => {
     const ids = [18, 19, 20, 21, 22, 23].map((tx) => world.spawnUnit(1, UnitKind.Spearman, tx, 17).id);
     expect(world.apply({ type: 'orderAttack', unitIds: ids, targetObjectId: keep }, 1).ok).toBe(true);
     runUntil(world, () => world.objectById(keep) === undefined, 2000);
-    expect(world.outcome).toEqual({ phase: 'ended', winner: 1, out: [0] });
+    expect(world.outcome).toEqual({ phase: 'ended', winners: [1], out: [0], beaten: [0] });
   });
 
   it('an opening that runs out puts that slot out', () => {
     const world = matchWorld(warSetup(50));
     openSlot(world, 1);
     run(world, 60);
-    expect(world.outcome).toEqual({ phase: 'ended', winner: 1, out: [0] });
+    expect(world.outcome).toEqual({ phase: 'ended', winners: [1], out: [0], beaten: [0] });
   });
 
   it('both openings running out on one tick is a draw', () => {
     const world = matchWorld(warSetup(50));
     run(world, 60);
-    expect(world.outcome).toEqual({ phase: 'ended', winner: null, out: [0, 1] });
+    expect(world.outcome).toEqual({ phase: 'ended', winners: [], out: [0, 1], beaten: [0, 1] });
   });
 
   it('after the end every command fails with GameOver', () => {
@@ -88,7 +88,7 @@ describe('one keep each, and winning and losing', () => {
     const world = playingWorld();
     expect(world.isWar).toBe(false);
     expect(world.apply({ type: 'demolish', objectId: keepOf(world) }).ok).toBe(true);
-    expect(world.outcome).toEqual({ phase: 'playing', winner: null, out: [] });
+    expect(world.outcome).toEqual({ phase: 'playing', winners: [], out: [], beaten: [] });
     expect(world.raids.keepFallen).toBe(false);
     expect(warWorld().isWar).toBe(true);
   });

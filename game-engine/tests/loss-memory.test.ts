@@ -7,7 +7,8 @@ import { ObjectKind } from '../src/sim/object-kind';
 function huts(tick: number, count: number): RealmSnapshot {
   const counts = new Map<ObjectKind, number>(count > 0 ? [[ObjectKind.WoodcutterHut, count]] : []);
   return {
-    slot: 1, tick, keep: null, counts, buildings: [], soldiers: [], enemyUnits: [], enemyBuildings: [], enemyKeep: null,
+    slot: 1, tick, keep: null, counts, buildings: [], soldiers: [], enemyUnits: [],
+  rivalUnits: [], enemyBuildings: [], enemyKeep: null,
   };
 }
 

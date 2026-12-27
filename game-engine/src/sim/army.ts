@@ -152,6 +152,11 @@ export class Army {
     return unit;
   }
 
+  /** Takes every soldier of `owner` off the map, not counted as losses. Call when its castle has fallen and the match goes on. */
+  public disband(owner: Owner): void {
+    for (const unit of this.byId.values()) if (unit.owner === owner) this.byId.delete(unit.id);
+  }
+
   /** Raises `owner`'s living soldiers of `kind` to `level`. Call when a technology is finished. */
   public improve(kind: UnitKind, level: number, owner: Owner): void {
     for (const unit of this.byId.values()) if (unit.owner === owner && unit.kind === kind && unit.alive) unit.improve(level, unit.skills);

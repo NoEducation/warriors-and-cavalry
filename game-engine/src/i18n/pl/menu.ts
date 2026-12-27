@@ -19,6 +19,25 @@ export const menu: Messages['menu'] = {
     connected: (pingMs: number): string => `Serwer połączony · ${pingMs} ms`,
     offline: 'Serwer nie działa: gra online niedostępna',
   },
+  lobby: {
+    map: 'Mapa z miejscami na zamki',
+    drawing: 'Rysowanie mapy…',
+    notDrawn: 'Nie udało się narysować mapy. Nadal możesz rozpocząć grę.',
+    players: 'Gracze',
+    level: 'Poziom',
+    team: 'Drużyna',
+    teamOf: (team: number): string => `Drużyna ${team}`,
+    you: 'Ty',
+    computer: (number: number): string => `Komputer ${number}`,
+    add: '+ Dodaj komputer',
+    remove: (number: number): string => `Usuń komputer ${number}`,
+    free: 'Wolne',
+    siteOf: (site: number, who: string): string => `Miejsce na zamek ${site}: ${who}`,
+    tip: (name: string, you: boolean): string =>
+      you ? 'Kliknij miejsce na zamek na mapie, aby tam zacząć.' : `Kliknij miejsce na zamek na mapie, aby umieścić tam gracza ${name}.`,
+    tooFewPlayers: 'Dodaj komputer, z którym zagrasz.',
+    oneTeam: 'Wszyscy są w jednej drużynie. Przenieś kogoś do innej.',
+  },
   setup: {
     openingTime: 'Czas na wzniesienie zamku',
     peacefulHints: {

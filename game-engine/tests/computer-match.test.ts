@@ -53,7 +53,7 @@ describe('a match against the computer', () => {
   it('plays the same way twice from the same world and level', () => {
     const checksums = [0, 1].map(() => {
       const world = aiWorld();
-      runSeats(world, new ComputerSeats(world, 'medium', false), new LocalInbox(), 6000);
+      runSeats(world, new ComputerSeats(world, [{ slot: 1, level: 'medium' }]), new LocalInbox(), 6000);
       expect([...world.objects()].filter((o) => o.owner === 1).length).toBeGreaterThan(3); // more than its opening
       return worldChecksum(world);
     });
@@ -64,16 +64,16 @@ describe('a match against the computer', () => {
     // On the first map no Quarry fits anywhere, so the computer gives the step up and remembers that; the next map
     // has quarry ground, where a computer still holding that memory would play differently.
     const first = aiWorld({ quarryGround: false });
-    runSeats(first, new ComputerSeats(first, 'medium', false), new LocalInbox(), 3000);
+    runSeats(first, new ComputerSeats(first, [{ slot: 1, level: 'medium' }]), new LocalInbox(), 3000);
     const playedLog = (world: World, seats: ComputerSeats): readonly LoggedCommand[] => {
       const inbox = new LocalInbox();
       runSeats(world, seats, inbox, 3000);
       return inbox.log;
     };
     const second = aiWorld(); // "New map": Game makes new seats for the new world
-    const afterNewMap = playedLog(second, new ComputerSeats(second, 'medium', false));
+    const afterNewMap = playedLog(second, new ComputerSeats(second, [{ slot: 1, level: 'medium' }]));
     const untouched = aiWorld();
-    const neverPlayed = playedLog(untouched, new ComputerSeats(untouched, 'medium', false));
+    const neverPlayed = playedLog(untouched, new ComputerSeats(untouched, [{ slot: 1, level: 'medium' }]));
     expect(neverPlayed.length).toBeGreaterThan(0);
     expect(afterNewMap).toEqual(neverPlayed);
   }, 60_000);

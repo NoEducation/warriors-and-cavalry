@@ -179,7 +179,7 @@ export class World {
   }
 
   /**
-   * Advances the world by one simulation tick: the openings' countdowns, every realm's research, then realm by realm in slot order its
+   * Advances the world by one simulation tick: what a castle that fell last tick leaves behind is cleared away, the openings' countdowns, every realm's research, then realm by realm in slot order its
    * peasants, then its production, whose batches the workers pick up (the trees woodcutters finished a round on give
    * it up, the last round fells them into stumps), then stumps whose time is up are cleared away, then the army:
    * training, raids and every unit's fighting, then the holds on Gates and Towers (a held one changes owner), then
@@ -187,6 +187,7 @@ export class World {
    */
   public tick(): void {
     this.ticks++;
+    for (const slot of this.match.takeFallen()) this.clearFallen(slot);
     this.match.tick();
     this.researches.tick();
     this.realms.tick((felled) => this.felling.chop(felled));
@@ -202,9 +203,19 @@ export class World {
     this.match.settle();
   }
 
-  /** True for a war match: no raids, the slots fight each other until one is left. Render, UI and game read it. */
+  /** True for a war match: no raids, the teams fight each other until one is left. Render, UI and game read it. */
   public get isWar(): boolean {
     return this.match.isWar;
+  }
+
+  /** True when `a` and `b` are the same owner or on one team: they never fight, and pass each other's gates. */
+  public allied(a: Owner | undefined, b: Owner | undefined): boolean {
+    return this.match.teams.allied(a, b);
+  }
+
+  /** The team of `slot`; undefined for the raiders and slots that are not playing. */
+  public teamOf(slot: Owner): number | undefined {
+    return this.match.teams.of(slot);
   }
 
   /** How a war match stands; always playing outside one. */
@@ -352,10 +363,13 @@ export class World {
     return this.realms.ownerOf(this.objectById(objectId))?.production.progress(objectId) ?? null;
   }
 
-  /** A local session stops even if computer opponents remain. Online peers still tick together. */
+  /**
+   * True when the match is over for the home player: a local session then stops even if computer opponents remain, but
+   * goes on while an ally still fights. Online peers still tick together.
+   */
   public get finished(): boolean {
     if (!this.isWar) return this.army.keepFallen || this.opening?.phase === 'lost';
-    return this.outcome.phase === 'ended' || this.outcome.out.includes(this.homeSlot);
+    return this.outcome.phase === 'ended' || this.outcome.beaten.includes(this.homeSlot);
   }
 
   /** Home realm arrival clock for the HUD. */
@@ -454,6 +468,12 @@ export class World {
    */
   public applyAdmin(command: AdminCommand, slot: number = this.homeSlot): AdminResult {
     return this.finished ? { ok: false, reason: 'GameOver' } : this.admin.apply(command, slot);
+  }
+
+  /** `slot`'s castle fell and the others play on: its soldiers scatter, and its buildings collapse with their workers. */
+  private clearFallen(slot: number): void {
+    this.army.disband(slot);
+    this.lifecycle.raze(slot);
   }
 
   /** `apply` before the match settles. */

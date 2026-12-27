@@ -95,7 +95,7 @@ export class SoundCues {
     for (const change of this.changes) this.noticeChange(change, out);
     if (world.raids.wave > this.wave) out.push({ cue: SoundCue.RaidHorn, at: null, delaySeconds: 0 });
     if (!this.ended && world.outcome.phase === 'ended') {
-      const won = world.outcome.winner === world.homeSlot;
+      const won = world.outcome.winners.includes(world.homeSlot);
       out.push({ cue: won ? SoundCue.Victory : SoundCue.Defeat, at: null, delaySeconds: 0 });
     }
   }

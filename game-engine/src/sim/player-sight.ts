@@ -1,4 +1,4 @@
-// The home player's fog of war: where their units, workers and buildings look, what they have explored, and the
+// The home player's fog of war: where their and their allies' units, workers and buildings look, what they have explored, and the
 // buildings of others as they last saw them. It only reads the world, which never asks it: no rule depends on it.
 import { darknessAt } from './daylight';
 import { Footprint } from './footprint';
@@ -12,19 +12,20 @@ import type { World } from './world';
 
 export class PlayerSight implements Sight {
   private readonly tiles: SightMap;
-  private readonly home: Owner;
+  /** Whether an owner is the home player or an ally, who share what they see. */
+  private readonly ours: (owner: Owner | undefined) => boolean;
   private readonly remembered = new Map<number, MapObject>();
   private revealed: boolean;
   private lookTick = -1;
   private changes = 0;
 
-  /** The view of `world`'s home player, who has looked around once. Without a home area everything is in sight. */
+  /** The view of `world`'s home player and their allies, who has looked around once. Without a home area everything is in sight. */
   public constructor(world: World) {
     this.tiles = new SightMap(world.map.width, world.map.height);
-    this.home = world.homeSlot;
-    const area = world.homeAreas.find((each) => each.slot === world.homeSlot);
-    this.revealed = area === undefined;
-    if (area) this.tiles.look(area.cx, area.cy, area.radius + SIGHT_CONFIG.homeMargin, world.tickCount);
+    this.ours = (owner) => world.allied(owner, world.homeSlot);
+    const areas = world.homeAreas.filter((each) => this.ours(each.slot));
+    this.revealed = areas.length === 0;
+    for (const area of areas) this.tiles.look(area.cx, area.cy, area.radius + SIGHT_CONFIG.homeMargin, world.tickCount);
     this.refresh(world);
   }
 
@@ -65,17 +66,17 @@ export class PlayerSight implements Sight {
   }
 
   public seesFigure(owner: Owner | undefined, x: number, y: number): boolean {
-    return owner === this.home || this.sees(x, y);
+    return this.ours(owner) || this.sees(x, y);
   }
 
   public seesObject(object: MapObject): boolean {
-    if (this.revealed || object.owner === this.home) return true;
+    if (this.revealed || this.ours(object.owner)) return true;
     for (const { tx, ty } of Footprint.of(object.kind, object.tx, object.ty).tiles()) if (this.sees(tx, ty)) return true;
     return false;
   }
 
   public knows(object: MapObject): boolean {
-    return object.owner === this.home || this.remembered.has(object.id);
+    return this.ours(object.owner) || this.remembered.has(object.id);
   }
 
   /** The buildings the player knows of, as last seen: some may be gone or changed by now. For the minimap. */
@@ -87,18 +88,17 @@ export class PlayerSight implements Sight {
     const c = SIGHT_CONFIG;
     const share = 1 - (1 - c.nightShare) * darknessAt(now);
     const reach = (radius: number): number => Math.floor(radius * share + 0.5);
-    if (world.opening?.phase === 'opening') {
-      const area = world.homeAreas.find((each) => each.slot === this.home);
-      if (area) this.tiles.look(area.cx, area.cy, area.radius + SIGHT_CONFIG.homeMargin, now);
+    for (const area of world.homeAreas) {
+      if (this.ours(area.slot) && world.openingOf(area.slot)?.phase === 'opening') this.tiles.look(area.cx, area.cy, area.radius + SIGHT_CONFIG.homeMargin, now);
     }
     for (const unit of world.units()) {
-      if (unit.owner === this.home) this.tiles.look(unit.tx, unit.ty, reach(c.units[unit.kind] ?? c.unit), now);
+      if (this.ours(unit.owner)) this.tiles.look(unit.tx, unit.ty, reach(c.units[unit.kind] ?? c.unit), now);
     }
     for (const peasant of world.peasants()) {
-      if (peasant.owner === this.home) this.tiles.look(peasant.tx, peasant.ty, reach(c.worker), now);
+      if (this.ours(peasant.owner)) this.tiles.look(peasant.tx, peasant.ty, reach(c.worker), now);
     }
     for (const object of world.objects()) {
-      if (object.owner !== this.home) continue;
+      if (!this.ours(object.owner)) continue;
       const { width, height } = OBJECT_KINDS[object.kind];
       const radius = c.buildings[object.kind] ?? c.building;
       this.tiles.look(object.tx + Math.floor(width / 2), object.ty + Math.floor(height / 2), reach(radius), now);

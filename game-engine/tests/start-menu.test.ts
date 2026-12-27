@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { menuEntries, type GameType } from '../src/game/game-type';
+import { menuEntries, type GameType, usualSeats } from '../src/game/game-type';
 import type { Language } from '../src/i18n/language';
 import { EN, PL } from '../src/i18n/messages';
 import { Translator } from '../src/i18n/translator';
@@ -22,6 +22,9 @@ const entry = (value: string): FakeElement => {
 };
 const seedField = (): FakeElement => all('input').filter((e) => e.inputMode === 'numeric').at(-1)!;
 const dice = (): FakeElement => all('button').find((e) => e.className === 'dice')!;
+/** The lobby row `button` is in. */
+const lobbyRow = (button: FakeElement): number =>
+  all('li').findIndex((row) => row.children.some((part) => part.children.includes(button)));
 const panel = (name: string): FakeElement | undefined =>
   all('form').find((e) => e.className.startsWith(name) && !e.removed);
 const press = (text: string): void => {
@@ -54,6 +57,8 @@ function menu(translator: Translator, extra: Extra = {}): Built {
     randomSeed: () => 99,
     entries: menuEntries(extra.online ?? true),
     initialLevel: extra.level ?? 'medium',
+    seats: (level) => usualSeats('computer', level),
+    charts: () => {},
     focused: extra.focused ?? 'computer',
     openSetup: extra.openSetup ?? null,
     onStart: (type, choice) => started.push([type, choice]),
@@ -120,14 +125,14 @@ describe('StartMenu', () => {
     entry(mode).dispatchEvent(new Event('click'));
     expect(panel('setup-panel')).toBeDefined();
     press(EN.menu.setup.start);
-    expect(started).toEqual([[mode, { seed: 7, level: 'medium' }]]);
+    expect(started).toMatchObject([[mode, { seed: 7, level: 'medium' }]]);
   });
 
   it('switches modes from the sidebar and keeps edits in a single settings panel', () => {
     const { started } = menu(new Translator('en'), { openSetup: 'computer' });
     expect(entry('computer').attributes['aria-current']).toBe('true');
     seedField().value = '123';
-    press(EN.menu.setup.levels.hard);
+    all('button').find((e) => e.textContent === EN.menu.setup.levels.hard && lobbyRow(e) === 1)!.dispatchEvent(new Event('click'));
     entry('raiders').dispatchEvent(new Event('click'));
     expect(entry('computer').attributes['aria-current']).toBe('false');
     expect(entry('raiders').attributes['aria-current']).toBe('true');
@@ -143,7 +148,7 @@ describe('StartMenu', () => {
     expect(panel('setup-panel')).toBeDefined();
     expect(root.hidden).toBe(false);
     press(EN.menu.setup.start);
-    expect(started).toEqual([['computer', { seed: 7, level: 'medium' }]]);
+    expect(started).toEqual([['computer', { seed: 7, level: 'medium', seats: usualSeats('computer', 'medium') }]]);
     expect(root.hidden).toBe(true);
   });
 
@@ -166,7 +171,7 @@ describe('StartMenu', () => {
     submit(entry('computer'));
     expect(seedField().value).toBe('55');
     press(EN.menu.setup.start);
-    expect(started).toEqual([['computer', { seed: 55, level: 'hard' }]]);
+    expect(started).toEqual([['computer', { seed: 55, level: 'hard', seats: usualSeats('computer', 'hard') }]]);
   });
 
   it('a link opens the setup', () => {

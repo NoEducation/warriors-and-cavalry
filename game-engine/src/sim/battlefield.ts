@@ -108,6 +108,11 @@ export class Battlefield {
     return this.world.objectById(id)?.owner;
   }
 
+  /** True when `a` and `b` are the same owner or on one team; see `Teams.allied`. */
+  public allied(a: Owner | undefined, b: Owner | undefined): boolean {
+    return this.world.allied(a, b);
+  }
+
   /** How far `unit` strikes at `place` standing on tile (tx, ty): more for a shooter the higher it is above it. */
   public reachAt(unit: Unit, tx: number, ty: number, place: TargetPlace): number {
     if (place.building && unit.kind !== UnitKind.Catapult) return 1;
@@ -150,7 +155,7 @@ export class Battlefield {
 
   /**
    * The nearest enemy `unit` may strike within `range` tiles (by default its sight; `'reach'` for only those in its
-   * reach from where it stands): units of any other owner, then (with `peasants`) workers of any other owner; ties go
+   * reach from where it stands): units of any other side, then (with `peasants`) workers of any other side; ties go
    * to units, then to the lowest id. Its ignored target is skipped. With `around` (and a range in tiles), only those
    * within that range of `around` too.
    */
@@ -160,14 +165,14 @@ export class Battlefield {
     let best: UnitTarget | null = null;
     let bestDistance = (inReach ? maxReach(unit.kind, unit.level) : range) + 1;
     for (const other of this.units.values()) {
-      if (other.owner === unit.owner || !other.alive || other.id === unit.ignoreId) continue;
+      if (this.allied(other.owner, unit.owner) || !other.alive || other.id === unit.ignoreId) continue;
       if (around && !inReach && Math.max(Math.abs(other.tx - around.tx), Math.abs(other.ty - around.ty)) > range) continue;
       const d = this.closer(unit, other, bestDistance, inReach);
       if (d < bestDistance) [best, bestDistance] = [{ type: 'unit', id: other.id }, d];
     }
     if (!peasants) return best;
     for (const p of this.world.peasants()) {
-      if (p.hitPoints <= 0 || p.owner === unit.owner || p.id === unit.ignoreId) continue;
+      if (p.hitPoints <= 0 || this.allied(p.owner, unit.owner) || p.id === unit.ignoreId) continue;
       const d = this.closer(unit, p, bestDistance, inReach);
       if (d < bestDistance) [best, bestDistance] = [{ type: 'peasant', id: p.id }, d];
     }

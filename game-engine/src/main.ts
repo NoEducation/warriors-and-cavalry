@@ -12,6 +12,8 @@ import './ui/training.css';
 import './ui/technology.css';
 import './ui/action-menu.css';
 import './ui/admin-panel.css';
+import './ui/match-lobby.css';
+import './ui/match-roster.css';
 import { installMetalwork } from './ui/metalwork';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';

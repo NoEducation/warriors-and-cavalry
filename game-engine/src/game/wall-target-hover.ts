@@ -54,7 +54,7 @@ export class WallTargetHover {
 
   /** Shows what the soldiers `unitIds` would do at `tile` on top of `object`; false, showing nothing, when none of them can go up. */
   private show(world: World, object: MapObject, tile: TileCoord, unitIds: readonly number[]): boolean {
-    if (isPlayerSlot(object.owner) && object.owner !== world.homeSlot && world.buildingHitPoints(object.id)) {
+    if (isPlayerSlot(object.owner) && !world.allied(object.owner, world.homeSlot) && world.buildingHitPoints(object.id)) {
       this.highlight.showAttack(world, object);
       return true;
     }

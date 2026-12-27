@@ -52,8 +52,8 @@ export class KingdomEnd {
       this.from = { ...rig.focusPoint, distance: rig.viewDistance };
       const m = texts.messages.hud;
       const k = m.kingdom;
-      this.win = world.outcome.winner === world.homeSlot;
-      const draw = world.isWar && world.outcome.phase === 'ended' && world.outcome.winner === null;
+      this.win = world.outcome.winners.includes(world.homeSlot);
+      const draw = world.isWar && world.outcome.phase === 'ended' && world.outcome.winners.length === 0;
       d.className = 'kingdom-end intro ' + (this.win ? 'won' : 'lost');
       d.replaceChildren();
       d.oncancel = (e) => e.preventDefault();

@@ -7,14 +7,16 @@ import { footprintInside, footprintTouches, type HomeArea } from './home-area';
 import type { MapObject } from './map-object';
 import type { MatchSetup } from './match-setup';
 import { OBJECT_KINDS, type ObjectKind, type ObjectKindInfo } from './object-kind';
+import type { Allied } from './owner';
 import type { Opening, OpeningView } from './opening';
 import { NO_RESOURCES, type ResourceAmounts } from './resource-kind';
 import { SlotOpenings } from './slot-openings';
+import { Teams } from './teams';
 import { WarRules } from './war-rules';
 import type { CommandFailure, OutcomeView, PlacementFailure, WorldCommand } from './world-command';
 
 /** The outcome outside a war match: always playing. */
-const NO_OUTCOME: OutcomeView = Object.freeze({ phase: 'playing', winner: null, out: Object.freeze([]) });
+const NO_OUTCOME: OutcomeView = Object.freeze({ phase: 'playing', winners: Object.freeze([]), out: Object.freeze([]), beaten: Object.freeze([]) });
 
 /** Commands the opening refuses: everything but building and demolishing. */
 const NOT_IN_OPENING: readonly WorldCommand['type'][] = ['upgradeKeep', 'research', 'trainUnit', 'cancelTraining', 'orderMove', 'orderAttack', 'setStance'];
@@ -23,6 +25,8 @@ export class MatchRules {
   private readonly openings: SlotOpenings | null;
   /** The war rules; null outside a war match. */
   private readonly war: WarRules | null;
+  /** Who fights together. */
+  public readonly teams: Teams;
 
   /**
    * Rules for `setup`; null for a world without a match (tests, tools), where nothing is restricted. Throws a
@@ -30,11 +34,15 @@ export class MatchRules {
    */
   public constructor(private readonly setup: MatchSetup | null) {
     if (setup) checkMatchSetup(setup);
+    this.teams = new Teams(this.players, setup?.teams);
     this.openings = setup ? new SlotOpenings(setup.players, setup.openingTicks) : null;
-    this.war = setup && !setup.raids && setup.players.length >= 2 ? new WarRules(setup.players) : null;
+    this.war = setup && !setup.raids && setup.players.length >= 2 ? new WarRules(setup.players, this.teams) : null;
   }
 
-  /** True for a war match: no raids, two or more players fighting each other until one is left. */
+  /** See `Teams.allied`; bound, so it can be passed on. */
+  public readonly allied: Allied = (a, b) => this.teams.allied(a, b);
+
+  /** True for a war match: no raids, two or more players fighting each other until one team is left. */
   public get isWar(): boolean {
     return this.war !== null;
   }
@@ -44,7 +52,15 @@ export class MatchRules {
     return this.war?.view ?? NO_OUTCOME;
   }
 
-  /** Ends a war match once at most one slot is left. Call after every command and at the end of every tick. */
+  /**
+   * The slots whose castle fell since the last call while the match goes on without them, ascending. Call at the start
+   * of every world tick, to clear away what they leave behind.
+   */
+  public takeFallen(): readonly number[] {
+    return this.war?.takeFallen() ?? [];
+  }
+
+  /** Ends a war match once at most one team is left. Call after every command and at the end of every tick. */
   public settle(): void {
     this.war?.settle();
   }

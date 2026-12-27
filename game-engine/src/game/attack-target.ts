@@ -21,7 +21,7 @@ export function attackTargetAt(world: World, unitIds: readonly number[], tile: T
   const enemy = aimed ?? nearestEnemyUnit(world, tile, world.homeSlot, sight);
   const { tx, ty } = aimed ?? tile;
   const standing = world.objectAt(tx, ty);
-  const building = standing && sight.knows(standing) && isPlayerSlot(standing.owner) && standing.owner !== world.homeSlot && world.buildingHitPoints(standing.id) ? standing : null;
+  const building = standing && sight.knows(standing) && isPlayerSlot(standing.owner) && !world.allied(standing.owner, world.homeSlot) && world.buildingHitPoints(standing.id) ? standing : null;
   const direct = enemy !== null && enemy.tx === tx && enemy.ty === ty;
   if (building && (!direct || unitIds.some((id) => isEngine(world, id)))) return { building };
   return enemy ? { unit: enemy } : null;

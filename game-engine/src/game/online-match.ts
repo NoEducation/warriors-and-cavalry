@@ -95,7 +95,7 @@ export class OnlineMatch {
         const quit = online.leave(start.matchId).pipe(Effect.timeout('3 seconds'), Effect.ignore);
         Effect.runFork(Effect.andThen(quit, Effect.sync(backToMenu)));
       };
-      const game = new Game(self.elements, loaded, () => Effect.void, self.translator.scope(), 'medium', match, leave);
+      const game = new Game(self.elements, loaded, () => Effect.void, self.translator.scope(), match, leave);
       self.game = game;
       game.start();
       if (DEV_AIDS) {

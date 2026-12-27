@@ -97,7 +97,7 @@ export class PeasantLayer implements WorldLayer {
       this.pose,
     );
     if (this.finaleTime !== null && peasant.owner === world.homeSlot) {
-      if (world.outcome.winner === peasant.owner) {
+      if (world.outcome.winners.includes(peasant.owner)) {
         const cheer = Math.sin(this.finaleTime * 6 + peasant.id);
         this.pose.leftArm = this.pose.rightArm = 2.4 + 0.3 * cheer;
         this.pose.bob = Math.max(0, 0.16 * cheer);

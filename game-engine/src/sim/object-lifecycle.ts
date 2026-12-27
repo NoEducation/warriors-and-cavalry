@@ -61,7 +61,7 @@ export class ObjectLifecycle implements WallSite {
     if (this.shutsKeepDoor(kind, tx, ty)) return { ok: false, reason: 'BlocksKeepDoor' };
     // Last, so any other reason is told first. Not in the opening: an enemy on the start spot would keep the Keep from standing.
     if (match.openingOf(slot)?.phase === 'opening') return check;
-    return enemyNearby(army.units(), Footprint.of(kind, tx, ty), slot) ? { ok: false, reason: 'EnemyNearby' } : check;
+    return enemyNearby(army.units(), Footprint.of(kind, tx, ty), slot, match.allied) ? { ok: false, reason: 'EnemyNearby' } : check;
   }
 
   /** True when a building of `kind` at (tx, ty) would shut a Keep's door, or is a Keep whose door would open onto no walkable tile. */
@@ -117,7 +117,7 @@ export class ObjectLifecycle implements WallSite {
   public canRaiseWall(wall: MapObject, kind: WallKind, slot: Owner): PlacementCheck {
     if (!this.parts.realms.of(slot)?.research.canBuild(kind)) return { ok: false, reason: 'NotResearched' };
     const footprint = Footprint.of(wall.kind, wall.tx, wall.ty);
-    return enemyNearby(this.parts.army.units(), footprint, slot) ? { ok: false, reason: 'EnemyNearby' } : { ok: true };
+    return enemyNearby(this.parts.army.units(), footprint, slot, this.parts.match.allied) ? { ok: false, reason: 'EnemyNearby' } : { ok: true };
   }
 
   /**
@@ -182,6 +182,12 @@ export class ObjectLifecycle implements WallSite {
     match.added(next);
     listeners.notify({ type: 'captured', object: next });
     return next;
+  }
+
+  /** Every building of `slot` collapses, newest first, without a refund; its workers go with them. Call from `World.tick` only. */
+  public raze(slot: Owner): void {
+    const standing = [...this.parts.index.objects()].filter((object) => object.owner === slot);
+    for (const object of standing.reverse()) this.remove(object);
   }
 
   /** Removes `object` without any rule or refund: a felled tree, a cleared stump, a wrecked building. Call from `World.tick` only. */

@@ -2,13 +2,16 @@
 import type { Messages, TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 import type { Level } from '../sim/level';
+import type { MatchSeat } from '../sim/match-seat';
 import { iconSvg, type IconName } from './icons';
 import { LevelSwitch } from './level-switch';
+import { SeedLine } from './seed-line';
 
-/** What the player chose: the map seed and the level. */
+/** What the player chose: the map seed, the level and, in a game with a lobby, who takes part. */
 export interface SetupChoice {
   readonly seed: number;
   readonly level: Level;
+  readonly seats?: readonly MatchSeat[];
 }
 
 /** What the setup screen needs: its words, the starting level and seed text, how to read seeds, and what the buttons do. */
@@ -31,7 +34,7 @@ export interface SetupPanelOptions {
 
 export class SetupPanel {
   private readonly form: HTMLFormElement;
-  private readonly input: HTMLInputElement;
+  private readonly seed: SeedLine;
   private readonly hint: HTMLDivElement;
   private readonly levels: LevelSwitch;
   private done = false;
@@ -56,7 +59,12 @@ export class SetupPanel {
     heading.innerHTML = iconSvg(options.icon ?? 'crest');
     texts.bind(heading.appendChild(document.createElement('h2')), options.title);
     this.levels = new LevelSwitch(this.form, texts, options.levelLabel, options.hints, options.level);
-    this.input = this.seedLine();
+    this.seed = new SeedLine(this.form, texts, {
+      text: options.seedText,
+      randomSeed: options.randomSeed,
+      onChange: () => this.setInvalid(false),
+      onEnter: () => this.start(),
+    });
     this.hint = this.form.appendChild(document.createElement('div'));
     this.hint.className = 'hint';
     const back = this.button(
@@ -91,43 +99,12 @@ export class SetupPanel {
     return button;
   }
 
-  /** The seed field and the dice that rolls it; returns the field. */
-  private seedLine(): HTMLInputElement {
-    const texts = this.options.texts;
-    const label = this.form.appendChild(document.createElement('label'));
-    label.className = 'seed-line';
-    label.innerHTML = iconSvg('map');
-    texts.bind(label.appendChild(document.createElement('span')), (m) => m.menu.mapSeed);
-    const input = label.appendChild(document.createElement('input'));
-    input.inputMode = 'numeric';
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    input.value = this.options.seedText;
-    input.addEventListener('input', () => this.setInvalid(false));
-    input.addEventListener('keydown', (event) => {
-      if ((event as KeyboardEvent).key !== 'Enter') return;
-      event.preventDefault();
-      this.start();
-    });
-    const dice = this.form.appendChild(document.createElement('button'));
-    dice.type = 'button';
-    dice.className = 'dice';
-    dice.innerHTML = iconSvg('dice');
-    texts.bindAttribute(dice, 'aria-label', (m) => m.menu.rollSeed);
-    texts.bindAttribute(dice, 'title', (m) => m.menu.rollSeed);
-    dice.addEventListener('click', () => {
-      input.value = String(this.options.randomSeed());
-      this.setInvalid(false);
-    });
-    return input;
-  }
-
   private start(): void {
     if (this.done) return;
-    const seed = this.options.parseSeed(this.input.value);
+    const seed = this.options.parseSeed(this.seed.text);
     if (seed === null) {
       this.setInvalid(true);
-      this.input.focus();
+      this.seed.focus();
       return;
     }
     this.done = true;
@@ -138,11 +115,11 @@ export class SetupPanel {
   public back(): void {
     if (this.done) return;
     this.done = true;
-    this.options.onBack(this.input.value, this.levels.value);
+    this.options.onBack(this.seed.text, this.levels.value);
   }
 
   private setInvalid(invalid: boolean): void {
-    this.input.classList.toggle('invalid', invalid);
+    this.seed.setInvalid(invalid);
     this.options.texts.bind(this.hint, (m) => (invalid ? m.menu.seedHint : ''));
   }
 }

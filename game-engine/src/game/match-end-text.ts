@@ -51,7 +51,7 @@ export function decidedEnd(outcome: OutcomeView, homeSlot: number): MatchEnd | n
   const banner = outcomeBanner(outcome, homeSlot);
   if (!banner) return null;
   if (banner.kind === 'victory') return { kind: 'decided', outcome: 'victory' };
-  return { kind: 'decided', outcome: outcome.phase === 'ended' && outcome.winner === null ? 'draw' : 'defeat' };
+  return { kind: 'decided', outcome: outcome.phase === 'ended' && outcome.winners.length === 0 ? 'draw' : 'defeat' };
 }
 
 function decidedText(outcome: 'victory' | 'defeat' | 'draw'): EndText {

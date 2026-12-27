@@ -22,7 +22,6 @@ import { TICKS_PER_SECOND } from '../sim/game-time';
 import type * as THREE from 'three';
 import type { UnitView } from '../sim/unit-view';
 import { PlayerSight } from '../sim/player-sight';
-import type { Level } from '../sim/level';
 import type { World } from '../sim/world';
 import type { OutcomeView } from '../sim/world-command';
 import { Hud } from '../ui/hud';
@@ -98,15 +97,14 @@ export class Game {
   /**
    * Builds the scene, HUD, resource bar, build bar and input, showing `first`; later maps come from `loadWorld`.
    * With `lockstep`, plays an online match: every command goes through its turns, ticks never pass its gate, pause and
-   * speed are fixed and "New map" does nothing. In a local war match the computer plays every other slot at
-   * `computerLevel` (unused online). Throws without WebGL.
+   * speed are fixed and "New map" does nothing. In a local war match the computer plays the
+   * slots each loaded world names. Throws without WebGL.
    */
   public constructor(
     elements: GameElements,
     first: LoadedWorld,
     private readonly loadWorld: WorldSource,
     private readonly texts: TextScope,
-    private readonly computerLevel: Level,
     private readonly lockstep: LockstepMatch | null = null,
     private readonly exit: () => void = backToStart,
   ) {
@@ -115,7 +113,7 @@ export class Game {
     this.world = first.world;
     this.sight = new PlayerSight(first.world);
     this.inbox = lockstep?.inbox ?? new LocalInbox();
-    this.seats = new ComputerSeats(this.world, computerLevel, lockstep !== null);
+    this.seats = new ComputerSeats(first.world, lockstep ? [] : first.computers);
     this.audio = elements.audio;
     this.hud = new Hud(hudRoot, texts, DEV_AIDS ? () => this.onNewMap() : null, elements.audio.sound);
     if (lockstep) this.joinLockstep(lockstep);
@@ -188,7 +186,7 @@ export class Game {
         this.world = loaded.world;
         this.sight = new PlayerSight(loaded.world);
         this.inbox.clear();
-        this.seats = new ComputerSeats(this.world, this.computerLevel, false);
+        this.seats = new ComputerSeats(loaded.world, loaded.computers);
         this.input.resetForNewMap();
         this.runner.reset();
         this.showWorld(loaded);
@@ -245,7 +243,7 @@ export class Game {
     this.worldView.showWorld(this.world, loaded.terrain, this.sight);
     this.fog?.dispose();
     this.fog = new FogOfWarPass(this.world.map, this.worldView.torchLights);
-    this.widgets.map.showWorld(this.world);
+    this.widgets.map.showWorld(this.world, loaded.computers);
     const own = this.world.homeAreas.find((area) => area.slot === this.world.homeSlot);
     if (own) this.rig.focusOn(own.cx + 0.5, own.cy + 0.5, CAMERA_CONFIG.homeAreaDistance);
     else this.rig.focusOn(this.world.map.width / 2, this.world.map.height / 2);

@@ -11,20 +11,20 @@ function banner(outcome: OutcomeView): { en: string; pl: string; kind: string } 
 
 describe('outcomeBanner', () => {
   it('victory for the winner', () => {
-    expect(banner({ phase: 'ended', winner: 0, out: [1] })).toEqual({
-      en: 'Victory! The rival keep has fallen',
-      pl: 'Zwycięstwo! Twierdza rywala upadła',
+    expect(banner({ phase: 'ended', winners: [0], out: [1], beaten: [1] })).toEqual({
+      en: 'Victory! No rival Keep still stands',
+      pl: 'Zwycięstwo! Nie stoi już żadna wroga Twierdza',
       kind: 'victory',
     });
   });
 
   it('defeat for a slot out', () => {
-    expect(banner({ phase: 'ended', winner: 1, out: [0] })).toEqual({ en: 'Defeat', pl: 'Porażka', kind: 'defeat' });
-    expect(banner({ phase: 'playing', winner: null, out: [0] })?.en).toBe('Defeat');
+    expect(banner({ phase: 'ended', winners: [1], out: [0], beaten: [0] })).toEqual({ en: 'Defeat', pl: 'Porażka', kind: 'defeat' });
+    expect(banner({ phase: 'playing', winners: [], out: [0], beaten: [0] })?.en).toBe('Defeat');
   });
 
   it('draw', () => {
-    expect(banner({ phase: 'ended', winner: null, out: [0, 1] })).toEqual({
+    expect(banner({ phase: 'ended', winners: [], out: [0, 1], beaten: [0, 1] })).toEqual({
       en: 'Draw: no castle stands',
       pl: 'Remis: nie stoi żaden zamek',
       kind: 'defeat',
@@ -32,7 +32,7 @@ describe('outcomeBanner', () => {
   });
 
   it('nothing while playing', () => {
-    expect(banner({ phase: 'playing', winner: null, out: [] })).toBeNull();
-    expect(banner({ phase: 'playing', winner: null, out: [2] })).toBeNull();
+    expect(banner({ phase: 'playing', winners: [], out: [], beaten: [] })).toBeNull();
+    expect(banner({ phase: 'playing', winners: [], out: [2], beaten: [2] })).toBeNull();
   });
 });

@@ -1,11 +1,13 @@
 // The start screen: the game's name, the menu (one entry per game type), the player and the chronicle, each in its own
-// corner. Pressing an entry opens its setup screen (level and map seed), or starts its game type at once when it has
+// corner. Pressing an entry opens its setup screen (level and map seed) or its lobby, or starts its game type at once when it has
 // none. Its text follows the player's language without being built again.
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 import type { Level } from '../sim/level';
+import type { MatchSeat } from '../sim/match-seat';
 import { SetupPanel, type SetupChoice } from './setup-panel';
 import { EntryList, type MenuEntry } from './entry-list';
+import { type ChartSource, MatchLobby } from './match-lobby';
 import type { LanguageChoice } from './language-switch';
 import type { SoundChoice } from './sound-control';
 import { menuChronicle, menuPlayer, menuTitle } from './menu-corners';
@@ -23,6 +25,10 @@ export interface StartMenuOptions<T extends string> {
   readonly entries: readonly MenuEntry<T>[];
   /** The level a setup screen shows first. */
   readonly initialLevel: Level;
+  /** The seats a lobby opens with, the computer playing at `level`. */
+  readonly seats: (level: Level) => readonly MatchSeat[];
+  /** Draws the lobby's maps. */
+  readonly charts: ChartSource;
   /** The entry with the keyboard focus at first; Enter on the menu opens its setup, or starts it when it has none. */
   readonly focused: T;
   /** The entry whose setup screen is open from the start (a link to it), or null for the main panel. */
@@ -43,10 +49,12 @@ export class StartMenu<T extends string> {
   private readonly serverStatus: HTMLDivElement;
   private readonly entries: EntryList<T>;
   private readonly texts: TextScope;
-  private setup: SetupPanel | null = null;
+  private setup: SetupPanel | MatchLobby | null = null;
   /** The seed text and level of the next setup screen: what the player left in the last one. */
   private seedText: string;
   private level: Level;
+  /** The seats the player left in the last lobby; null before the first. */
+  private seats: readonly MatchSeat[] | null = null;
 
   /** Builds the screen inside `root` and shows it, the focused entry focused. `root` should cover the window. */
   public constructor(
@@ -113,29 +121,29 @@ export class StartMenu<T extends string> {
     if (!setup) return;
     this.setup?.back();
     this.entries.markCurrent(entry.value);
-    const panel = new SetupPanel(this.root, {
+    const shared = {
       title: entry.label,
       icon: entry.icon,
-      levelLabel: setup.levelLabel,
-      hints: setup.hints,
-      level: this.level,
       seedText: this.seedText,
       parseSeed: this.options.parseSeed,
       randomSeed: this.options.randomSeed,
       texts: this.options.newScope(),
-      onStart: (choice) => {
+      onStart: (choice: SetupChoice): void => {
         this.hide();
         this.options.onStart(entry.value, choice);
       },
-      onBack: (seedText, level) => {
+      onBack: (seedText: string, level: Level, seats = this.seats): void => {
         this.seedText = seedText;
         this.level = level;
-        panel.remove();
+        this.seats = seats;
+        this.setup?.remove();
         this.setup = null;
         this.entries.markCurrent(null);
         this.entries.focus(entry.value);
       },
-    });
-    this.setup = panel;
+    };
+    this.setup = setup.lobby
+      ? new MatchLobby(this.root, { ...shared, seats: this.seats ?? this.options.seats(this.level), charts: this.options.charts })
+      : new SetupPanel(this.root, { ...shared, levelLabel: setup.levelLabel, hints: setup.hints, level: this.level });
   }
 }

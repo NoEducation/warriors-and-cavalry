@@ -45,21 +45,21 @@ describe('matchEndText', () => {
 
 describe('decidedEnd', () => {
   it('is null while the match plays', () => {
-    expect(decidedEnd({ phase: 'playing', winner: null, out: [] }, 0)).toBeNull();
+    expect(decidedEnd({ phase: 'playing', winners: [], out: [], beaten: [] }, 0)).toBeNull();
   });
 
   it('is a victory for the winner and a defeat for the other', () => {
-    const outcome = { phase: 'ended', winner: 1, out: [0] } as const;
+    const outcome = { phase: 'ended', winners: [1], out: [0], beaten: [0] } as const;
     expect(decidedEnd(outcome, 1)).toEqual({ kind: 'decided', outcome: 'victory' });
     expect(decidedEnd(outcome, 0)).toEqual({ kind: 'decided', outcome: 'defeat' });
   });
 
   it('is a defeat for a slot already out while others play on', () => {
-    expect(decidedEnd({ phase: 'playing', winner: null, out: [0] }, 0)).toEqual({ kind: 'decided', outcome: 'defeat' });
+    expect(decidedEnd({ phase: 'playing', winners: [], out: [0], beaten: [0] }, 0)).toEqual({ kind: 'decided', outcome: 'defeat' });
   });
 
   it('is a draw when no castle stands', () => {
-    expect(decidedEnd({ phase: 'ended', winner: null, out: [0, 1] }, 0)).toEqual({ kind: 'decided', outcome: 'draw' });
+    expect(decidedEnd({ phase: 'ended', winners: [], out: [0, 1], beaten: [0, 1] }, 0)).toEqual({ kind: 'decided', outcome: 'draw' });
   });
 });
 

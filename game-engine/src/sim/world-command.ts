@@ -26,11 +26,16 @@ export type PlacementFailure =
   | 'EnemyNearby'
   | 'GameOver';
 
-/** How a war match stands: playing, or ended with a winner (null for a draw); `out` lists the slots out, ascending. */
+/**
+ * How a war match stands. `out` lists the slots whose castle has fallen, `beaten` those whose whole team is out (nothing
+ * can win it for them any more), and `winners`, once ended, every slot of the winning team, a fallen ally included
+ * (none for a draw); all ascending.
+ */
 export interface OutcomeView {
   readonly phase: 'playing' | 'ended';
-  readonly winner: number | null;
+  readonly winners: readonly number[];
   readonly out: readonly number[];
+  readonly beaten: readonly number[];
 }
 
 export type PlacementCheck = { readonly ok: true } | { readonly ok: false; readonly reason: PlacementFailure };

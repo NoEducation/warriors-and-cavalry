@@ -2,6 +2,7 @@
 import type { MapObject } from '../sim/map-object';
 import { ObjectKind } from '../sim/object-kind';
 import { RAIDERS } from '../sim/owner';
+import type { TileCoord } from '../sim/tile-coord';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import { enemiesOf } from './enemies-of';
@@ -22,7 +23,9 @@ export interface RealmSnapshot {
   readonly enemyUnits: readonly UnitView[];
   /** Buildings of the enemies, ascending id. */
   readonly enemyBuildings: readonly MapObject[];
-  /** Lowest-id Keep of the first enemy that has one. */
+  /** The living units of the enemy it marches on, `enemyKeep`'s owner, plus raiders; all of `enemyUnits` without one. */
+  readonly rivalUnits: readonly UnitView[];
+  /** The enemy Keep nearest its own home (the lowest slot on a tie): the one it marches on. */
   readonly enemyKeep: MapObject | null;
 }
 
@@ -33,7 +36,7 @@ export function readRealm(world: World, slot: number): RealmSnapshot {
   const buildings: MapObject[] = [];
   const enemyBuildings: MapObject[] = [];
   let keep: MapObject | null = null;
-  const enemyKeeps = new Map<number, MapObject>();
+  const enemyKeeps: MapObject[] = [];
   for (const object of world.objects()) {
     if (object.owner === undefined) continue;
     if (object.owner === slot) {
@@ -42,7 +45,7 @@ export function readRealm(world: World, slot: number): RealmSnapshot {
       if (object.kind === ObjectKind.Keep && keep === null) keep = object;
     } else if (enemies.includes(object.owner)) {
       enemyBuildings.push(object);
-      if (object.kind === ObjectKind.Keep && !enemyKeeps.has(object.owner)) enemyKeeps.set(object.owner, object);
+      if (object.kind === ObjectKind.Keep) enemyKeeps.push(object);
     }
   }
   const soldiers: UnitView[] = [];
@@ -52,13 +55,20 @@ export function readRealm(world: World, slot: number): RealmSnapshot {
     if (unit.owner === slot) soldiers.push(unit);
     else if (unit.owner === RAIDERS || enemies.includes(unit.owner)) enemyUnits.push(unit);
   }
-  let enemyKeep: MapObject | null = null;
-  for (const enemy of enemies) {
-    const found = enemyKeeps.get(enemy);
-    if (found !== undefined) {
-      enemyKeep = found;
-      break;
-    }
+  const area = world.homeAreas.find((home) => home.slot === slot);
+  const home = area ? { tx: area.cx, ty: area.cy } : (keep ?? { tx: 0, ty: 0 });
+  const enemyKeep = nearestKeep(enemyKeeps, home);
+  const rivalUnits = enemyKeep && enemies.length > 1 ? enemyUnits.filter(({ owner }) => owner === enemyKeep.owner || owner === RAIDERS) : enemyUnits;
+  return { slot, tick: world.tickCount, keep, counts, buildings, soldiers, enemyUnits, rivalUnits, enemyBuildings, enemyKeep };
+}
+
+/** The Keep of `keeps` (one per slot) nearest `home`, the lowest slot on a tie; null for none. */
+function nearestKeep(keeps: readonly MapObject[], home: TileCoord): MapObject | null {
+  const gap = (keep: MapObject): number => (keep.tx - home.tx) ** 2 + (keep.ty - home.ty) ** 2;
+  let best: MapObject | null = null;
+  for (const keep of keeps) {
+    const lead = best === null ? -1 : gap(keep) - gap(best) || keep.owner! - best.owner!;
+    if (lead < 0) best = keep;
   }
-  return { slot, tick: world.tickCount, keep, counts, buildings, soldiers, enemyUnits, enemyBuildings, enemyKeep };
+  return best;
 }
