@@ -53,3 +53,18 @@ Raiders and peaceful games keep their small setup screen: they have one castle.
 - **A fallen player's army fights on under an ally.** It needs rules for shared control and makes losing a castle
   matter less.
 - **Playing on after your whole team is out.** The result is known; the end screen lets you look round the map.
+
+How it works:
+
+- **The same screen.** `LobbyForm` holds what every lobby shows. `MatchLobby` fills it from a plan the player changes
+  freely; `LobbyRoom` fills it from what the server says and turns every press into a request. A change shows once the
+  server's update arrives, so everyone sees the same lobby.
+- **The map.** The server makes no maps. The host's game draws the seed and tells the server how many castle sites it
+  found; Start stays shut until both agree. A wrong number could only spoil the host's own match.
+- **Views in order.** Every change raises the lobby's `revision`, and a client drops an older view.
+- **Computers** run in every client's own ticks, after the turn's commands and before the tick. The computer uses the
+  simulation's allowed arithmetic and never asks which slot is at home, so it does the same everywhere; the checksums
+  would show it if not.
+- **Leaving.** In a match that goes on, the server puts a `resign` command for the leaver in the next turn, so the castle
+  goes at the same tick for everyone. The others read who left; the leaver may join another lobby at once.
+- **Being beaten** ends the match for that player with "Defeat", while the others play on.

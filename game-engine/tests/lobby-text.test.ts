@@ -13,7 +13,7 @@ describe('lobbyRefusalText', () => {
       'That lobby is full.',
     );
     expect(lobbyRefusalText('HubException: BuildMismatch')).toContain('different version');
-    expect(lobbyRefusalText('NotEnoughPlayers')).toBe('Wait for a second player to join.');
+    expect(lobbyRefusalText('NotEnoughPlayers')).toBe('Wait for someone to join, or add a computer.');
   });
 
   it('tells the player to reconnect after a server failure', () => {

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
 using WarriorsAndCavalry.Contracts.Lobby;
+using WarriorsAndCavalry.Contracts.Matches;
 
 namespace WarriorsAndCavalry.Server.Tests.Lobby;
 
@@ -26,7 +27,7 @@ public sealed class LobbyHubTests(PostgresContainer postgres) : IAsyncDisposable
         var lobby = await host.CreateLobby("Evening", 99);
 
         var pushed = Assert.Single(await browser.NextList());
-        Assert.Equal((lobby.LobbyId, "Evening", "Ann", 1, 2), (pushed.LobbyId, pushed.Name, pushed.HostName, pushed.Players, pushed.Capacity));
+        Assert.Equal((lobby.LobbyId, "Evening", "Ann", 1, 4), (pushed.LobbyId, pushed.Name, pushed.HostName, pushed.Players, pushed.Capacity));
         Assert.Equal(lobby.LobbyId, Assert.Single(await browser.ListLobbies()).LobbyId);
     }
 
@@ -57,6 +58,7 @@ public sealed class LobbyHubTests(PostgresContainer postgres) : IAsyncDisposable
         await using var stranger = await TestPlayer.Connect(Factory, "Dee", build: "other");
         var lobby = await host.CreateLobby();
         await guest.JoinLobby(lobby.LobbyId);
+        await host.Invoke("SetLobbyMap", new SetLobbyMapRequest(4711, 2));
 
         var full = await Assert.ThrowsAsync<Refused>(() => late.JoinLobby(lobby.LobbyId));
         var mismatch = await Assert.ThrowsAsync<Refused>(() => stranger.JoinLobby(lobby.LobbyId));
@@ -68,7 +70,7 @@ public sealed class LobbyHubTests(PostgresContainer postgres) : IAsyncDisposable
     }
 
     [Fact]
-    public async Task OnlyTheHost_StartsAFullLobby()
+    public async Task OnlyTheHost_StartsTheMatch_WithTwoPlayers()
     {
         await using var host = await TestPlayer.Connect(Factory, "Ann");
         await using var guest = await TestPlayer.Connect(Factory, "Bob");
@@ -84,6 +86,32 @@ public sealed class LobbyHubTests(PostgresContainer postgres) : IAsyncDisposable
         Assert.Equal((await host.NextStart()).MatchId, (await guest.NextStart()).MatchId);
         var inMatch = await Assert.ThrowsAsync<Refused>(() => host.CreateLobby());
         Assert.Equal("AlreadyInMatch", inMatch.Code);
+    }
+
+    [Fact]
+    public async Task SitesTeamsAndComputers_ReachEveryMember_AndTheMatch()
+    {
+        await using var host = await TestPlayer.Connect(Factory, "Ann");
+        await using var guest = await TestPlayer.Connect(Factory, "Bob");
+        var lobby = await host.CreateLobby();
+        await guest.JoinLobby(lobby.LobbyId);
+
+        await host.Invoke("SetComputer", new SetComputerRequest(2, ComputerLevel.Hard));
+        await guest.Invoke("MoveSeat", new MoveSeatRequest(1, 3));
+        await guest.Invoke("SetTeam", new SetTeamRequest(1, 1));
+        var notHost = await Assert.ThrowsAsync<Refused>(() => guest.Invoke("SetComputer", new SetComputerRequest(2, null)));
+
+        LobbyView view;
+        do view = await host.NextLobbyUpdate(); while (view.Revision < 4);
+        Assert.Equal("NotHost", notHost.Code);
+        Assert.Equal([(0, 1), (3, 1)], view.Members.Select(member => (member.Slot, member.Team)));
+        Assert.Equal([new LobbyComputer(2, 2, 3, ComputerLevel.Hard)], view.Computers);
+
+        await host.Invoke("StartMatch");
+        var start = await guest.NextStart();
+        Assert.Equal(3, start.YourSlot);
+        Assert.Equal([new MatchPlayer(0, "Ann", 1), new MatchPlayer(3, "Bob", 1)], start.Players);
+        Assert.Equal([new MatchComputer(2, ComputerLevel.Hard, 3)], start.Computers);
     }
 
     [Fact]

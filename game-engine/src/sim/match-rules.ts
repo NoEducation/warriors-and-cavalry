@@ -13,7 +13,7 @@ import { NO_RESOURCES, type ResourceAmounts } from './resource-kind';
 import { SlotOpenings } from './slot-openings';
 import { Teams } from './teams';
 import { WarRules } from './war-rules';
-import type { CommandFailure, OutcomeView, PlacementFailure, WorldCommand } from './world-command';
+import type { CommandFailure, CommandResult, OutcomeView, PlacementFailure, WorldCommand } from './world-command';
 
 /** The outcome outside a war match: always playing. */
 const NO_OUTCOME: OutcomeView = Object.freeze({ phase: 'playing', winners: Object.freeze([]), out: Object.freeze([]), beaten: Object.freeze([]) });
@@ -63,6 +63,13 @@ export class MatchRules {
   /** Ends a war match once at most one team is left. Call after every command and at the end of every tick. */
   public settle(): void {
     this.war?.settle();
+  }
+
+  /** Puts `slot` out of a war match, as when its Keep falls. Outside a war there is nothing to give up: `UnknownCommand`. */
+  public resign(slot: number): CommandResult {
+    if (!this.war) return { ok: false, reason: 'UnknownCommand' };
+    this.war.resign(slot);
+    return { ok: true };
   }
 
   /** Why `object` may not be demolished now by its owner (a war match's Keep during its opening); else null. */

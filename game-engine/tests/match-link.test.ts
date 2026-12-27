@@ -15,9 +15,10 @@ const start = {
   matchId: MATCH,
   seed: 4711,
   players: [
-    { slot: 0, displayName: 'Tab A' },
-    { slot: 1, displayName: 'Tab B' },
+    { slot: 0, displayName: 'Tab A', team: 1 },
+    { slot: 1, displayName: 'Tab B', team: 2 },
   ],
+  computers: [],
   yourSlot: 1,
   ticksPerTurn: 2,
   inputDelayTurns: 2,
@@ -47,7 +48,7 @@ describe('MatchLink', () => {
     return Effect.gen(function* () {
       const id = yield* withSession((session) => Effect.succeed(session.playerId));
       expect(id).toBe('p-1');
-      expect(fake.invoked[0]).toEqual(['Hello', { protocolVersion: 3, buildId: BUILD_ID, displayName: 'Tab B' }]);
+      expect(fake.invoked[0]).toEqual(['Hello', { protocolVersion: 4, buildId: BUILD_ID, displayName: 'Tab B' }]);
     }).pipe(Effect.provide(linkOver(fake)));
   });
 
@@ -55,7 +56,7 @@ describe('MatchLink', () => {
     const fake = new FakeHub();
     return Effect.gen(function* () {
       yield* withSession((session) => session.rename('Ann'));
-      expect(fake.invoked[1]).toEqual(['Hello', { protocolVersion: 3, buildId: BUILD_ID, displayName: 'Ann' }]);
+      expect(fake.invoked[1]).toEqual(['Hello', { protocolVersion: 4, buildId: BUILD_ID, displayName: 'Ann' }]);
     }).pipe(Effect.provide(linkOver(fake)));
   });
 
@@ -63,17 +64,19 @@ describe('MatchLink', () => {
     const fake = new FakeHub();
     const turns: TurnClosed[] = [];
     const ends: MatchEnd[] = [];
+    const left: number[] = [];
     return Effect.gen(function* () {
       yield* withSession((session) =>
         Effect.gen(function* () {
-          yield* session.follow(MATCH, { onTurn: (turn) => turns.push(turn), onEnd: (end) => ends.push(end) });
+          yield* session.follow(MATCH, { onTurn: (turn) => turns.push(turn), onLeft: (notice) => left.push(notice.slot), onEnd: (end) => ends.push(end) });
           yield* Effect.yieldNow;
           fake.emit('TurnClosed', { matchId: MATCH, number: 0, commands: [] });
           fake.emit('TurnClosed', { matchId: 'other', number: 0, commands: [] });
           fake.emit('TurnClosed', { matchId: MATCH, number: 1, commands: [{ slot: 0, command: { type: 'nope' } }] });
           fake.emit('TurnClosed', { matchId: MATCH, number: 2, commands: [{ command: { type: 'nope' } }] });
           fake.emit('Desynced', { matchId: MATCH, tick: 20, checksums: [] });
-          fake.emit('PlayerLeft', { matchId: MATCH, slot: 0, reason: 'left' });
+          fake.emit('PlayerLeft', { matchId: MATCH, slot: 3, reason: 'left', over: false });
+          fake.emit('PlayerLeft', { matchId: MATCH, slot: 0, reason: 'left', over: true });
           fake.emit('MatchAborted', { matchId: MATCH, reason: 'ReadyTimeout' });
           fake.close();
           yield* Effect.yieldNow;
@@ -84,6 +87,7 @@ describe('MatchLink', () => {
         { matchId: MATCH, number: 0, commands: [] },
         { matchId: MATCH, number: 1, commands: [{ slot: 0, command: { type: 'nope' } }] },
       ]);
+      expect(left).toEqual([3]);
       expect(ends.map((end) => end.kind)).toEqual(['protocolError', 'desynced', 'opponentLeft', 'aborted', 'connectionLost']);
     }).pipe(Effect.provide(linkOver(fake)));
   });

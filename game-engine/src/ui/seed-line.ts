@@ -5,6 +5,8 @@ import { iconSvg } from './icons';
 /** What a seed line starts with and what it reports. */
 export interface SeedLineOptions {
   readonly text: string;
+  /** True when the seed is somebody else's to choose: the field can be read and copied, and there is no dice to roll. */
+  readonly locked?: boolean;
   readonly randomSeed: () => number;
   /** Runs after every change of the text, typed or rolled. */
   readonly onChange: () => void;
@@ -26,6 +28,7 @@ export class SeedLine {
     input.autocomplete = 'off';
     input.spellcheck = false;
     input.value = options.text;
+    input.readOnly = options.locked === true;
     input.addEventListener('input', options.onChange);
     input.addEventListener('keydown', (event) => {
       if ((event as KeyboardEvent).key !== 'Enter') return;
@@ -35,6 +38,7 @@ export class SeedLine {
     const dice = parent.appendChild(document.createElement('button'));
     dice.type = 'button';
     dice.className = 'dice';
+    dice.disabled = options.locked === true;
     dice.innerHTML = iconSvg('dice');
     texts.bindAttribute(dice, 'aria-label', (m) => m.menu.rollSeed);
     texts.bindAttribute(dice, 'title', (m) => m.menu.rollSeed);
@@ -47,6 +51,11 @@ export class SeedLine {
   /** The text in the field, a valid seed or not. */
   public get text(): string {
     return this.input.value;
+  }
+
+  /** Shows `text` in the field, without `onChange`. */
+  public show(text: string): void {
+    this.input.value = text;
   }
 
   /** Marks the field as wrong or right. */

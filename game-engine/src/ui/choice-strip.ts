@@ -63,6 +63,11 @@ export class ChoiceStrip<T extends string | number> {
     }
   }
 
+  /** Lets the player choose, or only see what is chosen. */
+  public setEnabled(enabled: boolean): void {
+    for (const button of this.buttons.values()) button.disabled = !enabled;
+  }
+
   /** Puts the keyboard focus on the chosen button. */
   public focus(): void {
     this.buttons.get(this.chosen)?.focus();

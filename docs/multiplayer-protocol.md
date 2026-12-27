@@ -7,8 +7,8 @@ source of truth for both sides**: the server's records in `WarriorsAndCavalry.Co
 
 - Transport: one SignalR hub, `GameHub`, at the **relative** path `/hubs/game` on the page's own origin; SignalR's
   JSON hub protocol; property names in camelCase.
-- `protocolVersion` is **3** (every hub method answers a `HubResult`, see *Refusals*; 2 was Phase 4: the lobby and `buildId`). Any incompatible change bumps it; the server refuses a client with another version.
-- Status column: **3** = built in Phase 3, **4** = Phase 4 (lobby), and so on; **6** = hub results (protocol 3); **P6** = Phase 6, internet play.
+- `protocolVersion` is **4** (lobbies of up to four players with castle sites, teams and computers, and matches that go on when one of several players leaves; 3 made every hub method answer a `HubResult`, see *Refusals*; 2 was Phase 4: the lobby and `buildId`). Any incompatible change bumps it; the server refuses a client with another version.
+- Status column: **3** = built in Phase 3, **4** = Phase 4 (lobby), and so on; **6** = hub results (protocol 3); **7** = the game lobby with sites, teams and computers (protocol 4); **P6** = Phase 6, internet play.
 
 ## Lockstep numbers
 
@@ -40,6 +40,20 @@ client runs close to the gate rather than up to `(D + 1) × T` behind it, so `D`
   later (600 turns: 60 s of game time) ends the match: `MatchAborted { reason: "ChecksumStalled" }` to every player. A
   client cannot avoid desync detection by not reporting. (Phase 5)
 
+## Computers and leaving players
+
+- **Slots** are castle sites, 0 to 3. The players of a match hold any of them, so the numbers may have gaps.
+- **A computer** (`MatchStart.computers`) is played by every client itself: just before each tick, after the turn's
+  commands are applied, every computer in slot order looks at the world and its commands are applied at once. The world
+  is the same everywhere, so the computers do the same everywhere. Nothing about them is sent; a mistake would show up
+  as a desync.
+- **A leaving player.** While a match runs and players of two teams or more are left, computers included and at least
+  one of them a person, the match goes on. The server puts `{ "type": "resign" }`, stamped with the leaver's slot, in
+  the next turn: it takes the slot out like a fallen Keep does, at the same tick in every world. It is the one command
+  the server writes itself. The leaver's checksums are no longer waited for, and they may join another lobby. The
+  server does not know whose castle has fallen, so it may keep a match going that the rules have already decided; the
+  clients then leave by themselves.
+
 ## Client → server (hub methods)
 
 The server never trusts a slot or player id from a client: it takes them from the connection. Every method but
@@ -51,10 +65,14 @@ The server never trusts a slot or player id from a client: it takes them from th
 | `Ping` | `PingRequest { echo }` → `PongResponse { echo, serverTimeUtc }` | Connection check, ping | 1 |
 | `Hello` | `ClientHello { protocolVersion, buildId, displayName }` → `HelloResult { playerId }` | First call after connecting. A later `Hello` renames the player (same `playerId`); `buildId` is the client's build (see *Builds*) | 3, `buildId` 4 |
 | `ListLobbies` | → `LobbySummary[]` | The open lobbies (not started), oldest first; also puts the connection in the lobby browser group, which hears `LobbiesChanged` | 4 |
-| `CreateLobby` | `CreateLobbyRequest { name, seed }` → `LobbyView` | Opens a lobby; the caller is its host, slot 0. A blank `name` becomes "<host>'s game"; at most 40 characters are kept. `seed` is an unsigned 32-bit number. Leaves the browser group | 4 |
-| `JoinLobby` | `JoinLobbyRequest { lobbyId }` → `LobbyView` | Joins; the caller takes the lowest free slot. Leaves the browser group | 4 |
+| `CreateLobby` | `CreateLobbyRequest { name, seed }` → `LobbyView` | Opens a lobby; the caller is its host: row 0, site 0, team 1. A blank `name` becomes "<host>'s game"; at most 40 characters are kept. `seed` is an unsigned 32-bit number. Leaves the browser group | 4 |
+| `JoinLobby` | `JoinLobbyRequest { lobbyId }` → `LobbyView` | Joins; the caller takes the first free row, castle site and team. Leaves the browser group | 4 |
 | `LeaveLobby` | → nothing | Leaves the caller's lobby; the host leaving closes it. Nothing when not in one | 4 |
-| `StartMatch` | → nothing | Host only, with the lobby full: the lobby closes and `MatchStarting` goes to every member | 4 |
+| `MoveSeat` | `MoveSeatRequest { row, slot }` → nothing | Moves the caller's own row, or for the host a computer's, to castle site `slot`. A computer there takes the site left behind; a site another person holds is refused | 7 |
+| `SetTeam` | `SetTeamRequest { row, team }` → nothing | Puts the caller's own row, or for the host a computer's, in team 1 to 4 | 7 |
+| `SetComputer` | `SetComputerRequest { row, level: "easy" \| "medium" \| "hard" \| null }` → nothing | Host only: adds a computer in an empty row, changes the one there, or with `null` removes it | 7 |
+| `SetLobbyMap` | `SetLobbyMapRequest { seed, capacity }` → nothing | Host only: another map, with the number of castle sites the host's game found on it (2 to 4; the server makes no maps). The last computers go when the map is too small for everyone, and whoever is on a site it lacks moves to a free one; refused with `MapTooSmall` when it is too small for the people | 7 |
+| `StartMatch` | → nothing | Host only, with two players or more (computers count) in two teams or more: the lobby closes and `MatchStarting` goes to every member | 4 |
 | `MatchReady` | `MatchReadyRequest { matchId }` | The world is made; ready for turn 0 | 3 |
 | `SubmitCommand` | `SubmitCommandRequest { matchId, command }` | A home-player command; `command` is opaque JSON, at most 4096 bytes, at most 50 per player per turn | 3 |
 | `ReportChecksum` | `ChecksumReport { matchId, tick, checksum }` | After each checksum tick; `checksum` is an unsigned 32-bit number | 3 |
@@ -64,13 +82,13 @@ The server never trusts a slot or player id from a client: it takes them from th
 
 | Method | Payload | When | Status |
 | --- | --- | --- | --- |
-| `MatchStarting` | `MatchStart { matchId, seed, players: { slot, displayName }[], yourSlot, ticksPerTurn, inputDelayTurns, checksumEveryTurns }` | A match was made; each player gets their own `yourSlot`. `seed` is an unsigned 32-bit number | 3 |
+| `MatchStarting` | `MatchStart { matchId, seed, players: { slot, displayName, team }[], computers: { slot, level, team }[], yourSlot, ticksPerTurn, inputDelayTurns, checksumEveryTurns }` | A match was made; each player gets their own `yourSlot`. `seed` is an unsigned 32-bit number | 3 |
 | `TurnClosed` | `Turn { matchId, number, commands: { slot, command }[] }` | Every turn, to every player of the match | 3 |
 | `Desynced` | `DesyncNotice { matchId, tick, checksums: { slot, checksum }[] }` | Two players reported different checksums for one tick; the match is over | 3 |
-| `PlayerLeft` | `PlayerLeftNotice { matchId, slot, reason: "left" \| "disconnected" }` | A player left or lost their connection; the match is over | 3 |
+| `PlayerLeft` | `PlayerLeftNotice { matchId, slot, reason: "left" \| "disconnected", over }` | A player left or lost their connection. `over` says whether the match is over with them or the others play on (see *Computers and leaving players*) | 3, `over` 7 |
 | `MatchAborted` | `MatchAbortedNotice { matchId, reason }` | The match is over without a winner: `ReadyTimeout` (a player never became ready, 60 s; Phase 3), `ChecksumStalled` (a player stopped reporting checksums; Phase 5); a client shows any other reason as a server error | 3, `ChecksumStalled` 5 |
 | `LobbiesChanged` | `LobbySummary[]` | To the lobby browser group whenever a lobby opens, fills, empties, starts or closes | 4 |
-| `LobbyUpdated` | `LobbyView` | To every member of a lobby when someone joins or leaves | 4 |
+| `LobbyUpdated` | `LobbyView` | To every member of a lobby when someone joins or leaves, or anything in it changes; after a change its maker hears it too | 4 |
 | `LobbyClosed` | `LobbyClosedNotice { lobbyId, reason: "hostLeft" }` | To the other members when the host left | 4 |
 
 Every message is decoded with its schema before the game sees it; one that does not decode is a protocol error that
@@ -81,10 +99,12 @@ clients in step and stops one bad command from ending the match.
 ## Lobby records
 
 - `LobbySummary { lobbyId, name, hostName, hostBuildId, players, capacity }`: one line of the lobby list.
-- `LobbyView { lobbyId, name, seed, hostPlayerId, hostBuildId, capacity, members: { playerId, displayName, slot }[] }`:
-  one lobby as its members see it, members by slot.
-- A lobby holds `capacity` players (2). Starting turns its members into the match's players, slot for slot, on the
-  lobby's seed.
+- `LobbyView { lobbyId, revision, name, seed, hostPlayerId, hostBuildId, capacity, members: { playerId, displayName,
+  row, slot, team }[], computers: { row, slot, team, level }[] }`: one lobby as its members see it, by row. `revision`
+  grows with every change; views can arrive out of order, so a client drops one older than what it shows.
+- A lobby holds `capacity` players, computers included: 4 at first, then as many as the host says the map has castle
+  sites. `row` is a line of the list and never changes while its player stays; `slot` is their castle site.
+- Starting turns its members and computers into the match's players, slot for slot, on the lobby's seed.
 
 ## Builds
 
@@ -106,7 +126,7 @@ Every hub method answers a `HubResult`:
 Two exceptions:
 
 - `ProtocolMismatch` is not a `HubResult`, since a client on another version may not read one: the call is rejected
-  (a `HubException`) whose message carries the server's version, `ProtocolMismatch:3`. The connection stays open.
+  (a `HubException`) whose message carries the server's version, `ProtocolMismatch:4`. The connection stays open.
 - `ServerError` means the server failed while handling the call (a bug, the database down). It carries no detail, and
   the server closes the connection straight after sending it; the client treats it as a lost connection.
 
@@ -121,10 +141,14 @@ Two exceptions:
 | `BadChecksumTick` | A checksum for a tick that is not a checksum tick | 3 |
 | `AlreadyInMatch` | Creating or joining a lobby while playing a match | 3 |
 | `AlreadyInLobby` | Creating or joining a lobby while in one | 4 |
-| `LobbyFull` | Joining a lobby whose every slot is taken | 4 |
-| `LobbyGone` | Joining a lobby that closed or started, or starting without a lobby | 4 |
-| `NotHost` | `StartMatch` by a member who is not the host | 4 |
-| `NotEnoughPlayers` | `StartMatch` before the lobby is full | 4 |
+| `LobbyFull` | Joining a lobby with no free place, or adding a computer to one | 4 |
+| `LobbyGone` | Joining a lobby that closed or started, or starting or changing a lobby without being in one | 4 |
+| `NotHost` | `StartMatch`, `SetComputer` or `SetLobbyMap` by a member who is not the host | 4 |
+| `NotEnoughPlayers` | `StartMatch` with fewer than two players, computers included | 4 |
+| `OneTeamOnly` | `StartMatch` with everyone in one team | 7 |
+| `MapTooSmall` | Choosing a map with fewer castle sites than the lobby has people, or than two | 7 |
+| `NotYourSeat` | Changing a row that is not the caller's to change, or does not exist | 7 |
+| `SiteTaken` | Moving to a site another person holds, or that the map lacks | 7 |
 | `BuildMismatch` | Joining a lobby whose host runs another build | 4 |
 | `ServerError` | The server failed handling the call; it then closes the connection | 6 |
 | `ServerDraining` | `CreateLobby`, `JoinLobby` or `StartMatch` while the server drains before an update | P6 |

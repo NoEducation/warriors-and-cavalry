@@ -15,7 +15,18 @@ public sealed class MatchTests
         JsonDocument.Parse(json).RootElement.Clone();
 
     private Match NewMatch() => new(
-        Guid.NewGuid(), 4711, [new Player(PlayerId.New(), "A", "dev"), new Player(PlayerId.New(), "B", "dev")], options, clock);
+        Guid.NewGuid(), 4711, [Seat("A", 0, 1), Seat("B", 1, 2)], [], options, clock);
+
+    private static MatchSeat Seat(string name, int slot, int team) => new(new Player(PlayerId.New(), name, "dev"), slot, team);
+
+    /// <summary>A running match of <paramref name="seats"/> and <paramref name="computers"/> with turn 0 closed.</summary>
+    private Match RunningWith(IReadOnlyList<MatchSeat> seats, params IReadOnlyList<MatchComputer> computers)
+    {
+        var match = new Match(Guid.NewGuid(), 4711, seats, computers, options, clock);
+        foreach (var seat in seats) match.Ready(seat.Slot);
+        match.CloseDueTurns();
+        return match;
+    }
 
     private Match Running()
     {
@@ -156,10 +167,48 @@ public sealed class MatchTests
     {
         var match = Running();
 
-        Assert.Equal(new PlayerLeftNotice(match.Id, 1, PlayerLeftReason.Left), match.Leave(1, PlayerLeftReason.Left));
+        Assert.Equal(new PlayerLeftNotice(match.Id, 1, PlayerLeftReason.Left, true), match.Leave(1, PlayerLeftReason.Left));
         Assert.Null(match.Leave(0, PlayerLeftReason.Disconnected));
         Assert.Equal(MatchPhase.Ended, match.Phase);
         Assert.Empty(match.CloseDueTurns());
+    }
+
+    [Fact]
+    public void Leave_WithTwoTeamsLeft_PlaysOn_AndTheNextTurnResignsTheSlot()
+    {
+        var match = RunningWith([Seat("A", 0, 1), Seat("B", 2, 2), Seat("C", 3, 3)]);
+
+        var notice = match.Leave(2, PlayerLeftReason.Disconnected);
+        clock.AdvanceMilliseconds(100);
+        var turn = Assert.Single(match.CloseDueTurns());
+
+        Assert.Equal(new PlayerLeftNotice(match.Id, 2, PlayerLeftReason.Disconnected, false), notice);
+        var resigned = Assert.Single(turn.Commands);
+        Assert.Equal((2, """{"type":"resign"}"""), (resigned.Slot, resigned.Command.GetRawText()));
+        Assert.Equal(2, match.PlayerIds.Count);
+        Assert.Equal(OperationErrors.MatchNotRunning, match.ReportChecksum(2, 20, 7).Error);
+        Assert.Null(match.ReportChecksum(0, 20, 7).Desync);
+        Assert.NotNull(match.ReportChecksum(3, 20, 8).Desync);
+    }
+
+    [Fact]
+    public void Leave_AgainstAComputer_PlaysOn_UntilNobodyIsLeft()
+    {
+        var match = RunningWith([Seat("A", 0, 1), Seat("B", 1, 1)], new MatchComputer(2, ComputerLevel.Hard, 2));
+
+        Assert.False(match.Leave(0, PlayerLeftReason.Left)!.Over);
+        Assert.True(match.Leave(1, PlayerLeftReason.Left)!.Over);
+        Assert.Equal(MatchPhase.Ended, match.Phase);
+    }
+
+    [Fact]
+    public void Leave_WithOneTeamLeft_OrBeforeItRuns_EndsTheMatch()
+    {
+        var allies = RunningWith([Seat("A", 0, 1), Seat("B", 1, 1), Seat("C", 2, 2)]);
+        var waiting = new Match(Guid.NewGuid(), 1, [Seat("A", 0, 1), Seat("B", 1, 2), Seat("C", 2, 3)], [], options, clock);
+
+        Assert.True(allies.Leave(2, PlayerLeftReason.Left)!.Over);
+        Assert.True(waiting.Leave(2, PlayerLeftReason.Left)!.Over);
     }
 
     [Fact]
@@ -186,7 +235,7 @@ public sealed class MatchTests
 
         Assert.Equal(1, start.YourSlot);
         Assert.Equal(4711u, start.Seed);
-        Assert.Equal([new MatchPlayer(0, "A"), new MatchPlayer(1, "B")], start.Players);
+        Assert.Equal([new MatchPlayer(0, "A", 1), new MatchPlayer(1, "B", 2)], start.Players);
         Assert.Equal((1, 2, 20), (start.TicksPerTurn, start.InputDelayTurns, start.ChecksumEveryTurns));
     }
 }

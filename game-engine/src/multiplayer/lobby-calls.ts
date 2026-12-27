@@ -2,6 +2,7 @@
 // messages (decoded) until the match starts. docs/multiplayer-protocol.md.
 import * as Effect from 'effect/Effect';
 import type * as Scope from 'effect/Scope';
+import type { Level } from '../sim/level';
 import type { HubSession } from './hub-connection';
 import type { HubCallFailed } from './hub-errors';
 import {
@@ -13,6 +14,10 @@ import {
   type LobbySummary,
   type LobbyView,
   LobbyViewSchema,
+  type MoveSeatRequest,
+  type SetComputerRequest,
+  type SetLobbyMapRequest,
+  type SetTeamRequest,
 } from './lobby-protocol';
 import { type MatchStart, MatchStartSchema, NoReplySchema } from './protocol';
 
@@ -20,7 +25,7 @@ import { type MatchStart, MatchStartSchema, NoReplySchema } from './protocol';
 export interface LobbyEvents {
   /** The open lobbies changed (heard after `list`, until creating or joining). */
   readonly onList: (lobbies: readonly LobbySummary[]) => void;
-  /** Someone joined or left the player's lobby. */
+  /** Something in the player's lobby changed: who is in it, a seat, a computer or the map. */
   readonly onUpdate: (lobby: LobbyView) => void;
   /** The player's lobby closed: its host left. */
   readonly onClosed: (notice: LobbyClosedNotice) => void;
@@ -41,7 +46,7 @@ export class LobbyCalls {
     return this.hub.invoke(LobbyListSchema, 'ListLobbies');
   }
 
-  /** Opens a lobby with this player as host (slot 0). */
+  /** Opens a lobby with this player as host. */
   public create(name: string, seed: number): Effect.Effect<LobbyView, HubCallFailed> {
     const request: CreateLobbyRequest = { name, seed };
     return this.hub.invoke(LobbyViewSchema, 'CreateLobby', request);
@@ -58,7 +63,31 @@ export class LobbyCalls {
     return Effect.asVoid(this.hub.invoke(NoReplySchema, 'LeaveLobby'));
   }
 
-  /** Starts the match of this player's full lobby (host only); `onStart` follows for every member. */
+  /** Moves the player of `row` to castle site `slot`: this player's own row, or for the host a computer's. */
+  public moveSeat(row: number, slot: number): Effect.Effect<void, HubCallFailed> {
+    const request: MoveSeatRequest = { row, slot };
+    return Effect.asVoid(this.hub.invoke(NoReplySchema, 'MoveSeat', request));
+  }
+
+  /** Puts the player of `row` in `team`: this player's own row, or for the host a computer's. */
+  public setTeam(row: number, team: number): Effect.Effect<void, HubCallFailed> {
+    const request: SetTeamRequest = { row, team };
+    return Effect.asVoid(this.hub.invoke(NoReplySchema, 'SetTeam', request));
+  }
+
+  /** Gives `row` a computer of `level`, or takes the computer there away with null (host only). */
+  public setComputer(row: number, level: Level | null): Effect.Effect<void, HubCallFailed> {
+    const request: SetComputerRequest = { row, level };
+    return Effect.asVoid(this.hub.invoke(NoReplySchema, 'SetComputer', request));
+  }
+
+  /** Plays on map `seed`, which has `capacity` castle sites (host only). */
+  public setMap(seed: number, capacity: number): Effect.Effect<void, HubCallFailed> {
+    const request: SetLobbyMapRequest = { seed, capacity };
+    return Effect.asVoid(this.hub.invoke(NoReplySchema, 'SetLobbyMap', request));
+  }
+
+  /** Starts the match of this player's lobby (host only); `onStart` follows for every member. */
   public start(): Effect.Effect<void, HubCallFailed> {
     return Effect.asVoid(this.hub.invoke(NoReplySchema, 'StartMatch'));
   }

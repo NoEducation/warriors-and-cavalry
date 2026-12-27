@@ -496,6 +496,7 @@ export class World {
       case 'orderAttack':
         return this.army.order(command, slot);
       case 'setStance': return this.army.setStance(command, slot);
+      case 'resign': return this.match.resign(slot);
       default: return { ok: false, reason: 'UnknownCommand' };
     }
   }

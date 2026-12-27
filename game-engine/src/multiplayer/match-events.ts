@@ -5,6 +5,7 @@ import type { HubSession } from './hub-connection';
 import {
   DesyncNoticeSchema,
   MatchAbortedNoticeSchema,
+  type PlayerLeftNotice,
   PlayerLeftNoticeSchema,
   type TurnClosed,
   TurnClosedSchema,
@@ -22,9 +23,11 @@ export type MatchEnd =
   | { readonly kind: 'connectionLost'; readonly reason: string }
   | { readonly kind: 'protocolError'; readonly reason: string };
 
-/** Who hears a match's messages: each turn as it arrives, and the match's end (possibly more than once). */
+/** Who hears a match's messages: each turn as it arrives, a player leaving the others behind, and the match's end (possibly more than once). */
 export interface MatchEvents {
   readonly onTurn: (turn: TurnClosed) => void;
+  /** A player left and the others play on; a later turn takes their castle out. */
+  readonly onLeft: (notice: PlayerLeftNotice) => void;
   readonly onEnd: (end: MatchEnd) => void;
 }
 
@@ -44,7 +47,7 @@ export function matchEvents(hub: HubSession, matchId: string, events: MatchEvent
     yield* hub.on(
       'PlayerLeft',
       PlayerLeftNoticeSchema,
-      ours((notice) => events.onEnd({ kind: 'opponentLeft', reason: notice.reason })),
+      ours((notice) => (notice.over ? events.onEnd({ kind: 'opponentLeft', reason: notice.reason }) : events.onLeft(notice))),
       malformed,
     );
     yield* hub.on(

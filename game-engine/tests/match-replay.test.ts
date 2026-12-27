@@ -5,19 +5,31 @@ import { describe, expect, it } from 'vitest';
 import { firstDifference, replayMatchLog } from '../src/game/match-replay';
 import { WorldAssembler } from '../src/game/world-assembler';
 import { WorldGenJob } from '../src/game/world-gen-job';
+import { ComputerSeats } from '../src/game/computer-seats';
 import { GAME_CONFIG } from '../src/game/game-config';
 import { LOCKSTEP_DEFAULTS } from '../src/multiplayer/lockstep-settings';
 import { type MatchLog, MatchLogSchema } from '../src/multiplayer/match-log';
+import { matchSeats } from '../src/multiplayer/match-seats';
 import { MatchRecorder } from '../src/multiplayer/match-recorder';
 import { type Brain, openingNear, play, Server, Side } from './lockstep-harness';
 
-const SEED = 3;
+const SEED = 7;
 const SIZE = 512;
 
-/** A log of 600 ticks of a match on seed 3, both openings played, as side A (slot 0) recorded it. */
+/** The match's people, and the computer every client plays itself. */
+const PLAYERS = [{ slot: 0, displayName: 'A', team: 1 }, { slot: 1, displayName: 'B', team: 2 }];
+const COMPUTERS = [{ slot: 2, level: 'hard', team: 2 }] as const;
+
+/** A log of 600 ticks of a match on seed 7, both openings played, a computer in it, as side A (slot 0) recorded it. */
 function recordedLog(): MatchLog {
   const gen = new WorldGenJob().run({ seed: SEED, width: SIZE, height: SIZE }, () => {});
-  const assemble = (slot: number) => new WorldAssembler().assemble(structuredClone(gen), GAME_CONFIG.openingTicks, 'online', slot).world;
+  const assemble = (slot: number) => new WorldAssembler().assemble(structuredClone(gen), GAME_CONFIG.openingTicks, 'online', slot, undefined, matchSeats({ players: PLAYERS, computers: COMPUTERS }));
+  const side = (slot: number): Side => {
+    const { world, computers } = assemble(slot);
+    const made = new Side(world, server, brain());
+    made.match.playComputers(new ComputerSeats(world, computers));
+    return made;
+  };
   const brain = (): Brain => {
     let opened = false;
     return (world, send) => {
@@ -27,7 +39,7 @@ function recordedLog(): MatchLog {
     };
   };
   const server = new Server();
-  server.sides.push(new Side(assemble(0), server, brain()), new Side(assemble(1), server, brain()));
+  server.sides.push(side(0), side(1));
   play(server, 600);
   const recorder = new MatchRecorder({
     buildId: 'test',
@@ -35,10 +47,8 @@ function recordedLog(): MatchLog {
     mapSize: SIZE,
     slot: 0,
     settings: LOCKSTEP_DEFAULTS,
-    players: [
-      { slot: 0, displayName: 'A' },
-      { slot: 1, displayName: 'B' },
-    ],
+    players: PLAYERS,
+    computers: COMPUTERS,
   });
   for (const turn of server.closed) recorder.turn(turn);
   for (const [tick, checksum] of server.sides[0].reports) recorder.checksum({ tick, checksum });

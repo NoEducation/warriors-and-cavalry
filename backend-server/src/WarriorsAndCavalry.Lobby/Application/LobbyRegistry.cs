@@ -9,7 +9,7 @@ namespace WarriorsAndCavalry.Lobby.Application;
 /// Every open lobby and which lobby each player is in, behind one lock. Each call checks the rules, changes the
 /// lobbies and returns what happened; <see cref="LobbyService"/> sends the news after the lock is released.
 /// </summary>
-internal sealed class LobbyRegistry(int capacity, int maxOpenLobbies)
+internal sealed class LobbyRegistry(int maxPlayers, int maxOpenLobbies)
 {
     private readonly Lock gate = new();
     private readonly List<LobbyRoom> lobbies = [];
@@ -25,14 +25,14 @@ internal sealed class LobbyRegistry(int capacity, int maxOpenLobbies)
         {
             if (byPlayer.ContainsKey(host.Id)) return OperationErrors.AlreadyInLobby;
             if (lobbies.Count >= maxOpenLobbies) return OperationErrors.ServerFull;
-            var lobby = new LobbyRoom(Guid.NewGuid(), CleanName(name, host), seed, host, capacity);
+            var lobby = new LobbyRoom(Guid.NewGuid(), CleanName(name, host), seed, host, maxPlayers);
             lobbies.Add(lobby);
             byPlayer[host.Id] = lobby;
             return lobby.View();
         }
     }
 
-    /// <summary>Puts <paramref name="player"/> in lobby <paramref name="lobbyId"/>'s lowest free slot.</summary>
+    /// <summary>Puts <paramref name="player"/> in lobby <paramref name="lobbyId"/>'s first free row, castle site and team.</summary>
     public OperationResult<LobbyView> Join(Player player, Guid lobbyId)
     {
         lock (gate)
@@ -67,7 +67,7 @@ internal sealed class LobbyRegistry(int capacity, int maxOpenLobbies)
     }
 
     /// <summary>
-    /// Closes <paramref name="host"/>'s lobby to start its match: allowed for the host of a full lobby only. The
+    /// Closes <paramref name="host"/>'s lobby to start its match: allowed for the host only, with two players or more in two teams or more. The
     /// lobby is returned with its members, who are then in no lobby.
     /// </summary>
     public OperationResult<LobbyRoom> Start(PlayerId host)
@@ -76,9 +76,22 @@ internal sealed class LobbyRegistry(int capacity, int maxOpenLobbies)
         {
             if (!byPlayer.TryGetValue(host, out var lobby)) return OperationErrors.LobbyGone;
             if (lobby.Host.Id != host) return OperationErrors.NotHost;
-            if (!lobby.IsFull) return OperationErrors.NotEnoughPlayers;
+            if (lobby.StartProblem() is { } problem) return problem;
             Close(lobby);
             return lobby;
+        }
+    }
+
+    /// <summary>
+    /// Applies <paramref name="change"/> to <paramref name="player"/>'s lobby, whose rules may refuse it; the lobby as
+    /// it is then, or why not (<c>LobbyGone</c> when they are in none).
+    /// </summary>
+    public OperationResult<LobbyView> Change(PlayerId player, Func<LobbyRoom, OperationError?> change)
+    {
+        lock (gate)
+        {
+            if (!byPlayer.TryGetValue(player, out var lobby)) return OperationErrors.LobbyGone;
+            return change(lobby) is { } refusal ? refusal : lobby.View();
         }
     }
 

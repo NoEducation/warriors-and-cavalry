@@ -75,8 +75,11 @@ const OrderAttack = Schema.Union([
 /** How the listed soldiers behave while they have no order. */
 const SetStance = Schema.Struct({ type: Schema.Literal('setStance'), unitIds: Schema.Array(Whole), stance: Schema.Literals(STANCES) });
 
+/** Gives the slot up, as if its Keep had fallen. The game server sends it for a player who left an online match. */
+const Resign = Schema.Struct({ type: Schema.Literal('resign') });
+
 /** Every command that changes a World. */
-export const WorldCommandSchema = Schema.Union([PlaceBuilding, UpgradeKeep, Research, Demolish, Repair, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack, SetStance]);
+export const WorldCommandSchema = Schema.Union([PlaceBuilding, UpgradeKeep, Research, Demolish, Repair, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack, SetStance, Resign]);
 
 /** A command and the player slot that issued it. */
 export const PlayerCommandSchema = Schema.Struct({ slot: Whole, command: WorldCommandSchema });

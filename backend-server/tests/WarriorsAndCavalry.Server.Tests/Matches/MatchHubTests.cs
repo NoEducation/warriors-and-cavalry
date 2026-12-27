@@ -64,7 +64,7 @@ public sealed class MatchHubTests(PostgresContainer postgres) : IAsyncDisposable
         Assert.Equal(startA.MatchId, startB.MatchId);
         Assert.Equal((4711u, 4711u), (startA.Seed, startB.Seed));
         Assert.Equal((0, 1), (startA.YourSlot, startB.YourSlot));
-        Assert.Equal([new MatchPlayer(0, "Tab A"), new MatchPlayer(1, "Tab B")], startB.Players);
+        Assert.Equal([new MatchPlayer(0, "Tab A", 1), new MatchPlayer(1, "Tab B", 2)], startB.Players);
         Assert.Equal((1, 2, 20), (startA.TicksPerTurn, startA.InputDelayTurns, startA.ChecksumEveryTurns));
     }
 
@@ -152,7 +152,7 @@ public sealed class MatchHubTests(PostgresContainer postgres) : IAsyncDisposable
 
         await a.DisposeAsync();
 
-        Assert.Equal(new PlayerLeftNotice(b.MatchId, 0, PlayerLeftReason.Disconnected), await b.NextLeft());
+        Assert.Equal(new PlayerLeftNotice(b.MatchId, 0, PlayerLeftReason.Disconnected, true), await b.NextLeft());
     }
 
     [Fact]
@@ -162,7 +162,37 @@ public sealed class MatchHubTests(PostgresContainer postgres) : IAsyncDisposable
 
         await b.Invoke("LeaveMatch", new LeaveMatchRequest(b.MatchId));
 
-        Assert.Equal(new PlayerLeftNotice(a.MatchId, 1, PlayerLeftReason.Left), await a.NextLeft());
+        Assert.Equal(new PlayerLeftNotice(a.MatchId, 1, PlayerLeftReason.Left, true), await a.NextLeft());
+    }
+
+    [Fact]
+    public async Task ThreePlayers_OneLeaves_TheOthersPlayOn_AndTheLeaverMayPlayAgain()
+    {
+        var a = await TestPlayer.Connect(Factory, "Tab A");
+        var b = await TestPlayer.Connect(Factory, "Tab B");
+        var c = await TestPlayer.Connect(Factory, "Tab C");
+        TestPlayer[] all = [a, b, c];
+        var lobby = await a.CreateLobby();
+        await b.JoinLobby(lobby.LobbyId);
+        await c.JoinLobby(lobby.LobbyId);
+        await a.Invoke("StartMatch");
+        foreach (var player in all) await player.NextStart();
+        foreach (var player in all) await player.Ready();
+        foreach (var player in all) await player.NextTurn();
+
+        await b.Invoke("LeaveMatch", new LeaveMatchRequest(b.MatchId));
+        await NextBeat();
+
+        foreach (var player in new[] { a, c })
+        {
+            Assert.Equal(new PlayerLeftNotice(a.MatchId, 1, PlayerLeftReason.Left, false), await player.NextLeft());
+            var resigned = Assert.Single((await player.NextTurn()).Commands);
+            Assert.Equal((1, """{"type":"resign"}"""), (resigned.Slot, resigned.Command.GetRawText()));
+        }
+        await c.Submit("""{"type":"demolish","objectId":5}""");
+        await NextBeat();
+        Assert.Equal(2, Assert.Single((await a.NextTurn()).Commands).Slot);
+        Assert.Equal("Tab B", Assert.Single((await b.CreateLobby()).Members).DisplayName);
     }
 
     [Fact]

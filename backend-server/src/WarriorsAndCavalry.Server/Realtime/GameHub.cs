@@ -89,7 +89,43 @@ public sealed class GameHub(
         return OperationResult.Ok();
     }
 
-    /// <summary>The host starts the match of their full lobby; <c>MatchStarting</c> follows for every member.</summary>
+    /// <summary>Moves the caller, or for the host a computer, to a castle site; <c>LobbyUpdated</c> follows for every member.</summary>
+    /// <param name="request">Whose row, and the site.</param>
+    /// <returns>Done, or why not.</returns>
+    public async Task<OperationResult> MoveSeat(MoveSeatRequest request)
+    {
+        var caller = Caller();
+        return caller.Success ? await lobbies.Move(caller.Value!.Id, request) : caller.Error;
+    }
+
+    /// <summary>Puts the caller, or for the host a computer, in a team; <c>LobbyUpdated</c> follows for every member.</summary>
+    /// <param name="request">Whose row, and the team.</param>
+    /// <returns>Done, or why not.</returns>
+    public async Task<OperationResult> SetTeam(SetTeamRequest request)
+    {
+        var caller = Caller();
+        return caller.Success ? await lobbies.SetTeam(caller.Value!.Id, request) : caller.Error;
+    }
+
+    /// <summary>The host adds, changes or removes a computer; <c>LobbyUpdated</c> follows for every member.</summary>
+    /// <param name="request">The row, and the level or null.</param>
+    /// <returns>Done, or why not.</returns>
+    public async Task<OperationResult> SetComputer(SetComputerRequest request)
+    {
+        var caller = Caller();
+        return caller.Success ? await lobbies.SetComputer(caller.Value!.Id, request) : caller.Error;
+    }
+
+    /// <summary>The host chooses another map; <c>LobbyUpdated</c> follows for every member.</summary>
+    /// <param name="request">The seed, and how many castle sites its map has.</param>
+    /// <returns>Done, or why not.</returns>
+    public async Task<OperationResult> SetLobbyMap(SetLobbyMapRequest request)
+    {
+        var caller = Caller();
+        return caller.Success ? await lobbies.SetMap(caller.Value!.Id, request) : caller.Error;
+    }
+
+    /// <summary>The host starts the match of their lobby; <c>MatchStarting</c> follows for every member.</summary>
     /// <returns>Done once the match is made, or why not.</returns>
     public async Task<OperationResult> StartMatch()
     {

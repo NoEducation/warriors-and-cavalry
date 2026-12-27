@@ -2,13 +2,14 @@
 // message the server sends, as Effect schemas (decoded before the game sees them). Mirrors the records in the
 // server's WarriorsAndCavalry.Contracts (camelCase JSON); the source of truth is docs/multiplayer-protocol.md.
 import * as Schema from 'effect/Schema';
+import { LEVELS } from '../sim/level';
 import type { WorldCommand } from '../sim/world-command';
 
 /** The hub's path on the page's own origin: Vite (development) or the game's container (production) forwards it. */
 export const HUB_PATH = '/hubs/game';
 
 /** The protocol version this client speaks; bumped on any incompatible change. */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 /** The `Ping` request: the server answers with the same `echo` text. */
 export interface PingRequest {
@@ -57,11 +58,18 @@ export const Uint32 = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 0
 /** A whole number that counts: slots, turn numbers, ticks, lockstep settings. */
 export const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
-/** `MatchStarting`: the world to make, the players, this client's slot and the lockstep numbers. */
+/** A team, from 1; players of one team are allies. */
+export const Team = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
+
+/** How well a computer plays. */
+export const ComputerLevel = Schema.Literals(LEVELS);
+
+/** `MatchStarting`: the world to make, the people and the computers, this client's slot and the lockstep numbers. */
 export const MatchStartSchema = Schema.Struct({
   matchId: Schema.String,
   seed: Uint32,
-  players: Schema.Array(Schema.Struct({ slot: Count, displayName: Schema.String })),
+  players: Schema.Array(Schema.Struct({ slot: Count, displayName: Schema.String, team: Team })),
+  computers: Schema.Array(Schema.Struct({ slot: Count, level: ComputerLevel, team: Team })),
   yourSlot: Count,
   ticksPerTurn: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
   inputDelayTurns: Count,
@@ -88,11 +96,12 @@ export const DesyncNoticeSchema = Schema.Struct({
 });
 export type DesyncNotice = typeof DesyncNoticeSchema.Type;
 
-/** `PlayerLeft`: the player in `slot` left or lost their connection. */
+/** `PlayerLeft`: the player in `slot` left or lost their connection; `over` when the match is over with them, else the others play on. */
 export const PlayerLeftNoticeSchema = Schema.Struct({
   matchId: Schema.String,
   slot: Count,
   reason: Schema.Literals(['left', 'disconnected']),
+  over: Schema.Boolean,
 });
 export type PlayerLeftNotice = typeof PlayerLeftNoticeSchema.Type;
 

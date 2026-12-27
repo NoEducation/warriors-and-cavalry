@@ -4,7 +4,9 @@
 import { type ChecksumReport, LockstepMatch } from '../multiplayer/lockstep-match';
 import type { LockstepPacing } from '../multiplayer/lockstep-pace';
 import type { MatchLog } from '../multiplayer/match-log';
+import { matchSeats } from '../multiplayer/match-seats';
 import type { Turn } from '../multiplayer/turn-buffer';
+import { ComputerSeats } from './computer-seats';
 import { GAME_CONFIG } from './game-config';
 import { WorldAssembler } from './world-assembler';
 import { WorldGenJob } from './world-gen-job';
@@ -33,10 +35,11 @@ function allTurns(log: MatchLog): Turn[] {
  */
 export function replayMatchLog(log: MatchLog, slot: number): ReadonlyMap<number, number> {
   const generated = new WorldGenJob().run({ seed: log.seed, width: log.mapSize, height: log.mapSize }, () => {});
-  const world = new WorldAssembler().assemble(generated, GAME_CONFIG.openingTicks, 'online', slot).world;
+  const { world, computers } = new WorldAssembler().assemble(generated, GAME_CONFIG.openingTicks, 'online', slot, undefined, matchSeats(log));
   const checksums = new Map<number, number>();
   const outbox = { sendCommand: (): void => {}, reportChecksum: (report: ChecksumReport): void => void checksums.set(report.tick, report.checksum) };
   const match = new LockstepMatch(log.settings, outbox);
+  match.playComputers(new ComputerSeats(world, computers));
   for (const turn of allTurns(log)) match.receive(turn);
   match.run(world, match.gateTick - world.tickCount, NO_PACING);
   return checksums;

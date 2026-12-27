@@ -265,7 +265,7 @@ body.in-menu {
   padding: 10px 24px;
   font-weight: 600;
 }
-.menu-panel input, .lobby-panel .lobby-list, .lobby-panel .lobby-members {
+.menu-panel input, .lobby-panel .lobby-list {
   border-radius: 10px;
 }
 
@@ -601,7 +601,7 @@ body.in-menu .online-badge {
   display: none;
 }
 
-/* The lobby browser and a lobby's room: the menu panel, a list of lobbies or players, a form to create a lobby. */
+/* The lobby browser: the menu panel, a list of lobbies, a form to create a lobby. */
 .lobby-panel {
   width: 420px;
 }
@@ -621,8 +621,7 @@ body.in-menu .online-badge {
   margin-top: 6px;
   color: var(--parchment-dim);
 }
-.lobby-panel .lobby-list,
-.lobby-panel .lobby-members {
+.lobby-panel .lobby-list {
   align-self: stretch;
   margin: 0;
   padding: 4px;
@@ -635,8 +634,7 @@ body.in-menu .online-badge {
   border-radius: 3px;
   box-shadow: inset 0 2px 4px var(--shadow-60);
 }
-.lobby-panel .lobby-list li,
-.lobby-panel .lobby-members li {
+.lobby-panel .lobby-list li {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -648,19 +646,8 @@ body.in-menu .online-badge {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.lobby-panel .lobby-list li.empty,
-.lobby-panel .lobby-members li.open {
+.lobby-panel .lobby-list li.empty {
   font-style: italic;
-  color: var(--parchment-dim);
-}
-.lobby-panel .lobby-members {
-  list-style: none;
-  counter-reset: slot;
-}
-.lobby-panel .lobby-members li::before {
-  counter-increment: slot;
-  content: attr(data-slot) ' ' counter(slot);
-  min-width: 52px;
   color: var(--parchment-dim);
 }
 .lobby-panel .lobby-create {
@@ -668,18 +655,10 @@ body.in-menu .online-badge {
   flex-direction: column;
   gap: 8px;
 }
-.lobby-panel .lobby-buttons {
-  display: flex;
-  gap: 12px;
-}
 .lobby-panel button:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.lobby-panel button.primary[hidden] {
-  display: none;
-}
-
 /* The start screen floats over the showcase map. */
 .plaque {
   font-family: var(--serif);
@@ -1109,7 +1088,6 @@ body.in-menu .online-badge {
 .loading-panel,
 .menu-panel input,
 .lobby-panel .lobby-list,
-.lobby-panel .lobby-members,
 .menu-panel button,
 .loading-panel button,
 .plaque,

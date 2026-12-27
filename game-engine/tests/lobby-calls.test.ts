@@ -10,18 +10,21 @@ import { FakeHub } from './fake-hub';
 
 const view = {
   lobbyId: 'l-1',
+  revision: 2,
   name: "Ann's game",
   seed: 4711,
   hostPlayerId: 'p-1',
   hostBuildId: 'dev',
   capacity: 2,
-  members: [{ playerId: 'p-1', displayName: 'Ann', slot: 0 }],
+  members: [{ playerId: 'p-1', displayName: 'Ann', row: 0, slot: 0, team: 1 }],
+  computers: [{ row: 1, slot: 3, team: 2, level: 'hard' }],
 };
 const summary = { lobbyId: 'l-1', name: "Ann's game", hostName: 'Ann', hostBuildId: 'dev', players: 1, capacity: 2 };
 const start = {
   matchId: 'm-1',
   seed: 4711,
-  players: [{ slot: 0, displayName: 'Ann' }],
+  players: [{ slot: 0, displayName: 'Ann', team: 1 }],
+  computers: [],
   yourSlot: 0,
   ticksPerTurn: 2,
   inputDelayTurns: 2,
@@ -69,6 +72,11 @@ describe('LobbyCalls', () => {
           const created = yield* session.lobby.create('', 4711);
           const joined = yield* session.lobby.join('l-1');
           yield* session.lobby.leave();
+          yield* session.lobby.moveSeat(1, 3);
+          yield* session.lobby.setTeam(1, 2);
+          yield* session.lobby.setComputer(2, 'hard');
+          yield* session.lobby.setComputer(2, null);
+          yield* session.lobby.setMap(77, 3);
           yield* session.lobby.start();
           return [listed, created, joined] as const;
         }),
@@ -81,6 +89,11 @@ describe('LobbyCalls', () => {
         ['CreateLobby', { name: '', seed: 4711 }],
         ['JoinLobby', { lobbyId: 'l-1' }],
         ['LeaveLobby'],
+        ['MoveSeat', { row: 1, slot: 3 }],
+        ['SetTeam', { row: 1, team: 2 }],
+        ['SetComputer', { row: 2, level: 'hard' }],
+        ['SetComputer', { row: 2, level: null }],
+        ['SetLobbyMap', { seed: 77, capacity: 3 }],
         ['StartMatch'],
       ]);
     }).pipe(Effect.provide(linkOver(fake)));

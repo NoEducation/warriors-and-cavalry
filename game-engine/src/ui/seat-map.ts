@@ -6,7 +6,7 @@ import type { GameMap } from '../sim/game-map';
 import type { HomeArea } from '../sim/home-area';
 import { MINIMAP_MARKS } from './minimap-colors';
 import { paintRelief } from './minimap-terrain';
-import type { SeatPlan } from './seat-plan';
+import type { SeatLine } from './seat-line';
 
 /** A map to draw: its ground, the tiles trees stand on (`ty * width + tx`) and its castle sites. */
 export interface MapChart {
@@ -21,11 +21,6 @@ interface SiteMark {
   readonly button: HTMLButtonElement;
   readonly who: HTMLElement;
   readonly team: HTMLElement;
-}
-
-/** The name of the player in `row` of a lobby. */
-export function rowName(row: number): TextPick {
-  return row === 0 ? (m) => m.menu.lobby.you : (m) => m.menu.lobby.computer(row);
 }
 
 export class SeatMap {
@@ -69,23 +64,25 @@ export class SeatMap {
     this.marks = chart.homeAreas.map((area) => this.mark(area, chart.map));
   }
 
-  /** Shows who starts where in `plan`, the player of row `selected` marked. */
-  public update(plan: SeatPlan, selected: number): void {
+  /** Shows who of `lines` starts where, the player of line `selected` marked. */
+  public update(lines: readonly SeatLine[], selected: number): void {
     for (const { area, button, who, team } of this.marks) {
-      const row = plan.rowOn(area.slot);
-      const seat = row === null ? null : plan.at(row);
-      button.dataset.taken = String(seat !== null);
+      const row = lines.findIndex((line) => line.seat?.slot === area.slot);
+      const line = lines[row];
+      const seat = line?.seat;
+      button.dataset.taken = String(row >= 0);
       button.setAttribute('aria-pressed', String(row === selected));
-      if (row === null || !seat) {
+      if (!seat) {
         this.texts.bind(who, () => '');
         this.texts.bind(team, (m) => m.menu.lobby.free);
+        this.texts.bindAttribute(button, 'title', (m) => m.menu.lobby.free);
         this.texts.bindAttribute(button, 'aria-label', (m) => m.menu.lobby.siteOf(area.slot + 1, m.menu.lobby.free));
         continue;
       }
-      this.texts.bind(who, row === 0 ? () => '★' : () => String(row));
+      this.texts.bind(who, () => line.mark);
       this.texts.bind(team, (m) => m.menu.lobby.teamOf(seat.team));
-      this.texts.bindAttribute(button, 'aria-label', (m) =>
-        m.menu.lobby.siteOf(area.slot + 1, `${rowName(row)(m)}, ${m.menu.lobby.teamOf(seat.team)}`));
+      this.texts.bindAttribute(button, 'aria-label', (m) => m.menu.lobby.siteOf(area.slot + 1, `${line.name(m)}, ${m.menu.lobby.teamOf(seat.team)}`));
+      this.texts.bindAttribute(button, 'title', line.name);
     }
   }
 

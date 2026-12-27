@@ -6,7 +6,8 @@ namespace WarriorsAndCavalry.Contracts.Matches;
 /// </summary>
 /// <param name="MatchId">The match's id, sent back with every match call.</param>
 /// <param name="Seed">The map seed (an unsigned 32-bit number).</param>
-/// <param name="Players">Every player of the match, by slot.</param>
+/// <param name="Players">Every person of the match, by slot.</param>
+/// <param name="Computers">Every computer player of the match, by slot.</param>
 /// <param name="YourSlot">The slot of the player this message is sent to.</param>
 /// <param name="TicksPerTurn">Simulation ticks per turn (T).</param>
 /// <param name="InputDelayTurns">Turns between a turn closing and its commands taking effect (D).</param>
@@ -15,6 +16,7 @@ public sealed record MatchStart(
     Guid MatchId,
     uint Seed,
     IReadOnlyList<MatchPlayer> Players,
+    IReadOnlyList<MatchComputer> Computers,
     int YourSlot,
     int TicksPerTurn,
     int InputDelayTurns,

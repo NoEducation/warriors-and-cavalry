@@ -13,6 +13,8 @@ export const GAME_CONFIG = Object.freeze({
   fpsUpdateMs: 500,
   /** Seconds a HUD message (e.g. a rejected placement) stays visible. */
   messageSeconds: 2,
+  /** Seconds the news that a player left an online match stays visible: nobody is waiting for it, so it needs longer. */
+  newsSeconds: 6,
   /** Seconds the raid warning, with its arrow toward a new wave, stays up. */
   raidWarningSeconds: 12,
   /** Milliseconds between minimap redraws of buildings and soldiers. */
