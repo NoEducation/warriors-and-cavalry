@@ -5,6 +5,9 @@ import { plural } from '../plural';
 
 export const build: Messages['build'] = {
   categories: { castle: 'Zamek', industry: 'Przemysł', food: 'Żywność', town: 'Osada' },
+  groups: { walls: 'Mury', gates: 'Bramy', towers: 'Wieże', military: 'Wojsko' },
+  groupOptions: (count) => `${count} ${plural('pl', count, { one: 'opcja', few: 'opcje', many: 'opcji' })}`,
+  groupTip: (name, options) => `${name}: ${options}`,
   tools: {
     keep: 'Twierdza',
     hovel: 'Chata',

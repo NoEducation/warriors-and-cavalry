@@ -75,6 +75,11 @@ export class BuildButton {
     this.setLimit(this.limits);
   }
 
+  /** True when the building may be built now and its cost can be paid. */
+  public get usable(): boolean {
+    return this.allowed && this.affordable;
+  }
+
   /** Shows the button as the selected tool or not. Touches the DOM only when the state changes. */
   public setActive(active: boolean): void {
     if (active === this.active) return;

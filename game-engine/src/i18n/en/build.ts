@@ -5,6 +5,10 @@ import { plural } from '../plural';
 
 export const build = {
   categories: { castle: 'Castle', industry: 'Industry', food: 'Food', town: 'Town' },
+  /** The build bar's sections, each a popup of similar buildings. */
+  groups: { walls: 'Walls', gates: 'Gates', towers: 'Towers', military: 'Military' },
+  groupOptions: (count: number): string => `${count} ${plural('en', count, { one: 'option', many: 'options' })}`,
+  groupTip: (name: string, options: string): string => `${name}: ${options}`,
   /** Each build bar button's short label. */
   tools: {
     keep: 'Keep',

@@ -48,6 +48,7 @@ export class BuildInput {
       () => this.builder.useAutoFacing(),
     );
     keyTarget.addEventListener('keydown', this.onKeyDown);
+    keyTarget.addEventListener('pointerdown', (e) => this.bar.pressed(e.target));
     pointer.onPress(this.onPress);
     pointer.onRelease(this.onRelease);
     pointer.onClick(this.onClick);
@@ -116,14 +117,16 @@ export class BuildInput {
   }
 
   /**
-   * Tool keys, Escape and R (Shift+R) to turn, without key repeats or Ctrl, Meta or Alt. Escape during a wall drag only
-   * cancels it.
+   * Tool keys, Escape and R (Shift+R) to turn, without key repeats or Ctrl, Meta or Alt. Escape closes an open popup
+   * first, and during a wall drag only cancels the drag.
    */
   private readonly onKeyDown = (e: Event): void => {
     const { code, repeat, ctrlKey, metaKey, altKey, shiftKey } = e as KeyboardEvent;
     if (repeat || ctrlKey || metaKey || altKey) return;
     if (code === 'KeyR') this.turn(shiftKey ? -1 : 1);
-    if (code === 'Escape' && this.builder.tool !== null) {
+    if (code === 'Escape' && this.bar.closePopup()) {
+      e.preventDefault();
+    } else if (code === 'Escape' && this.builder.tool !== null) {
       e.preventDefault();
       if (!this.builder.cancelWallDrag()) this.select(null);
     }

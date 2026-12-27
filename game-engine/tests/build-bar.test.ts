@@ -2,7 +2,11 @@ import { warWorld } from './match-world';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OpeningView } from '../src/sim/opening';
 import { Translator } from '../src/i18n/translator';
+import { Economy } from '../src/sim/economy';
+import { ObjectKind } from '../src/sim/object-kind';
+import { resources } from '../src/sim/resource-kind';
 import { BuildBar } from '../src/ui/build-bar';
+import type { BuildTool } from '../src/ui/build-tool';
 
 /** Just enough of an HTML element for the build bar; every one made is kept in `made`. */
 class FakeElement extends EventTarget {
@@ -14,11 +18,22 @@ class FakeElement extends EventTarget {
   public hidden = false;
   public disabled = false;
   public readonly childElementCount = 0;
-  public readonly classList = { add: (): void => {}, toggle: (): void => {}, contains: (): boolean => false };
+  public readonly classes = new Set<string>();
+  public readonly classList = {
+    toggle: (name: string, on: boolean): void => void (on ? this.classes.add(name) : this.classes.delete(name)),
+  };
+  private readonly children: unknown[] = [];
 
   public appendChild<T>(child: T): T {
+    this.children.push(child);
     return child;
   }
+
+  public contains(target: unknown): boolean {
+    return target === this || this.children.some((child) => child instanceof FakeElement && child.contains(target));
+  }
+
+  public scrollIntoView(): void {}
 
   public insertAdjacentHTML(): void {}
 
@@ -97,5 +112,97 @@ describe('BuildBar during the opening', () => {
     expect(button('Chata drwala').title).toMatch(/^Chata drwala \(3\): \d+ drewna/);
     expect(made.some((e) => e.textContent === 'Zamek')).toBe(true);
     expect(made.some((e) => e.dataFree === 'za darmo')).toBe(true);
+  });
+});
+
+describe('BuildBar groups', () => {
+  const wall = { type: 'build', kind: ObjectKind.Wall } as const;
+  let bar: BuildBar;
+  let chosen: BuildTool[];
+
+  /** The button of the group called `name`; its popup is the element made with the same words. */
+  function group(name: string): FakeElement {
+    return made.find((e) => e.className === 'tool group' && e.title.startsWith(`${name}: `))!;
+  }
+  function popups(): boolean[] {
+    return made.filter((e) => e.className === 'build-popup panel').map((e) => !e.hidden);
+  }
+  function click(element: FakeElement): void {
+    element.dispatchEvent(new Event('click'));
+  }
+
+  beforeEach(() => {
+    made = [];
+    chosen = [];
+    vi.stubGlobal('document', {
+      createElement: (): FakeElement => {
+        const element = new FakeElement();
+        made.push(element);
+        return element;
+      },
+    });
+    bar = new BuildBar(new FakeElement() as unknown as HTMLElement, new Translator('en').scope(), (tool) => {
+      chosen.push(tool);
+      bar.setActive(tool);
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('starts closed and names each group with its options and their keys', () => {
+    expect(popups()).toEqual([false, false, false, false]);
+    expect(group('Gates').title).toBe('Gates: Gate (9), Great gate (G)');
+  });
+
+  it('opens one popup at a time and closes it on a second click', () => {
+    click(group('Walls'));
+    expect(popups()).toEqual([true, false, false, false]);
+    // The press that comes before a click closes the other group's popup.
+    bar.pressed(group('Gates'));
+    click(group('Gates'));
+    expect(popups()).toEqual([false, true, false, false]);
+    bar.pressed(group('Gates'));
+    click(group('Gates'));
+    expect(popups()).toEqual([false, false, false, false]);
+  });
+
+  it('chooses an option, closes the popup and names the option on the lit group', () => {
+    click(group('Walls'));
+    bar.pressed(button('Wall'));
+    expect(popups()[0]).toBe(true);
+    click(button('Wall'));
+    expect(chosen).toEqual([wall]);
+    expect(popups()[0]).toBe(false);
+    expect(group('Walls').classes.has('active')).toBe(true);
+    expect(captions()).toEqual(['Wall', '2 options', '2 options', '2 options']);
+    bar.setActive(null);
+    expect(group('Walls').classes.has('active')).toBe(false);
+    expect(captions()[0]).toBe('4 options');
+  });
+
+  function captions(): string[] {
+    return made.filter((e) => e.className === 'caption').map((e) => e.textContent);
+  }
+
+  it('closes on a press elsewhere and on another tab', () => {
+    click(group('Walls'));
+    bar.pressed(new FakeElement());
+    expect(popups()[0]).toBe(false);
+    click(group('Walls'));
+    bar.setActive({ type: 'build', kind: ObjectKind.Quarry });
+    expect(popups()[0]).toBe(false);
+    expect(group('Walls').hidden).toBe(true);
+  });
+
+  it('dims a group with nothing to build, but still opens it', () => {
+    bar.setAllowed(opening([false]));
+    bar.setAffordable(new Economy(resources(999, 999, 999)));
+    expect(group('Walls').classes.has('dimmed')).toBe(true);
+    click(group('Walls'));
+    expect(popups()[0]).toBe(true);
+    bar.setAllowed(null);
+    bar.setAffordable(new Economy(resources(999, 999, 999)));
+    expect(group('Walls').classes.has('dimmed')).toBe(false);
   });
 });
