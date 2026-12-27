@@ -103,7 +103,7 @@ export class EnemyHover {
     let best: UnitView | null = null;
     let bestMiss = 1;
     for (const unit of world.units()) {
-      if (unit.owner === world.homeSlot || unit.hitPoints <= 0 || !this.targets.shownAt(world, unit, this.feet)) continue;
+      if (world.allied(unit.owner, world.homeSlot) || unit.hitPoints <= 0 || !this.targets.shownAt(world, unit, this.feet)) continue;
       this.head.copy(this.feet).y += c.height + (isMounted(unit.kind) ? c.horseHeight : 0);
       const miss = Math.sqrt(ray.distanceSqToSegment(this.feet, this.head, this.onRay));
       const distance = this.onRay.distanceTo(ray.origin);

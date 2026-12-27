@@ -40,28 +40,29 @@ describe('matchPlayers', () => {
   });
 
   it('plays slots 0 and 1 without raids online', () => {
-    expect(matchPlayers('online', 3)).toEqual({ players: [0, 1], raids: false, raidStrength: 'medium' });
+    expect(matchPlayers('online', 3)).toEqual({ players: [0, 1], teams: [1, 2], computers: [], raids: false, raidStrength: 'medium' });
   });
 
   it('plays slot 0 alone against the raiders', () => {
-    expect(matchPlayers('raiders', 3)).toEqual({ players: [0], raids: true, raidStrength: 'medium' });
+    expect(matchPlayers('raiders', 3)).toEqual({ players: [0], computers: [], raids: true, raidStrength: 'medium' });
   });
 
   it('adds the computer in slot 1 and turns the raids off', () => {
-    expect(matchPlayers('computer', 3)).toEqual({ players: [0, 1], raids: false, raidStrength: 'medium' });
+    expect(matchPlayers('computer', 3)).toEqual({
+      players: [0, 1], teams: [1, 2], computers: [{ slot: 1, level: 'medium' }], raids: false, raidStrength: 'medium' });
   });
 
   it('falls back to the raiders on a map with room for one castle only', () => {
-    expect(matchPlayers('computer', 1)).toEqual({ players: [0], raids: true, raidStrength: 'medium' });
+    expect(matchPlayers('computer', 1)).toEqual({ players: [0], computers: [], raids: true, raidStrength: 'medium' });
   });
 });
 
 describe('matchPlayers with a level', () => {
   it('carries the level into a raiders game', () => {
-    expect(matchPlayers('raiders', 2, 'hard')).toEqual({ players: [0], raids: true, raidStrength: 'hard' });
+    expect(matchPlayers('raiders', 2, 'hard')).toEqual({ players: [0], computers: [], raids: true, raidStrength: 'hard' });
   });
   it('keeps Medium raids for a computer game on a one-home map', () => {
-    expect(matchPlayers('computer', 1, 'hard')).toEqual({ players: [0], raids: true, raidStrength: 'medium' });
+    expect(matchPlayers('computer', 1, 'hard')).toEqual({ players: [0], computers: [], raids: true, raidStrength: 'medium' });
   });
   it('keeps Medium for a computer game', () => {
     expect(matchPlayers('computer', 2, 'hard').raidStrength).toBe('medium');

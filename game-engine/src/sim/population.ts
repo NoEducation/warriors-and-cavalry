@@ -54,7 +54,7 @@ export class Population {
   ) {
     const walkClass = (tx: number, ty: number): WalkClass => world.walkClass(tx, ty);
     const walker = new StepWalker(world.map.width, world.map.height, walkClass);
-    this.fear = new SpawnFear(owner);
+    this.fear = new SpawnFear(owner, (a, b) => world.allied(a, b));
     this.housingOf = new Housing(world);
     this.stores = new StoragePlaces(world);
     this.woodcutters = new WoodcutterTrips(world, walker, claims);

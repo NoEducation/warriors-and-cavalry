@@ -1022,11 +1022,11 @@ body.in-menu .online-badge {
   background: var(--gold);
   clip-path: polygon(0 50%, 50% 0, 100% 50%, 100% 100%, 50% 50%, 0 100%);
 }
-.setup-panel .levels [data-level='medium']::before {
+.setup-panel .levels [data-value='medium']::before {
   height: 14px;
   clip-path: polygon(0 29%, 50% 0, 100% 29%, 100% 57%, 50% 29%, 0 57%, 0 71%, 50% 43%, 100% 71%, 100% 100%, 50% 71%, 0 100%);
 }
-.setup-panel .levels [data-level='hard']::before {
+.setup-panel .levels [data-value='hard']::before {
   height: 20px;
   clip-path: polygon(0 20%, 50% 0, 100% 20%, 100% 40%, 50% 20%, 0 40%, 0 50%, 50% 30%, 100% 50%, 100% 70%, 50% 50%, 0 70%, 0 80%, 50% 60%, 100% 80%, 100% 100%, 50% 80%, 0 100%);
 }

@@ -50,6 +50,8 @@ export class WorldArmyHost implements ArmyHost {
   public soldierLimit(owner: Owner): number { return this.targets.realms.of(owner)?.limits.soldiers ?? 0; }
   /** Slot `owner`'s economy (from its realm); null for an owner that is not a playing slot. */
   public economyOf(owner: Owner): Economy | null { return this.targets.realms.of(owner)?.economy ?? null; }
+  /** See `World.allied`. */
+  public allied(a: Owner | undefined, b: Owner | undefined): boolean { return this.world.allied(a, b); }
   /** See `World.isWalkable`. */
   public isWalkable(tx: number, ty: number): boolean { return this.world.isWalkable(tx, ty); }
   /** Whether the ground would be passable without buildings. */

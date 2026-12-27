@@ -122,8 +122,8 @@ export class WorldView {
 
   /** Animate only the presentation. Gameplay, combat and production stay frozen. */
   public finale(world: World, seconds: number, keep?: { x: number; z: number }): void {
-    const won = world.outcome.winner === world.homeSlot;
-    if (keep && !won && !(world.isWar && world.outcome.phase === 'ended' && world.outcome.winner === null)) {
+    const won = world.outcome.winners.includes(world.homeSlot);
+    if (keep && !won && !(world.isWar && world.outcome.phase === 'ended' && world.outcome.winners.length === 0)) {
       if (!this.effects.object.parent) this.scene.add(this.effects.object);
       this.effects.burn(world, keep.x, keep.z, seconds);
     }

@@ -41,7 +41,8 @@ export class StatusDisplay {
     this.buildInput.showOpening(opening, world.researchOf(world.homeSlot));
     if (world.isWar) {
       const outcome = outcomeBanner(world.outcome, world.homeSlot);
-      const objective: RaidLine | null = outcome || opening?.phase === 'opening' ? null : { text: (m) => m.hud.objective, active: false };
+      const fallen = world.outcome.out.includes(world.homeSlot);
+      const objective: RaidLine | null = outcome || opening?.phase === 'opening' ? null : { text: fallen ? (m) => m.hud.spectating : (m) => m.hud.objective, active: false };
       return this.hud.setRaid(objective, outcome?.text ?? null, outcome?.kind);
     }
     const banner: TextPick | null =

@@ -1,11 +1,13 @@
-// The widgets that show the map round the player: the minimap and the raid warning. Refreshed every frame.
+// The widgets that show the map round the player: the minimap, the list of players and the raid warning. Refreshed every frame.
 import type { TextScope } from '../i18n/text-scope';
 import type { CameraRig } from '../render/camera-rig';
 import type { PlayerSight } from '../sim/player-sight';
 import type { World } from '../sim/world';
 import { Minimap } from '../ui/minimap';
+import { MatchRoster } from '../ui/match-roster';
 import { RaidWarning } from '../ui/raid-warning';
 import { GAME_CONFIG } from './game-config';
+import type { ComputerSeat } from './game-type';
 import { RaidAlert } from './raid-alert';
 
 /** How many tiles across the view is, per world unit of camera distance; sizes the minimap's view frame. */
@@ -13,6 +15,7 @@ const VIEW_SPAN_PER_DISTANCE = 1.4;
 
 export class MapWidgets {
   private readonly minimap: Minimap;
+  private readonly roster: MatchRoster;
   private readonly raidAlert: RaidAlert;
   /** The `performance.now()` time of the last minimap redraw; -Infinity forces one. */
   private lastDraw = -Infinity;
@@ -30,12 +33,17 @@ export class MapWidgets {
       rig.focusOn(x, z);
       this.lastDraw = -Infinity;
     });
+    this.roster = new MatchRoster(parent, texts);
     this.raidAlert = new RaidAlert(new RaidWarning(parent, texts), GAME_CONFIG.raidWarningSeconds);
   }
 
-  /** Shows a new map: repaints the minimap's ground and forgets the old raids. Call when a world is shown. */
-  public showWorld(world: World): void {
+  /** Shows a new map, whose `computers` play some of its slots: repaints the minimap's ground, lists the players and forgets the old raids. Call when a world is shown. */
+  public showWorld(world: World, computers: readonly ComputerSeat[]): void {
     this.minimap.showWorld(world);
+    this.roster.showWorld(world, (slot) => {
+      const level = computers.find((seat) => seat.slot === slot)?.level;
+      return level ? (m) => m.hud.computerAt(m.menu.setup.levels[level]) : (m) => m.lobby.defaultPlayer;
+    });
     this.raidAlert.reset();
     this.lastDraw = -Infinity;
   }
@@ -46,6 +54,7 @@ export class MapWidgets {
     this.raidAlert.update(world, rig.heading, now);
     if (now - this.lastDraw < GAME_CONFIG.minimapRefreshMs) return;
     this.lastDraw = now;
+    this.roster.update(world);
     const { x, z } = rig.focusPoint;
     this.minimap.draw(world, sight, { x, z, heading: rig.heading, span: rig.viewDistance * VIEW_SPAN_PER_DISTANCE });
   }

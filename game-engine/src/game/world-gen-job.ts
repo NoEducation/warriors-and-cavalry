@@ -24,10 +24,15 @@ export interface WorldGenResult extends MapParams {
   readonly terrain: readonly TerrainChunkData[];
 }
 
+/** A map without its terrain chunks: what a chart of it needs. */
+export type MapSketch = Omit<WorldGenResult, 'terrain'>;
+
 /** A request to the worker: make the map for `params`; replies carry the same `id`. */
 export interface WorldGenRequest {
   readonly id: number;
   readonly params: MapParams;
+  /** True to leave out the terrain chunks (`terrain` is then empty): enough to draw a chart, in a fraction of the time. */
+  readonly sketch?: boolean;
 }
 
 /** A reply from the worker: a stage started, the finished result, or a failure. */
@@ -40,12 +45,12 @@ export class WorldGenJob {
   private readonly generator = new MapGenerator();
   private readonly terrainBuilder = new TerrainMeshBuilder();
 
-  /** Computes the map, forest plan and terrain chunk data for `params`, calling `onStage` as each step starts. */
-  public run(params: MapParams, onStage: (stage: WorldGenStage) => void): WorldGenResult {
+  /** Computes the map, forest plan and terrain chunk data (none for a `sketch`) for `params`, calling `onStage` as each step starts. */
+  public run(params: MapParams, onStage: (stage: WorldGenStage) => void, sketch = false): WorldGenResult {
     onStage('terrain');
     const { map, treeTiles, homeAreas } = this.generator.generateLayout(params);
-    onStage('mesh');
-    const terrain = this.terrainBuilder.buildData(map);
+    if (!sketch) onStage('mesh');
+    const terrain = sketch ? [] : this.terrainBuilder.buildData(map);
     const { width, height, seed, heights, tiles } = map;
     return { width, height, seed, heights, tiles, treeTiles, homeAreas, terrain };
   }

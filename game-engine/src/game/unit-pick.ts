@@ -25,12 +25,12 @@ export function nearestUnit(world: World, tile: TileCoord, owner: Owner): UnitVi
   return best;
 }
 
-/** The living unit of any owner but `slot` that `sight` sees on `tile` or a tile next to it, nearest first (ties to the lowest id); else null. */
+/** The living unit of any side but `slot`'s that `sight` sees on `tile` or a tile next to it, nearest first (ties to the lowest id); else null. */
 export function nearestEnemyUnit(world: World, tile: TileCoord, slot: Owner, sight: Sight = ALL_SEEN): UnitView | null {
   let best: UnitView | null = null;
   let bestDistance = 2;
   for (const unit of world.units()) {
-    if (unit.owner === slot || unit.hitPoints <= 0 || !sight.sees(unit.tx, unit.ty)) continue;
+    if (world.allied(unit.owner, slot) || unit.hitPoints <= 0 || !sight.sees(unit.tx, unit.ty)) continue;
     const d = Math.max(Math.abs(unit.tx - tile.tx), Math.abs(unit.ty - tile.ty));
     if (d < bestDistance) [best, bestDistance] = [unit, d];
   }

@@ -37,6 +37,9 @@ export const hud: Messages['hud'] = {
     ]
   },
   objective: 'Zniszcz wszystkie wrogie twierdze, aby wygrać.',
+  ally: 'sojusznik',
+  computerAt: (level: string): string => `Komputer (${level.toLowerCase()})`,
+  spectating: 'Twoja Twierdza upadła. Twój sojusznik walczy dalej.',
   attackOrder: (target) => `Atak · ${target} wroga`,
   moveOrder: (x, y) => `Ruch do (${x}, ${y})`,
   newMap: 'Nowa mapa',
@@ -66,7 +69,7 @@ export const hud: Messages['hud'] = {
   },
   keepFallen: 'Twoja twierdza upadła',
   opening: { title: 'Wznieś swój zamek', lost: 'Twój zamek nie powstał na czas' },
-  outcome: { victory: 'Zwycięstwo! Twierdza rywala upadła', draw: 'Remis: nie stoi żaden zamek', defeat: 'Porażka' },
+  outcome: { victory: 'Zwycięstwo! Nie stoi już żadna wroga Twierdza', draw: 'Remis: nie stoi żaden zamek', defeat: 'Porażka' },
   production: {
     working: 'pracuje',
     noTrees: 'brak wolnych drzew',

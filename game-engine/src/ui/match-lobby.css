@@ -1,0 +1,148 @@
+/* The lobby before a game: the map with its castle sites beside the players. Every part keeps its size, so nothing
+   moves under the cursor while players come, go and change. Colours come only from colors.css; `--slot` is a player's. */
+#menu:has(.match-lobby) :is(.start-panel, .menu-chronicle) { display: none; }
+.match-lobby {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 16px 24px;
+  width: min(1080px, 96vw);
+  max-height: calc(100dvh - 24px);
+  padding: 20px 26px;
+}
+.match-lobby [hidden] { display: none !important; }
+.match-lobby header { padding-bottom: 10px; }
+.match-lobby .setup-actions { margin-top: 0; padding-top: 14px; }
+
+.seat-map {
+  position: relative;
+  place-self: center;
+  /* Small enough for Back and Start to stay on a low screen. */
+  width: min(100%, 100dvh - 226px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid var(--bronze);
+  border-radius: 10px;
+  background: var(--oak-dark);
+}
+.seat-map canvas { display: block; width: 100%; height: 100%; }
+.seat-map .note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--shadow-60);
+  z-index: 1;
+}
+.seat-map[data-state='ready'] .note { display: none; }
+.setup-panel .site {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px;
+  translate: -50% -22px;
+  border: none;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.site b {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 38px;
+  padding-bottom: 4px;
+  box-sizing: border-box;
+  font-size: 17px;
+  background: linear-gradient(var(--glass-shine), transparent 60%), var(--slot);
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+}
+.site[data-taken='false'] b { background: var(--shadow-60); }
+.site small {
+  padding: 1px 7px;
+  font-size: 12px;
+  white-space: nowrap;
+  border-radius: 8px;
+  background: var(--shadow-80);
+}
+.site[aria-pressed='true'] small { color: var(--oak-darkest); text-shadow: none; background: var(--gold); }
+
+.match-lobby .seats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 14px 10px;
+}
+.match-lobby .seats > :is(.seat-head, ul, .status) { grid-column: 1 / -1; }
+.seat-head, .seat-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 204px 130px 30px;
+  align-items: center;
+  gap: 8px;
+}
+.seat-head { padding: 0 8px; margin-bottom: -8px; font-size: 13px; color: var(--parchment-dim); }
+.match-lobby ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.seat-row {
+  box-sizing: border-box;
+  height: 52px;
+  padding: 0 8px;
+  border: 1px solid var(--bronze-faint);
+  border-left: 6px solid var(--slot, var(--bronze-faint));
+  border-radius: 10px;
+  background: var(--shadow-45);
+}
+.seat-row[data-selected='true'] { border-color: var(--gold); border-left-color: var(--slot); background: var(--gold-faint); }
+.seat-row:has(.add:not([hidden])) { border-left-color: var(--bronze-faint); }
+.setup-panel .seat-row button { height: 34px; padding: 0 4px; font-size: 13px; }
+.setup-panel .seat-row .name {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  border: none;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+/* The lord marks the person playing. */
+.seat-row .name .icon { flex: none; width: 32px; height: 32px; }
+.seat-row .name span { overflow: hidden; text-overflow: ellipsis; }
+.setup-panel .seat-row .levels { grid-column: 2; gap: 4px; }
+.setup-panel .seat-row .levels button::before { display: none; }
+.seat-row .teams { grid-column: 3; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.setup-panel .seat-row .remove { grid-column: 4; }
+.setup-panel .seat-row .add { grid-column: 1 / -1; color: var(--parchment-dim); }
+.setup-panel .seat-row button[aria-checked='true'] {
+  outline: none;
+  color: var(--oak-darkest);
+  text-shadow: none;
+  background: var(--gold);
+}
+.match-lobby button:disabled { cursor: not-allowed; opacity: 0.5; }
+.match-lobby .status { min-height: 3em; font-size: 14px; line-height: 1.5; color: var(--parchment); }
+.match-lobby .status[data-problem='true'] { color: var(--danger); }
+
+@media (max-width: 1420px) {
+  #menu:has(.match-lobby) .menu-title { display: none; }
+}
+@media (max-width: 900px), (max-height: 740px) {
+  #menu:has(.match-lobby) :is(.menu-title, .menu-player) { display: none; }
+}
+@media (max-width: 900px) {
+  .match-lobby { grid-template-columns: minmax(0, 1fr); width: min(560px, 96vw); padding: 14px; }
+  .seat-map { width: min(100%, 46dvh); }
+}
+@media (max-width: 520px) {
+  .seat-head { display: none; }
+  .seat-row { grid-template-columns: minmax(0, 1fr) 112px 30px; height: 84px; }
+  .setup-panel .seat-row .levels { grid-area: 2 / 1 / 3 / 4; }
+  .seat-row .teams { grid-area: 1 / 2; }
+  .setup-panel .seat-row .remove { grid-area: 1 / 3; }
+  .setup-panel .seat-row .add { grid-row: 1 / 3; }
+}

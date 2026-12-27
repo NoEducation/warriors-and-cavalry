@@ -3,6 +3,7 @@
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import type { Level } from '../sim/level';
+import type { MatchSeat } from '../sim/match-seat';
 import type { Translator } from '../i18n/translator';
 import { HubConnection, type HubConnectionShape } from '../multiplayer/hub-connection';
 import type { MatchLinkShape } from '../multiplayer/match-link';
@@ -11,12 +12,13 @@ import { LoadingOverlay } from '../ui/loading-overlay';
 import { StartMenu } from '../ui/start-menu';
 import { DEV_AIDS } from './dev-aids';
 import { Game } from './game';
+import { MapCharts } from './map-charts';
 import { MenuBackdrop } from './menu-backdrop';
 import type { GameElements } from './game-elements';
 import { OnlineMatch } from './online-match';
 import { isSelfTestPage, selfTestPage } from './self-test-page';
 import { GAME_CONFIG } from './game-config';
-import { type GameType, menuEntries, parseGameType, setupTypeIn, writeGameTypeToUrl } from './game-type';
+import { type GameType, menuEntries, parseGameType, setupTypeIn, usualSeats, writeGameTypeToUrl } from './game-type';
 import { parseLevel, writeLevelToUrl } from './level-choice';
 import { loadPlayerName } from './player-name';
 import { parseSeed, parseSeedText, randomSeed, writeSeedToUrl } from './seed';
@@ -44,6 +46,8 @@ export class GameLauncher {
   private gameType: GameType = 'raiders';
   /** The level chosen for a computer or raiders game; "New map" keeps it. */
   private level: Level = 'medium';
+  /** Who takes part in a game against the computer, chosen in its lobby; "New map" keeps them. */
+  private seats: readonly MatchSeat[] | undefined;
   /** The showcase map behind the start and lobby screens. */
   private readonly backdrop: MenuBackdrop;
 
@@ -87,8 +91,10 @@ export class GameLauncher {
       initialLevel: parseLevel(location.search),
       focused: !online && focused === 'online' ? 'computer' : focused,
       openSetup: setupTypeIn(location.search),
+      seats: (level) => usualSeats('computer', level),
+      charts: new MapCharts(this.loader).chart,
       onStart: (type, choice) =>
-        void Effect.runFork(this.begin(choice?.seed ?? onlineSeed, type, choice?.level ?? 'medium')),
+        void Effect.runFork(this.begin(choice?.seed ?? onlineSeed, type, choice?.level ?? 'medium', choice?.seats)),
       texts: this.translator.scope(),
       newScope: () => this.translator.scope(),
       language: { current: this.translator.language, choose: (language) => this.translator.setLanguage(language) },
@@ -116,10 +122,10 @@ export class GameLauncher {
   }
 
   /**
-   * Loads the first map for `seed` as a game of `type` at `level` behind the loader, then creates and starts the game on
+   * Loads the first map for `seed` as a game of `type` at `level`, with `seats` taking part, behind the loader, then creates and starts the game on
    * it; an Online game opens the lobby instead, where `seed` is the first seed offered for a new lobby.
    */
-  private begin(seed: number, type: GameType, level: Level): Effect.Effect<void> {
+  private begin(seed: number, type: GameType, level: Level, seats?: readonly MatchSeat[]): Effect.Effect<void> {
     return Effect.suspend(() => {
       // A showcase map still being made would hold up the worker: give it up, the sky stays.
       if (!this.backdrop.showing) this.backdrop.stop();
@@ -129,12 +135,13 @@ export class GameLauncher {
       }
       this.gameType = type;
       this.level = level;
+      this.seats = seats;
       writeLevelToUrl(level);
       writeSeedToUrl(seed);
       return this.loadWorld(seed, (loaded) => {
         this.backdrop.stop();
         document.body.classList.remove('in-menu');
-        this.game = new Game(this.elements, loaded, this.loadWorld, this.translator.scope(), this.level);
+        this.game = new Game(this.elements, loaded, this.loadWorld, this.translator.scope());
         this.game.start();
       });
     });
@@ -146,7 +153,7 @@ export class GameLauncher {
       this.overlay.show((m) => m.match.makingMap(seed));
       const params = { seed, width: GAME_CONFIG.mapSize, height: GAME_CONFIG.mapSize };
       const onStage = (stage: WorldGenStage): void => this.overlay.setStage(WORLD_GEN_STAGES[stage]);
-      return this.loader.load(params, onStage, this.gameType, 0, this.level).pipe(
+      return this.loader.load(params, onStage, this.gameType, 0, this.level, this.seats).pipe(
         Effect.matchEffect({
           onFailure: (error) => this.loadFailed(error),
           onSuccess: (loaded) => this.showLoaded(loaded, show),

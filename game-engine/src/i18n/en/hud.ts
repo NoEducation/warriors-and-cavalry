@@ -35,6 +35,11 @@ export const hud = {
     ]
   },
   objective: 'Destroy every enemy Keep to win.',
+  /** After the name of a player on your team. */
+  ally: 'ally',
+  /** A rival the computer plays, in the list of players. */
+  computerAt: (level: string): string => `Computer (${level.toLowerCase()})`,
+  spectating: 'Your Keep has fallen. Your ally fights on.',
   attackOrder: (target: string): string => `Attack · Enemy ${target}`,
   moveOrder: (x: number, y: number): string => `Move to (${x}, ${y})`,
   newMap: 'New map',
@@ -66,7 +71,7 @@ export const hud = {
   },
   keepFallen: 'Your Keep has fallen',
   opening: { title: 'Raise your castle', lost: 'Your castle was not raised in time' },
-  outcome: { victory: 'Victory! The rival keep has fallen', draw: 'Draw: no castle stands', defeat: 'Defeat' },
+  outcome: { victory: 'Victory! No rival Keep still stands', draw: 'Draw: no castle stands', defeat: 'Defeat' },
   production: {
     working: 'working',
     noTrees: 'no free trees',

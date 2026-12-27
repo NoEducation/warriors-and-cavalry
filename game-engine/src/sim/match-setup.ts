@@ -14,6 +14,8 @@ export interface MatchSetup {
   readonly openingTicks: number;
   /** The slots taking part, ascending; each must have a home area. Raiders: [0]. */
   readonly players: readonly number[];
+  /** The team of each of `players`, in their order; players of one team are allies. Default: everyone fights alone. */
+  readonly teams?: readonly number[];
   /** Whether raider waves come. Raiders: true. */
   readonly raids: boolean;
   /** How strong the raider waves are; default `'medium'`. Only matters when `raids`. */

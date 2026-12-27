@@ -1,15 +1,16 @@
 // Capturing by holding: another player's soldiers standing on an enemy Tower's top, or beside an enemy Gate, with none
-// of its owner's soldiers guarding it, make it theirs after `COMBAT_CONFIG.captureTicks`.
+// of its side's soldiers guarding it, make it theirs after `COMBAT_CONFIG.captureTicks`.
 import { COMBAT_CONFIG } from './combat-config';
 import { Footprint } from './footprint';
 import type { MapObject } from './map-object';
 import { isGate, ObjectKind } from './object-kind';
-import { isPlayerSlot, type Owner } from './owner';
+import { type Allied, isPlayerSlot, type Owner } from './owner';
 import type { UnitView } from './unit-view';
 
 /** What `Captures` reads of the world. `World` satisfies it. */
 export interface CaptureHost {
   objectAt(tx: number, ty: number): MapObject | undefined;
+  allied: Allied;
 }
 
 /** One hold under way: building id, the slot holding it, ticks held. */
@@ -67,11 +68,11 @@ export class Captures {
     }
   }
 
-  /** The Gates and Towers some other slot's soldier holds: on a Tower's footprint, or on a tile touching a Gate. */
+  /** The Gates and Towers some enemy slot's soldier holds: on a Tower's footprint, or on a tile touching a Gate. */
   private heldBuildings(living: readonly UnitView[]): Map<number, HeldNow> {
     const held = new Map<number, HeldNow>();
     const note = (building: MapObject | undefined, owner: Owner, fits: (kind: ObjectKind) => boolean): void => {
-      if (!building || !fits(building.kind) || !isPlayerSlot(building.owner) || building.owner === owner) return;
+      if (!building || !fits(building.kind) || !isPlayerSlot(building.owner) || this.host.allied(building.owner, owner)) return;
       const now = held.get(building.id);
       if (!now) held.set(building.id, { building, holder: owner });
       else if (now.holder !== owner) now.holder = -1;
@@ -85,12 +86,12 @@ export class Captures {
     return held;
   }
 
-  /** True when a soldier of `building`'s owner stands on the Tower, or within `captureGuardRange` of the Gate. */
+  /** True when a soldier of `building`'s owner or an ally stands on the Tower, or within `captureGuardRange` of the Gate. */
   private guarded(building: MapObject, living: readonly UnitView[]): boolean {
     const range = isTower(building.kind) ? 0 : COMBAT_CONFIG.captureGuardRange;
     const { width, height } = Footprint.of(building.kind, building.tx, building.ty);
     return living.some((unit) => {
-      if (unit.owner !== building.owner) return false;
+      if (!this.host.allied(unit.owner, building.owner)) return false;
       const dx = Math.max(building.tx - unit.tx, 0, unit.tx - (building.tx + width - 1));
       const dy = Math.max(building.ty - unit.ty, 0, unit.ty - (building.ty + height - 1));
       return Math.max(dx, dy) <= range;

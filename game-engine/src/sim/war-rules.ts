@@ -1,9 +1,10 @@
 // The rules only a war match has: one Keep per slot, the Keep kept through the opening, and a slot out once its Keep
-// falls or its opening runs out, until one slot is left.
+// falls or its opening runs out, until one team is left.
 import type { MapObject } from './map-object';
 import { MatchOutcome } from './match-outcome';
 import { ObjectKind } from './object-kind';
 import type { OpeningPhase } from './opening';
+import type { Teams } from './teams';
 import type { CommandFailure, OutcomeView, PlacementFailure } from './world-command';
 
 export class WarRules {
@@ -11,9 +12,12 @@ export class WarRules {
   /** Each slot's standing Keep id. */
   private readonly keeps = new Map<number, number>();
 
-  /** The rules of a war between `players` (ascending). Create once per war match. */
-  public constructor(private readonly players: readonly number[]) {
-    this.outcome = new MatchOutcome(players);
+  /** Slots already handed out by `takeFallen`. */
+  private readonly cleared = new Set<number>();
+
+  /** The rules of a war between `players` (ascending) in `teams`. Create once per war match. */
+  public constructor(private readonly players: readonly number[], teams: Teams) {
+    this.outcome = new MatchOutcome(players, teams);
   }
 
   /** How the match stands. */
@@ -54,7 +58,15 @@ export class WarRules {
     this.outcome.markOut(object.owner);
   }
 
-  /** Ends the match once at most one slot is left; see `MatchOutcome.settle`. */
+  /** The slots that went out since the last call, ascending; none once the match has ended. See `MatchRules.takeFallen`. */
+  public takeFallen(): readonly number[] {
+    if (this.outcome.isEnded) return [];
+    const fallen = this.players.filter((slot) => this.outcome.isOut(slot) && !this.cleared.has(slot));
+    for (const slot of fallen) this.cleared.add(slot);
+    return fallen;
+  }
+
+  /** Ends the match once at most one team is left; see `MatchOutcome.settle`. */
   public settle(): void {
     this.outcome.settle();
   }

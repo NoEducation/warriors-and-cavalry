@@ -11,9 +11,9 @@ const scope = self as unknown as WorkerScope;
 const job = new WorldGenJob();
 
 scope.onmessage = (event: MessageEvent<WorldGenRequest>): void => {
-  const { id, params } = event.data;
+  const { id, params, sketch } = event.data;
   try {
-    const result = job.run(params, (stage) => scope.postMessage({ type: 'stage', id, stage }));
+    const result = job.run(params, (stage) => scope.postMessage({ type: 'stage', id, stage }), sketch);
     scope.postMessage({ type: 'done', id, result }, job.transferables(result));
   } catch (err) {
     scope.postMessage({ type: 'error', id, message: err instanceof Error ? err.message : String(err) });

@@ -19,8 +19,8 @@ export class ArmyOrders {
   /**
    * Gives the listed living units of `slot` a `move` or `attack` order. Call with a well-formed command (`World.apply`
    * checks it). Fails, changing nothing, when the move tile is off the map
-   * (`OutOfBounds`), the attack target is not a living unit of another owner (`UnknownUnit`) or not an attackable
-   * building of another player slot (`UnknownObject`), a listed id is a living unit of another owner (`NotYours`), or no listed id is a
+   * (`OutOfBounds`), the attack target is not a living unit of another side (`UnknownUnit`) or not an attackable
+   * building of an enemy slot (`UnknownObject`), a listed id is a living unit of another owner (`NotYours`), or no listed id is a
    * living unit of `slot` (`NoUnits`). Repeated ids count once.
    */
   public apply(command: OrderCommand, slot: Owner): OrderSuccess | CommandFailure {
@@ -74,17 +74,17 @@ export class ArmyOrders {
     return soldiers.map((unit, i) => ({ unitId: unit.id, tx: tiles[i].tx, ty: tiles[i].ty }));
   }
 
-  /** What an attack order goes for: a living unit of another owner, or an attackable building of another slot. */
+  /** What an attack order goes for: a living unit of another side, or an attackable building of an enemy slot. */
   private attackTarget(command: Extract<OrderCommand, { type: 'orderAttack' }>, slot: Owner): UnitTarget | CommandFailure {
     if (command.targetUnitId !== undefined) {
       const unitId = command.targetUnitId;
       const target = this.units.get(unitId);
-      if (!target || !target.alive || target.owner === slot) return { ok: false, reason: 'UnknownUnit' };
+      if (!target || !target.alive || this.world.allied(target.owner, slot)) return { ok: false, reason: 'UnknownUnit' };
       return { type: 'unit', id: unitId };
     }
     const objectId = command.targetObjectId;
     const owner = this.world.objectById(objectId)?.owner;
-    if (!this.world.isAttackable(objectId) || !isPlayerSlot(owner) || owner === slot) return { ok: false, reason: 'UnknownObject' };
+    if (!this.world.isAttackable(objectId) || !isPlayerSlot(owner) || this.world.allied(owner, slot)) return { ok: false, reason: 'UnknownObject' };
     return { type: 'building', id: objectId };
   }
 

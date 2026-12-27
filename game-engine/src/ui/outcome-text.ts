@@ -8,10 +8,10 @@ export interface OutcomeBanner {
   readonly kind: 'victory' | 'defeat';
 }
 
-/** The banner for `homeSlot` in `outcome`: victory, defeat or a draw; null while it still plays. */
+/** The banner for `homeSlot` in `outcome`: victory, defeat or a draw; null while they or an ally still play. */
 export function outcomeBanner(outcome: OutcomeView, homeSlot: number): OutcomeBanner | null {
-  if (outcome.phase === 'ended' && outcome.winner === homeSlot) return { text: (m) => m.hud.outcome.victory, kind: 'victory' };
-  if (outcome.phase === 'ended' && outcome.winner === null) return { text: (m) => m.hud.outcome.draw, kind: 'defeat' };
-  if (outcome.out.includes(homeSlot) || outcome.phase === 'ended') return { text: (m) => m.hud.outcome.defeat, kind: 'defeat' };
+  if (outcome.phase === 'ended' && outcome.winners.includes(homeSlot)) return { text: (m) => m.hud.outcome.victory, kind: 'victory' };
+  if (outcome.phase === 'ended' && outcome.winners.length === 0) return { text: (m) => m.hud.outcome.draw, kind: 'defeat' };
+  if (outcome.beaten.includes(homeSlot) || outcome.phase === 'ended') return { text: (m) => m.hud.outcome.defeat, kind: 'defeat' };
   return null;
 }

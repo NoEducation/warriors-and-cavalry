@@ -37,6 +37,20 @@ describe('WorldAssembler', () => {
     expect(world.raids.ticksToNextWave).toBeNull();
   });
 
+  it('starts everyone on the site and in the team of their seat, the free sites being open land', () => {
+    const areas = [AREA, AREA_1, { slot: 2, cx: 70, cy: 20, radius: 10 }];
+    const seats = [
+      { slot: 2, team: 1, computer: null },
+      { slot: 0, team: 3, computer: 'hard' },
+    ] as const;
+    const { world, computers } = new WorldAssembler().assemble(result(areas), 1800, 'computer', 0, 'medium', seats);
+    expect(world.players).toEqual([0, 2]);
+    expect(world.homeSlot).toBe(2);
+    expect(world.teamOf(0)).toBe(3);
+    expect(world.homeAreas.map((area) => area.slot)).toEqual([0, 2]);
+    expect(computers).toEqual([{ slot: 0, level: 'hard' }]);
+  });
+
   it('falls back to a world without a match when the map has no home area', () => {
     const { world } = new WorldAssembler().assemble(result([]), 1800);
     expect(world.opening).toBeNull();

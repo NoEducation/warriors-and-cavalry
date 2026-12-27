@@ -82,7 +82,7 @@ export class StanceBrain {
     let best: number | null = null;
     let bestDistance = STANCE_CONFIG.razeRange + 1;
     for (const { id, kind, owner } of this.buildings.values()) {
-      if (owner === unit.owner || !isPlayerSlot(owner) || isWall(kind) || kind === ObjectKind.Stairs || unit.skipsBuilding(id)) continue;
+      if (!isPlayerSlot(owner) || this.field.allied(owner, unit.owner) || isWall(kind) || kind === ObjectKind.Stairs || unit.skipsBuilding(id)) continue;
       const place = this.field.place({ type: 'building', id });
       const d = place ? distanceTo(unit.tx, unit.ty, place) : bestDistance;
       if (d < bestDistance) [best, bestDistance] = [id, d];

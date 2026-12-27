@@ -17,10 +17,10 @@ export type WorkerGeneration = Effect.Effect<WorldGenResult, WorldGenFailed | Wo
 /** The world-generation worker. */
 export interface WorldGenWorkerShape {
   /**
-   * Makes the world data for `params` in the worker, calling `onStage` as each step starts. Fails with
+   * Makes the world data for `params` in the worker, calling `onStage` as each step starts; a `sketch` has no terrain chunks. Fails with
    * `WorldGenWorkerUnavailable` when no worker runs (or it crashed meanwhile), with `WorldGenFailed` when the job threw.
    */
-  readonly generate: (params: MapParams, onStage: StageListener) => WorkerGeneration;
+  readonly generate: (params: MapParams, onStage: StageListener, sketch?: boolean) => WorkerGeneration;
 }
 
 /** A request waiting for its reply. */
@@ -56,13 +56,13 @@ const make: Effect.Effect<WorldGenWorkerShape, never, Scope.Scope> = Effect.gen(
     for (const request of waiting.values()) request.resume(unavailable(crash));
     waiting.clear();
   };
-  const generate = (params: MapParams, onStage: StageListener): WorkerGeneration =>
+  const generate = (params: MapParams, onStage: StageListener, sketch = false): WorkerGeneration =>
     Effect.suspend(() => {
       if (crash !== null) return unavailable(crash);
       return Effect.callback<WorldGenResult, WorldGenFailed | WorldGenWorkerUnavailable>((resume) => {
         const id = nextId++;
         waiting.set(id, { onStage, resume });
-        const request: WorldGenRequest = { id, params };
+        const request: WorldGenRequest = { id, params, sketch };
         worker.postMessage(request);
         return Effect.sync(() => void waiting.delete(id));
       });

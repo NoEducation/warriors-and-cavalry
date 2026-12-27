@@ -49,17 +49,17 @@ export class SoldierBrain {
   /**
    * Goes for its ordered building `goalId`: strikes an enemy unit or peasant in reach first; else goes for the building
    * it is breaking through on the way (until it falls or its side captures it), or the ordered building itself.
-   * Walled off from it, it breaks through the nearest enemy building in the way (never its own). When the building
+   * Walled off from it, it breaks through the nearest enemy building in the way (never one of its own side). When the building
    * has fallen, or no way and no hole is left, it becomes idle.
    */
   private attackBuilding(unit: Unit, goalId: number): void {
     const goal = this.field.place({ type: 'building', id: goalId });
-    if (!goal || this.field.ownerOf(goalId) === unit.owner) return this.giveUp(unit); // fallen, or captured by its side
+    if (!goal || this.field.allied(this.field.ownerOf(goalId), unit.owner)) return this.giveUp(unit); // fallen, or captured by its side
     const enemy = this.field.nearestEnemy(unit, true, 'reach');
     const enemyPlace = enemy ? this.field.place(enemy) : null;
     if (enemy && enemyPlace && this.walks.pursue(unit, enemy, enemyPlace) === 'busy') return unit.forgetChase();
     const hole = unit.breachId;
-    if (hole !== 0 && (!this.field.place({ type: 'building', id: hole }) || this.field.ownerOf(hole) === unit.owner)) unit.setBreach(0);
+    if (hole !== 0 && (!this.field.place({ type: 'building', id: hole }) || this.field.allied(this.field.ownerOf(hole), unit.owner))) unit.setBreach(0);
     if (unit.breachId !== 0 && this.pursueBuilding(unit, unit.breachId)) return;
     if (unit.breachId === 0 && this.pursueBuilding(unit, goalId)) return;
     const next = unit.breachId === 0 ? this.breach.find(unit, goal, goalId, unit.owner) : null;

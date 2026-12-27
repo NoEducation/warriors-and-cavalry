@@ -18,6 +18,26 @@ export const menu = {
     connected: (pingMs: number): string => `Server connected · ${pingMs} ms`,
     offline: 'Server not running: online play unavailable',
   },
+  lobby: {
+    map: 'Map with the castle sites',
+    drawing: 'Drawing the map…',
+    notDrawn: 'The map could not be drawn. You can still start.',
+    players: 'Players',
+    level: 'Level',
+    team: 'Team',
+    teamOf: (team: number): string => `Team ${team}`,
+    you: 'You',
+    computer: (number: number): string => `Computer ${number}`,
+    add: '+ Add computer',
+    remove: (number: number): string => `Remove computer ${number}`,
+    free: 'Free',
+    siteOf: (site: number, who: string): string => `Castle site ${site}: ${who}`,
+    /** What a press on the map does now, for the selected player. */
+    tip: (name: string, you: boolean): string =>
+      you ? 'Click a castle site on the map to start there.' : `Click a castle site on the map to put ${name} there.`,
+    tooFewPlayers: 'Add a computer to play against.',
+    oneTeam: 'Everyone is on the same team. Move someone to another team.',
+  },
   setup: {
     openingTime: 'Time to raise your castle',
     peacefulHints: {

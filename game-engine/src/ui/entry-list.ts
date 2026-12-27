@@ -8,6 +8,8 @@ import type { TextScope } from '../i18n/text-scope';
 export interface EntrySetup {
   readonly levelLabel: TextPick;
   readonly hints: (m: Messages) => Record<Level, string>;
+  /** True when the entry opens the lobby (who plays, where and in which team) instead of one level for the game. */
+  readonly lobby?: boolean;
 }
 
 /** One menu entry: the game type it starts, its words and icon, whether it is the main one, and its setup screen. */

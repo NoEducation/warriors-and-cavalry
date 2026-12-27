@@ -130,7 +130,7 @@ export class UnitLayer implements WorldLayer {
       kind: unit.kind, distance,
       time, phase: hash2(PHASE_SEED, unit.id, 0), strikeAge: striking || loads ? age : null, reloadTicks, knife,
     }, this.pose);
-    if (this.finaleTime !== null && unit.owner === world.homeSlot && world.outcome.winner === unit.owner) {
+    if (this.finaleTime !== null && unit.owner === world.homeSlot && world.outcome.winners.includes(unit.owner)) {
       this.pose.rightArm = 2.45 + 0.27 * Math.sin(this.finaleTime * 5 + unit.id);
       this.pose.lean = 0;
     }
