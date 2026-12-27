@@ -3,6 +3,7 @@
 uniform float leafScale;
 uniform float barkScale;
 uniform float patchScale;
+uniform float crownLeft;
 #include "./varyings.glsl"
 
 float treeHash(vec3 p) {

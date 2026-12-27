@@ -4,7 +4,12 @@ import * as THREE from 'three';
 import type { GameMap } from '../sim/game-map';
 import { ObjectKind } from '../sim/object-kind';
 import type { World } from '../sim/world';
+import fragmentBody from './shaders/tree-shadow/fragment-body.glsl';
+import fragmentHead from './shaders/tree-shadow/fragment-head.glsl';
+import vertexBody from './shaders/tree-shadow/vertex-body.glsl';
+import vertexHead from './shaders/tree-shadow/vertex-head.glsl';
 import { treeAppearance, type TreeAppearance } from './tree-appearance';
+import type { TreeFade } from './tree-fade';
 import { TREE_LAYER_CONFIG } from './tree-layer';
 import { TREE_SPECIES } from './tree-species';
 import { TreeStages } from './tree-stages';
@@ -55,9 +60,14 @@ export class TreeShadowLayer implements WorldLayer {
 
   /**
    * Builds a shadow for every tree currently in `world` and drops the shadows of trees felled from then on. Reads
-   * the world only; call again for a new world.
+   * the world only; call again for a new world. They lift where the trees of `fade` are thin.
    */
-  public constructor(world: World) {
+  public constructor(world: World, fade: TreeFade) {
+    this.material.onBeforeCompile = (shader): void => {
+      shader.uniforms.treeFade = { value: fade.texture };
+      shader.vertexShader = vertexHead + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n${vertexBody}`);
+      shader.fragmentShader = fragmentHead + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${fragmentBody}`);
+    };
     this.changes = new WorldChangeQueue(world);
     const { map } = world;
     const regionsPerRow = Math.ceil(map.width / TREE_LAYER_CONFIG.regionSize);
