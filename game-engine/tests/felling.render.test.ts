@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { TreeFade } from '../src/render/tree-fade';
 import { FALLING_TREE_CONFIG } from '../src/render/falling-trees';
 import { StumpLayer } from '../src/render/stump-layer';
 import { treeOffset } from '../src/render/tree-appearance';
@@ -72,7 +73,7 @@ describe('felling, as drawn', () => {
   it('draws a chopped tree, and its shadow, smaller after each round', () => {
     const world = camp();
     const trees = new TreeLayer(world);
-    const shadows = new TreeShadowLayer(world);
+    const shadows = new TreeShadowLayer(world, new TreeFade(world));
     const tree = instanceNear(trees.object, 24.5, 7.5);
     const shadow = instanceNear(shadows.object, 24.5, 7.5);
     const full = widthOf(matrixOf(tree));
@@ -114,7 +115,7 @@ describe('felling, as drawn', () => {
 
   it('removes a felled tree\'s shadow at once', () => {
     const world = camp();
-    const layer = new TreeShadowLayer(world);
+    const layer = new TreeShadowLayer(world, new TreeFade(world));
     const slot = instanceNear(layer.object, 24.5, 7.5);
     tickUntilFelled(world);
     layer.update(world);
@@ -145,7 +146,7 @@ describe('felling, as drawn', () => {
 
   it('stops following the world after dispose', () => {
     const world = camp();
-    const layers = [new TreeLayer(world), new TreeShadowLayer(world), new StumpLayer(world)];
+    const layers = [new TreeLayer(world), new TreeShadowLayer(world, new TreeFade(world)), new StumpLayer(world)];
     for (const layer of layers) layer.dispose();
     expect(() => tickUntilFelled(world)).not.toThrow();
   });

@@ -6,6 +6,7 @@ import type { World } from '../sim/world';
 import { FallingTrees } from './falling-trees';
 import type { TreeSlot } from './tree-shadow-layer';
 import { collectTreeBatches, type TreeBatch } from './tree-batches';
+import { TreeFade } from './tree-fade';
 import { type TreeDetail, TreeGeometryFactory } from './tree-geometry-factory';
 import { createTreeMaterial } from './tree-material';
 import { TreeStages } from './tree-stages';
@@ -29,9 +30,11 @@ export class TreeLayer implements WorldLayer {
   /** Add this to the scene; contains one instanced mesh per species and region that has trees. */
   public readonly object = new THREE.Group();
   private readonly geometries = new Map<TreeSpecies, Readonly<Record<TreeDetail, THREE.BufferGeometry>>>();
+  /** How thin each tree is; `WorldView` clears the view of soldiers with it. */
+  public readonly fade: TreeFade;
   private readonly wind = { value: 0 };
   // Vertex colours carry trunk and crown colours; three.js multiplies them by the per-instance tint (setColorAt).
-  private readonly material = createTreeMaterial(this.wind);
+  private readonly material: THREE.MeshLambertMaterial;
   private readonly meshes: { readonly mesh: THREE.InstancedMesh; readonly species: TreeSpecies }[] = [];
   private detail: TreeDetail = 'near';
   /** Where each tree is drawn, by tree id. */
@@ -47,6 +50,8 @@ export class TreeLayer implements WorldLayer {
    */
   public constructor(world: World) {
     this.changes = new WorldChangeQueue(world);
+    this.fade = new TreeFade(world);
+    this.material = createTreeMaterial(this.wind, this.fade);
     const batches = collectTreeBatches(world, TREE_LAYER_CONFIG.regionSize, TREE_LAYER_CONFIG.sink);
     if (batches.length === 0) return;
     const factory = new TreeGeometryFactory();
@@ -103,6 +108,7 @@ export class TreeLayer implements WorldLayer {
       far.dispose();
     }
     this.material.dispose();
+    this.fade.dispose();
     this.meshes.length = 0;
     this.geometries.clear();
   }

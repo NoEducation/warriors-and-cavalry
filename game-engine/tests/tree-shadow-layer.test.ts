@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { TreeFade } from '../src/render/tree-fade';
 import { TreeShadowLayer } from '../src/render/tree-shadow-layer';
 import { GameMap } from '../src/sim/game-map';
 import { ObjectKind } from '../src/sim/object-kind';
@@ -26,7 +27,7 @@ describe('TreeShadowLayer', () => {
   it('draws one shadow per tree, one mesh per region', () => {
     const w = world(160);
     for (const [tx, ty] of [[1, 1], [3, 2], [150, 150]]) w.spawn(ObjectKind.Tree, tx, ty);
-    const layer = new TreeShadowLayer(w);
+    const layer = new TreeShadowLayer(w, new TreeFade(w));
     expect(meshes(layer)).toHaveLength(2);
     expect(meshes(layer).reduce((sum, m) => sum + m.count, 0)).toBe(3);
     layer.dispose();
@@ -36,7 +37,7 @@ describe('TreeShadowLayer', () => {
   it('lies just above the ground, shifted away from the sun', () => {
     const w = world(8);
     w.spawn(ObjectKind.Tree, 4, 4);
-    const layer = new TreeShadowLayer(w);
+    const layer = new TreeShadowLayer(w, new TreeFade(w));
     const p = firstPosition(meshes(layer)[0]);
     expect(p.y).toBeGreaterThan(1);
     expect(p.y).toBeLessThan(1.1);
@@ -48,7 +49,7 @@ describe('TreeShadowLayer', () => {
   it('follows the slope of its tile', () => {
     const w = world(8, (cx) => cx * 0.5);
     w.spawn(ObjectKind.Tree, 4, 4);
-    const layer = new TreeShadowLayer(w);
+    const layer = new TreeShadowLayer(w, new TreeFade(w));
     const matrix = new THREE.Matrix4();
     meshes(layer)[0].getMatrixAt(0, matrix);
     const up = new THREE.Vector3(0, 1, 0).transformDirection(matrix);
@@ -57,7 +58,8 @@ describe('TreeShadowLayer', () => {
   });
 
   it('handles a world without trees', () => {
-    const layer = new TreeShadowLayer(world(16));
+    const w = world(16);
+    const layer = new TreeShadowLayer(w, new TreeFade(w));
     expect(meshes(layer)).toHaveLength(0);
     expect(() => layer.dispose()).not.toThrow();
   });

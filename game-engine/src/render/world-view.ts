@@ -46,6 +46,9 @@ export class WorldView {
   private grass: GrassLayer | null = null;
   private trees: TreeLayer | null = null;
   private figureView = new FigureView();
+  private readonly eye = new THREE.Vector3();
+  private readonly feet = new THREE.Vector3();
+  private fadedAt = 0;
 
   /** Creates the scene with background, fog and lights; no world is shown until `showWorld`. */
   public constructor() {
@@ -77,7 +80,7 @@ export class WorldView {
     this.layers.push(
       this.grass,
       new WaterLayer(map),
-      new TreeShadowLayer(world),
+      new TreeShadowLayer(world, this.trees.fade),
       this.trees,
       new StumpLayer(world),
       new DepositRocks(world),
@@ -103,6 +106,7 @@ export class WorldView {
    */
   public look(camera: THREE.Camera, focus: { readonly x: number; readonly z: number }, distance: number): void {
     this.figureView.aim(camera, distance);
+    this.eye.setFromMatrixPosition(camera.matrixWorld);
     this.grass?.look(focus.x, focus.z, distance);
     this.trees?.look(distance);
   }
@@ -113,6 +117,7 @@ export class WorldView {
    */
   public update(world: World, tickFraction: number): void {
     for (const layer of this.layers) layer.update(world, tickFraction);
+    this.clearView(world, tickFraction);
   }
 
   /** Animate only the presentation. Gameplay, combat and production stay frozen. */
@@ -128,6 +133,7 @@ export class WorldView {
         layer.object.visible = false;
       } else layer.update(world, 1);
     }
+    this.clearView(world, 1);
   }
 
   /** The soldiers' and raiders' layer of the shown world, which knows where each unit is drawn; null before `showWorld`. */
@@ -139,6 +145,24 @@ export class WorldView {
   public dispose(): void {
     this.clearWorld();
     this.torchLights.dispose();
+  }
+
+  /**
+   * Thins the trees that cover a soldier on screen whom the player sees. In real time, not game time: the camera also
+   * turns while the game is paused. Call after the layers are updated.
+   */
+  private clearView(world: World, tickFraction: number): void {
+    const { trees, unitLayer: units } = this;
+    if (!trees || !units) return;
+    const now = performance.now();
+    trees.fade.begin();
+    for (const unit of world.units()) {
+      if (units.isHidden(unit)) continue;
+      units.placeOf(world, unit, tickFraction, this.feet);
+      if (this.figureView.sees(this.feet, unit.owner)) trees.fade.reveal(this.feet, this.eye);
+    }
+    trees.fade.ease((now - this.fadedAt) / 1000);
+    this.fadedAt = now;
   }
 
   private clearWorld(): void {
