@@ -59,7 +59,7 @@
   background: var(--oak-darkest);
   outline: 1px solid var(--bronze);
 }
-#buildbar .tray .tool {
+#buildbar .tool {
   position: relative;
   flex: 1 0 78px;
   max-width: 136px;
@@ -69,7 +69,7 @@
   font-size: clamp(12px, 1vw, 14px);
   line-height: 1;
 }
-#buildbar .tray .tool > .icon {
+#buildbar .tool > .icon {
   width: 86%;
   transform: scale(1.12);
   flex: 1;
@@ -85,7 +85,7 @@
   box-shadow: var(--bevel);
   background: var(--oak-darkest);
 }
-#buildbar .tray .key { position: absolute; top: 3px; left: 3px; }
+#buildbar .tool .key { position: absolute; top: 3px; left: 3px; }
 #buildbar .cost, #buildbar .cost span {
   display: flex;
   align-items: center;
@@ -111,7 +111,7 @@
 #buildbar .tool.active {
   box-shadow: var(--bevel), inset 0 0 0 3px var(--gold-sheen), 0 0 0 1px var(--gold);
 }
-#buildbar .tray .active::before {
+#buildbar .tool.active::before {
   content: '';
   position: absolute;
   z-index: 1;
@@ -126,7 +126,7 @@
   #buildbar { padding-inline: 9px; --plate-size: 15px; }
   #buildbar .tabs::after { display: none; }
   #buildbar .tabs button { gap: 3px; padding: 2px; }
-  #buildbar .tray .tool { flex-basis: 84px; }
+  #buildbar .tool { flex-basis: 84px; }
   #buildbar .cost { gap: 4px; font-size: 12px; }
   #buildbar .cost .icon { width: 13px; height: 13px; }
 }
@@ -135,9 +135,9 @@
 }
 @media (max-width: 700px) {
   #buildbar .tray { gap: 3px; }
-  #buildbar .tray .tool { flex-basis: 65px; font-size: 12px; }
+  #buildbar .tool { flex-basis: 65px; font-size: 12px; }
   #buildbar .cost, #buildbar .cost span { gap: 1px; }
-  #buildbar .tray .key { left: 2px; top: 2px; min-width: 13px; font-size: 11px; }
+  #buildbar .tool .key { left: 2px; top: 2px; min-width: 13px; font-size: 11px; }
 }
 @media (max-height: 650px) {
   :root { --tray-height: 122px; }

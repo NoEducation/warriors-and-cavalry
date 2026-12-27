@@ -119,11 +119,11 @@ describe('BuildInput wall drags', () => {
     vi.unstubAllGlobals();
   });
 
-  it('reveals just the selected wall tool when using its shortcut', () => {
+  it('reveals just the group of the selected wall tool when using its shortcut', () => {
     const reveal = vi.spyOn(FakeElement.prototype, 'scrollIntoView');
     setup();
     expect(reveal).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
-    expect(reveal.mock.contexts[0]).toMatchObject({ hidden: false, className: 'tool' });
+    expect(reveal.mock.contexts[0]).toMatchObject({ hidden: false, className: 'tool group' });
   });
 
   it('builds the dragged line on release', () => {
@@ -208,6 +208,20 @@ describe('BuildInput wall drags', () => {
     expect(escape()).toBe(false);
     expect(s.builder.tool).toBeNull();
     expect(escape()).toBe(true);
+  });
+
+  it('closes an open popup on Escape first, keeping the tool', () => {
+    const made: FakeElement[] = [];
+    vi.stubGlobal('document', { createElement: (): FakeElement => (made.push(new FakeElement()), made.at(-1)!) });
+    const s = setup();
+    made.find((e) => e.className === 'tool group')!.dispatchEvent(new Event('click'));
+    const popup = made.find((e) => e.className === 'build-popup panel')!;
+    expect(popup.hidden).toBe(false);
+    s.keys.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Escape' }));
+    expect(popup.hidden).toBe(true);
+    expect(s.builder.tool).toEqual({ type: 'build', kind: ObjectKind.Wall });
+    s.keys.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Escape' }));
+    expect(s.builder.tool).toBeNull();
   });
 
   it('cancels a drag on Escape and on a right press, keeping the Wall tool', () => {

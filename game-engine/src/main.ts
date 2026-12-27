@@ -4,6 +4,7 @@
 import './ui/ui.css';
 import './ui/materials.css';
 import './ui/build-bar.css';
+import './ui/build-popup.css';
 import './ui/resource-bar.css';
 import './ui/minimap.css';
 import './ui/building-panel.css';

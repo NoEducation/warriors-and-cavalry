@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EN, PL } from '../src/i18n/messages';
 import { BUILD_CATEGORIES, BUILD_TOOLS, BuildCategory, categoryOf } from '../src/ui/build-tool';
+import { BUILD_GROUPS, BuildGroup } from '../src/ui/build-group';
 import { ObjectKind } from '../src/sim/object-kind';
 
 /** Labels of the build tools in `category`, in bar order. */
@@ -30,6 +31,18 @@ describe('BUILD_CATEGORIES', () => {
     expect(new Set(keys).size).toBe(keys.length);
     const pl = BUILD_TOOLS.filter((e) => e.category === BuildCategory.Industry).map((e) => e.label(PL));
     expect(pl.slice(-2)).toEqual(['Kuźnia', 'Płatnerz']);
+  });
+
+  it('groups the walls, gates, towers and military buildings of the Castle tab, and nothing else', () => {
+    const grouped = (group: BuildGroup | undefined): string[] =>
+      BUILD_TOOLS.filter((e) => e.group === group && e.category === BuildCategory.Castle).map((e) => e.label(EN));
+    expect(grouped(BuildGroup.Walls)).toEqual(['Thin wall', 'Low wall', 'Wall', 'Great wall']);
+    expect(grouped(BuildGroup.Gates)).toEqual(['Gate', 'Great gate']);
+    expect(grouped(BuildGroup.Towers)).toEqual(['Tower', 'Stairs']);
+    expect(grouped(BuildGroup.Military)).toEqual(['Barracks', 'Siege Workshop']);
+    expect(grouped(undefined)).toEqual(['Keep']);
+    expect(BUILD_TOOLS.every((e) => e.group === undefined || e.category === BuildCategory.Castle)).toBe(true);
+    expect(Object.values(BUILD_GROUPS).map((g) => g.label(PL))).toEqual(['Mury', 'Bramy', 'Wieże', 'Wojsko']);
   });
 
   it('gives every building a category and Demolish none', () => {

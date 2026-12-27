@@ -1,6 +1,7 @@
 // The tools a player can pick, the build bar's in bar order, and the category tabs those are grouped under.
 import { ObjectKind } from '../sim/object-kind';
 import type { TextPick } from '../i18n/messages';
+import { BuildGroup } from './build-group';
 import type { IconName } from './icons';
 
 /** What a click on the map does: place a building of `kind`, demolish, or nothing (null). */
@@ -22,13 +23,14 @@ export interface BuildCategoryEntry {
   readonly icon: IconName;
 }
 
-/** One tool: its label, keyboard key (`KeyboardEvent.code`), tool, icon and, for buildings, its category. */
+/** One tool: its label, keyboard key (`KeyboardEvent.code`), tool, icon and, for buildings, its category and its group, if any. */
 export interface BuildToolEntry {
   readonly label: TextPick;
   readonly key: string;
   readonly tool: Exclude<BuildTool, null>;
   readonly icon: IconName;
   readonly category?: BuildCategory;
+  readonly group?: BuildGroup;
 }
 
 /** The category tabs, in tab order. */
@@ -87,6 +89,7 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     key: 'Digit4',
     tool: { type: 'build', kind: ObjectKind.ThinWall },
     category: BuildCategory.Castle,
+    group: BuildGroup.Walls,
   },
   {
     label: (m) => m.build.tools.lowWall,
@@ -94,6 +97,7 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     key: 'Digit5',
     tool: { type: 'build', kind: ObjectKind.LowWall },
     category: BuildCategory.Castle,
+    group: BuildGroup.Walls,
   },
   {
     label: (m) => m.build.tools.wall,
@@ -101,6 +105,7 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     key: 'Digit8',
     tool: { type: 'build', kind: ObjectKind.Wall },
     category: BuildCategory.Castle,
+    group: BuildGroup.Walls,
   },
   {
     label: (m) => m.build.tools.greatWall,
@@ -108,6 +113,7 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     key: 'KeyH',
     tool: { type: 'build', kind: ObjectKind.GreatWall },
     category: BuildCategory.Castle,
+    group: BuildGroup.Walls,
   },
   {
     label: (m) => m.build.tools.gate,
@@ -115,6 +121,7 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     key: 'Digit9',
     tool: { type: 'build', kind: ObjectKind.Gate },
     category: BuildCategory.Castle,
+    group: BuildGroup.Gates,
   },
   {
     label: (m) => m.build.tools.greatGate,
@@ -122,6 +129,7 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     key: 'KeyG',
     tool: { type: 'build', kind: ObjectKind.GreatGate },
     category: BuildCategory.Castle,
+    group: BuildGroup.Gates,
   },
   {
     label: (m) => m.build.tools.tower,
@@ -129,6 +137,7 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     key: 'Digit0',
     tool: { type: 'build', kind: ObjectKind.Tower },
     category: BuildCategory.Castle,
+    group: BuildGroup.Towers,
   },
   {
     label: (m) => m.build.tools.stairs,
@@ -136,6 +145,7 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     key: 'KeyT',
     tool: { type: 'build', kind: ObjectKind.Stairs },
     category: BuildCategory.Castle,
+    group: BuildGroup.Towers,
   },
   {
     label: (m) => m.build.tools.barracks,
@@ -143,6 +153,7 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     key: 'KeyB',
     tool: { type: 'build', kind: ObjectKind.Barracks },
     category: BuildCategory.Castle,
+    group: BuildGroup.Military,
   },
   {
     label: (m) => m.build.tools.siegeWorkshop,
@@ -150,6 +161,7 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     key: 'KeyJ',
     tool: { type: 'build', kind: ObjectKind.SiegeWorkshop },
     category: BuildCategory.Castle,
+    group: BuildGroup.Military,
   },
   {
     label: (m) => m.build.tools.ironMine,
