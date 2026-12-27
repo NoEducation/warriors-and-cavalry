@@ -85,7 +85,7 @@ describe('MatchLobby', () => {
 
   it('shows the lord beside you only', () => {
     new OpenLobby();
-    expect([0, 1, 2, 3].map((index) => row(index, 'name').innerHTML.includes('<svg'))).toEqual([true, false, false, false]);
+    expect([0, 1, 2, 3].map((index) => made.filter((e) => e.className === 'seat-row')[index].dataset.you)).toEqual(['true', 'false', 'false', 'false']);
   });
 
   it('does not start without a rival, and says why', () => {

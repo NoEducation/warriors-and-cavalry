@@ -11,9 +11,9 @@ public sealed class LobbyOptions
     /// <summary>The longest lobby name kept; longer names are cut.</summary>
     public const int MaxNameLength = 40;
 
-    /// <summary>Players per lobby: the match is played by exactly this many. Two only, until matches have more slots.</summary>
-    [Range(2, 2)]
-    public int Capacity { get; set; } = 2;
+    /// <summary>The most players in a lobby, computers included: at most the castle sites the largest maps have.</summary>
+    [Range(2, 4)]
+    public int Capacity { get; set; } = 4;
 
     /// <summary>The most lobbies open at once; past it <c>CreateLobby</c> answers <c>ServerFull</c>.</summary>
     [Range(1, 10_000)]

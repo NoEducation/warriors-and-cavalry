@@ -19,9 +19,10 @@ function recorder(): MatchRecorder {
     slot: 0,
     settings: LOCKSTEP_DEFAULTS,
     players: [
-      { slot: 0, displayName: 'A' },
-      { slot: 1, displayName: 'B' },
+      { slot: 0, displayName: 'A', team: 1 },
+      { slot: 1, displayName: 'B', team: 2 },
     ],
+    computers: [],
   });
 }
 
@@ -34,7 +35,7 @@ describe('MatchRecorder', () => {
     log.checksum({ tick: 20, checksum: 99 });
     log.ended('desynced');
     expect(log.toLog()).toMatchObject({
-      matchLogVersion: 1,
+      matchLogVersion: 2,
       seed: 4711,
       turnCount: 3,
       turns: [{ number: 1, commands: [KEEP] }],

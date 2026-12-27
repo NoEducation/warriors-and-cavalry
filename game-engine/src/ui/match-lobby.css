@@ -112,6 +112,7 @@
 }
 /* The lord marks the person playing. */
 .seat-row .name .icon { flex: none; width: 32px; height: 32px; }
+.seat-row:not([data-you='true']) .name .icon { display: none; }
 .seat-row .name span { overflow: hidden; text-overflow: ellipsis; }
 .setup-panel .seat-row .levels { grid-column: 2; gap: 4px; }
 .setup-panel .seat-row .levels button::before { display: none; }
@@ -125,6 +126,8 @@
   background: var(--gold);
 }
 .match-lobby button:disabled { cursor: not-allowed; opacity: 0.5; }
+.match-lobby .seat-row :is(.name, [aria-checked='true']):disabled { cursor: default; opacity: 1; }
+.match-lobby input:read-only { opacity: 0.7; }
 .match-lobby .status { min-height: 3em; font-size: 14px; line-height: 1.5; color: var(--parchment); }
 .match-lobby .status[data-problem='true'] { color: var(--danger); }
 

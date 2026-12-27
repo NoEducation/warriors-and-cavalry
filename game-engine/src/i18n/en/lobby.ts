@@ -7,6 +7,10 @@ export type RefusalCode =
   | 'BuildMismatch'
   | 'NotHost'
   | 'NotEnoughPlayers'
+  | 'OneTeamOnly'
+  | 'MapTooSmall'
+  | 'NotYourSeat'
+  | 'SiteTaken'
   | 'AlreadyInLobby'
   | 'AlreadyInMatch'
   | 'ServerError'
@@ -35,11 +39,12 @@ export const lobby = {
   versionTip: (host: string, mine: string): string => `The host plays build ${host}; this game is ${mine}.`,
   leave: 'Leave',
   startMatch: 'Start match',
-  mapSeed: (seed: number): string => `Map seed ${seed}`,
-  waitingForSecond: 'Waiting for a second player…',
-  waitingForHost: 'Waiting for the host to start…',
-  slot: 'Slot',
-  openSlot: 'Open slot',
+  waitingForSecond: 'Wait for someone to join, or add a computer.',
+  waitingForHost: 'Waiting for the host to start.',
+  openSlot: 'Waiting for a player…',
+  /** On a line of the list when the map has a castle site for everyone already there and no more. */
+  noSiteLeft: 'No castle site left on this map',
+  mapNotDrawn: 'The map could not be drawn. The host can try another seed.',
   hostMark: 'host',
   youMark: 'you',
   closed: 'The host closed the lobby.',
@@ -47,8 +52,12 @@ export const lobby = {
     LobbyFull: 'That lobby is full.',
     LobbyGone: 'That lobby is no longer open.',
     BuildMismatch: 'That lobby’s host plays a different version of the game.',
-    NotHost: 'Only the host can start the match.',
-    NotEnoughPlayers: 'Wait for a second player to join.',
+    NotHost: 'Only the host can do that.',
+    NotEnoughPlayers: 'Wait for someone to join, or add a computer.',
+    OneTeamOnly: 'Everyone is on the same team. Move someone to another team.',
+    MapTooSmall: 'That map has too few castle sites. Try another seed.',
+    NotYourSeat: 'That is another player’s choice.',
+    SiteTaken: 'Another player starts there. Choose another castle site.',
     AlreadyInLobby: 'You are already in a lobby.',
     AlreadyInMatch: 'You are already playing a match.',
     ServerError: 'The server failed; reconnect to keep playing.',

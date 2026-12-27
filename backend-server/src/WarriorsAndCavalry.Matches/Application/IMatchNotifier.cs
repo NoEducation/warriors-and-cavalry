@@ -27,9 +27,9 @@ public interface IMatchNotifier
     /// <returns>A task that completes when the message is sent.</returns>
     Task Desynced(IReadOnlyList<PlayerId> players, DesyncNotice notice);
 
-    /// <summary>Tells <paramref name="players"/> another player is gone; the match is over.</summary>
+    /// <summary>Tells <paramref name="players"/> another player is gone, and whether the match is over with them.</summary>
     /// <param name="players">Who to tell.</param>
-    /// <param name="notice">Who left, and why.</param>
+    /// <param name="notice">Who left, why, and whether the match is over.</param>
     /// <returns>A task that completes when the message is sent.</returns>
     Task PlayerLeft(IReadOnlyList<PlayerId> players, PlayerLeftNotice notice);
 

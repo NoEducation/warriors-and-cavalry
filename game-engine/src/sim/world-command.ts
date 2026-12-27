@@ -127,12 +127,17 @@ export interface CommandFailure {
 /** What `placeBuilding`, `demolish`, `upgradeKeep` and `repair` report. */
 export type ObjectCommandResult = ObjectCommandSuccess | CommandFailure;
 
+/** The slot is out of the match; what it had goes on the next tick. */
+export interface ResignSuccess {
+  readonly ok: true;
+}
+
 /**
  * What a command reports. `NotEnoughResources` means the placement fits but its cost cannot be paid;
  * `UnknownCommand` means the command does not match `WorldCommandSchema` (an unknown `type` or kind, a missing field,
  * a coordinate or id that is not a safe integer, an attack not naming exactly one target), or the slot it was applied as is not a playing player slot.
  */
-export type CommandResult = ObjectCommandSuccess | WallLineSuccess | TrainUnitSuccess | OrderSuccess | ResearchSuccess | CommandFailure;
+export type CommandResult = ResignSuccess | ObjectCommandSuccess | WallLineSuccess | TrainUnitSuccess | OrderSuccess | ResearchSuccess | CommandFailure;
 
 /** Delivered to World listeners for every object added or removed. */
 export interface WorldChange {

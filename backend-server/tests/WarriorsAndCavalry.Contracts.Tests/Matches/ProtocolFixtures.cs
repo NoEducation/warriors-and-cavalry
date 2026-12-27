@@ -23,7 +23,8 @@ public static class ProtocolFixtures
     public static readonly IReadOnlyDictionary<string, object> Samples = new Dictionary<string, object>
     {
         ["match-starting.json"] = new MatchStart(
-            MatchId, 4011723452u, [new MatchPlayer(0, "Tab A"), new MatchPlayer(1, "Tab B")], 1, 2, 2, 10),
+            MatchId, 4011723452u, [new MatchPlayer(0, "Tab A", 1), new MatchPlayer(3, "Tab B", 2)],
+            [new MatchComputer(1, ComputerLevel.Hard, 2)], 3, 2, 2, 10),
         ["turn-closed.json"] = new Turn(MatchId, 7,
         [
             new TurnCommand(0, Command("""{"type":"placeBuilding","kind":3,"tx":10,"ty":12}""")),
@@ -31,15 +32,16 @@ public static class ProtocolFixtures
         ]),
         ["turn-closed-empty.json"] = new Turn(MatchId, 8, []),
         ["desynced.json"] = new DesyncNotice(MatchId, 40, [new SlotChecksum(0, 3000000000u), new SlotChecksum(1, 17u)]),
-        ["player-left.json"] = new PlayerLeftNotice(MatchId, 1, PlayerLeftReason.Disconnected),
+        ["player-left.json"] = new PlayerLeftNotice(MatchId, 1, PlayerLeftReason.Disconnected, false),
         ["match-aborted.json"] = new MatchAbortedNotice(MatchId, "ReadyTimeout"),
         ["lobbies-changed.json"] = new List<LobbySummary>
         {
-            new(LobbyId, "Tab A's game", "Tab A", "3f2a9c1", 1, 2),
+            new(LobbyId, "Tab A's game", "Tab A", "3f2a9c1", 1, 4),
             new(Guid.Parse("5e6f7a8b-9c0d-4e1f-a2b3-c4d5e6f7a8b9"), "Evening match", "Ann", "dev", 2, 2),
         },
-        ["lobby-updated.json"] = new LobbyView(LobbyId, "Tab A's game", 4011723452u, HostId, "3f2a9c1", 2,
-            [new LobbyMember(HostId, "Tab A", 0), new LobbyMember(GuestId, "Tab B", 1)]),
+        ["lobby-updated.json"] = new LobbyView(LobbyId, 6, "Tab A's game", 4011723452u, HostId, "3f2a9c1", 4,
+            [new LobbyMember(HostId, "Tab A", 0, 0, 1), new LobbyMember(GuestId, "Tab B", 1, 3, 2)],
+            [new LobbyComputer(2, 1, 2, ComputerLevel.Hard)]),
         ["lobby-closed.json"] = new LobbyClosedNotice(LobbyId, LobbyClosedReason.HostLeft),
         ["hub-result-value.json"] = HubResult.Success(new HelloResult(HostId)),
         ["hub-result-empty.json"] = HubResult.Success(null),

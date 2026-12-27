@@ -16,13 +16,13 @@ internal sealed class MatchService(
     TimeProvider clock,
     ILogger<MatchService> log) : IMatchService
 {
-    public async Task<Guid> Create(uint seed, IReadOnlyList<Player> playersBySlot)
+    public async Task<Guid> Create(uint seed, IReadOnlyList<MatchSeat> seats, IReadOnlyList<MatchComputer> computers)
     {
-        var match = new Match(Guid.NewGuid(), seed, playersBySlot, options.Value, clock);
+        var match = new Match(Guid.NewGuid(), seed, seats, computers, options.Value, clock);
         registry.Add(match);
-        log.LogInformation("Match {MatchId} created on seed {Seed} for {Players}", match.Id, seed,
-            string.Join(", ", playersBySlot.Select(player => player.DisplayName)));
-        await Task.WhenAll(playersBySlot.Select((player, slot) => notifier.MatchStarting(player.Id, match.StartFor(slot))));
+        log.LogInformation("Match {MatchId} created on seed {Seed} for {Players} and {Computers} computers", match.Id, seed,
+            string.Join(", ", seats.Select(seat => seat.Player.DisplayName)), computers.Count);
+        await Task.WhenAll(seats.Select(seat => notifier.MatchStarting(seat.Player.Id, match.StartFor(seat.Slot))));
         return match.Id;
     }
 
@@ -60,10 +60,10 @@ internal sealed class MatchService(
     }
 
     public Task Leave(PlayerId player, Guid matchId) =>
-        registry.Find(player, matchId) is { } match ? End(match, player, PlayerLeftReason.Left) : Task.CompletedTask;
+        registry.Find(player, matchId) is { } match ? TakeOut(match, player, PlayerLeftReason.Left) : Task.CompletedTask;
 
     public Task PlayerGone(PlayerId player, PlayerLeftReason reason) =>
-        registry.FindByPlayer(player) is { } match ? End(match, player, reason) : Task.CompletedTask;
+        registry.FindByPlayer(player) is { } match ? TakeOut(match, player, reason) : Task.CompletedTask;
 
     public async Task CloseDueTurns()
     {
@@ -89,12 +89,14 @@ internal sealed class MatchService(
     /// <summary>A domain answer as a result: the shared success for null, so an accepted command allocates nothing.</summary>
     private static OperationResult ToResult(OperationError? error) => error is null ? OperationResult.Ok() : error;
 
-    /// <summary>Ends <paramref name="match"/> because <paramref name="player"/> is gone, and tells the others.</summary>
-    private async Task End(Match match, PlayerId player, PlayerLeftReason reason)
+    /// <summary>Takes <paramref name="player"/> out of <paramref name="match"/>, which may end it, and tells the others.</summary>
+    private async Task TakeOut(Match match, PlayerId player, PlayerLeftReason reason)
     {
-        registry.Remove(match);
+        registry.Forget(player, match);
         if (match.Leave(match.SlotOf(player), reason) is not { } notice) return;
-        log.LogInformation("Match {MatchId} ended: slot {Slot} {Reason}", match.Id, notice.Slot, reason);
+        if (notice.Over) registry.Remove(match);
+        log.LogInformation("Match {MatchId}: slot {Slot} {Reason}, {Then}", match.Id, notice.Slot, reason,
+            notice.Over ? "which ends it" : "the others play on");
         await notifier.PlayerLeft(match.Others(player), notice);
     }
 

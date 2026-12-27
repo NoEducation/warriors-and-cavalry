@@ -24,6 +24,7 @@ public sealed class HubResultFilterTests(PostgresContainer postgres)
         await using var late = await TestPlayer.Connect(factory, "Cid");
         var lobby = await host.CreateLobby();
         await guest.JoinLobby(lobby.LobbyId);
+        await host.Invoke("SetLobbyMap", new SetLobbyMapRequest(4711, 2));
 
         var full = await Assert.ThrowsAsync<Refused>(() => late.JoinLobby(lobby.LobbyId));
         var lobbies = await late.ListLobbies();
@@ -104,6 +105,14 @@ public sealed class HubResultFilterTests(PostgresContainer postgres)
         public Task<OperationResult<LobbyView>> Create(Player host, string? name, uint seed) => throw new NotSupportedException();
 
         public Task<OperationResult<LobbyView>> Join(Player player, Guid lobbyId) => throw new NotSupportedException();
+
+        public Task<OperationResult> Move(PlayerId player, MoveSeatRequest request) => throw new NotSupportedException();
+
+        public Task<OperationResult> SetTeam(PlayerId player, SetTeamRequest request) => throw new NotSupportedException();
+
+        public Task<OperationResult> SetComputer(PlayerId player, SetComputerRequest request) => throw new NotSupportedException();
+
+        public Task<OperationResult> SetMap(PlayerId player, SetLobbyMapRequest request) => throw new NotSupportedException();
 
         public Task<OperationResult> Start(PlayerId host) => throw new NotSupportedException();
 

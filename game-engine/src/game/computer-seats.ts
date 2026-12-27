@@ -1,7 +1,6 @@
 // The computer-played slots of a war match: one `ComputerPlayer` for each.
 import { AI_CONFIG } from '../ai/ai-config';
-import { ComputerPlayer } from '../ai/computer-player';
-import type { CommandInbox } from '../multiplayer/command-inbox';
+import { type CommandSink, ComputerPlayer } from '../ai/computer-player';
 import type { World } from '../sim/world';
 import type { ComputerSeat } from './game-type';
 
@@ -23,7 +22,7 @@ export class ComputerSeats {
   }
 
   /** Lets every computer player think and submit its commands through `inbox`. Call before every `world.tick()`. */
-  public beforeTick(world: World, inbox: CommandInbox): void {
+  public beforeTick(world: World, inbox: CommandSink): void {
     for (const player of this.seats) player.beforeTick(world, inbox);
   }
 }

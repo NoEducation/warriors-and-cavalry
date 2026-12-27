@@ -24,6 +24,7 @@ export function onlineLockstep(online: OnlineSession, start: MatchStart): Online
     slot: start.yourSlot,
     settings: { ticksPerTurn: start.ticksPerTurn, inputDelayTurns: start.inputDelayTurns, checksumEveryTurns: start.checksumEveryTurns },
     players: start.players,
+    computers: start.computers,
   });
   // runFork starts each call at once, so SignalR sends them in the order the game made them.
   const send = (call: Effect.Effect<void, { readonly message: string }>): void =>

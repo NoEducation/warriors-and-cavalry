@@ -20,7 +20,7 @@ function onlineFailureText(failure: OnlineFailure): string {
 
 describe('matchEndText', () => {
   it('names each way a match ends, with a title', () => {
-    expect(matchEndText({ kind: 'decided', outcome: 'victory' })).toEqual({ title: 'Victory', detail: 'Victory! The rival keep has fallen' });
+    expect(matchEndText({ kind: 'decided', outcome: 'victory' })).toEqual({ title: 'Victory', detail: 'No rival Keep still stands.' });
     expect(matchEndText({ kind: 'decided', outcome: 'defeat' }).title).toBe('Defeat');
     expect(matchEndText({ kind: 'decided', outcome: 'draw' })).toEqual({ title: 'Draw', detail: 'Draw: no castle stands' });
     expect(matchEndText({ kind: 'desynced', tick: 40 })).toEqual({
@@ -29,7 +29,7 @@ describe('matchEndText', () => {
     });
     expect(matchEndText({ kind: 'opponentLeft', reason: 'left' })).toEqual({ title: 'Opponent left', detail: 'Your opponent left the match.' });
     expect(matchEndText({ kind: 'opponentLeft', reason: 'disconnected' }).detail).toBe('Your opponent lost their connection.');
-    expect(matchEndText({ kind: 'aborted', reason: 'ReadyTimeout' })).toEqual({ title: 'Match cancelled', detail: 'Your opponent never got ready.' });
+    expect(matchEndText({ kind: 'aborted', reason: 'ReadyTimeout' })).toEqual({ title: 'Match cancelled', detail: 'Not every player got ready.' });
     expect(matchEndText({ kind: 'aborted', reason: 'ChecksumStalled' })).toEqual({
       title: 'Match stopped',
       detail: 'One of the games stopped checking in with the server, so the match was stopped.',
@@ -90,7 +90,7 @@ describe('onlineFailureText', () => {
 describe('match end text in Polish', () => {
   it('says how the match ended', () => {
     const victory = endTextOf({ kind: 'decided', outcome: 'victory' });
-    expect([victory.title(PL), victory.detail(PL)]).toEqual(['Zwycięstwo', 'Zwycięstwo! Twierdza rywala upadła']);
+    expect([victory.title(PL), victory.detail(PL)]).toEqual(['Zwycięstwo', 'Nie stoi już żadna wroga Twierdza.']);
     expect(endTextOf({ kind: 'desynced', tick: 40 }).detail(PL)).toContain('40');
     expect(endTextOf({ kind: 'aborted', reason: 'Odd' }).detail(PL)).toContain('Odd');
     expect(failureTextOf({ _tag: 'ServerUnreachable', message: 'x' })(PL)).toBe('Nie można połączyć się z serwerem gry.');

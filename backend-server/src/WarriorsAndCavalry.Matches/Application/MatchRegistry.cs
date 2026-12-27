@@ -27,6 +27,9 @@ internal sealed class MatchRegistry
     /// <summary>The match <paramref name="player"/> plays in, or null.</summary>
     public Match? FindByPlayer(PlayerId player) => byPlayer.GetValueOrDefault(player);
 
+    /// <summary>Forgets that <paramref name="player"/> plays in <paramref name="match"/>, which goes on without them.</summary>
+    public void Forget(PlayerId player, Match match) => byPlayer.TryRemove(new KeyValuePair<PlayerId, Match>(player, match));
+
     /// <summary>Forgets <paramref name="match"/> and its players' membership.</summary>
     public void Remove(Match match)
     {

@@ -41,7 +41,7 @@ public sealed class MatchContractsTests
     [Fact]
     public void PlayerLeftReason_IsWrittenInLowerCase()
     {
-        var json = JsonSerializer.Serialize(new PlayerLeftNotice(Guid.Empty, 0, PlayerLeftReason.Left), ContractJson.Options);
+        var json = JsonSerializer.Serialize(new PlayerLeftNotice(Guid.Empty, 0, PlayerLeftReason.Left, true), ContractJson.Options);
 
         Assert.Contains("\"reason\":\"left\"", json);
     }
@@ -71,5 +71,18 @@ public sealed class MatchContractsTests
         Assert.Equal(new ChecksumReport(ProtocolFixtures.MatchId, 20, uint.MaxValue), report);
         Assert.Equal(new CreateLobbyRequest("Evening", uint.MaxValue), create);
         Assert.Equal(new JoinLobbyRequest(ProtocolFixtures.LobbyId), join);
+    }
+
+    [Fact]
+    public void LobbyChanges_ReadTheGamesJson()
+    {
+        Assert.Equal(new MoveSeatRequest(1, 3), JsonSerializer.Deserialize<MoveSeatRequest>("""{"row":1,"slot":3}""", ContractJson.Options));
+        Assert.Equal(new SetTeamRequest(1, 2), JsonSerializer.Deserialize<SetTeamRequest>("""{"row":1,"team":2}""", ContractJson.Options));
+        Assert.Equal(new SetComputerRequest(2, ComputerLevel.Medium),
+            JsonSerializer.Deserialize<SetComputerRequest>("""{"row":2,"level":"medium"}""", ContractJson.Options));
+        Assert.Equal(new SetComputerRequest(2, null),
+            JsonSerializer.Deserialize<SetComputerRequest>("""{"row":2,"level":null}""", ContractJson.Options));
+        Assert.Equal(new SetLobbyMapRequest(uint.MaxValue, 3),
+            JsonSerializer.Deserialize<SetLobbyMapRequest>("""{"seed":4294967295,"capacity":3}""", ContractJson.Options));
     }
 }

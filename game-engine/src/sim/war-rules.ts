@@ -41,6 +41,11 @@ export class WarRules {
     return object.kind === ObjectKind.Keep && phase === 'opening' ? { ok: false, reason: 'KeepDuringOpening' } : null;
   }
 
+  /** Puts `slot` out: its player gave up or left. */
+  public resign(slot: number): void {
+    this.outcome.markOut(slot);
+  }
+
   /** Puts out every slot whose opening `phaseOf` says is lost. Call every tick after the openings count down. */
   public tick(phaseOf: (slot: number) => OpeningPhase | undefined): void {
     for (const slot of this.players) if (phaseOf(slot) === 'lost') this.outcome.markOut(slot);

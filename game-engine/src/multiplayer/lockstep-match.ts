@@ -22,6 +22,11 @@ export interface LockstepOutbox {
   readonly reportChecksum: (report: ChecksumReport) => void;
 }
 
+/** The computer players of a match: `beforeTick` lets them look at the world and hand over their commands. */
+export interface MatchComputers {
+  beforeTick(world: World, sink: { submit(world: World, slot: number, command: WorldCommand): void }): void;
+}
+
 export class LockstepMatch {
   private readonly turns: TurnBuffer;
   private isStopped = false;
@@ -32,6 +37,10 @@ export class LockstepMatch {
   private owed = 0;
   private rate = 1;
   private spareWindow: SpareWindow | null = null;
+  private computers: MatchComputers | null = null;
+  private readonly computerSink = {
+    submit: (world: World, slot: number, command: WorldCommand): void => this.inbox.applyComputer(world, slot, command),
+  };
   /** The match's inbox: give it to the game in place of the local one. */
   public readonly inbox: LockstepInbox;
 
@@ -101,6 +110,11 @@ export class LockstepMatch {
     this.isStopped = true;
   }
 
+  /** Lets `computers` play their slots, before every tick from now on. Call before the first tick, on every client alike. */
+  public playComputers(computers: MatchComputers): void {
+    this.computers = computers;
+  }
+
   /** Takes the next turn from the server; a turn out of order is refused (a protocol error for the caller). */
   public receive(turn: Turn): TurnReceipt {
     const receipt = this.turns.receive(turn);
@@ -117,8 +131,7 @@ export class LockstepMatch {
     if (this.isStopped) return 0;
     let ticks = 0;
     for (; world.tickCount < this.turns.gateTick; ticks++) {
-      this.inbox.applyDue(world);
-      world.tick();
+      this.step(world);
     }
     this.stop();
     return ticks;
@@ -152,8 +165,7 @@ export class LockstepMatch {
     this.behind = Math.max(this.behind, toGate);
     const period = checksumEveryTurns * ticksPerTurn;
     for (let i = 0; i < ticks; i++) {
-      this.inbox.applyDue(world);
-      world.tick();
+      this.step(world);
       if (world.tickCount % period === 0) {
         this.lastReport = { tick: world.tickCount, checksum: worldChecksum(world) };
         this.outbox.reportChecksum(this.lastReport);
@@ -164,5 +176,12 @@ export class LockstepMatch {
     window.record(world.tickCount, this.turns.gateTick + 1 - world.tickCount - this.owed - clock.fraction);
     this.rate = lockstepRate(window.spare, pacing);
     return ticks;
+  }
+
+  /** One tick: the commands due, then what the computers decide on the world they leave, then the tick itself. */
+  private step(world: World): void {
+    this.inbox.applyDue(world);
+    this.computers?.beforeTick(world, this.computerSink);
+    world.tick();
   }
 }

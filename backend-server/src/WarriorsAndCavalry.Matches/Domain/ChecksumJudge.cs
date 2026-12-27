@@ -3,14 +3,15 @@ using WarriorsAndCavalry.Contracts.Matches;
 namespace WarriorsAndCavalry.Matches.Domain;
 
 /// <summary>
-/// Compares the checksums the players of one match report for each checksum tick. Not thread-safe: its match's lock
+/// Compares the checksums the people of one match report for each checksum tick. Not thread-safe: its match's lock
 /// guards it.
 /// </summary>
-/// <param name="players">How many slots report.</param>
+/// <param name="slots">The slots that report.</param>
 /// <param name="windowTicks">Ticks a checksum tick waits for every report; one still incomplete after that is a stall.</param>
-internal sealed class ChecksumJudge(int players, int windowTicks)
+internal sealed class ChecksumJudge(IReadOnlyList<int> slots, int windowTicks)
 {
-    private readonly SortedDictionary<int, uint?[]> waiting = [];
+    private readonly SortedSet<int> reporting = [.. slots];
+    private readonly SortedDictionary<int, SortedDictionary<int, uint>> waiting = [];
 
     /// <summary>The last tick every player reported, compared equal or not; -1 before the first.</summary>
     public int LastComparedTick { get; private set; } = -1;
@@ -22,29 +23,36 @@ internal sealed class ChecksumJudge(int players, int windowTicks)
     /// </summary>
     public ChecksumVerdict? Report(int slot, int tick, uint checksum)
     {
-        if (!waiting.TryGetValue(tick, out var bySlot))
-        {
-            bySlot = new uint?[players];
-            waiting[tick] = bySlot;
-        }
+        if (!waiting.TryGetValue(tick, out var bySlot)) waiting[tick] = bySlot = [];
         bySlot[slot] = checksum;
         if (DropBefore(tick - windowTicks) is { } stall) return stall;
-        if (bySlot.Any(reported => reported is null)) return null;
+        if (MissingFrom(bySlot).Count > 0) return null;
 
         waiting.Remove(tick);
         LastComparedTick = Math.Max(LastComparedTick, tick);
-        if (bySlot.Distinct().Count() == 1) return null;
-        return ChecksumVerdict.Desync([.. bySlot.Select((reported, i) => new SlotChecksum(i, reported!.Value))]);
+        if (bySlot.Values.Distinct().Count() == 1) return null;
+        return ChecksumVerdict.Desync([.. bySlot.Select(report => new SlotChecksum(report.Key, report.Value))]);
     }
 
-    /// <summary>Forgets every tick before <paramref name="tick"/>; the earliest of them still missing reports, as a stall.</summary>
+    /// <summary>
+    /// Waits no longer for <paramref name="slot"/>, who left. Ticks only they had not reported are dropped without a
+    /// comparison; the next tick is compared among those still playing.
+    /// </summary>
+    public void Remove(int slot)
+    {
+        reporting.Remove(slot);
+        foreach (var tick in waiting.Where(each => MissingFrom(each.Value).Count == 0).Select(each => each.Key).ToList()) waiting.Remove(tick);
+    }
+
+    private List<int> MissingFrom(SortedDictionary<int, uint> bySlot) => [.. reporting.Where(slot => !bySlot.ContainsKey(slot))];
+
+    /// <summary>Forgets every tick before <paramref name="tick"/>; the earliest of them, which misses reports, as a stall.</summary>
     private ChecksumVerdict? DropBefore(int tick)
     {
         ChecksumVerdict? stall = null;
         foreach (var old in waiting.Keys.TakeWhile(key => key < tick).ToList())
         {
-            var missing = waiting[old].Select((reported, i) => (reported, i)).Where(each => each.reported is null).Select(each => each.i).ToList();
-            stall ??= ChecksumVerdict.Stall(old, missing);
+            stall ??= ChecksumVerdict.Stall(old, MissingFrom(waiting[old]));
             waiting.Remove(old);
         }
         return stall;

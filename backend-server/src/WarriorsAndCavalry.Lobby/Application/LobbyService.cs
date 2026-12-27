@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
 using WarriorsAndCavalry.Contracts.Lobby;
+using WarriorsAndCavalry.Contracts.Matches;
 using WarriorsAndCavalry.Lobby.Domain;
 using WarriorsAndCavalry.Matches.Application;
+using WarriorsAndCavalry.Matches.Domain;
 using WarriorsAndCavalry.Shared.Players;
 using WarriorsAndCavalry.Shared.Results;
 
@@ -78,18 +80,43 @@ internal sealed class LobbyService(
         await SendList();
     }
 
+    public Task<OperationResult> Move(PlayerId player, MoveSeatRequest request) =>
+        Change(player, lobby => lobby.Move(player, request.Row, request.Slot));
+
+    public Task<OperationResult> SetTeam(PlayerId player, SetTeamRequest request) =>
+        Change(player, lobby => lobby.SetTeam(player, request.Row, request.Team));
+
+    public Task<OperationResult> SetComputer(PlayerId player, SetComputerRequest request) =>
+        Change(player, lobby => lobby.SetComputer(player, request.Row, request.Level), listChanges: true);
+
+    public Task<OperationResult> SetMap(PlayerId player, SetLobbyMapRequest request) =>
+        Change(player, lobby => lobby.SetMap(player, request.Seed, request.Capacity), listChanges: true);
+
     public async Task<OperationResult> Start(PlayerId host)
     {
         if (Draining) return OperationErrors.ServerDraining;
         var started = registry.Start(host);
         if (started.Value is not { } lobby) return started.Error!;
         log.LogInformation("Lobby {LobbyId} starts its match", lobby.Id);
-        await matches.Create(lobby.Seed, lobby.Members);
+        await matches.Create(
+            lobby.Seed,
+            [.. lobby.Seats.Where(seat => seat.Player is not null).Select(seat => new MatchSeat(seat.Player!, seat.Slot, seat.Team))],
+            [.. lobby.Seats.Where(seat => seat.Computer is not null).Select(seat => new MatchComputer(seat.Slot, seat.Computer!.Value, seat.Team))]);
         await SendList();
         return OperationResult.Ok();
     }
 
     public IReadOnlyList<LobbyView> Describe() => registry.Views();
+
+    /// <summary>Makes <paramref name="change"/> and tells the members, and the browsers when the list shows it.</summary>
+    private async Task<OperationResult> Change(PlayerId player, Func<LobbyRoom, OperationError?> change, bool listChanges = false)
+    {
+        var changed = registry.Change(player, change);
+        if (changed.Value is not { } lobby) return changed.Error!;
+        await notifier.LobbyUpdated([.. lobby.Members.Select(member => new PlayerId(member.PlayerId))], lobby);
+        if (listChanges) await SendList();
+        return OperationResult.Ok();
+    }
 
     private async Task SendList()
     {

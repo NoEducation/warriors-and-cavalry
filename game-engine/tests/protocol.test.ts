@@ -68,10 +68,11 @@ describe('server message schemas, against the server fixtures', () => {
       matchId: MATCH_ID,
       seed: 4011723452,
       players: [
-        { slot: 0, displayName: 'Tab A' },
-        { slot: 1, displayName: 'Tab B' },
+        { slot: 0, displayName: 'Tab A', team: 1 },
+        { slot: 3, displayName: 'Tab B', team: 2 },
       ],
-      yourSlot: 1,
+      computers: [{ slot: 1, level: 'hard', team: 2 }],
+      yourSlot: 3,
       ticksPerTurn: 2,
       inputDelayTurns: 2,
       checksumEveryTurns: 10,
@@ -110,6 +111,7 @@ describe('server message schemas, against the server fixtures', () => {
       matchId: MATCH_ID,
       slot: 1,
       reason: 'disconnected',
+      over: false,
     });
     expect(Schema.decodeUnknownSync(MatchAbortedNoticeSchema)(fixture('match-aborted.json'))).toEqual({
       matchId: MATCH_ID,
@@ -134,9 +136,9 @@ describe('server message schemas, against the server fixtures', () => {
 });
 
 describe('protocol constants', () => {
-  it('uses the relative hub path and protocol version 3', () => {
+  it('uses the relative hub path and protocol version 4', () => {
     expect(HUB_PATH).toBe('/hubs/game');
-    expect(PROTOCOL_VERSION).toBe(3);
+    expect(PROTOCOL_VERSION).toBe(4);
   });
 });
 
@@ -151,18 +153,19 @@ describe('lobby message schemas, against the server fixtures', () => {
       hostName: 'Tab A',
       hostBuildId: '3f2a9c1',
       players: 1,
-      capacity: 2,
+      capacity: 4,
     });
     expect(lobbies.map((lobby) => lobby.hostBuildId)).toEqual(['3f2a9c1', 'dev']);
   });
 
   it('decodes LobbyUpdated', () => {
     const lobby = Schema.decodeUnknownSync(LobbyViewSchema)(fixture('lobby-updated.json'));
-    expect(lobby).toMatchObject({ lobbyId: LOBBY_ID, seed: 4011723452, capacity: 2, hostBuildId: '3f2a9c1' });
-    expect(lobby.members.map((member) => [member.displayName, member.slot])).toEqual([
-      ['Tab A', 0],
-      ['Tab B', 1],
+    expect(lobby).toMatchObject({ lobbyId: LOBBY_ID, revision: 6, seed: 4011723452, capacity: 4, hostBuildId: '3f2a9c1' });
+    expect(lobby.members.map((member) => [member.displayName, member.row, member.slot, member.team])).toEqual([
+      ['Tab A', 0, 0, 1],
+      ['Tab B', 1, 3, 2],
     ]);
+    expect(lobby.computers).toEqual([{ row: 2, slot: 1, team: 2, level: 'hard' }]);
     expect(lobby.hostPlayerId).toBe(lobby.members[0].playerId);
   });
 

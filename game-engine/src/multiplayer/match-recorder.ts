@@ -31,6 +31,6 @@ export class MatchRecorder {
 
   /** The log so far, ready for `JSON.stringify`. */
   public toLog(): MatchLog {
-    return { matchLogVersion: 1, ...this.header, turnCount: this.turnCount, turns: [...this.turns], checksums: [...this.checksums], end: this.end };
+    return { matchLogVersion: 2, ...this.header, turnCount: this.turnCount, turns: [...this.turns], checksums: [...this.checksums], end: this.end };
   }
 }

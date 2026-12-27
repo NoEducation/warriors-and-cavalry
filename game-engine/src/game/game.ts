@@ -48,6 +48,7 @@ import { randomSeed, writeSeedToUrl } from './seed';
 import { SimulationRunner } from './simulation-runner';
 import { StatusDisplay } from './status-display';
 import type { LoadedWorld } from './world-assembler';
+import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 
 /** The status widgets the frame loop refreshes. */
@@ -88,7 +89,7 @@ export class Game {
   private fog: FogOfWarPass | null = null;
   /** Every command of every player goes through it: the lockstep match's in an online match; cleared with each new map. */
   private readonly inbox: CommandInbox;
-  /** The computer players of the current world (none online or outside a war match); made anew with each new map. */
+  /** The computer players of the current world (none outside a war match); an online match plays them in its own ticks; made anew with each new map. */
   private seats: ComputerSeats;
   private lastFrameTime: number | null = null;
   /** True while a new map is being loaded; "New map" is ignored meanwhile. */
@@ -97,8 +98,8 @@ export class Game {
   /**
    * Builds the scene, HUD, resource bar, build bar and input, showing `first`; later maps come from `loadWorld`.
    * With `lockstep`, plays an online match: every command goes through its turns, ticks never pass its gate, pause and
-   * speed are fixed and "New map" does nothing. In a local war match the computer plays the
-   * slots each loaded world names. Throws without WebGL.
+   * speed are fixed and "New map" does nothing. In a war match the computer plays the
+   * slots each loaded world names, online on every client alike. Throws without WebGL.
    */
   public constructor(
     elements: GameElements,
@@ -113,7 +114,7 @@ export class Game {
     this.world = first.world;
     this.sight = new PlayerSight(first.world);
     this.inbox = lockstep?.inbox ?? new LocalInbox();
-    this.seats = new ComputerSeats(first.world, lockstep ? [] : first.computers);
+    this.seats = new ComputerSeats(first.world, first.computers);
     this.audio = elements.audio;
     this.hud = new Hud(hudRoot, texts, DEV_AIDS ? () => this.onNewMap() : null, elements.audio.sound);
     if (lockstep) this.joinLockstep(lockstep);
@@ -142,6 +143,11 @@ export class Game {
    */
   public finishLockstep(): void {
     this.lockstep?.finish(this.world);
+  }
+
+  /** Shows `text` for a moment, such as a player having left the match. */
+  public announce(text: TextPick): void {
+    this.hud.showMessage(text, GAME_CONFIG.newsSeconds);
   }
 
   /** Dismiss the game menu before the online result screen is shown. */
@@ -195,8 +201,9 @@ export class Game {
     });
   }
 
-  /** Fixes pause and speed, and shows the home player's commands that failed when their turn was applied. */
+  /** Fixes pause and speed, lets the match play the computers in its ticks, and shows the home player's commands that failed when their turn was applied. */
   private joinLockstep(lockstep: LockstepMatch): void {
+    lockstep.playComputers(this.seats);
     this.runner.lockToRealTime();
     this.hud.setClockHint((m) => m.hud.onlineClockHint);
     lockstep.inbox.onHomeFailure((command, result) =>
@@ -243,7 +250,7 @@ export class Game {
     this.worldView.showWorld(this.world, loaded.terrain, this.sight);
     this.fog?.dispose();
     this.fog = new FogOfWarPass(this.world.map, this.worldView.torchLights);
-    this.widgets.map.showWorld(this.world, loaded.computers);
+    this.widgets.map.showWorld(loaded);
     const own = this.world.homeAreas.find((area) => area.slot === this.world.homeSlot);
     if (own) this.rig.focusOn(own.cx + 0.5, own.cy + 0.5, CAMERA_CONFIG.homeAreaDistance);
     else this.rig.focusOn(this.world.map.width / 2, this.world.map.height / 2);

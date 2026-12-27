@@ -7,8 +7,8 @@ import { Minimap } from '../ui/minimap';
 import { MatchRoster } from '../ui/match-roster';
 import { RaidWarning } from '../ui/raid-warning';
 import { GAME_CONFIG } from './game-config';
-import type { ComputerSeat } from './game-type';
 import { RaidAlert } from './raid-alert';
+import type { LoadedWorld } from './world-assembler';
 
 /** How many tiles across the view is, per world unit of camera distance; sizes the minimap's view frame. */
 const VIEW_SPAN_PER_DISTANCE = 1.4;
@@ -37,12 +37,12 @@ export class MapWidgets {
     this.raidAlert = new RaidAlert(new RaidWarning(parent, texts), GAME_CONFIG.raidWarningSeconds);
   }
 
-  /** Shows a new map, whose `computers` play some of its slots: repaints the minimap's ground, lists the players and forgets the old raids. Call when a world is shown. */
-  public showWorld(world: World, computers: readonly ComputerSeat[]): void {
+  /** Shows the new map of `loaded`, whose computers and people have their names in the list: repaints the minimap's ground, lists the players and forgets the old raids. Call when a world is shown. */
+  public showWorld({ world, computers, names }: LoadedWorld): void {
     this.minimap.showWorld(world);
     this.roster.showWorld(world, (slot) => {
       const level = computers.find((seat) => seat.slot === slot)?.level;
-      return level ? (m) => m.hud.computerAt(m.menu.setup.levels[level]) : (m) => m.lobby.defaultPlayer;
+      return level ? (m) => m.hud.computerAt(m.menu.setup.levels[level]) : (m) => names?.get(slot) ?? m.lobby.defaultPlayer;
     });
     this.raidAlert.reset();
     this.lastDraw = -Infinity;

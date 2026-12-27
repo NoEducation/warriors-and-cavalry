@@ -16,6 +16,8 @@ export interface LoadedWorld {
   readonly world: World;
   readonly terrain: readonly TerrainChunkData[];
   readonly computers: readonly ComputerSeat[];
+  /** The names of the people by slot, in an online match. */
+  readonly names?: ReadonlyMap<number, string>;
 }
 
 export class WorldAssembler {

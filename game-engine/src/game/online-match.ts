@@ -9,7 +9,8 @@ import { LOCKSTEP_DEFAULTS } from '../multiplayer/lockstep-settings';
 import { MatchRecorder } from '../multiplayer/match-recorder';
 import type { MatchEnd } from '../multiplayer/match-events';
 import type { MatchLinkShape, OnlineSession } from '../multiplayer/match-link';
-import type { MatchStart, TurnClosed } from '../multiplayer/protocol';
+import { matchSeats } from '../multiplayer/match-seats';
+import type { MatchStart, PlayerLeftNotice, TurnClosed } from '../multiplayer/protocol';
 import { wellFormedTurn } from '../multiplayer/turn-commands';
 import type { LoadingOverlay } from '../ui/loading-overlay';
 import { DEV_AIDS } from './dev-aids';
@@ -20,6 +21,7 @@ import type { GameElements } from './game-elements';
 import { downloadMatchLog, exposeMatchDebug } from './match-debug-tools';
 import { BADGE_EVERY, MatchStatus } from './match-status';
 import { decidedEnd, type EndText, matchEndText, type OnlineFailure, onlineFailureText } from './match-end-text';
+import { MapCharts } from './map-charts';
 import { OnlineLobby } from './online-lobby';
 import { onlineLockstep } from './online-lockstep';
 import { loadPlayerName } from './player-name';
@@ -37,7 +39,7 @@ export class OnlineMatch {
   private game: Game | null = null;
   private readonly status: MatchStatus;
   /** Records the match for its log; replaced when the match starts. */
-  private recorder = new MatchRecorder({ buildId: BUILD_ID, seed: 0, mapSize: 0, slot: 0, settings: LOCKSTEP_DEFAULTS, players: [] });
+  private recorder = new MatchRecorder({ buildId: BUILD_ID, seed: 0, mapSize: 0, slot: 0, settings: LOCKSTEP_DEFAULTS, players: [], computers: [] });
 
   /**
    * A match shown in `elements`, its world made by `loader`, talking to the server through `link`, behind `overlay`;
@@ -74,17 +76,17 @@ export class OnlineMatch {
       const playerName = loadPlayerName(self.translator.messages.lobby.defaultPlayer);
       const online = yield* self.link.open(playerName);
       self.overlay.hide();
-      const start = yield* new OnlineLobby(self.menuRoot, online, playerName, self.seed, self.translator).run();
+      const start = yield* new OnlineLobby(self.menuRoot, online, playerName, self.seed, new MapCharts(self.loader).chart, self.translator).run();
       self.homeSlot = start.yourSlot;
       const { match, recorder } = onlineLockstep(online, start);
       self.recorder = recorder;
-      yield* online.follow(start.matchId, { onTurn: (turn) => self.receive(match, turn), onEnd: (end) => self.end(match, end) });
+      yield* online.follow(start.matchId, { onTurn: (turn) => self.receive(match, turn), onLeft: (notice) => self.announceLeft(start, notice), onEnd: (end) => self.end(match, end) });
 
       const { seed } = start;
       self.overlay.show((m) => m.match.makingMap(seed));
       const params = { seed: start.seed, width: GAME_CONFIG.mapSize, height: GAME_CONFIG.mapSize };
       const onStage = (stage: keyof typeof WORLD_GEN_STAGES): void => self.overlay.setStage(WORLD_GEN_STAGES[stage]);
-      const loaded = yield* self.loader.load(params, onStage, 'online', start.yourSlot);
+      const loaded = yield* self.loader.load(params, onStage, 'online', start.yourSlot, undefined, matchSeats(start));
       if (self.ended) return yield* Effect.never;
 
       self.beforeGame();
@@ -95,7 +97,7 @@ export class OnlineMatch {
         const quit = online.leave(start.matchId).pipe(Effect.timeout('3 seconds'), Effect.ignore);
         Effect.runFork(Effect.andThen(quit, Effect.sync(backToMenu)));
       };
-      const game = new Game(self.elements, loaded, () => Effect.void, self.translator.scope(), match, leave);
+      const game = new Game(self.elements, { ...loaded, names: new Map(start.players.map((player) => [player.slot, player.displayName])) }, () => Effect.void, self.translator.scope(), match, leave);
       self.game = game;
       game.start();
       if (DEV_AIDS) {
@@ -125,6 +127,13 @@ export class OnlineMatch {
     }
     const receipt = match.receive(checked.turn);
     if (!receipt.ok) this.end(match, { kind: 'protocolError', reason: `turn ${turn.number}, expected ${receipt.expected}` });
+  }
+
+  /** Tells the player who left while the match goes on. */
+  private announceLeft(start: MatchStart, { slot, reason }: PlayerLeftNotice): void {
+    if (this.ended) return;
+    const name = start.players.find((player) => player.slot === slot)?.displayName ?? '';
+    this.game?.announce((m) => (reason === 'left' ? m.match.playerLeft(name) : m.match.playerDisconnected(name)));
   }
 
   /**

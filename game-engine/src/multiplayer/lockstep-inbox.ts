@@ -45,6 +45,15 @@ export class LockstepInbox implements CommandInbox {
     }
   }
 
+  /**
+   * Applies a computer player's `command` at once, as `slot`, and logs it. Every client plays the computers itself, just
+   * before the same tick on the same world, so nothing is sent.
+   */
+  public applyComputer(world: World, slot: number, command: WorldCommand): void {
+    this.entries.push({ slot, command, tick: world.tickCount });
+    world.apply(command, slot);
+  }
+
   /** Sets who hears the home player's commands that failed when applied (replacing the last one). */
   public onHomeFailure(listener: HomeFailureListener): void {
     this.failureListener = listener;
