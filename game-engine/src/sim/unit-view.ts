@@ -44,6 +44,8 @@ export interface UnitView extends WalkerView {
   readonly skills: ArmySkills;
   /** At 0 or below it is dead (it is removed at the end of the tick). */
   readonly hitPoints: number;
+  /** Arrows and bolts that hit a battering ram since they last cost it a hit point; see `UnitKindInfo.shotsPerHitPoint`. */
+  readonly shotsTaken: number;
   /** Ticks until it may strike again; 0 when ready. */
   readonly cooldown: number;
   readonly order: UnitOrder;

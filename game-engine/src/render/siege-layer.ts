@@ -5,7 +5,7 @@ import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import { disposeObject } from './dispose-object';
 import { FigureView } from './figure-view';
-import { SiegeModel } from './siege-model';
+import { type SiegeAction, SiegeModel } from './siege-model';
 import { strikeTarget } from './strike-position';
 import { unitSpreadOffset } from './unit-render-config';
 import { walkHeight } from './walk-height';
@@ -19,9 +19,10 @@ export class SiegeLayer {
   public constructor(private readonly parent: THREE.Group) {}
 
   /** Place a living engine with the same interpolation as the selection ring; `shown` is false out of the player's sight. */
-  public draw(unit: UnitView, position: THREE.Vector3, heading: number, age: number, shown = true): void {
+  public draw(unit: UnitView, position: THREE.Vector3, heading: number, action: SiegeAction, shown = true): void {
     let model = this.engines.get(unit.id);
-    if (!model) {
+    if (!model || model.level !== unit.level) {
+      if (model) this.remove(model);
       model = new SiegeModel(unit);
       this.engines.set(unit.id, model);
       this.parent.add(model);
@@ -29,15 +30,14 @@ export class SiegeLayer {
     model.visible = shown;
     model.position.copy(position);
     model.rotation.y = heading;
-    model.pose(unit.lastStrikeTick < 0 ? Infinity : age);
+    model.pose(action);
   }
 
   /** Follow each launched stone independently of its engine, drawing those over ground `view`'s player sees. */
   public update(world: World, fraction: number, view = new FigureView()): void {
     for (const [id, model] of this.engines) {
       if (world.unitById(id)) continue;
-      model.removeFromParent();
-      disposeObject(model);
+      this.remove(model);
       this.engines.delete(id);
     }
     for (const [shot, mesh] of this.rocks) {
@@ -65,6 +65,11 @@ export class SiegeLayer {
       mesh.rotation.x = 8 * t;
       mesh.visible = view.shows(undefined, mesh.position);
     }
+  }
+
+  private remove(model: SiegeModel): void {
+    model.removeFromParent();
+    disposeObject(model);
   }
 
   /** Free every engine and airborne stone when the world closes. */

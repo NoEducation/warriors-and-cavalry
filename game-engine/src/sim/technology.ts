@@ -12,6 +12,7 @@ export const Technology = {
   LightHorse: 23, VeteranRiders: 24, PaddedCollars: 25, SteelShoulders: 26, Whetstones: 27, WeaponMasters: 28, DrillYard: 29,
   KeepWalls: 30, KeepCladding: 31, IronboundKeep: 32, GothicKeep: 33,
   HighWalls: 34, GreatWalls: 35,
+  CatapultCrew: 36, RamCrew: 37, WetHides: 38,
 } as const;
 export type Technology = (typeof Technology)[keyof typeof Technology];
 
@@ -75,6 +76,9 @@ export const TECHNOLOGIES: Readonly<Record<Technology, TechnologyInfo>> = Object
   [T.Crossbows]: { path: 'war', row: 3, column: 1, needs: T.BodkinArrows, cost: resources(100, 0, 0, 40), ticks: 900, effect: unlock(UnitKind.Crossbowman) },
   [T.TemperedPlate]: { path: 'war', row: 4, column: 0, needs: null, cost: resources(40, 0, 0, 40), ticks: 400, effect: unit(UnitKind.Knight, 1) },
   [T.Destriers]: { path: 'war', row: 4, column: 1, needs: T.TemperedPlate, cost: resources(80, 0, 150, 40), ticks: 900, effect: unlock(UnitKind.MountedKnight) },
+  [T.CatapultCrew]: { path: 'war', row: 5, column: 0, needs: null, cost: resources(60, 0, 80), ticks: 500, effect: unit(UnitKind.Catapult, 1) },
+  [T.RamCrew]: { path: 'war', row: 5, column: 1, needs: null, cost: resources(40, 0, 80), ticks: 400, effect: unit(UnitKind.BatteringRam, 1) },
+  [T.WetHides]: { path: 'war', row: 5, column: 2, needs: T.RamCrew, cost: resources(40, 0, 60, 20), ticks: 600, effect: unit(UnitKind.BatteringRam, 2) },
   [T.PaddedCollars]: { path: 'army', row: 0, column: 0, needs: null, cost: resources(40, 0, 80), ticks: 400, effect: army('toughness', 1) },
   [T.SteelShoulders]: { path: 'army', row: 0, column: 1, needs: T.PaddedCollars, cost: resources(0, 0, 60, 60), ticks: 800, effect: army('toughness', 2) },
   [T.Whetstones]: { path: 'army', row: 1, column: 0, needs: null, cost: resources(30, 40, 0, 10), ticks: 400, effect: army('arms', 1) },

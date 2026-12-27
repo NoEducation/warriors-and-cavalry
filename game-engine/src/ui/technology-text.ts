@@ -1,5 +1,6 @@
 // Player-facing text for the technology tree: what a technology changes, in numbers, and where it stands. No DOM.
 import type { TextPick } from '../i18n/messages';
+import { COMBAT_CONFIG } from '../sim/combat-config';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { KEEP_CONFIG } from '../sim/keep-config';
 import { strongAgainst, weakAgainst } from '../sim/matchups';
@@ -10,7 +11,8 @@ import { productionAt } from '../sim/production-levels';
 import type { ResearchView } from '../sim/research';
 import { TECHNOLOGIES, type Technology } from '../sim/technology';
 import { trainingPercent } from '../sim/training';
-import type { UnitKind } from '../sim/unit-kind';
+import { POPULATION_CONFIG } from '../sim/population-config';
+import type { UnitKind, UnitKindInfo } from '../sim/unit-kind';
 import { unitStats } from '../sim/unit-levels';
 
 /** Where a technology stands: `available` means its needs are met, whether or not it can be paid now. */
@@ -124,7 +126,7 @@ interface Figure {
   readonly text: TextPick;
 }
 
-/** A soldier's figures at `level`, always in the same order. */
+/** A soldier's or siege engine's figures at `level`, always in the same order. */
 function figures(kind: UnitKind, level: number): Figure[] {
   const stats = unitStats(kind, level);
   const plain = (name: TextPick, value: number): Figure => ({ name, value, text: () => String(value) });
@@ -134,5 +136,18 @@ function figures(kind: UnitKind, level: number): Figure[] {
     plain((m) => m.technology.stats.damage, stats.damage),
     plain((m) => m.technology.stats.reach, stats.reach),
     { name: (m) => m.technology.stats.strike, value: seconds, text: (m) => m.technology.seconds(seconds) },
+    ...(stats.crew === undefined ? [] : engineFigures(stats, stats.crew)),
   ];
+}
+
+/** What only a siege engine has: its `crew`, the speed they push it at and, for a ram, the shots that destroy it. */
+function engineFigures({ pace = POPULATION_CONFIG, hitPoints, shotsPerHitPoint }: UnitKindInfo, crew: number): Figure[] {
+  const speed = Math.round((10 * TICKS_PER_SECOND) / pace.straightStepTicks) / 10;
+  const figures: Figure[] = [
+    { name: (m) => m.technology.stats.crew, value: crew, text: () => String(crew) },
+    { name: (m) => m.technology.stats.pace, value: speed, text: (m) => m.technology.tilesPerSecond(speed) },
+  ];
+  if (shotsPerHitPoint === undefined) return figures;
+  const shots = Math.ceil(hitPoints / COMBAT_CONFIG.arrowDamageToRam) * shotsPerHitPoint;
+  return [...figures, { name: (m) => m.technology.stats.shots, value: shots, text: () => String(shots) }];
 }

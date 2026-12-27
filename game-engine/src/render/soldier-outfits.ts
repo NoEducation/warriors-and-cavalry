@@ -32,13 +32,14 @@ const KNIGHT: readonly Gear[] = [
 ];
 const KNIGHT_COLOURS: readonly Gear[] = [gear(PeasantPart.Crest, 'head', 'banner'), gear(PeasantPart.Surcoat, 'torso', 'tunic')];
 const CAPE = gear(PeasantPart.Cape, 'torso', 'tunic');
+const JERKIN = gear(PeasantPart.Jerkin, 'torso');
 const SWORD = gear(PeasantPart.Sword, 'tool');
 
 /** Each kind's gear at each level, from level 0. */
 const OUTFITS: ReadonlyMap<UnitKind, readonly (readonly Gear[])[]> = new Map([
   [UnitKind.Spearman, [
-    [KETTLE_HAT, gear(PeasantPart.Jerkin, 'torso'), ROUND_SHIELD, gear(PeasantPart.Spear, 'tool')],
-    [KETTLE_HAT, gear(PeasantPart.Jerkin, 'torso'), ROUND_SHIELD, WINGED_SPEAR],
+    [KETTLE_HAT, JERKIN, ROUND_SHIELD, gear(PeasantPart.Spear, 'tool')],
+    [KETTLE_HAT, JERKIN, ROUND_SHIELD, WINGED_SPEAR],
     [KETTLE_HAT, gear(PeasantPart.Hauberk, 'torso'), ROUND_SHIELD, WINGED_SPEAR],
   ]],
   [UnitKind.Archer, [
@@ -50,13 +51,16 @@ const OUTFITS: ReadonlyMap<UnitKind, readonly (readonly Gear[])[]> = new Map([
   [UnitKind.Berserker, [[gear(PeasantPart.Mane, 'head'), gear(PeasantPart.Mantle, 'torso'), gear(PeasantPart.WarAxe, 'tool')]]],
   [UnitKind.Knight, [[...KNIGHT, SWORD], [...KNIGHT, ...KNIGHT_COLOURS, SWORD]]],
   [UnitKind.LightCavalry, [
-    [KETTLE_HAT, gear(PeasantPart.Jerkin, 'torso'), CAPE, ROUND_SHIELD, gear(PeasantPart.Spear, 'tool')],
+    [KETTLE_HAT, JERKIN, CAPE, ROUND_SHIELD, gear(PeasantPart.Spear, 'tool')],
     [KETTLE_HAT, gear(PeasantPart.Hauberk, 'torso'), CAPE, ROUND_SHIELD, WINGED_SPEAR],
   ]],
   [UnitKind.Crossbowman, [[
     KETTLE_HAT, GAMBESON, gear(PeasantPart.Pavise, 'torso', 'shield'),
     gear(PeasantPart.Crossbow, 'tool'), gear(PeasantPart.CrossbowString, 'string'), gear(PeasantPart.Bolt, 'shot'),
   ]]],
+  // The people who work a siege engine (`SiegeCrew`): no weapons.
+  [UnitKind.Catapult, [[HOOD, JERKIN]]],
+  [UnitKind.BatteringRam, [[KETTLE_HAT, JERKIN]]],
   [UnitKind.MountedKnight, [[...KNIGHT, ...KNIGHT_COLOURS, gear(PeasantPart.Lance, 'tool'), gear(PeasantPart.Pennon, 'tool', 'banner')]]],
 ]);
 
@@ -72,7 +76,7 @@ export function armyGear({ toughness, arms }: ArmySkills): readonly Gear[] {
   return ARMY_GEAR[toughness][arms];
 }
 
-/** The gear of a soldier of `kind` at `level` (the best there is, past the last); none for siege engines. */
+/** The gear of a soldier of `kind` at `level` (the best there is, past the last), or of a siege engine's crew. */
 export function outfit(kind: UnitKind, level: number): readonly Gear[] {
   const levels = OUTFITS.get(kind);
   return levels ? levels[Math.min(level, levels.length - 1)] : [];

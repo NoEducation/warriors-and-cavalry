@@ -5,8 +5,10 @@ import { TICKS_PER_SECOND } from '../sim/game-time';
 import { hash2 } from '../sim/rng';
 import { FigureShadows } from './figure-shadows';
 import { FigureView } from './figure-view';
+import { crewOf, SiegeCrew } from './siege-crew';
 import { SiegeLayer } from './siege-layer';
 import { isRanged, isSiege, UnitKind } from '../sim/unit-kind';
+import { unitStats } from '../sim/unit-levels';
 import type { UnitView } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import { PeasantMeshes, UNIT_PARTS } from './peasant-meshes';
@@ -36,6 +38,7 @@ export class UnitLayer implements WorldLayer {
   private readonly shadows = new FigureShadows(this.object, UNIT_RENDER_CONFIG.initialCapacity);
   private readonly tracks = new PeasantTracks((world) => world.units());
   private readonly figure = new SoldierFigure(this.meshes);
+  private readonly crew = new SiegeCrew(this.figure, this.shadows);
   private readonly pose: SoldierPose = {
     bob: 0, lean: 0, leftLeg: 0, rightLeg: 0, leftArm: 0, rightArm: 0, tool: 0, shot: 'ready', nocked: 1, string: 1,
   };
@@ -60,7 +63,11 @@ export class UnitLayer implements WorldLayer {
     this.corpses.begin();
     let count = 0;
     for (const unit of world.units()) {
-      if (isSiege(unit.kind)) continue;
+      if (isSiege(unit.kind)) {
+        count += crewOf(unit);
+        this.crew.see(this.corpses, world.map, unit, this.position, this.standing(world, unit, tickFraction));
+        continue;
+      }
       count++;
       const hidden = this.tracks.isHidden(unit.id);
       const heading = this.tracks.place(world, unit, tickFraction, this.position);
@@ -102,9 +109,7 @@ export class UnitLayer implements WorldLayer {
 
   private draw(world: World, unit: UnitView, tickFraction: number, time: number): void {
     if (this.tracks.isHidden(unit.id)) return;
-    let heading = this.tracks.place(world, unit, tickFraction, this.position);
-    this.position.x += unitSpreadOffset(unit.id, 0);
-    this.position.z += unitSpreadOffset(unit.id, 1);
+    let heading = this.standing(world, unit, tickFraction);
     const moving = this.tracks.isMoving(unit.id);
     const age = world.tickCount - unit.lastStrikeTick + tickFraction;
     const struck = unit.lastStrikeTick >= 0;
@@ -117,7 +122,7 @@ export class UnitLayer implements WorldLayer {
       heading = Math.atan2(this.aim.x - this.position.x, this.aim.z - this.position.z);
       this.tracks.face(unit.id, heading);
     }
-    if (isSiege(unit.kind)) return this.siege.draw(unit, this.position, heading, age, this.view.shows(unit.owner, this.position));
+    if (isSiege(unit.kind)) return this.drawEngine(world, unit, heading, struck ? age : Infinity, tickFraction, time);
     if (!this.view.sees(this.position, unit.owner)) return;
     const knife = striking && unit.lastStrikeWithKnife;
     const distance = moving ? this.tracks.distance(unit.id, tickFraction) : null;
@@ -133,6 +138,23 @@ export class UnitLayer implements WorldLayer {
     this.position.y += this.pose.bob;
     this.body.compose(this.position, this.turn.setFromAxisAngle(UP, heading), ONE);
     this.figure.draw(unit, this.body, this.pose, knife, distance, time + unit.id);
+  }
+
+  /** Sets `position` to where `unit` is drawn, off its tile's centre, and returns its heading. */
+  private standing(world: World, unit: UnitView, tickFraction: number): number {
+    const heading = this.tracks.place(world, unit, tickFraction, this.position);
+    this.position.x += unitSpreadOffset(unit.id, 0);
+    this.position.z += unitSpreadOffset(unit.id, 1);
+    return heading;
+  }
+
+  /** Draws the siege engine `unit` at `position` with its crew, `age` ticks after its last strike. */
+  private drawEngine(world: World, unit: UnitView, heading: number, age: number, tickFraction: number, time: number): void {
+    const moving = this.tracks.isMoving(unit.id);
+    const { strikeTicks } = unitStats(unit.kind, unit.level);
+    const action = { age, reloadTicks: strikeTicks, working: !moving && unit.target !== null, distance: this.tracks.distance(unit.id, tickFraction) };
+    this.siege.draw(unit, this.position, heading, action, this.view.shows(unit.owner, this.position));
+    if (this.view.sees(this.position, unit.owner)) this.crew.draw(world.map, unit, this.position, heading, action, moving, time);
   }
 
   /** Draws `body` lying on its back where it fell, sunk as far as it has at world time `time` (in ticks). */

@@ -1,4 +1,5 @@
 // One soldier or raider: its state and every change to it, each a named transition.
+import { COMBAT_CONFIG } from './combat-config';
 import { POPULATION_CONFIG } from './population-config';
 import { type ArmySkills, NO_SKILLS } from './army-skills';
 import type { TileCoord } from './tile-coord';
@@ -24,6 +25,7 @@ export class Unit implements UnitView, Walker {
   public pathIndex = 0;
   public walkMode: WalkMode = WalkMode.Ground;
   public hitPoints: number;
+  public shotsTaken = 0;
   public cooldown = 0;
   public order: UnitOrder = 'idle';
   public target: UnitTarget | null = null;
@@ -140,6 +142,13 @@ export class Unit implements UnitView, Walker {
   public setStance(stance: Stance): void {
     if (this.stance === 'raze' && stance !== 'raze' && this.target?.type === 'building') this.setOrder('idle', null);
     this.stance = stance;
+  }
+
+  /** A battering ram is hit by an arrow or a bolt: only every `shotsPerHitPoint`th one hurts it. */
+  public takeShot(): void {
+    if (++this.shotsTaken < (this.stats.shotsPerHitPoint ?? 1)) return;
+    this.shotsTaken = 0;
+    this.hitPoints -= COMBAT_CONFIG.arrowDamageToRam;
   }
 
   /** Remembers that the unit `id` hit it; the one before stays remembered unless it is `gone`. Raiders remember nobody. */

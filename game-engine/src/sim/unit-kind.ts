@@ -1,6 +1,7 @@
 // Kinds of soldiers, and what each kind costs and can do.
 import { ObjectKind } from './object-kind';
 import { type ResourceAmounts, resources } from './resource-kind';
+import type { StepPace } from './step-walker';
 
 export const UnitKind = { Spearman: 1, Archer: 2, Knight: 3, Catapult: 4, BatteringRam: 5, Berserker: 6, Crossbowman: 7, MountedKnight: 8, LightCavalry: 9 } as const;
 export type UnitKind = (typeof UnitKind)[keyof typeof UnitKind];
@@ -50,7 +51,16 @@ export interface UnitKindInfo {
   readonly reach: number;
   /** Farthest distance it notices enemies at. */
   readonly sight: number;
+  /** How fast it walks; absent for the usual pace of a man on foot. */
+  readonly pace?: StepPace;
+  /** How many people work a siege engine; absent for a soldier. They are part of it, not units. */
+  readonly crew?: number;
+  /** How many arrows or bolts take one hit point off a battering ram; absent for other kinds. */
+  readonly shotsPerHitPoint?: number;
 }
+
+/** A horse covers ground twice as fast as a man on foot. */
+export const MOUNTED_PACE: StepPace = Object.freeze({ straightStepTicks: 2, diagonalStepTicks: 3 });
 
 /** Frozen; tune by editing the source. */
 export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freeze({
@@ -58,10 +68,10 @@ export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freez
     cost: resources(0, 0, 0), trainTicks: 0, hitPoints: 115, damage: 19, strikeTicks: 13, reach: 1, sight: 7,
   }),
   [UnitKind.Catapult]: Object.freeze({
-    cost: resources(35, 10, 0), trainTicks: 220, hitPoints: 50, damage: 90, strikeTicks: 40, reach: 18, sight: 0,
+    cost: resources(35, 10, 0), trainTicks: 220, hitPoints: 50, damage: 90, strikeTicks: 40, reach: 18, sight: 0, crew: 2,
   }),
   [UnitKind.BatteringRam]: Object.freeze({
-    cost: resources(20, 0, 0), trainTicks: 140, hitPoints: 40, damage: 100, strikeTicks: 20, reach: 1, sight: 0,
+    cost: resources(20, 0, 0), trainTicks: 140, hitPoints: 40, damage: 100, strikeTicks: 20, reach: 1, sight: 0, crew: 2, shotsPerHitPoint: 1,
   }),
   [UnitKind.Spearman]: Object.freeze({
     cost: resources(5, 0, 10),
@@ -110,6 +120,7 @@ export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freez
     strikeTicks: 10,
     reach: 1,
     sight: 10,
+    pace: MOUNTED_PACE,
   }),
   // A knight on a destrier (see `MOUNTED_PACE`). Needs `Destriers`.
   [UnitKind.MountedKnight]: Object.freeze({
@@ -120,5 +131,6 @@ export const UNIT_KINDS: Readonly<Record<UnitKind, UnitKindInfo>> = Object.freez
     strikeTicks: 12,
     reach: 1,
     sight: 8,
+    pace: MOUNTED_PACE,
   }),
 });
