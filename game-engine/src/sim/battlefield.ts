@@ -185,8 +185,8 @@ export class Battlefield {
     if (target.type === 'unit') {
       const other = this.units.get(target.id);
       if (!other) return;
-      const resisted = other.kind === UnitKind.BatteringRam && isRanged(unit.kind);
-      other.hitPoints -= resisted ? COMBAT_CONFIG.arrowDamageToRam : matchupDamage(unit.kind, other.kind, damage);
+      if (other.kind === UnitKind.BatteringRam && isRanged(unit.kind)) other.takeShot();
+      else other.hitPoints -= matchupDamage(unit.kind, other.kind, damage);
       other.hitBy(unit.id, !this.units.get(other.attackerId)?.alive);
     } else if (target.type === 'peasant') {
       this.world.damagePeasant(target.id, damage);

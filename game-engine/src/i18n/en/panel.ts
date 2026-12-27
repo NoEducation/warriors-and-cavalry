@@ -32,7 +32,7 @@ export const panel = {
   matchupHint: 'Point at a soldier to see whom it beats',
   workshopIdle: 'Choose an engine to build',
   catapultTip: 'Lobs rocks over walls. Hits structures only, up to 18 tiles away.',
-  ramTip: 'Smashes structures at close range. Resists arrows but is vulnerable to infantry.',
+  ramTip: 'Smashes structures at close range. Arrows and bolts hardly hurt it, but infantry does.',
   assembling: (unit: string, percent: number): string => `Building ${unit} ${percent}%`,
   nobodyTraining: 'Nobody in training',
   training: (unit: string, percent: number): string => `Training ${unit} ${percent}%`,

@@ -1,6 +1,10 @@
 // What a soldier can do at each level its realm has researched.
 import { ARMY_SKILL_LEVELS, type ArmySkills, NO_SKILLS, skilled } from './army-skills';
+import type { StepPace } from './step-walker';
 import { isSiege, UNIT_KINDS, UnitKind, type UnitKindInfo } from './unit-kind';
+
+/** A siege engine pushed by four instead of two: a third faster. */
+const FULL_CREW_PACE: StepPace = Object.freeze({ straightStepTicks: 3, diagonalStepTicks: 4 });
 
 /** What each level above 0 changes, over the level before it. */
 const GAINS: Partial<Record<UnitKind, readonly Partial<UnitKindInfo>[]>> = {
@@ -12,6 +16,8 @@ const GAINS: Partial<Record<UnitKind, readonly Partial<UnitKindInfo>[]>> = {
   ],
   [UnitKind.Knight]: [{ damage: 23, hitPoints: 220 }],
   [UnitKind.LightCavalry]: [{ damage: 18, hitPoints: 125 }],
+  [UnitKind.Catapult]: [{ crew: 4, strikeTicks: 28, pace: FULL_CREW_PACE }],
+  [UnitKind.BatteringRam]: [{ crew: 4, strikeTicks: 14, pace: FULL_CREW_PACE }, { shotsPerHitPoint: 3 }],
 };
 
 /** The numbers of each kind at level 0, 1, 2…; made once, so looking one up allocates nothing. */
@@ -36,7 +42,8 @@ const SKILLED = new Map<UnitKindInfo, readonly (readonly UnitKindInfo[])[]>(
 
 /**
  * What a soldier of `kind` at `level` costs and can do in an army with `skills`; a level past the kind's last counts as
- * the last. Siege engines learn nothing.
+ * the last. Siege engines learn nothing
+ * from the army's skills.
  */
 export function unitStats(kind: UnitKind, level: number, skills: ArmySkills = NO_SKILLS): UnitKindInfo {
   const levels = LEVELS.get(kind)!;

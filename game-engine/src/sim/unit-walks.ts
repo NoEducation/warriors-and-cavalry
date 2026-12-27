@@ -3,19 +3,16 @@ import type { ArmyHost } from './army-host';
 import { type Battlefield, distanceTo, maxReach, type TargetPlace } from './battlefield';
 import { COMBAT_CONFIG } from './combat-config';
 import { PATH_CONFIG } from './path-config';
-import type { StepPace, StepWalker } from './step-walker';
+import type { StepWalker } from './step-walker';
 import type { TileCoord } from './tile-coord';
 import type { Unit } from './unit';
 import { type Owner, RAIDERS } from './owner';
 import { ownerWalkClass } from './owner-walk-class';
-import { canClimb, isMounted, isRanged } from './unit-kind';
+import { canClimb, isRanged } from './unit-kind';
 import type { UnitTarget } from './unit-view';
 import { type WalkClassOf, WalkMode } from './walk-rules';
 
 const NO_TILES: readonly TileCoord[] = Object.freeze([]);
-
-/** A horse covers ground twice as fast as a man on foot. */
-export const MOUNTED_PACE: StepPace = Object.freeze({ straightStepTicks: 2, diagonalStepTicks: 3 });
 
 /** What `pursue` did: struck or walked on (`busy`), or found no way to the target (`noWay`). */
 export type PursuitResult = 'busy' | 'noWay';
@@ -60,7 +57,7 @@ export class UnitWalks {
 
   /** Advances `unit`'s current walk by one tick. */
   public step(unit: Unit): void {
-    this.walker.tick(unit, this.classesFor(unit), isMounted(unit.kind) ? MOUNTED_PACE : undefined);
+    this.walker.tick(unit, this.classesFor(unit), unit.stats.pace);
   }
 
   /** Stops `unit` after its current step (it finishes the step it is on). */

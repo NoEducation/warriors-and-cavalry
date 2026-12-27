@@ -6,7 +6,7 @@ import { armyGear, outfit } from '../src/render/soldier-outfits';
 import { UnitLayer } from '../src/render/unit-layer';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
 import { TECHNOLOGIES, TECHNOLOGY_LIST } from '../src/sim/technology';
-import { UnitKind } from '../src/sim/unit-kind';
+import { isSiege, UnitKind } from '../src/sim/unit-kind';
 import { isWall } from '../src/sim/wall-kind';
 import { EN } from '../src/i18n/messages';
 import { combatWorld, run } from './combat-world';
@@ -21,6 +21,21 @@ function shown(layer: UnitLayer): Map<string, number> {
     if (node instanceof THREE.InstancedMesh && node.name.startsWith('unit-') && node.count > 0) parts.set(node.name, node.count);
   });
   return parts;
+}
+
+/** The people at a siege engine of `kind` at `level`, and the triangles of the engine itself. */
+function engineLook(kind: UnitKind, level: number): { crew: number; triangles: number } {
+  const world = combatWorld();
+  (world.spawnUnit(0, kind, 5, 5) as { level: number }).level = level;
+  const layer = new UnitLayer();
+  layer.update(world, 0);
+  let sum = 0;
+  layer.object.getObjectByName(kind === UnitKind.Catapult ? 'catapult' : 'battering-ram')!.traverse((node) => {
+    if (node instanceof THREE.Mesh) sum += triangles(node);
+  });
+  const crew = shown(layer).get('unit-torso') ?? 0;
+  layer.dispose();
+  return { crew, triangles: sum };
 }
 
 describe('the look of improvements', () => {
@@ -46,7 +61,8 @@ describe('the look of improvements', () => {
       });
     } else if (effect.type === 'unit') {
       it(`${name} changes the ${EN.names.units[effect.kind]}'s gear`, () => {
-        expect(outfit(effect.kind, effect.level)).not.toEqual(outfit(effect.kind, effect.level - 1));
+        if (isSiege(effect.kind)) expect(engineLook(effect.kind, effect.level)).not.toEqual(engineLook(effect.kind, effect.level - 1));
+        else expect(outfit(effect.kind, effect.level)).not.toEqual(outfit(effect.kind, effect.level - 1));
       });
     } else if (effect.type === 'army') {
       it(`${name} adds to every soldier's gear`, () => {

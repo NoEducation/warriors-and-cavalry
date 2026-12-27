@@ -37,6 +37,9 @@ const names: Readonly<Record<Technology, string>> = {
   [Technology.GothicKeep]: 'Gothic masonry',
   [Technology.HighWalls]: 'High walls',
   [Technology.GreatWalls]: 'Great walls',
+  [Technology.CatapultCrew]: 'Full catapult crew',
+  [Technology.RamCrew]: 'Full ram crew',
+  [Technology.WetHides]: 'Wet hides',
 };
 
 const about: Readonly<Record<Technology, string>> = {
@@ -75,6 +78,9 @@ const about: Readonly<Record<Technology, string>> = {
   [Technology.GothicKeep]: 'Pointed arches, flying buttresses and coloured glass: the masons can rebuild your upgraded keep as a gothic castle.',
   [Technology.HighWalls]: 'Lets you build full walls: stronger, and soldiers stand higher on them. Draw one over a low wall to raise it.',
   [Technology.GreatWalls]: 'Lets you build great walls: the tallest and strongest, on a sloped foot. Draw one over a lower wall to raise it.',
+  [Technology.CatapultCrew]: 'Four pairs of hands instead of two: they push the catapult faster and load it sooner.',
+  [Technology.RamCrew]: 'Four people instead of two push the ram faster and swing it more often.',
+  [Technology.WetHides]: 'Soaked ox hides over the roof of the ram catch arrows and bolts. Infantry can still cut it down.',
 };
 
 export const technology = {
@@ -99,7 +105,11 @@ export const technology = {
   fact: (what: string, value: string): string => `${what}: ${value}`,
   /** `amount` carries its resource: `4 wood`. */
   yields: (amount: string, seconds: number): string => `${amount} every ${seconds} s`,
-  stats: { hitPoints: 'Health', damage: 'Damage', reach: 'Range', strike: 'Attack interval' },
+  stats: {
+    hitPoints: 'Health', damage: 'Damage', reach: 'Range', strike: 'Attack interval',
+    crew: 'Crew', pace: 'Speed', shots: 'Arrows or bolts to destroy it',
+  },
+  tilesPerSecond: (tiles: number): string => `${tiles} tiles/s`,
   seconds: (value: number): string => `${value} s`,
   newBuilding: (building: string): string => `New building: ${building}`,
   /** What the gothic keep brings, once built from the keep's panel. */
