@@ -43,19 +43,22 @@ export function keepsHomeOpen(
   for (const site of sites) {
     if (![...site.edgeNeighbours()].some(after.reaches)) return false;
   }
+  // Whoever stands at the edge of a new site walks off it, for a tile built over counts as ground to them.
+  const walksOn = ({ tx, ty }: TileCoord): boolean => after.reaches({ tx, ty }) ||
+    (candidate !== null && candidate.covers(tx, ty) && STEPS.some(([dx, dy]) => after.reaches({ tx: tx + dx, ty: ty + dy })));
   // An open door on the other side of a farm cannot help a carrier trapped between buildings.
   for (const worker of world.peasants()) {
     // A worker crossing a reserved wall line can still leave it before the wall goes up.
     if (worker.owner !== snapshot.slot || ring?.holds(worker.nextTx, worker.nextTy)) continue;
     const tile = { tx: worker.nextTx, ty: worker.nextTy };
-    if (!after.reaches(tile) && before().reaches(tile)) return false;
+    if (!walksOn(tile) && before().reaches(tile)) return false;
   }
   // An army shut in between farms can never march, nor can one that gathers there; a site on the very spot moves it.
   const rally = rallyPoint(world, snapshot);
   const gathering = rally === null || sites.some((site) => site.covers(rally.tx, rally.ty)) ? [] : [rally];
   for (const { tx, ty } of [...snapshot.soldiers, ...gathering]) {
     if (ring?.holds(tx, ty) || !isGroundLevel(world.walkClass(tx, ty))) continue;
-    if (!after.reaches({ tx, ty }) && before().reaches({ tx, ty })) return false;
+    if (!walksOn({ tx, ty }) && before().reaches({ tx, ty })) return false;
   }
   for (const building of snapshot.buildings) {
     if (!DOORS.includes(building.kind) && !OBJECT_KINDS[building.kind].production) continue;

@@ -52,12 +52,12 @@ export class WallRing implements CastleGround {
 
   /**
    * The ring round `snapshot`'s Keep: its bounding box grown by the first of
-   * `AI_CONFIG.wallMargins` for which every perimeter tile may take a Wall, holds an own castle piece or holds a tree
+   * `margins` for which every perimeter tile may take a Wall, holds an own castle piece or holds a tree
    * or stump to be cleared (at most `AI_CONFIG.wallTreeTiles` of those), both Towers and the Gate may stand (or
    * stand), the tiles before and behind the Gate are walkable, and every Gate corridor tile is free ground (a tree or
    * stump may stand). Null without a Keep or when no margin fits. Reads the world only.
    */
-  public static around(world: World, snapshot: RealmSnapshot): WallRing | null {
+  public static around(world: World, snapshot: RealmSnapshot, margins: readonly number[] = AI_CONFIG.wallMargins): WallRing | null {
     const keep = snapshot.keep;
     if (keep === null) return null;
     let [bx0, by0, bx1, by1] = [keep.tx, keep.ty, keep.tx, keep.ty];
@@ -70,7 +70,7 @@ export class WallRing implements CastleGround {
       by1 = Math.max(by1, building.ty + info.height - 1);
     }
     const side = enemySide(world, snapshot);
-    for (const m of AI_CONFIG.wallMargins) {
+    for (const m of margins) {
       const ring = WallRing.boxed(bx0 - m, by0 - m, bx1 + m, by1 + m, side);
       if (ring.fits(world, snapshot.slot) && keepsHomeOpen(world, snapshot, [], null, ring)) return ring;
     }

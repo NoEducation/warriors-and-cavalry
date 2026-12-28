@@ -5,7 +5,7 @@ import type { PopulationSummary } from '../sim/population';
 import { NO_RESOURCES, ResourceKind } from '../sim/resource-kind';
 import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
-import type { LevelProfile } from './ai-config';
+import { AI_CONFIG, type LevelProfile } from './ai-config';
 import { AnswerAdvisor, type AnswerPlan } from './answer-advisor';
 import { ArmyAdvisor } from './army-advisor';
 import { type BuildRequest, Builder } from './builder';
@@ -14,6 +14,7 @@ import { DropBook } from './drop-book';
 import { EconomyAdvisor } from './economy-advisor';
 import { LossMemory } from './loss-memory';
 import { OpeningAdvisor, type OpeningStep } from './opening-advisor';
+import { clearPlots } from './plot-clearing';
 import { type RealmSnapshot, readRealm } from './realm-snapshot';
 import { SiteFinder } from './site-finder';
 import { TowerWatch } from './tower-watch';
@@ -76,6 +77,7 @@ export class ComputerBrain {
     const plan = this.answerPlan(world, snapshot, economy, population);
     if (world.openingOf(this.slot)?.phase !== 'opening') {
       requests.push(...this.laterRequests(world, snapshot, economy, population, plan));
+      if (step === null && plan === null) requests.push(...this.townRequests(world, snapshot, economy));
     }
     // Last, so an unaffordable clearing hut never holds back the economy's and army's requests.
     const clearing = this.castle.clearingRequest(world, snapshot);
@@ -87,7 +89,7 @@ export class ComputerBrain {
     const study = commands.length === 0 && castle.length === 0 && plan?.command ? [plan.command] : [];
     const placed = commands.length + castle.length + study.length > 0;
     const army = this.armyCommands(world, snapshot, economy, placed, plan);
-    return [...commands, ...castle, ...study, ...army, ...this.war.plan(world, snapshot, this.profile)];
+    return [...commands, ...castle, ...study, ...army, ...this.war.plan(world, snapshot, this.profile, this.castle.reserved())];
   }
 
   /** The next step toward soldiers that answer the enemy's army; null without one, or when its ground is nowhere near. */
@@ -150,6 +152,15 @@ export class ComputerBrain {
     }
   }
 
+  /** With wood to spare, the farm or home of the castle's town that is still missing, the nearest to the Keep first. */
+  private townRequests(world: World, snapshot: RealmSnapshot, economy: EconomyView): BuildRequest[] {
+    const wood = ResourceKind.Wood;
+    if (economy.amount(wood) * 10 < economy.capacity(wood) * AI_CONFIG.townFillTenths) return [];
+    const kinds = [ObjectKind.WheatFarm, ObjectKind.Hovel].filter((kind) => !this.held(kind, snapshot));
+    const plot = this.castle.reserved()?.town.next(world, kinds);
+    return plot ? [{ kind: plot.kind, reason: 'castle', inTown: true }] : [];
+  }
+
   /** True while `kind` is held after a loss (`profile.rebuildDelayTicks` not yet passed since its count fell). */
   private held(kind: ObjectKind, snapshot: RealmSnapshot): boolean {
     return this.losses.held(kind, snapshot.tick, this.profile.rebuildDelayTicks);
@@ -160,9 +171,11 @@ export class ComputerBrain {
     const profile = this.war.armyProfile(this.profile, snapshot.keep?.upgraded);
     const out: WorldCommand[] = placed ? [] : [...this.army.train(world, snapshot, economy, profile, plan)];
     const area = world.homeAreas.find((home) => home.slot === this.slot);
+    const castle = this.castle.reserved();
     out.push(...this.towers.commands(snapshot, this.profile, this.war.group, this.castle.watchTowers()));
     const posted = this.towers.posted;
     const busy = posted.size === 0 ? this.war.group : new Set([...this.war.group, ...posted]);
+    if (castle !== null) out.push(...clearPlots(snapshot, castle, this.finder.offeredPlots, busy));
     if (area !== undefined) out.push(...this.army.defend(snapshot, area, busy));
     return out;
   }

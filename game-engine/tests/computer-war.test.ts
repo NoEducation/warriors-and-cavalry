@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AI_CONFIG, type LevelProfile } from '../src/ai/ai-config';
+import { castleRally } from '../src/ai/castle-rally';
 import { ComputerPlayer } from '../src/ai/computer-player';
 import { FlankPlan } from '../src/ai/flank-plan';
 import { centreOf, rallyPoint } from '../src/ai/rally-point';
@@ -120,7 +121,7 @@ describe('the war planner', () => {
       ty: Math.floor(group.reduce((s, u) => s + u.ty, 0) / group.length),
     };
     for (const tile of tilesAround(world, centre, 10)) world.spawnUnit(0, UnitKind.Spearman, tile.tx, tile.ty);
-    const rally = rallyPoint(world, readRealm(world, 1))!;
+    const rally = castleRally(world, readRealm(world, 1), player['brain']['castle'].reserved())!;
     const ids = new Set(group.map((u) => u.id));
     const toRally = (u: UnitView): boolean => Math.max(Math.abs(u.moveTx - rally.tx), Math.abs(u.moveTy - rally.ty)) <= 6;
     const retreating = (): boolean => soldiers(world).some((u) => ids.has(u.id) && u.order === 'move' && toRally(u));
