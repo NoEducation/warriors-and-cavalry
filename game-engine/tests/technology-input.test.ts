@@ -129,6 +129,7 @@ describe('the effect of a technology in words', () => {
   it('compares the health of castle pieces and describes the great gate', () => {
     expect(words(Technology.ButtressedWalls)).toEqual(['Wall, health: 150 → 225', 'Low wall, health: 80 → 120', 'Great wall, health: 300 → 450']);
     expect(words(Technology.GreatGatehouse)).toEqual(['New building: Great gate', 'Size in tiles: 2 × 2', 'Health: 600']);
+    expect(words(Technology.RoundTowers)).toEqual(['New building: Round tower', 'Size in tiles: 2 × 2', 'Health: 800', 'Soldiers on top: 8 (Tower: 4)']);
   });
 
   it('compares the whole army, the training time and the blows on the keep in percent', () => {

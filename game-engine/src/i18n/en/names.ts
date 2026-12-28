@@ -31,6 +31,7 @@ export const names: Names = {
     [ObjectKind.Gate]: 'Gate',
     [ObjectKind.GreatGate]: 'Great gate',
     [ObjectKind.Tower]: 'Tower',
+    [ObjectKind.RoundTower]: 'Round tower',
     [ObjectKind.Stump]: 'Stump',
     [ObjectKind.Stairs]: 'Stairs',
     [ObjectKind.SiegeWorkshop]: 'Siege Workshop',

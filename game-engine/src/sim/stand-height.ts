@@ -7,6 +7,7 @@ import type { MapObject } from './map-object';
 import type { HitPoints } from './structures';
 import { ObjectKind } from './object-kind';
 import { isWall } from './wall-kind';
+import { isTower } from './tower-kind';
 
 /** Heights of the walks above a building's floor, in world units; frozen, tune by editing the source. */
 export const STAND_HEIGHTS = Object.freeze({
@@ -48,7 +49,7 @@ export function walkLift(kind: ObjectKind, dx: number, dy: number, stage: KeepSt
   if (kind === ObjectKind.LowWall) return STAND_HEIGHTS.lowWallWalk;
   if (kind === ObjectKind.Wall) return STAND_HEIGHTS.wallWalk;
   if (kind === ObjectKind.GreatWall) return STAND_HEIGHTS.greatWallWalk;
-  if (kind === ObjectKind.Tower) return STAND_HEIGHTS.towerTop;
+  if (isTower(kind)) return STAND_HEIGHTS.towerTop;
   if (kind === ObjectKind.Keep) return keepLift(stage > 0 && dx <= 1 && dy <= 1, stage);
   return 0;
 }

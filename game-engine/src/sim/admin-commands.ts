@@ -36,9 +36,9 @@ export class AdminCommands {
     // Horses and siege engines find the top level closed, so they spread over the ground beside it.
     const walkClass: WalkClassOf = canClimb(unitKind) ? seen : (x, y) => (isGroundLevel(seen(x, y)) ? seen(x, y) : WalkClass.Blocked);
     const { width, height } = this.world.map;
-    const held = new Set<number>();
-    for (const unit of this.army.units()) held.add(unit.ty * width + unit.tx);
-    const tiles = spreadTiles({ width, height, walkClass, held }, tx, ty, count);
+    const held = new Map<number, number>();
+    for (const { tx: x, ty: y } of this.army.units()) held.set(y * width + x, (held.get(y * width + x) ?? 0) + 1);
+    const tiles = spreadTiles({ width, height, walkClass, held, objectAt: (x, y) => this.world.objectAt(x, y) }, tx, ty, count);
     // Without any room `spreadTiles` answers the tile itself.
     if (walkClass(tiles[0].tx, tiles[0].ty) === WalkClass.Blocked) return { ok: false, reason: 'NoRoom' };
     for (const tile of tiles) this.army.spawn(owner, unitKind, tile.tx, tile.ty);

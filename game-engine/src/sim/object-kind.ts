@@ -25,6 +25,7 @@ export const ObjectKind = {
   LowWall: 20,
   GreatWall: 21,
   ThinWall: 22,
+  RoundTower: 23,
 } as const;
 export type ObjectKind = (typeof ObjectKind)[keyof typeof ObjectKind];
 
@@ -153,6 +154,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
   [ObjectKind.Gate]: { ...CASTLE, hitPoints: 200, width: 1, height: 1, cost: resources(0, 6, 0) },
   [ObjectKind.GreatGate]: { ...CASTLE, hitPoints: 600, width: 2, height: 2, cost: resources(20, 30, 0) },
   [ObjectKind.Tower]: { ...CASTLE, hitPoints: 400, width: 2, height: 2, cost: resources(0, 20, 0) },
+  [ObjectKind.RoundTower]: { ...CASTLE, hitPoints: 800, width: 2, height: 2, cost: resources(20, 50, 0) },
   [ObjectKind.Stump]: { ...PLAIN, hitPoints: 0, width: 1, height: 1, buildable: false, cost: NO_RESOURCES },
   [ObjectKind.SiegeWorkshop]: {
     ...PLAIN, hitPoints: 200, width: 3, height: 3, buildable: true, cost: resources(40, 15, 0),

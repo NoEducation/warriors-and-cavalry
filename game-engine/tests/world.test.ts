@@ -59,6 +59,7 @@ describe('OBJECT_KINDS', () => {
       ['Low wall', 1, 1, true],
       ['Great wall', 1, 1, true],
       ['Thin wall', 1, 1, true],
+      ['Round tower', 2, 2, true],
     ]);
   });
 
@@ -91,6 +92,7 @@ describe('OBJECT_KINDS', () => {
       [[0, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, true, 0, null],
       [[0, 5, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, true, 0, null],
       [[0, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, true, 0, null],
+      [[20, 50, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, true, 0, null],
     ]);
   });
 });

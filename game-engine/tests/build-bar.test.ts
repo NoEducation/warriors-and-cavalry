@@ -214,7 +214,7 @@ describe('BuildBar groups', () => {
     expect(chosen).toEqual([wall]);
     expect(popups()[0]).toBe(false);
     expect(group('Walls').classes.has('active')).toBe(true);
-    expect(captions()).toEqual(['Wall', '2 options', '2 options', '2 options']);
+    expect(captions()).toEqual(['Wall', '2 options', '3 options', '2 options']);
     bar.setActive(null);
     expect(group('Walls').classes.has('active')).toBe(false);
     expect(captions()[0]).toBe('4 options');

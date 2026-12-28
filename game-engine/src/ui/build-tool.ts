@@ -140,6 +140,14 @@ export const BUILD_TOOLS: readonly BuildToolEntry[] = Object.freeze([
     group: BuildGroup.Towers,
   },
   {
+    label: (m) => m.build.tools.roundTower,
+    icon: 'roundTower',
+    key: 'KeyO',
+    tool: { type: 'build', kind: ObjectKind.RoundTower },
+    category: BuildCategory.Castle,
+    group: BuildGroup.Towers,
+  },
+  {
     label: (m) => m.build.tools.stairs,
     icon: 'stairs',
     key: 'KeyT',

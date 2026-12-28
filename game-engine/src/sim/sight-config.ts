@@ -22,6 +22,7 @@ export const SIGHT_CONFIG = Object.freeze({
   buildings: Object.freeze({
     [ObjectKind.Keep]: 52,
     [ObjectKind.Tower]: 42,
+    [ObjectKind.RoundTower]: 42,
     [ObjectKind.GreatGate]: 28,
     [ObjectKind.ThinWall]: 16,
     [ObjectKind.LowWall]: 16,

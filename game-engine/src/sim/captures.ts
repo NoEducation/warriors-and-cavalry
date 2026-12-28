@@ -3,9 +3,10 @@
 import { COMBAT_CONFIG } from './combat-config';
 import { Footprint } from './footprint';
 import type { MapObject } from './map-object';
-import { isGate, ObjectKind } from './object-kind';
+import { isGate, type ObjectKind } from './object-kind';
 import { type Allied, isPlayerSlot, type Owner } from './owner';
 import type { UnitView } from './unit-view';
+import { isTower } from './tower-kind';
 
 /** What `Captures` reads of the world. `World` satisfies it. */
 export interface CaptureHost {
@@ -21,8 +22,6 @@ interface HeldNow {
   readonly building: MapObject;
   holder: number;
 }
-
-const isTower = (kind: ObjectKind): boolean => kind === ObjectKind.Tower;
 
 export class Captures {
   /** Holds under way by building id: the holding slot and the ticks held. */

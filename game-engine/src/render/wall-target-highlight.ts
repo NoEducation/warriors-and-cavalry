@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import type { MapObject } from '../sim/map-object';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
-import { onRoof, walkHeight } from './walk-height';
+import { walkHeight } from './walk-height';
 import { walkOutline } from './walk-outline';
+import { spotPlaces } from './spot-places';
 
 /** Look of the target (tiles, sRGB); frozen, tune by editing the source. */
 export const WALL_TARGET_CONFIG = Object.freeze({
@@ -58,15 +59,9 @@ export class WallTargetHighlight {
   /** Outlines the walk of `target` in `world` and rings each of `spots`, a spot shared by several soldiers once. Call per frame. */
   public showMove(world: World, target: MapObject, spots: readonly TileCoord[]): void {
     this.showOutline(world, target, WALL_TARGET_CONFIG.outline);
-    const ringed = new Set<number>();
-    for (const { tx, ty } of spots) {
-      const key = ty * world.map.width + tx;
-      if (ringed.has(key) || ringed.size >= WALL_TARGET_CONFIG.capacity) continue;
-      const { x, z } = onRoof(world, tx, ty, { x: tx + 0.5, z: ty + 0.5 });
-      this.rings.setMatrixAt(ringed.size, this.matrix.makeTranslation(x, walkHeight(world, tx, ty) + WALL_TARGET_CONFIG.lift, z));
-      ringed.add(key);
-    }
-    this.rings.count = ringed.size;
+    const places = spotPlaces(world, spots, WALL_TARGET_CONFIG.capacity);
+    places.forEach(({ x, y, z }, i) => this.rings.setMatrixAt(i, this.matrix.makeTranslation(x, y + WALL_TARGET_CONFIG.lift, z)));
+    this.rings.count = places.length;
     this.rings.instanceMatrix.needsUpdate = true;
   }
 

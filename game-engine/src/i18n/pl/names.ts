@@ -27,6 +27,7 @@ export const names: Messages['names'] = {
     [ObjectKind.Gate]: 'Brama',
     [ObjectKind.GreatGate]: 'Wielka brama',
     [ObjectKind.Tower]: 'Wieża',
+    [ObjectKind.RoundTower]: 'Okrągła wieża',
     [ObjectKind.Stump]: 'Pniak',
     [ObjectKind.Stairs]: 'Schody',
     [ObjectKind.SiegeWorkshop]: 'Warsztat oblężniczy',

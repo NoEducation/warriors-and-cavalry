@@ -9,7 +9,8 @@ import type { TileCoord } from '../sim/tile-coord';
 import { isTopLevel } from '../sim/walk-rules';
 import type { World } from '../sim/world';
 import { groundAt } from './ground-height-at';
-import { onRoof, walkHeight } from './walk-height';
+import { walkHeight } from './walk-height';
+import { spotPlaces } from './spot-places';
 
 /** Look of the indicator (tiles, sRGB); frozen, tune by editing the source. */
 export const TILE_HIGHLIGHT_CONFIG = Object.freeze({
@@ -103,15 +104,9 @@ export class TileHighlight {
   /** Shows that soldiers will go to `tile`, with a ring on each of `spots` they take up. Call per frame. */
   public showMove(world: World, tile: Footprint, spots: readonly TileCoord[]): void {
     this.showFootprint(world.map, tile, TILE_HIGHLIGHT_CONFIG.move);
-    const ringed = new Set<number>();
-    for (const { tx, ty } of spots) {
-      const key = ty * world.map.width + tx;
-      if (ringed.has(key) || ringed.size >= TILE_HIGHLIGHT_CONFIG.spots) continue;
-      const { x, z } = onRoof(world, tx, ty, { x: tx + 0.5, z: ty + 0.5 });
-      this.rings.setMatrixAt(ringed.size, this.matrix.makeTranslation(x, walkHeight(world, tx, ty) + TILE_HIGHLIGHT_CONFIG.lift, z));
-      ringed.add(key);
-    }
-    this.rings.count = ringed.size;
+    const places = spotPlaces(world, spots, TILE_HIGHLIGHT_CONFIG.spots);
+    places.forEach(({ x, y, z }, i) => this.rings.setMatrixAt(i, this.matrix.makeTranslation(x, y + TILE_HIGHLIGHT_CONFIG.lift, z)));
+    this.rings.count = places.length;
     this.rings.instanceMatrix.needsUpdate = true;
   }
 

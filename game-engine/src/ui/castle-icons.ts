@@ -55,6 +55,14 @@ const slate = path('M-2 0L10 -40 22 0Z', '#3b4f6d') + path('M10 -40L22 0H11Z', '
 const curtain = at(6, 48, battlement(60, 5));
 const banner = path('M0 0h12v22l-6 6 -6 -6Z', '#9c1515') + path('M6 4l4 7 -4 7 -4 -7Z', C.gold);
 
+/** A round tower: courses that sag with the curve, shaded to one side, under a wider crown of merlons. */
+const bow = (y: number, half: number, height: number, fill: string): string =>
+  path(`M${48 - half} ${y}Q48 ${y + 9} ${48 + half} ${y}V${y + height}Q48 ${y + height + 9} ${48 - half} ${y + height}Z`, fill);
+const drum = repeat(8, i => bow(33 + i * 5.6, 20 + (i > 5 ? (i - 5) * 2 : 0), 5.2, blocks[(i * 3) % 5])) +
+  path('M57 38Q64 37 68 33V67L72 78Q66 82 57 83Z', '#32181944') + rect(36, 50, 3, 10, C.dark) + rect(58, 45, 3, 10, C.dark) +
+  bow(24, 25, 9, '#ecd5ae') + '<ellipse cx="48" cy="24" rx="25" ry="5" fill="#533a2d"/>' +
+  repeat(5, i => at(23 + i * 10.5, 14 + [0, 3, 4, 3, 0][i], rect(0, 0, 8, 11, '#e2c9a7') + rect(0, 0, 8, 2.4, '#fff0cf')));
+
 export const CASTLE_ICONS = {
   keep: miniature(at(44, 5, PENNANT) + at(26, 34, turret, 1.2) + curtain +
     at(5, 47, turret + spire, .75) + at(63, 41, turret + spire, .75) + at(36, 76, arch)),
@@ -63,6 +71,7 @@ export const CASTLE_ICONS = {
     `<circle cx="48" cy="39" r="7.5" fill="#f4dfbb"/><circle cx="48" cy="39" r="5.8" fill="#3563b4"/><circle cx="48" cy="39" r="2.6" fill="#d8a93a"/>` +
     path('M40 79V63Q41 55 48 50Q55 55 56 63V79Z', '#7d5d40') + path('M43 79V64Q44 58 48 54Q52 58 53 64V79Z', '#21160f')),
   tower: miniature(at(45, 4, PENNANT) + at(23, 24, turret, 1.3) + at(46, 80, arch, .67)),
+  roundTower: miniature(at(46, 2, PENNANT) + drum + at(39, 81, arch, .8)),
   wall: miniature(curtain + at(42, 48, banner)),
   thinWall: miniature(path('M8 62L14 58 90 46 90 50 14 63Z', '#ecd5ae') + at(14, 60, `<g transform="skewY(-9)">${masonry(76, 3)}</g>`) + path('M8 62L14 63V80L8 76Z', '#7d6249')),
   lowWall: miniature(at(6, 62, `<g transform="skewY(11)">${masonry(16, 2)}${rect(0, 0, 16, 12, '#32181988')}</g>

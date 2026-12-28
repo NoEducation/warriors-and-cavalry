@@ -110,12 +110,12 @@ export class ArmyOrders {
    */
   private spread(group: readonly Unit[], tx: number, ty: number): TileCoord[] {
     const { width, height } = this.world.map;
-    const held = new Set<number>();
+    const held = new Map<number, number>();
     for (const unit of this.units.values()) {
       if (unit.owner === RAIDERS || !unit.alive || group.includes(unit)) continue;
       const [x, y] = unit.order === 'move' ? [unit.moveTx, unit.moveTy] : [unit.tx, unit.ty];
-      held.add(y * width + x);
+      held.set(y * width + x, (held.get(y * width + x) ?? 0) + 1);
     }
-    return spreadTiles({ width, height, walkClass: (x, y) => this.world.walkClass(x, y), held }, tx, ty, group.length);
+    return spreadTiles({ width, height, walkClass: (x, y) => this.world.walkClass(x, y), objectAt: (x, y) => this.world.objectAt(x, y), held }, tx, ty, group.length);
   }
 }

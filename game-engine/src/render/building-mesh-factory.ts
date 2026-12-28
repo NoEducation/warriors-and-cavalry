@@ -4,6 +4,7 @@ import { type Facing, facesNorthSouth } from '../sim/facing';
 import type { KeepStage } from '../sim/keep-stage';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import { hasWallWalk, WALK_WALLS } from '../sim/wall-kind';
+import { RoundTowerShape } from './buildings/round-tower-shape';
 import { SiegeWorkshopShape } from './buildings/siege-workshop-shape';
 import { BarracksShape } from './buildings/barracks-shape';
 import { buildingMaterial } from './buildings/building-material';
@@ -24,6 +25,7 @@ import { WallShape } from './buildings/wall-shape';
 import type { PieceFit } from './piece-fit';
 import { WheatFarmShape } from './buildings/wheat-farm-shape';
 import { WoodcutterHutShape } from './buildings/woodcutter-hut-shape';
+import { isTower } from '../sim/tower-kind';
 
 export type { GatePassage } from './buildings/gate-shape';
 export type { StairsFacing } from './buildings/stairs-shape';
@@ -50,6 +52,7 @@ export class BuildingMeshFactory {
     [ObjectKind.Quarry, new QuarryShape()],
     [ObjectKind.WheatFarm, new WheatFarmShape()],
     [ObjectKind.Tower, new TowerShape()],
+    [ObjectKind.RoundTower, new RoundTowerShape()],
     [ObjectKind.SiegeWorkshop, new SiegeWorkshopShape()],
     [ObjectKind.Barracks, new BarracksShape()],
     [ObjectKind.IronMine, new IronMineShape()],
@@ -61,7 +64,7 @@ export class BuildingMeshFactory {
    * Creates a new single mesh (one draw call) for a building of `kind`. Local origin is the footprint's
    * lowest-coordinate corner, y = 0 is the floor. The caller owns the result and disposes it (`disposeObject`).
    * `facing` turns a gate of either size (north or south: a north–south passage; east–west when left out), Stairs (the side they
-   * climb toward; north when left out) and a Tower (the side its door faces; south when left out); it is ignored for
+   * climb toward; north when left out) and a tower of either kind (the side its door faces; south when left out); it is ignored for
    * other kinds. `joins` reaches a Wall or gate past its tile to meet a Tower; `parapets` are the sides a Wall has
    * battlements on (all round when left out); `stage` is how far a Keep has been built up. `level` counts
    * the improvements research has given the building (see `ImprovableShape.build`), and `fit` shapes walls and Stairs to their neighbours (see `pieceFit`). Throws for kinds that are not buildings (trees).
@@ -87,7 +90,7 @@ export class BuildingMeshFactory {
     const shape = this.shapes.get(kind);
     if (!shape) throw new Error(`object kind ${kind} is not a building`);
     const mesh = shape.build(level);
-    if (kind === ObjectKind.Tower && facing !== undefined && facing !== 'south') {
+    if (isTower(kind) && facing !== undefined && facing !== 'south') {
       const { width, height } = OBJECT_KINDS[kind];
       mesh.geometry.translate(-width / 2, 0, -height / 2).rotateY(TURN[facing]).translate(width / 2, 0, height / 2);
     }

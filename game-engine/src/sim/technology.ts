@@ -13,6 +13,7 @@ export const Technology = {
   KeepWalls: 30, KeepCladding: 31, IronboundKeep: 32, GothicKeep: 33,
   HighWalls: 34, GreatWalls: 35,
   CatapultCrew: 36, RamCrew: 37, WetHides: 38,
+  RoundTowers: 39,
 } as const;
 export type Technology = (typeof Technology)[keyof typeof Technology];
 
@@ -88,8 +89,9 @@ export const TECHNOLOGIES: Readonly<Record<Technology, TechnologyInfo>> = Object
   [T.GreatWalls]: { path: 'defence', row: 0, column: 1, needs: T.HighWalls, cost: resources(60, 140, 0, 40), ticks: 900, effect: construct(ObjectKind.GreatWall) },
   [T.ButtressedWalls]: { path: 'defence', row: 1, column: 0, needs: null, cost: resources(20, 80, 0), ticks: 300, effect: building(1, ObjectKind.Wall, ObjectKind.LowWall, ObjectKind.GreatWall) },
   [T.DressedWalls]: { path: 'defence', row: 1, column: 1, needs: T.ButtressedWalls, cost: resources(30, 140, 0, 20), ticks: 600, effect: building(2, ObjectKind.Wall, ObjectKind.LowWall, ObjectKind.GreatWall) },
-  [T.SplayedTowers]: { path: 'defence', row: 2, column: 0, needs: null, cost: resources(30, 90, 0), ticks: 300, effect: building(1, ObjectKind.Tower) },
-  [T.IronboundTowers]: { path: 'defence', row: 2, column: 1, needs: T.SplayedTowers, cost: resources(40, 120, 0, 40), ticks: 600, effect: building(2, ObjectKind.Tower) },
+  [T.SplayedTowers]: { path: 'defence', row: 2, column: 0, needs: null, cost: resources(30, 90, 0), ticks: 300, effect: building(1, ObjectKind.Tower, ObjectKind.RoundTower) },
+  [T.IronboundTowers]: { path: 'defence', row: 2, column: 1, needs: T.SplayedTowers, cost: resources(40, 120, 0, 40), ticks: 600, effect: building(2, ObjectKind.Tower, ObjectKind.RoundTower) },
+  [T.RoundTowers]: { path: 'defence', row: 2, column: 2, needs: T.IronboundTowers, cost: resources(60, 130, 0, 40), ticks: 900, effect: construct(ObjectKind.RoundTower) },
   [T.IronGates]: { path: 'defence', row: 3, column: 0, needs: null, cost: resources(50, 30, 0, 20), ticks: 300, effect: building(1, ObjectKind.Gate) },
   [T.GreatGatehouse]: { path: 'defence', row: 3, column: 1, needs: T.IronGates, cost: resources(90, 130, 0, 40), ticks: 900, effect: construct(ObjectKind.GreatGate) },
   [T.KeepWalls]: { path: 'defence', row: 4, column: 0, needs: null, cost: resources(40, 100, 0), ticks: 400, effect: building(1, ObjectKind.Keep) },

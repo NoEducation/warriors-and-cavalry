@@ -1,5 +1,5 @@
 // Player-facing text for the technology tree: what a technology changes, in numbers, and where it stands. No DOM.
-import type { TextPick } from '../i18n/messages';
+import type { Messages, TextPick } from '../i18n/messages';
 import { COMBAT_CONFIG } from '../sim/combat-config';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { KEEP_CONFIG } from '../sim/keep-config';
@@ -10,6 +10,7 @@ import { blowPercent, hitPointsAt } from '../sim/structure-levels';
 import { productionAt } from '../sim/production-levels';
 import type { ResearchView } from '../sim/research';
 import { TECHNOLOGIES, type Technology } from '../sim/technology';
+import { isTower, towerRoom } from '../sim/tower-kind';
 import { trainingPercent } from '../sim/training';
 import { POPULATION_CONFIG } from '../sim/population-config';
 import type { UnitKind, UnitKindInfo } from '../sim/unit-kind';
@@ -87,13 +88,14 @@ function strengthLine(kind: ObjectKind, level: number): TextPick {
   return (m) => m.technology.change(m.technology.healthOf(m.names.objects[kind]), String(hitPointsAt(kind, level - 1)), String(hitPointsAt(kind, level)));
 }
 
-/** A new building: its name, size and health. */
+/** A new building: its name, size and health, and for a tower its room for soldiers. */
 function buildingLines(kind: ObjectKind): TextPick[] {
   const { width, height } = OBJECT_KINDS[kind];
   return [
     (m) => m.technology.newBuilding(m.names.objects[kind]),
     (m) => m.technology.fact(m.technology.size, m.technology.tiles(width, height)),
     (m) => m.technology.fact(m.technology.stats.hitPoints, String(hitPointsAt(kind))),
+    ...(isTower(kind) ? [(m: Messages): string => m.technology.soldiersOnTop(towerRoom(kind), m.names.objects[ObjectKind.Tower], towerRoom(ObjectKind.Tower))] : []),
   ];
 }
 

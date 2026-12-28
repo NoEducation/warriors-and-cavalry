@@ -1,6 +1,7 @@
 // Which way a turnable building faces: a Gate's passage, the side Stairs climb toward, a Tower's door.
 import { isGate, OBJECT_KINDS, ObjectKind } from './object-kind';
 import { hasWallWalk, WALL_KINDS } from './wall-kind';
+import { isTower, TOWER_KINDS } from './tower-kind';
 
 /** The four compass sides, clockwise from north (north is -y, east is +x). */
 export const FACINGS = ['north', 'east', 'south', 'west'] as const;
@@ -12,9 +13,9 @@ export type Facing = (typeof FACINGS)[number];
 export type KindAt = (x: number, y: number) => ObjectKind | undefined;
 
 /** Kinds that carry a facing. */
-const TURNABLE: readonly ObjectKind[] = [ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Stairs, ObjectKind.Tower];
+const TURNABLE: readonly ObjectKind[] = [ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Stairs, ...TOWER_KINDS];
 /** Kinds that make up a castle wall line; a gate next to one of them is turned to pass through the line. */
-const WALL_LINE_KINDS: readonly ObjectKind[] = [...WALL_KINDS, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower];
+const WALL_LINE_KINDS: readonly ObjectKind[] = [...WALL_KINDS, ObjectKind.Gate, ObjectKind.GreatGate, ...TOWER_KINDS];
 /** The sides stairs look at for their wall, in this order, with the neighbour tile each side means. */
 const STAIRS_SIDES: ReadonlyArray<readonly [Facing, number, number]> = [
   ['north', 0, -1],
@@ -64,7 +65,7 @@ export function autoFacing(kind: ObjectKind, tx: number, ty: number, kindAt: Kin
   if (kind === ObjectKind.Stairs) {
     for (const [facing, dx, dy] of STAIRS_SIDES) {
       const neighbour = kindAt(tx + dx, ty + dy);
-      if (hasWallWalk(neighbour) || neighbour === ObjectKind.Tower) return facing;
+      if (hasWallWalk(neighbour) || isTower(neighbour)) return facing;
     }
     return 'north';
   }

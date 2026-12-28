@@ -44,6 +44,8 @@ const TOWER = SIDES.map((side) => spot(side, 0.24, HIGH));
 const SPOTS: Readonly<Partial<Record<ObjectKind, readonly TorchSpot[]>>> = {
   [ObjectKind.Keep]: KEEP,
   [ObjectKind.Tower]: TOWER,
+  // Its round side comes nearest the footprint's edge in the middle.
+  [ObjectKind.RoundTower]: SIDES.map((side) => spot(side, 0.5, 1.4)),
   [ObjectKind.Barracks]: WORKSHOP,
   [ObjectKind.Quarry]: WORKSHOP,
   [ObjectKind.SiegeWorkshop]: WORKSHOP,

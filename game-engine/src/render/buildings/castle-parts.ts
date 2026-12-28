@@ -38,8 +38,11 @@ export function addJoins(shape: ShapeBuilder, joins: WallJoins, size = 1, height
   const reach = (side: Facing): number => joins[side] ?? 0;
   const p = WALL_STONES.proud;
   const add = (box: Omit<BoxSpec, 'y0' | 'y1'>, faces: readonly Facing[]): void => {
-    shape.addBox({ ...box, y0: -FOUNDATION_DEPTH, y1: height }, SHAPE_COLORS.mortar);
+    shape.addBox({ ...box, y0: -FOUNDATION_DEPTH, y1: height - 0.04 }, SHAPE_COLORS.mortar);
     addMasonry(shape, { ...box, y0: 0, y1: height }, { ...WALL_STONES, salt: JOIN_SALT, faces, mortar: false });
+    // The walk's paving goes on over it, as wide as the wall's.
+    const paving = faces.includes('north') ? { ...box, z0: 0, z1: size } : { ...box, x0: 0, x1: size };
+    shape.addBox({ ...paving, y0: height - 0.04, y1: height }, SHAPE_COLORS.dressedStone, SHAPE_COLORS.stone);
   };
   if (reach('north') > 0) add({ x0: p, x1: size - p, z0: -reach('north'), z1: 0 }, ['east', 'west']);
   if (reach('south') > 0) add({ x0: p, x1: size - p, z0: size, z1: size + reach('south') }, ['east', 'west']);

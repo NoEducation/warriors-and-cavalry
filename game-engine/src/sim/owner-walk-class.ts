@@ -5,6 +5,7 @@ import type { MapObject } from './map-object';
 import { isGate, ObjectKind } from './object-kind';
 import { type Allied, type Owner, RAIDERS } from './owner';
 import { isKeep, WalkClass, type WalkClassOf } from './walk-rules';
+import { isTower } from './tower-kind';
 
 /** What `ownerWalkClass` reads of the world. `World` and `ArmyHost` satisfy it. */
 export interface OwnerWalkHost {
@@ -28,7 +29,7 @@ export function ownerWalkClass(host: OwnerWalkHost, owner: Owner): WalkClassOf {
     if (object.owner === undefined || object.owner === owner || object.owner === RAIDERS) return c;
     if (isGate(object.kind)) return host.allied(object.owner, owner) ? c : WalkClass.Blocked;
     if (isKeep(c)) return WalkClass.Blocked;
-    if (object.kind === ObjectKind.Tower) return WalkClass.Top;
+    if (isTower(object.kind)) return WalkClass.Top;
     return c;
   };
 }

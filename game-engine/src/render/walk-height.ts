@@ -4,6 +4,7 @@ import { ObjectKind } from '../sim/object-kind';
 import { standHeight } from '../sim/stand-height';
 import type { World } from '../sim/world';
 import { keepRoofAt } from './buildings/keep-shape';
+import { insideRoundTower } from './round-tower-places';
 
 /** A point on the ground plane: world x and z. */
 export interface GroundPoint {
@@ -22,10 +23,11 @@ export function walkHeight(world: World, tx: number, ty: number): number {
 
 /**
  * Pulls `point`, where a walker standing on tile (tx, ty) is drawn, onto the keep roof it stands on when the tile is a
- * keep's (its roofs are smaller than its footprint); other tiles leave it as it is. Returns `point`.
+ * keep's, or inside the battlements of a round tower (both are smaller than their footprints); other tiles leave it as it is. Returns `point`.
  */
 export function onRoof(world: World, tx: number, ty: number, point: GroundPoint): GroundPoint {
   const object = world.objectAt(tx, ty);
+  if (object?.kind === ObjectKind.RoundTower) return insideRoundTower(object.tx, object.ty, point);
   if (object?.kind !== ObjectKind.Keep) return point;
   const roof = keepRoofAt(tx - object.tx, ty - object.ty, keepStage(object));
   point.x = Math.min(Math.max(point.x, object.tx + roof.x0), object.tx + roof.x1);

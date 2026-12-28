@@ -4,6 +4,7 @@ import type { MapObject } from '../sim/map-object';
 import { ObjectKind } from '../sim/object-kind';
 import { hasWallWalk, WALK_WALLS } from '../sim/wall-kind';
 import type { World } from '../sim/world';
+import { TOWER_KINDS } from '../sim/tower-kind';
 
 /** Each side of a tile with the neighbour tile it means. */
 const SIDES: ReadonlyArray<readonly [Facing, number, number]> = [
@@ -14,7 +15,7 @@ const SIDES: ReadonlyArray<readonly [Facing, number, number]> = [
 ];
 
 /** Kinds the wall walk goes on into: a Wall beside one of these has no battlements on that side. */
-export const WALK_KINDS: readonly ObjectKind[] = [...WALK_WALLS, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower, ObjectKind.Stairs];
+export const WALK_KINDS: readonly ObjectKind[] = [...WALK_WALLS, ObjectKind.Gate, ObjectKind.GreatGate, ...TOWER_KINDS, ObjectKind.Stairs];
 
 /**
  * The sides of the wall with a walk `object` in `world` that face no other castle piece the walk goes on into, in north, east, south,

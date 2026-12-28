@@ -16,7 +16,7 @@ describe('BUILD_CATEGORIES', () => {
   });
 
   it('puts each building in its category', () => {
-    expect(labelsIn(BuildCategory.Castle)).toEqual(['Keep', 'Thin wall', 'Low wall', 'Wall', 'Great wall', 'Gate', 'Great gate', 'Tower', 'Stairs', 'Barracks', 'Siege Workshop']);
+    expect(labelsIn(BuildCategory.Castle)).toEqual(['Keep', 'Thin wall', 'Low wall', 'Wall', 'Great wall', 'Gate', 'Great gate', 'Tower', 'Round tower', 'Stairs', 'Barracks', 'Siege Workshop']);
     expect(labelsIn(BuildCategory.Industry)).toEqual(['Woodcutter', 'Quarry', 'Iron mine', 'Blacksmith', 'Armourer']);
     expect(labelsIn(BuildCategory.Food)).toEqual(['Farm']);
     expect(labelsIn(BuildCategory.Town)).toEqual(['Hovel']);
@@ -38,7 +38,7 @@ describe('BUILD_CATEGORIES', () => {
       BUILD_TOOLS.filter((e) => e.group === group && e.category === BuildCategory.Castle).map((e) => e.label(EN));
     expect(grouped(BuildGroup.Walls)).toEqual(['Thin wall', 'Low wall', 'Wall', 'Great wall']);
     expect(grouped(BuildGroup.Gates)).toEqual(['Gate', 'Great gate']);
-    expect(grouped(BuildGroup.Towers)).toEqual(['Tower', 'Stairs']);
+    expect(grouped(BuildGroup.Towers)).toEqual(['Tower', 'Round tower', 'Stairs']);
     expect(grouped(BuildGroup.Military)).toEqual(['Barracks', 'Siege Workshop']);
     expect(grouped(undefined)).toEqual(['Keep']);
     expect(BUILD_TOOLS.every((e) => e.group === undefined || e.category === BuildCategory.Castle)).toBe(true);
