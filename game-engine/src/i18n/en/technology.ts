@@ -129,6 +129,8 @@ export const technology = {
   /** What the gothic keep brings, once built from the keep's panel. */
   newKeep: 'New upgrade of the keep: Gothic keep',
   soldierLimit: 'Soldiers, at most',
+  /** What an improved keep adds to the stores: `More storage: +150 wood, +150 stone`. */
+  moreStorage: 'More storage',
   /** A new tower: how many soldiers have a place on top, and how many on `other`, the square tower. */
   soldiersOnTop: (room: number, other: string, otherRoom: number): string => `Soldiers on top: ${room} (${other}: ${otherRoom})`,
   /** What is compared for a stronger building: `Wall, health`. */

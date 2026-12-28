@@ -40,22 +40,22 @@ describe('ResourceKind', () => {
 });
 
 describe('Economy', () => {
-  it('starts at 100 wood, 40 stone, 50 food, no iron, swords or armour, with capacity 100 each, 50 iron, 10 swords, 10 armour', () => {
+  it('starts at 100 wood, 40 stone, 50 food, no iron, swords or armour, with capacity 200 each, 100 iron, 20 swords, 20 armour', () => {
     const economy = new Economy();
     expect(RESOURCE_KINDS.map((k) => economy.amount(k))).toEqual([100, 40, 50, 0, 0, 0]);
-    expect(RESOURCE_KINDS.map((k) => economy.capacity(k))).toEqual([100, 100, 100, 50, 10, 10]);
+    expect(RESOURCE_KINDS.map((k) => economy.capacity(k))).toEqual([200, 200, 200, 100, 20, 20]);
     expect(ECONOMY_CONFIG.refundDivisor).toBe(2);
     expect(Object.isFrozen(ECONOMY_CONFIG)).toBe(true);
   });
 
   it('stores only what fits and reports it', () => {
-    const economy = new Economy();
+    const economy = new Economy(resources(200, 0, 0));
     expect(economy.add(ResourceKind.Wood, 30)).toBe(0);
     economy.addCapacity(resources(150, 150, 0));
-    expect(economy.capacity(ResourceKind.Wood)).toBe(250);
+    expect(economy.capacity(ResourceKind.Wood)).toBe(350);
     expect(economy.add(ResourceKind.Wood, 30)).toBe(30);
     expect(economy.add(ResourceKind.Wood, 500)).toBe(120);
-    expect(economy.amount(ResourceKind.Wood)).toBe(250);
+    expect(economy.amount(ResourceKind.Wood)).toBe(350);
     expectSane(economy);
   });
 
@@ -82,26 +82,26 @@ describe('Economy', () => {
     const economy = new Economy();
     economy.addCapacity(resources(150, 150, 0));
     economy.add(ResourceKind.Wood, 500);
-    expect(economy.amount(ResourceKind.Wood)).toBe(250);
+    expect(economy.amount(ResourceKind.Wood)).toBe(350);
     economy.removeCapacity(resources(150, 150, 0));
-    expect(economy.amount(ResourceKind.Wood)).toBe(100);
-    expect(economy.capacity(ResourceKind.Stone)).toBe(100);
+    expect(economy.amount(ResourceKind.Wood)).toBe(200);
+    expect(economy.capacity(ResourceKind.Stone)).toBe(200);
     expect(economy.amount(ResourceKind.Stone)).toBe(40);
     expectSane(economy);
   });
 
   it('can start from other amounts, clamped to the base capacity', () => {
     const economy = new Economy(resources(5, 500, 0));
-    expect(RESOURCE_KINDS.map((k) => economy.amount(k))).toEqual([5, 100, 0, 0, 0, 0]);
+    expect(RESOURCE_KINDS.map((k) => economy.amount(k))).toEqual([5, 200, 0, 0, 0, 0]);
     expectSane(economy);
   });
 });
 
 describe('swords and armour', () => {
-  it('get 20 more room each per Keep', () => {
+  it('get 40 more room each per Keep', () => {
     const economy = new Economy();
     economy.addCapacity(OBJECT_KINDS[ObjectKind.Keep].storage);
-    expect(economy.capacity(ResourceKind.Swords)).toBe(30);
-    expect(economy.capacity(ResourceKind.Armour)).toBe(30);
+    expect(economy.capacity(ResourceKind.Swords)).toBe(60);
+    expect(economy.capacity(ResourceKind.Armour)).toBe(60);
   });
 });

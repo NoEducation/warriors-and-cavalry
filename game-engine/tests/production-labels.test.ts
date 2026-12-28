@@ -16,7 +16,7 @@ it('shows only credited food over the farm, rises, fades and releases the label'
   const context = { strokeText: vi.fn(), fillText };
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => context }) });
   try {
-    economy.add(ResourceKind.Food, 49);
+    economy.add(ResourceKind.Food, 149);
     economy.deposit(farm.id, ResourceKind.Food, 3);
     economy.deposit(farm.id, ResourceKind.Food, 3);
     labels.update(world, 0);

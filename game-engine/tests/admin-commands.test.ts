@@ -32,11 +32,11 @@ describe('unlimited resources', () => {
 describe('granted resources', () => {
   it('go past the capacity and can be spent', () => {
     const world = combatWorld();
-    world.applyAdmin({ type: 'grantResource', kind: Wood, amount: 100 });
-    expect(world.economy.amount(Wood)).toBe(200);
-    expect(world.economy.capacity(Wood)).toBe(100);
+    world.applyAdmin({ type: 'grantResource', kind: Wood, amount: 200 });
+    expect(world.economy.amount(Wood)).toBe(300);
+    expect(world.economy.capacity(Wood)).toBe(200);
     run(world, 5);
-    expect(world.economy.canAfford(resources(200, 0, 0))).toBe(true);
+    expect(world.economy.canAfford(resources(300, 0, 0))).toBe(true);
   });
 });
 

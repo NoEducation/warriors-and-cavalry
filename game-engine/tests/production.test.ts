@@ -111,7 +111,7 @@ describe('Production', () => {
     const economy = new Economy(resources(80, 40, 50));
     const { production: p, hut } = hutProduction([24, 20], economy);
     run(p, 30);
-    economy.add(WOOD, 100);
+    economy.add(WOOD, 200);
     expect(run(p, 50)).toEqual([]);
     expect(p.state(hut.id)).toEqual({ status: 'storageFull', progress: 30, cycleTicks: 100 });
     economy.addCapacity(resources(10, 0, 0));
@@ -214,7 +214,7 @@ describe('Production with an input', () => {
   });
 
   it('asks for no input while its output is full', () => {
-    const economy = new Economy(resources(80, 40, 50, 10, 10));
+    const economy = new Economy(resources(80, 40, 50, 10, 20));
     const { production: p, smith } = smithy(economy);
     expect(economy.amount(ResourceKind.Swords)).toBe(economy.capacity(ResourceKind.Swords));
     expect(p.inputNeeded(smith.id)).toBeNull();

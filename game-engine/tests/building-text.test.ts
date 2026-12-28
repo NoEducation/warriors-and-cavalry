@@ -58,6 +58,7 @@ describe('buildingInfoLines', () => {
 
   it('shows storage and previews the keep upgrade', () => {
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Keep })[1]).toMatch(/^Stores \d+ wood/);
+    expect(buildingInfoLines({ ...base, kind: ObjectKind.Keep, stage: 1, level: 1 })[1]).toBe('Stores 750 wood, 750 stone, 1000 food, 500 iron, 100 swords, 100 armour');
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Barracks })).toEqual([]);
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Keep })).toContain('Soldiers 100 → 150');
   });

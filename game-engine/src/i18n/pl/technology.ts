@@ -119,6 +119,7 @@ export const technology: Messages['technology'] = {
   newBuilding: (building) => `Nowa budowla: ${building}`,
   newKeep: 'Nowe ulepszenie twierdzy: gotycka twierdza',
   soldierLimit: 'Żołnierze, najwyżej',
+  moreStorage: 'Większy magazyn',
   soldiersOnTop: (room, other, otherRoom) => `Żołnierze na szczycie: ${room} (${other}: ${otherRoom})`,
   healthOf: (building) => `${building}, zdrowie`,
   everySoldier: { toughness: 'Każdy żołnierz, zdrowie', arms: 'Każdy żołnierz, obrażenia' },

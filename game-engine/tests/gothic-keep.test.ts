@@ -56,12 +56,12 @@ describe('the gothic keep', () => {
     expect(worldChecksum(world)).not.toBe(before);
     expect(world.buildingHitPoints(keep.id)).toEqual({ current: 1500, max: 1500 });
     expect(world.soldiers.room).toBe(200);
-    expect(world.economy.capacity(ResourceKind.Wood)).toBe(plain + 150);
+    expect(world.economy.capacity(ResourceKind.Wood)).toBe(plain + 300);
     expect(standHeight(world, 4, 4)).toBeCloseTo(STAND_HEIGHTS.gothicTowerRoof);
     expect(standHeight(world, 7, 7)).toBeCloseTo(STAND_HEIGHTS.gothicTerrace);
     world.apply({ type: 'demolish', objectId: keep.id });
     expect(world.soldiers.room).toBe(100);
-    expect(world.economy.capacity(ResourceKind.Wood)).toBe(plain - 300);
+    expect(world.economy.capacity(ResourceKind.Wood)).toBe(plain - 750);
   });
 
   it('keeps gaining from the technologies of every keep', () => {

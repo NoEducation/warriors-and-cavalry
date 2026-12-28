@@ -25,7 +25,7 @@ it('tracks stock and storage independently, with no writes for an unchanged fram
   vi.stubGlobal('document', { createElement: (): SlotElement => new SlotElement() });
   const root = new SlotElement();
   const bar = new ResourceBar(root as unknown as HTMLElement, new Translator('en').scope());
-  const economy = new Economy();
+  const economy = new Economy(resources(200, 80, 100));
   const update = (): void => bar.update(economy, { count: 3, housing: 8 }, { count: 0, room: 0 });
   update();
   const [wood, stone, , , , , workers, soldiers] = root.children;
@@ -35,10 +35,10 @@ it('tracks stock and storage independently, with no writes for an unchanged fram
   expect(soldiers.classList.toggle).toHaveBeenCalledWith('full', false);
   update();
   expect(wood.children[0].style.setProperty).toHaveBeenCalledTimes(1);
-  economy.addCapacity(resources(150, 0, 0));
-  economy.spend(resources(0, 10, 0));
+  economy.addCapacity(resources(300, 0, 0));
+  economy.spend(resources(0, 20, 0));
   update();
-  expect(wood.children[0].textContent).toBe('100/250');
+  expect(wood.children[0].textContent).toBe('200/500');
   expect(wood.children[0].style.setProperty).toHaveBeenLastCalledWith('--fill', '40%');
   expect(wood.classList.toggle).toHaveBeenLastCalledWith('full', false);
   expect(stone.children[0].style.setProperty).toHaveBeenLastCalledWith('--fill', '30%');

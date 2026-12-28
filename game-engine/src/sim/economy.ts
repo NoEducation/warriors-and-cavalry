@@ -4,7 +4,7 @@ import { RESOURCE_KINDS, type ResourceAmounts, type ResourceKind, resources } fr
 /** Economy tuning. Frozen so worlds stay reproducible; tune by editing these values here. */
 export const ECONOMY_CONFIG = Object.freeze({
   /** Capacity the camp has without any storage building. */
-  baseCapacity: resources(100, 100, 100, 50, 10, 10),
+  baseCapacity: resources(200, 200, 200, 100, 20, 20),
   /** What a new world starts with. */
   startAmounts: resources(100, 40, 50, 0),
   /** Demolishing refunds `floor(cost / refundDivisor)` of each resource. */
@@ -120,7 +120,7 @@ export class Economy implements EconomyView {
     for (const kind of RESOURCE_KINDS) this.add(kind, Math.floor(cost[kind] / ECONOMY_CONFIG.refundDivisor));
   }
 
-  /** Adds a storage building's `storage` to the capacities. Call when the building is added. */
+  /** Adds a storage building's `storage` to the capacities. Call when the building is added, or with what it gains when it is improved. */
   public addCapacity(storage: ResourceAmounts): void {
     for (const kind of RESOURCE_KINDS) this.capacities[kind] += storage[kind];
   }
