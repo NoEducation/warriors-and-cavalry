@@ -24,7 +24,7 @@ export class Breach {
   /**
    * The id of the first building on the way from `unit` to the building at `goal` if no enemy building
    * stood (terrain and buildings of `owner`'s own team that cannot be walked through still stop it), not counting `goalId`
-   * itself; null when it is cut off or no other building is in the way. Never one of `owner`'s or an ally's.
+   * itself; where the way slips diagonally between two of them, which nobody can walk, one of those two. Null when it is cut off or no other building is in the way. Never one of `owner`'s or an ally's.
    */
   public find(unit: Unit, goal: TargetPlace, goalId: number, owner: Owner): number | null {
     const classes: WalkClassOf = (tx, ty) => {
@@ -34,12 +34,23 @@ export class Breach {
     };
     const path = this.walker.findPath({ tx: unit.nextTx, ty: unit.nextTy }, footprintTiles(goal), classes, WalkMode.Ground);
     if (!path) return null;
-    for (const { tx, ty } of path) {
-      const object = this.world.objectAt(tx, ty);
-      if (!object || this.world.allied(object.owner, owner) || !this.world.isAttackable(object.id)) continue;
-      return object.id === goalId ? null : object.id;
+    let from: TileCoord = { tx: unit.nextTx, ty: unit.nextTy };
+    for (const step of path) {
+      const object = this.inWay(step.tx, step.ty, owner);
+      if (object) return object.id === goalId ? null : object.id;
+      if (step.tx !== from.tx && step.ty !== from.ty) {
+        const beside = this.inWay(step.tx, from.ty, owner);
+        if (beside && beside.id !== goalId && this.inWay(from.tx, step.ty, owner)) return beside.id;
+      }
+      from = step;
     }
     return null;
+  }
+
+  /** The building on tile (tx, ty) that `owner`'s soldiers would have to break; undefined when there is none. */
+  private inWay(tx: number, ty: number, owner: Owner): MapObject | undefined {
+    const object = this.world.objectAt(tx, ty);
+    return object && !this.world.allied(object.owner, owner) && this.world.isAttackable(object.id) ? object : undefined;
   }
 
   /** True when a raider at `from` could get to `building` by breaking through whatever stands in the way. */

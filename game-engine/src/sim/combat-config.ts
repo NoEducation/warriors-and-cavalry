@@ -7,7 +7,11 @@ export const COMBAT_CONFIG = Object.freeze({
   /** Soldiers one Barracks may have queued at once. */
   queueLimit: 5,
   rockFlightTicks: 10,
-  wallArmourDivisor: 4,
+  /**
+   * Damage a soldier must strike for to take one hit point off a wall, gate or tower. Siege engines strike at full
+   * weight. Blows too small for a whole hit point add up (see `Structures.damage`).
+   */
+  castleHardness: 40,
   arrowDamageToRam: 1,
   /** A unit chasing a moving target searches again at most once every this many ticks. */
   chaseReplanTicks: 10,

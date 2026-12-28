@@ -38,11 +38,11 @@ describe('BuildingLayer', () => {
       return new THREE.Box3().setFromObject(wall).max.y;
     };
     const goal = world.objectAt(98, 89)!;
-    const soldier = world.spawnUnit(0, UnitKind.Spearman, 98, 88);
+    const unitIds = Array.from({ length: 10 }, () => world.spawnUnit(0, UnitKind.Spearman, 98, 88).id);
     const top = height(98);
     const neighbour = height(99);
     const walk = standHeight(world, 98, 89);
-    world.apply({ type: 'orderAttack', unitIds: [soldier.id], targetObjectId: goal.id });
+    world.apply({ type: 'orderAttack', unitIds, targetObjectId: goal.id });
     world.tick();
     layer.update(world);
     expect(world.buildingHitPoints(goal.id)?.current).toBe(148);

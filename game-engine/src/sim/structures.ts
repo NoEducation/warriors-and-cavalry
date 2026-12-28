@@ -13,6 +13,8 @@ export class Structures {
   private readonly current = new Map<number, number>();
   /** Full hit points by object id. */
   private readonly full = new Map<number, number>();
+  /** Damage by object id that has not yet added up to a whole hit point. */
+  private readonly chips = new Map<number, number>();
 
   /** Call for every object added to the world: an attackable building starts at its full hit points. */
   public added(object: MapObject): void {
@@ -34,13 +36,16 @@ export class Structures {
   /** Brings the standing building `id` back to its full hit points; unknown ids change nothing. Call when it is repaired. */
   public restore(id: number): void {
     const max = this.full.get(id);
-    if (max !== undefined) this.current.set(id, max);
+    if (max === undefined) return;
+    this.current.set(id, max);
+    this.chips.delete(id);
   }
 
   /** Call for every object removed from the world. */
   public removed(object: MapObject): void {
     this.current.delete(object.id);
     this.full.delete(object.id);
+    this.chips.delete(object.id);
   }
 
   /** The building `id`'s hit points; null when it is not a standing attackable building. */
@@ -56,15 +61,27 @@ export class Structures {
   }
 
   /**
-   * Takes `amount` hit points from building `id` (not below 0). Returns true when it has just fallen to 0, for the
+   * Takes one hit point from building `id` for every `hardness` of `amount` (not below 0); what is left over is kept
+   * and counts towards the next one. Returns true when it has just fallen to 0, for the
    * caller to remove it. Unknown ids change nothing.
    */
-  public damage(id: number, amount: number): boolean {
+  public damage(id: number, amount: number, hardness = 1): boolean {
     const current = this.current.get(id);
     if (current === undefined || current <= 0) return false;
-    const left = Math.max(0, current - amount);
+    let taken = amount;
+    if (hardness > 1) {
+      const total = (this.chips.get(id) ?? 0) + amount;
+      taken = Math.floor(total / hardness);
+      this.chips.set(id, total - taken * hardness);
+    }
+    const left = Math.max(0, current - taken);
     this.current.set(id, left);
     return left === 0;
+  }
+
+  /** The damage building `id` has taken towards its next hit point; 0 for an untouched or unknown one. For the checksum. */
+  public chipped(id: number): number {
+    return this.chips.get(id) ?? 0;
   }
 
   /** Each damaged building (below its full hit points) as [id, hit points], in ascending id order. */

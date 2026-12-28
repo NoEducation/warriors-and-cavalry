@@ -80,10 +80,10 @@ export class WorldArmyHost implements ArmyHost {
     this.targets.realms.damagePeasant(id, amount);
   }
 
-  /** A blow of `amount` on building `id`, which an improved one may partly shrug off; one that falls is removed without a refund. True when it fell. */
-  public damageBuilding(id: number, amount: number): boolean {
+  /** A blow of `amount` on building `id` (see `Structures.damage` for `hardness`), which an improved one may partly shrug off; one that falls is removed without a refund. True when it fell. */
+  public damageBuilding(id: number, amount: number, hardness: number): boolean {
     const object = this.world.objectById(id);
-    if (!object || !this.targets.structures.damage(id, blowTaken(object.kind, object.level, amount))) return false;
+    if (!object || !this.targets.structures.damage(id, blowTaken(object.kind, object.level, amount), hardness)) return false;
     this.targets.destroy(object);
     return true;
   }
