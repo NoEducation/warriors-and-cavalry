@@ -16,12 +16,14 @@ import { woodReserve } from './wood-reserve';
 
 /**
  * A building the brain wants, in priority order; `reason` only for tests and debugging. With `near`, it is wanted in
- * reach of that tile (a Woodcutter hut to clear a tree off the wall ring, see `clearingSite`).
+ * reach of that tile (a Woodcutter hut to clear a tree off the wall ring, see `clearingSite`); with `inTown`, only on a
+ * plot of the castle's town.
  */
 export interface BuildRequest {
   readonly kind: ObjectKind;
   readonly reason: 'opening' | 'economy' | 'army' | 'castle' | 'answer';
   readonly near?: TileCoord;
+  readonly inTown?: boolean;
 }
 
 /** Places wanted buildings it can pay for, and gives up on those that find no site think after think. */
@@ -43,7 +45,7 @@ export class Builder {
    * after `AI_CONFIG.giveUpTries` failed thinks the request is reported by `takeDropped`. A search that only ran out of
    * its share is not a failure: it goes on next think. While the slot owns fewer Woodcutter huts than
    * `profile.minHuts`, a hut's wood is kept (`woodReserve`): a request other than a hut that would leave less is passed
-   * over. A request with `near` is sited by `clearingSite` and never counted as failed. Call once per think.
+   * over. A request with `near` is sited by `clearingSite` and, like one `inTown`, never counted as failed. Call once per think.
    */
   public place(
     world: World,
@@ -74,11 +76,11 @@ export class Builder {
       this.finder.share(requests.length - index);
       const near = request.near;
       const site = near === undefined
-        ? this.siteFor(world, request.kind, snapshot, planned)
+        ? this.siteFor(world, request, snapshot, planned)
         : clearingSite(world, snapshot, this.finder.reserved, request.kind, near, planned);
       const key = `${request.reason}:${request.kind}`;
       if (site === null) {
-        if (near === undefined && this.finder.exhausted(request.kind)) this.failed(key, request);
+        if (near === undefined && !request.inTown && this.finder.exhausted(request.kind)) this.failed(key, request);
         continue;
       }
       this.failures.delete(key);
@@ -108,17 +110,17 @@ export class Builder {
   }
 
   /**
-   * The finder's next site for `kind` that overlaps none of this think's planned footprints and keeps the home open
+   * The finder's next site for the request that overlaps none of this think's planned footprints and keeps the home open
    * (`keepsHomeOpen`, run once per such site), or null.
    */
   private siteFor(
     world: World,
-    kind: ObjectKind,
+    { kind, inTown = false }: BuildRequest,
     snapshot: RealmSnapshot,
     planned: readonly Footprint[],
   ): TileCoord | null {
     for (;;) {
-      const site = this.finder.find(world, kind, snapshot);
+      const site = this.finder.find(world, kind, snapshot, inTown);
       if (site === null) return null;
       const footprint = Footprint.of(kind, site.tx, site.ty);
       if (planned.some((other) => this.overlaps(footprint, other))) continue;

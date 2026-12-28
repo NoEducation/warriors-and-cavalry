@@ -2,11 +2,13 @@
 import { ObjectKind, OBJECT_KINDS } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
-import type { CastleGround } from './castle-ground';
+import type { CastlePlan } from './castle-ground';
 import type { RealmSnapshot } from './realm-snapshot';
 import { HutTrees } from './hut-trees';
+import { PlotOffers } from './plot-offers';
 import { SiteBudget } from './site-budget';
 import { touchesRing, worthTrying } from './site-checks';
+import type { Plot } from './town-plan';
 import { groundWithin, ringStart, ringTiles, searchCentre, searchRadius } from './site-rings';
 
 /**
@@ -29,23 +31,30 @@ export class SiteFinder {
   private readonly budget = new SiteBudget();
   private readonly trees = new HutTrees();
   /** The planned castle of this think, whose tiles and their neighbours no site may cover. */
-  private ring: CastleGround | null = null;
+  private ring: CastlePlan | null = null;
+  private readonly plots: PlotOffers;
 
   /** A finder for slot `slot`'s sites; `seed` (the map seed) picks where each ring's walk starts. */
-  public constructor(private readonly slot: number, private readonly seed: number) {}
+  public constructor(private readonly slot: number, private readonly seed: number) {
+    this.plots = new PlotOffers(slot);
+  }
 
   /**
-   * A tile where `kind` may be placed for the slot, searching on from where the last search for `kind` stopped; null
+   * The next free plot for `kind` in the planned castle's town, each offered once a think; null while one is
+   * worth waiting for (`PlotOffers`). Once the town has none (null then with `inTown`), a tile outside the castle where `kind` may be placed for the slot, searching on from where the last search for `kind` stopped; null
    * when this think's budgets (`AI_CONFIG.siteTriesPerThink` canPlace calls and `siteScansPerThink` examined tiles,
    * shared by all kinds) or the current `share` of them ran out, or every ring up to the search radius was tried
-   * (then `exhausted(kind)` is true). A site touching the planned wall ring (see `newThink`) is never offered. A
+   * (then `exhausted(kind)` is true). No other site touching the planned castle (see `newThink`) is offered. A
    * Woodcutter hut search that met no tile with `hutMinTrees` trees ends on the placeable tile with the most trees it
    * passed, even zero if a forest stands farther away. The returned tile is consumed, so call
    * this only when about to place, and call `reset(kind)` after a placement.
    */
-  public find(world: World, kind: ObjectKind, snapshot: RealmSnapshot): TileCoord | null {
+  public find(world: World, kind: ObjectKind, snapshot: RealmSnapshot, inTown = false): TileCoord | null {
     const area = world.homeAreas.find((a) => a.slot === this.slot);
     if (area === undefined) return null;
+    const plot = this.ring === null ? null : this.plots.next(world, this.ring.town, kind);
+    if (plot !== null) return plot === 'waiting' ? null : { tx: plot.ground.tx, ty: plot.ground.ty };
+    if (inTown) return null;
     const search = this.searchFor(kind);
     const centre = searchCentre(area, snapshot);
     const maxRing = searchRadius(kind, area);
@@ -81,8 +90,13 @@ export class SiteFinder {
   }
 
   /** The planned castle of this think (see `newThink`), or null. */
-  public get reserved(): CastleGround | null {
+  public get reserved(): CastlePlan | null {
     return this.ring;
+  }
+
+  /** The plots offered this think: one still free after the builder was asked was turned down, or is built on right away. */
+  public get offeredPlots(): ReadonlySet<Plot> {
+    return this.plots.offered;
   }
 
   /** Whether every ring up to the search radius of `kind` was tried without finding a site. */
@@ -111,8 +125,9 @@ export class SiteFinder {
    * Starts a new think's budget (all of it for the next search) with `ring` the planned castle to keep clear (null:
    * none); call once at the start of every think.
    */
-  public newThink(ring: CastleGround | null = null): void {
+  public newThink(ring: CastlePlan | null = null): void {
     this.ring = ring;
+    this.plots.newThink();
     this.budget.newThink();
     this.trees.newThink();
   }

@@ -58,13 +58,16 @@ describe('WardPlanner', () => {
       const { ring, ward } = planned(world, enemyAt(world, tx, ty));
       expect(ring.side).toBe(side);
       expect(ward).not.toBeNull();
-      const gap = AI_CONFIG.wardGaps[0]!;
-      expect(ward!.box).toEqual({ x0: ring.x0 - gap, y0: ring.y0 - gap, x1: ring.x1 + gap, y1: ring.y1 + gap });
+      const box = ward!.box;
+      const gaps = [ring.x0 - box.x0, ring.y0 - box.y0, box.x1 - ring.x1, box.y1 - ring.y1];
+      const gap = Math.min(...gaps);
+      // Where slot 1's small home is too narrow for the preferred gap, one side takes the next.
+      for (const each of gaps) expect(AI_CONFIG.wardGaps.slice(0, 2)).toContain(each);
+      expect(gaps.filter((each) => each === AI_CONFIG.wardGaps[0]).length).toBeGreaterThanOrEqual(3);
       expect(pieces(ward!, ObjectKind.Tower)).toHaveLength(8); // the north-west corner lies outside slot 1's small home here
       expect(pieces(ward!, ObjectKind.Gate)).toHaveLength(8);
       expect(pieces(ward!, ObjectKind.Stairs)).toHaveLength(2);
       const middle = { tx: ring.x0 + 3, ty: ring.y0 + 3 };
-      const { box } = ward!;
       const yards = [{ ...middle, ty: box.y0 + 2 }, { ...middle, ty: box.y1 - 2 }, { ...middle, tx: box.x0 + 2 }, { ...middle, tx: box.x1 - 2 }];
       const found = yards.map((yard) => reach(ring, ward!, yard));
       for (const section of found) expect(section).toMatchObject({ out: false, keep: false });
@@ -72,7 +75,7 @@ describe('WardPlanner', () => {
       const [width, between] = [box.x1 - box.x0 - 1, ring.x1 - ring.x0 - 1];
       const [end, beside] = side === 'north' || side === 'south' ? [found.slice(0, 2), found.slice(2)] : [found.slice(2), found.slice(0, 2)];
       for (const { count } of end) expect(count).toBeGreaterThan(width * (gap - 2));
-      for (const { count } of beside) expect(count).toBeLessThanOrEqual(between * (gap - 1));
+      for (const { count } of beside) expect(count).toBeLessThanOrEqual(between * (Math.max(...gaps) - 1));
     });
   }
 

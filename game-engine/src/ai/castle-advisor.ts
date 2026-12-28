@@ -10,6 +10,7 @@ import { AI_CONFIG, type LevelProfile } from './ai-config';
 import type { BuildRequest } from './builder';
 import { CastlePlan } from './castle-ground';
 import { ownPiece, ownTowerAt, placeableInPeace } from './castle-pieces';
+import { planTown } from './plan-town';
 import type { RealmSnapshot } from './realm-snapshot';
 import { TreeClearing } from './tree-clearing';
 import { WallRing } from './wall-ring';
@@ -39,7 +40,7 @@ export class CastleAdvisor {
   private readonly wardClearing = new TreeClearing();
 
   /**
-   * Plans a new ring with `WallRing.around`, and with `profile.outerWard` a ward round it (`WardPlanner`), when the
+   * Plans a new ring with `WallRing.around`, and with `profile.outerWard` a ward round it (`WardPlanner`), then a plot for every building of `profile.town` (`planTown`), when the
    * profile builds walls, the opening phase is over, no ring is planned, fewer than `AI_CONFIG.wallAttempts` were tried, and `AI_CONFIG.dropRetryTicks` passed since the last
    * drop. A ring not found counts as a drop. Call at the start of every think, before the site finder searches, so
    * `reserved()` keeps buildings off the ring from its first think.
@@ -49,12 +50,20 @@ export class CastleAdvisor {
     if (snapshot.keep === null || world.openingOf(snapshot.slot)?.phase === 'opening') return;
     if (this.droppedAt !== null && snapshot.tick - this.droppedAt < AI_CONFIG.dropRetryTicks) return;
     this.attempts++;
-    const ring = WallRing.around(world, snapshot);
-    if (ring === null) {
-      this.droppedAt = snapshot.tick;
-      return;
-    }
-    this.castle = new CastlePlan(ring, profile.outerWard ? new WardPlanner(world, snapshot, ring).plan() : null);
+    this.castle = this.planned(world, snapshot, profile);
+    if (this.castle === null) this.droppedAt = snapshot.tick;
+  }
+
+  /** The castle of `profile` with its whole town; null when no ring fits. */
+  private planned(world: World, snapshot: RealmSnapshot, profile: LevelProfile): CastlePlan | null {
+    const inner = profile.outerWard ? WallRing.around(world, snapshot) : null;
+    const ward = inner === null ? null : new WardPlanner(world, snapshot, inner).plan();
+    // Without an outer ward the town needs its room inside the ring itself.
+    const ring = ward === null ? WallRing.around(world, snapshot, AI_CONFIG.townMargins) : inner;
+    if (ring === null) return null;
+    // Round a ring of its own, huts find room outside; between two walls the town must keep it.
+    const trees = ward === null ? [] : ring.tiles().filter(({ tx, ty }) => world.objectAt(tx, ty)?.kind === ObjectKind.Tree);
+    return new CastlePlan(ring, ward, planTown(world, snapshot, ring, ward, profile.town, trees));
   }
 
   /** The planned castle, whose tiles the site finder keeps clear; null when none is planned. */
@@ -83,7 +92,7 @@ export class CastleAdvisor {
     tick: number,
   ): WorldCommand[] {
     if (this.castle === null || !this.ready(world, snapshot, profile)) return [];
-    const { ring, ward } = this.castle;
+    const { ring, ward, town } = this.castle;
     const slot = snapshot.slot;
     for (const { tx, ty } of ring.towers) {
       if (ownTowerAt(world, slot, tx, ty)) continue;
@@ -111,7 +120,7 @@ export class CastleAdvisor {
     if (profile.stairs && !snapshot.counts.has(ObjectKind.Stairs) && economy.canAfford(OBJECT_KINDS[ObjectKind.Stairs].cost)) {
       const kind = ObjectKind.Stairs;
       for (const { tx, ty } of ring.insideEdge()) {
-        if (world.canPlace(kind, tx, ty, slot).ok) return [{ type: 'placeBuilding', kind, tx, ty }];
+        if (!town.covers(tx, ty) && world.canPlace(kind, tx, ty, slot).ok) return [{ type: 'placeBuilding', kind, tx, ty }];
       }
     }
     const work = ward === null ? 'done' : wardWork(world, slot, economy, ward);

@@ -13,15 +13,16 @@ export function worthTrying(world: World, kind: ObjectKind, tile: TileCoord, tre
 }
 
 /**
- * True when `kind` at `tile` would cover a tile the planned castle `ring` keeps clear: the inner ring's box (the walls and everything inside them), a
- * Tower tile, or the corridor outside the Gate, and what an outer ward adds. Elsewhere buildings may stand flush against the outer walls, so the
- * ring takes no more land than it needs, while the inside stays free to walk and the way out stays open.
+ * True when `kind` at `tile` would cover a tile the planned castle `ring` keeps clear: the walls and everything inside them (its town has
+ * plots of its own, see `SiteFinder.find`), a Tower tile, or the corridor outside a Gate. Elsewhere buildings may stand flush against the outer walls, so the
+ * castle takes no more land than it needs, while the inside stays free for the town and the way out stays open.
+ * A building `tied` to a spot (by default one that needs its own ground) may also stand inside, where nothing is planned.
  */
-export function touchesRing(ring: CastleGround | null, kind: ObjectKind, tile: TileCoord): boolean {
+export function touchesRing(ring: CastleGround | null, kind: ObjectKind, tile: TileCoord, tied = OBJECT_KINDS[kind].ground !== null): boolean {
   if (ring === null) return false;
   const info = OBJECT_KINDS[kind];
   for (let ty = tile.ty; ty < tile.ty + info.height; ty++) {
-    for (let tx = tile.tx; tx < tile.tx + info.width; tx++) if (ring.keepsClear(tx, ty)) return true;
+    for (let tx = tile.tx; tx < tile.tx + info.width; tx++) if (ring.keepsClear(tx, ty, tied)) return true;
   }
   return false;
 }

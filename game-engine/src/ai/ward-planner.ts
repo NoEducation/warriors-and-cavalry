@@ -13,8 +13,8 @@ import { WallGround } from './wall-ground';
 import { besideSides, cornerTowers, gateFacing, OPPOSITE, runsAlongX, sideSpan, sideTile, sideTower } from './ward-sides';
 import type { World } from '../sim/world';
 
-/** Tiles inside the outer wall where a cross wall has its Gate, in the lane kept free of buildings. */
-const CROSS_GATE_DEPTH = 2;
+/** Tiles inside the outer wall where a cross wall has its Gate, in the lane kept free of buildings (`townStreets`). */
+const CROSS_GATE_DEPTH = 1;
 
 /** Plans one outer ward round `ring`. Make one per plan: it remembers what it read of the ground. */
 export class WardPlanner {
@@ -34,7 +34,7 @@ export class WardPlanner {
     let tries: number = AI_CONFIG.wardTries;
     for (const box of this.boxes()) {
       if (!this.fits(box)) continue;
-      const ward = new OuterWard(box, this.steps(box), this.clearBoxes(box));
+      const ward = new OuterWard(box, this.steps(box), this.ways(box));
       if (keepsHomeOpen(this.world, this.snapshot, [], null, new CastlePlan(this.ring, ward))) return ward;
       if (--tries === 0) return null;
     }
@@ -91,11 +91,9 @@ export class WardPlanner {
     ];
   }
 
-  /** The front court, and the ways out of all four outer Gates. */
-  private clearBoxes(box: TileBox): TileBox[] {
-    const { side } = this.ring;
-    const court = { ...box, ...{ north: { y1: this.ring.y0 }, south: { y0: this.ring.y1 }, west: { x1: this.ring.x0 }, east: { x0: this.ring.x1 } }[side] };
-    return [court, ...(['north', 'east', 'south', 'west'] as const).map((end) => gateCorridor(this.gate(box, end), end))];
+  /** The ways out of all four outer Gates. */
+  private ways(box: TileBox): TileBox[] {
+    return (['north', 'east', 'south', 'west'] as const).map((end) => gateCorridor(this.gate(box, end), end));
   }
 
   /** The wall from the ring to `side` of `box` at coordinate `along`, with a Gate; nothing when its ground is bad. */

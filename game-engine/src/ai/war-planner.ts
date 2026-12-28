@@ -5,10 +5,12 @@ import type { World } from '../sim/world';
 import type { WorldCommand } from '../sim/world-command';
 import { KEEP_CONFIG } from '../sim/keep-config';
 import { ObjectKind } from '../sim/object-kind';
+import type { CastlePlan } from './castle-ground';
+import { castleRally } from './castle-rally';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
 import { FlankPlan } from './flank-plan';
 import { type HomeAlarm, HomeWatch } from './home-watch';
-import { nearPoint, needsRally, rallyPoint } from './rally-point';
+import { nearPoint, needsRally } from './rally-point';
 import type { RealmSnapshot } from './realm-snapshot';
 import { SiegeProgress } from './siege-progress';
 import { outmatched, strengthOf } from './strength';
@@ -59,7 +61,7 @@ export class WarPlanner {
 
   /**
    * The war's commands for this think. Gathering: soldiers beyond `homeGuard` (the guard is the lowest ids; posted
-   * tower archers left out) walk to the rally point, and an attack starts when the gathered are many and strong
+   * tower archers left out) walk to the rally point (`castleRally`), and an attack starts when the gathered are many and strong
    * enough, or the deadline passed; with `flanks`, a group of `attackMinSoldiers` or more splits in two and stages
    * before striking (`FlankPlan`; enemies near either half count against the whole group). Attacking: the group (but
    * a staging group, or a flank busy with its own target) is sent at its target, re-targeted only when it fell or the
@@ -68,13 +70,13 @@ export class WarPlanner {
    * Gathering holds still while the home is threatened, and for an idle intruder at most `gatherPauseThinks` thinks.
    * None once the slot is out or the match ended. Call once per think, after the army advisor's commands.
    */
-  public plan(world: World, snapshot: RealmSnapshot, profile: LevelProfile): readonly WorldCommand[] {
+  public plan(world: World, snapshot: RealmSnapshot, profile: LevelProfile, castle: CastlePlan | null = null): readonly WorldCommand[] {
     const outcome = world.outcome;
     if (outcome.phase === 'ended' || outcome.out.includes(snapshot.slot)) return [];
     const alarm = this.watch.look(world, snapshot);
     const group = this.livingGroup(snapshot);
     if (this.phase === 'attacking' && group.length === 0) this.endAttack();
-    const rally = rallyPoint(world, snapshot);
+    const rally = castleRally(world, snapshot, castle);
     if (this.phase === 'attacking') return this.attack(world, snapshot, profile, group, rally, alarm);
     return rally === null || alarm.hold ? [] : this.gather(world, snapshot, profile, rally);
   }

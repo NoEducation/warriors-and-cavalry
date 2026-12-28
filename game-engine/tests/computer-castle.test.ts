@@ -10,6 +10,7 @@ import type { MapObject } from '../src/sim/map-object';
 import { OBJECT_KINDS, ObjectKind } from '../src/sim/object-kind';
 import { technologyForBuilding } from '../src/sim/technology';
 import { ResourceKind } from '../src/sim/resource-kind';
+import { inBox } from '../src/ai/gate-corridor';
 import { Footprint } from '../src/sim/footprint';
 import type { TileCoord } from '../src/sim/tile-coord';
 import type { Unit } from '../src/sim/unit';
@@ -88,7 +89,7 @@ function missing(world: World, ward: OuterWard): WardStep[] {
 }
 
 /** Runs a peaceful Hard computer on `aiWorld()` until its ring stands (at most 12000 ticks); returns the ring. */
-function hardUntilRing(world: World, player: ComputerPlayer, inbox: LocalInbox): WallRing {
+function hardUntilRing(world: World, player: ComputerPlayer, inbox: CommandSink): WallRing {
   while (world.tickCount < 12000) {
     runWithComputers(world, inbox, [player], 100);
     const ring = standingRing(world);
@@ -110,7 +111,7 @@ function insideTile(world: World, ring: WallRing): TileCoord {
  * Spawns an own Spearman on the first walkable tile inside `ring` and orders it 10 tiles south of the ring (the Gate is
  * on the north side, so the way out goes round the ring); fails the test unless it arrives within 1200 ticks.
  */
-function walkOut(world: World, ring: WallRing, inbox: LocalInbox): void {
+function walkOut(world: World, ring: WallRing, inbox: CommandSink): void {
   const from = insideTile(world, ring);
   const soldier = world.spawnUnit(1, UnitKind.Spearman, from.tx, from.ty);
   const to = { tx: Math.floor((ring.x0 + ring.x1) / 2), ty: ring.y1 + 10 };
@@ -200,13 +201,13 @@ const LONG_GAME = { end: 21000, lastStretch: 3000 } as const;
 // The forest world supplies enough wood for sustained expansion with or without walls.
 describe('the Hard computer castle after a long peaceful game', () => {
   const world = aiWorld({ forest: true });
-  const inbox = new LocalInbox();
+  const inbox = new RecordingInbox();
+  const player = new ComputerPlayer(1, peaceful('hard'), 7);
   let ring: WallRing;
   let gatherersAtRing = 0;
   /** Wood and stone rises (deliveries) in the last `LONG_GAME.lastStretch` ticks, sampled every 10 ticks. */
   let lateRises = 0;
   beforeAll(() => {
-    const player = new ComputerPlayer(1, peaceful('hard'), 7);
     ring = hardUntilRing(world, player, inbox);
     gatherersAtRing = gatherers(world);
     const economy = world.economyOf(1)!;
@@ -246,12 +247,25 @@ describe('the Hard computer castle after a long peaceful game', () => {
     expect(owned(world, ObjectKind.Gate)).toBe(9);
   });
 
-  it('builds in the yards but leaves the lanes, the front court and the ways through the Gates free', () => {
-    const ward = wardOf(world, ring);
-    for (const { kind, owner, tx, ty } of world.objects()) {
-      if (owner !== 1 || CASTLE.includes(kind) || kind === ObjectKind.Stairs) continue;
-      for (const tile of Footprint.of(kind, tx, ty).tiles()) expect(ward.keepsClear(tile.tx, tile.ty)).toBe(false);
+  it('fills the castle: every farm, Barracks, workshop and smithy inside the walls, each on its own plot', () => {
+    const { ward, town } = player['brain']['castle'].reserved()!;
+    const inside = [...world.objects()].filter(
+      (o) => o.owner === 1 && !CASTLE.includes(o.kind) && ![ObjectKind.Stairs, ObjectKind.Keep, ObjectKind.WoodcutterHut].some((kind) => kind === o.kind) && inBox(ward!.box, o.tx, o.ty),
+    );
+    // A Woodcutter hut may stand on spare ground inside, to fell the trees left on the walls.
+    for (const { kind, tx, ty } of inside) {
+      expect(town.plots.some((plot) => plot.kind === kind && plot.ground.tx === tx && plot.ground.ty === ty), `kind ${kind} at ${tx}, ${ty}`).toBe(true);
     }
+    for (const kind of [ObjectKind.WheatFarm, ObjectKind.Barracks, ObjectKind.SiegeWorkshop, ObjectKind.Blacksmith, ObjectKind.Armourer]) {
+      expect(inside.filter((o) => o.kind === kind).length, `kind ${kind}`).toBe(owned(world, kind));
+    }
+  });
+
+  it('never pulls down or loses a building of its own to make room', () => {
+    expect(inbox.sent.filter(({ type }) => type === 'demolish')).toEqual([]);
+    const placed = inbox.sent.filter((c) => c.type === 'placeBuilding' && !CASTLE.includes(c.kind));
+    const standing = [...world.objects()].filter((o) => o.owner === 1 && !CASTLE.includes(o.kind));
+    expect(standing.length).toBe(placed.length);
   });
 
   it('builds every structure that needs no technology, but for low walls it has raised and dividing walls, and delivers goods from the entire iron supply chain', () => {

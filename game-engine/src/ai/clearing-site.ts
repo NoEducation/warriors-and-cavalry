@@ -4,7 +4,7 @@ import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
 import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
-import type { CastleGround } from './castle-ground';
+import type { CastlePlan } from './castle-ground';
 import { keepsHomeOpen } from './home-access';
 import type { RealmSnapshot } from './realm-snapshot';
 import { touchesRing } from './site-checks';
@@ -12,14 +12,14 @@ import { hutDistance, treesBefore } from './tree-gaps';
 
 /**
  * A site for a `kind` hut (a Woodcutter hut) within `AI_CONFIG.clearingHutReach` of the tree at tile `near`: the
- * placeable one nearest `near`, then with the fewest trees to fell first (`treesBefore`), that keeps off what `ring` keeps clear, overlaps none of this think's `planned` footprints and keeps the home open
+ * placeable one nearest `near`, then with the fewest trees to fell first (`treesBefore`), that stands on a hut's plot or keeps off what `ring` keeps clear, overlaps none of this think's `planned` footprints and keeps the home open
  * (`keepsHomeOpen`, run for at most `AI_CONFIG.clearingSiteTries` sites). Null when none does. Reads the world only;
  * call for a request that names a tile, at most once per think.
  */
 export function clearingSite(
   world: World,
   snapshot: RealmSnapshot,
-  ring: CastleGround | null,
+  ring: CastlePlan | null,
   kind: ObjectKind,
   near: TileCoord,
   planned: readonly Footprint[],
@@ -36,7 +36,8 @@ export function clearingSite(
   sites.sort((a, b) => a.distance - b.distance || a.before - b.before);
   let tries = AI_CONFIG.clearingSiteTries;
   for (const { tile } of sites) {
-    if (touchesRing(ring, kind, tile) || !world.canPlace(kind, tile.tx, tile.ty, snapshot.slot).ok) continue;
+    const plot = ring?.town.has(kind, tile) ?? false;
+    if ((!plot && touchesRing(ring, kind, tile, true)) || !world.canPlace(kind, tile.tx, tile.ty, snapshot.slot).ok) continue;
     const footprint = Footprint.of(kind, tile.tx, tile.ty);
     if (planned.some((other) => overlaps(footprint, other))) continue;
     if (keepsHomeOpen(world, snapshot, planned, footprint, ring)) return tile;

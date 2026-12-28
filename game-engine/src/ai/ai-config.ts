@@ -48,6 +48,11 @@ export interface LevelProfile {
   readonly walls: boolean;
   /** Whether it builds an outer ward with sections, Gates and more Towers round that ring (`WardPlanner`). */
   readonly outerWard: boolean;
+  /**
+   * The buildings its castle keeps plots for, in the order the plots are found: the big ones first, so the small ones fill
+   * the gaps (`TownPlanner`). What it may own more of stands outside the walls.
+   */
+  readonly town: readonly ObjectKind[];
   /** What it researches for a finished castle, in order, after upgrading its Keep (`wallUpgrade`); none leaves its walls low. */
   readonly castleStudies: readonly Technology[];
 }
@@ -55,6 +60,11 @@ export interface LevelProfile {
 const K = ObjectKind;
 const U = UnitKind;
 const T = Technology;
+
+/** A town with `count` buildings of each kind, in the order given. */
+function town(...wanted: readonly (readonly [kind: ObjectKind, count: number])[]): readonly ObjectKind[] {
+  return Object.freeze(wanted.flatMap(([kind, count]) => Array.from({ length: count }, () => kind)));
+}
 
 /** The computer player's settings. */
 export const AI_CONFIG: Readonly<{
@@ -101,6 +111,15 @@ export const AI_CONFIG: Readonly<{
   hutMinTrees: number;
   /** Tiles the wall ring may lie out from the Keep, tried in this order. */
   wallMargins: readonly number[];
+  /** The same for a ring without an outer ward, which has the whole town inside: those with room for it first. */
+  townMargins: readonly number[];
+  /** Share of the wood stores (tenths) from which on the computer builds on the farm and home plots still free. */
+  townFillTenths: number;
+  /**
+   * Ticks a building waits for a plot turned down because of people on it before it goes elsewhere; longer than a smith
+   * stands at the forge.
+   */
+  plotWaitTicks: number;
   /** Times a wall ring is planned in all; after that many drops it never builds walls again. */
   wallAttempts: number;
   /** Most perimeter tiles of one ring that may hold a tree or stump (each walled once a woodcutter clears it). */
@@ -149,6 +168,7 @@ export const AI_CONFIG: Readonly<{
       flanks: false,
       walls: true,
       outerWard: false,
+      town: town([K.WheatFarm, 3], [K.Barracks, 1], [K.Hovel, 4]),
       castleStudies: Object.freeze([]),
     }),
     medium: Object.freeze({
@@ -175,6 +195,7 @@ export const AI_CONFIG: Readonly<{
       flanks: false,
       walls: true,
       outerWard: false,
+      town: town([K.WheatFarm, 4], [K.Barracks, 2], [K.Blacksmith, 1], [K.Armourer, 1], [K.Hovel, 3]),
       castleStudies: Object.freeze([T.HighWalls]),
     }),
     hard: Object.freeze({
@@ -202,6 +223,7 @@ export const AI_CONFIG: Readonly<{
       flanks: true,
       walls: true,
       outerWard: true,
+      town: town([K.WheatFarm, 5], [K.Barracks, 3], [K.SiegeWorkshop, 1], [K.Blacksmith, 1], [K.Armourer, 1], [K.Hovel, 6]),
       castleStudies: Object.freeze([T.HighWalls, T.SplayedTowers, T.ButtressedWalls]),
     }),
   }),
@@ -226,12 +248,15 @@ export const AI_CONFIG: Readonly<{
   hutGroveRadius: 8,
   hutMinTrees: 10,
   wallMargins: Object.freeze([2, 3, 4, 5, 6]),
+  townMargins: Object.freeze([6, 7, 5, 4, 3, 2]),
+  townFillTenths: 6,
+  plotWaitTicks: 900,
   wallAttempts: 2,
   wallTreeTiles: 12,
   clearingHutReach: 4,
   clearingSiteTries: 8,
   gateCorridorDepth: 3,
-  wardGaps: Object.freeze([6, 7, 5, 8, 4, 9]),
+  wardGaps: Object.freeze([7, 6, 8, 5, 9, 4]),
   wardTries: 4,
   wardStoneReserve: 30,
   wardLineTiles: 10,
