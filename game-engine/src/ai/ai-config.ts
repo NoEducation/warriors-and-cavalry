@@ -97,6 +97,10 @@ export const AI_CONFIG: Readonly<{
   exposedRadius: number;
   /** Enemy soldiers this close (tiles) to the attack group count against it. */
   scoutRadius: number;
+  /** Most soldiers of an attack group sent at one enemy who attacks the group; the others go on with the attack. */
+  fightersPerFoe: number;
+  /** Ticks an attack group leaves alone an enemy it found no way to. */
+  foeSkipTicks: number;
   /** An intruder within this many tiles (max of |dx|, |dy|) of the own Keep's centre calls an attack home. */
   keepAlarmRadius: number;
   /** Thinks in a row that gathering holds still for an intruder that neither hurts nor nears the Keep. */
@@ -241,6 +245,8 @@ export const AI_CONFIG: Readonly<{
   troopsPerQueue: 8,
   exposedRadius: 6,
   scoutRadius: 14,
+  fightersPerFoe: 3,
+  foeSkipTicks: 300,
   keepAlarmRadius: 8,
   gatherPauseThinks: 15,
   flankDistance: 12,
