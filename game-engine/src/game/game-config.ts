@@ -7,6 +7,10 @@ export const GAME_CONFIG = Object.freeze({
   pixelScale: 2,
   /** Use one CSS pixel per rendered pixel when inspecting a small group of figures. */
   detailDistance: 24,
+  /** Up to this camera distance the signs over buildings without a worker say their reason in words. */
+  signWordsDistance: 70,
+  /** Height of such a sign's foot above the building's floor, per footprint tile (above the health bar). */
+  signHeightPerTile: 1.1,
   /** Frames averaged for the FPS reading. */
   fpsSamples: 60,
   /** Milliseconds between FPS display updates. */

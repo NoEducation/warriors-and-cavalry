@@ -20,6 +20,7 @@ import { StoragePlaces } from './storage-places';
 import type { TreeClaims } from './tree-claims';
 import { WoodcutterTrips } from './woodcutter-trips';
 import type { WalkClass } from './walk-rules';
+import { forecastWorkers, type WorkerWait } from './worker-forecast';
 import { WorkerTrips } from './worker-trips';
 
 /** Population totals for the UI: workers, and the worker limit the homes give. */
@@ -173,6 +174,17 @@ export class Population {
   /** How dangerous building `buildingId` is, or null when no worker was killed there lately. */
   public jobDanger(buildingId: number): JobDangerView | null {
     return this.jobs.danger.view(buildingId);
+  }
+
+  /** What every building without a worker at work waits for, and for how long, by building id. */
+  public workerWaits(): ReadonlyMap<number, WorkerWait> {
+    return forecastWorkers({
+      jobs: this.jobs,
+      happiness: this.happiness,
+      hasKeep: this.housingOf.keep !== null,
+      room: this.housingOf.housing - this.byId.size,
+      isStranded: (worker) => this.trips.isStranded(worker),
+    });
   }
 
   /**

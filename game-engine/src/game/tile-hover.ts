@@ -23,6 +23,7 @@ import type { TextPick } from '../i18n/messages';
 export class TileHover {
   /** The wall line the ghost and the message line show now; an identical preview needs no redraw. */
   private shownWallLine: WallLinePreview | null = null;
+  private hoveredTile: TileCoord | null = null;
 
   /** Uses the given pointer, picker, highlight, ghosts, HUD and build controller; owns none of them. Tells only what the current `sight` knows. */
   public constructor(
@@ -36,6 +37,11 @@ export class TileHover {
     private readonly sight: () => Sight = () => ALL_SEEN,
   ) {}
 
+  /** The tile the last `update` found under the cursor, or null. */
+  public get hovered(): TileCoord | null {
+    return this.hoveredTile;
+  }
+
   /** The tile under the cursor right now, or null. Call when handling a click. */
   public tileUnderCursor(camera: THREE.Camera, map: GameMap): TileCoord | null {
     const cursor = this.pointer.ndc;
@@ -48,6 +54,7 @@ export class TileHover {
    */
   public update(camera: THREE.Camera, world: World): void {
     const tile = this.tileUnderCursor(camera, world.map);
+    this.hoveredTile = tile;
     this.highlight.follow(camera);
     if (this.builder.isWallDragging) this.updateWallDrag(world, tile);
     else this.updatePlacement(world, tile);

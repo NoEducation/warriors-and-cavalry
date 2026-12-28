@@ -25,6 +25,7 @@ import { ObjectLifecycle } from './object-lifecycle';
 import type { PeasantView } from './peasant-view';
 import type { PopulationSummary } from './population';
 import type { ProductionState } from './production';
+import type { WorkerWait } from './worker-forecast';
 import { isWorldCommand } from './command-schema';
 import type { RaidView } from './raid-schedule';
 import { RAID_STRENGTHS } from './raid-strength';
@@ -356,6 +357,11 @@ export class World {
   /** How dangerous the production building `objectId` is to its workers; null when none was killed there lately. */
   public jobDanger(objectId: number): JobDangerView | null {
     return this.realms.ownerOf(this.objectById(objectId))?.population.jobDanger(objectId) ?? null;
+  }
+
+  /** What the home slot's buildings without a worker at work wait for, by building id. Render, UI and game read it. */
+  public get workerWaits(): ReadonlyMap<number, WorkerWait> {
+    return this.realms.of(this.homeSlot)?.population.workerWaits() ?? new Map();
   }
 
   /** Ticks done in the current cycle of production building `objectId`, else null. Allocation-free, for per-frame use. */

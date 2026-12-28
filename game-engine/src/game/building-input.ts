@@ -73,6 +73,7 @@ export class BuildingInput {
         gothicReady: research?.gothicKeep,
         hitPoints: world.buildingHitPoints(object.id),
         production: enemy ? null : world.productionState(object.id),
+        workerWait: enemy ? null : world.workerWaits.get(object.id),
         population: world.population,
         soldiers: world.soldiers,
         enemy,

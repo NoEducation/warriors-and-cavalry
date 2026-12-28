@@ -1,5 +1,5 @@
 // The 3D scene for a world: background, fog, lights, terrain, water, trees, the rocks on mine ground, buildings, production labels, crops, peasants,
-// soldiers and raiders, mountain mist, arrows, health bars and the markers over buildings without a worker.
+// soldiers and raiders, mountain mist, arrows and health bars.
 import * as THREE from 'three';
 import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { World } from '../sim/world';
@@ -28,7 +28,6 @@ import { StumpLayer } from './stump-layer';
 import { TreeLayer } from './tree-layer';
 import { TreeShadowLayer } from './tree-shadow-layer';
 import { UnitLayer } from './unit-layer';
-import { VacancyMarkers } from './vacancy-markers';
 import { WaterLayer } from './water-layer';
 import type { WorldLayer } from './world-layer';
 
@@ -96,7 +95,7 @@ export class WorldView {
       new BirdFlocks(world),
     );
     this.unitLayer = new UnitLayer(this.figureView);
-    this.layers.push(this.unitLayer, new ArrowFlights(sight), new HealthBars(this.unitLayer, sight), new VacancyMarkers(sight));
+    this.layers.push(this.unitLayer, new ArrowFlights(sight), new HealthBars(this.unitLayer, sight));
     for (const layer of this.layers) this.scene.add(layer.object);
   }
 
@@ -129,7 +128,7 @@ export class WorldView {
     }
     for (const layer of this.layers) {
       if (layer instanceof PeasantLayer || layer instanceof UnitLayer) layer.finaleTime = seconds;
-      if (layer instanceof HealthBars || layer instanceof VacancyMarkers || layer instanceof ProductionLabels) {
+      if (layer instanceof HealthBars || layer instanceof ProductionLabels) {
         layer.object.visible = false;
       } else layer.update(world, 1);
     }

@@ -7,6 +7,7 @@ import { C, HAMMER, SHEAF, crenels, line, path, rect } from './icon-shapes';
 import { CREST, DICE, GLOBE, MAP, PLAY, SPEAKER, SWORDS } from './menu-icons';
 import { GOODS } from './goods-icons';
 import { PORTRAITS } from './soldier-icons';
+import { SIGN_SHAPES } from './sign-icons';
 import { STANCE_SHAPES } from './stance-icons';
 
 /** Every icon's name. */
@@ -63,7 +64,10 @@ export type IconName =
   | 'stanceAggressive'
   | 'stanceDefensive'
   | 'stanceStand'
-  | 'stanceRaze';
+  | 'stanceRaze'
+  | 'hourglass'
+  | 'wayBlocked'
+  | 'skull';
 
 /** Each icon's inner SVG markup on a `0 0 16 16` view box. */
 export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
@@ -97,6 +101,7 @@ export const ICONS: Readonly<Record<IconName, string>> = Object.freeze({
     rect(5, 1, 6, 5, C.gold) + rect(6, 2, 4, 3, C.red) + rect(1, 10, 5, 5, C.gold) + rect(2, 11, 3, 3, C.wood) + rect(10, 10, 5, 5, C.gold) + rect(11, 11, 3, 3, C.wood),
   speaker: SPEAKER,
   ...STANCE_SHAPES,
+  ...SIGN_SHAPES,
 });
 
 /** The icon of each resource. */

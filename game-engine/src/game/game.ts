@@ -26,6 +26,7 @@ import type { World } from '../sim/world';
 import type { OutcomeView } from '../sim/world-command';
 import { Hud } from '../ui/hud';
 import { ResourceBar } from '../ui/resource-bar';
+import { WorkerSigns } from '../ui/worker-signs';
 import { DEV_AIDS } from './dev-aids';
 import { attackedBy } from './attack-target';
 import { BackgroundClock } from './background-clock';
@@ -47,6 +48,7 @@ import { MapWidgets } from './map-widgets';
 import { randomSeed, writeSeedToUrl } from './seed';
 import { SimulationRunner } from './simulation-runner';
 import { StatusDisplay } from './status-display';
+import { workerSignPlaces } from './worker-sign-places';
 import type { LoadedWorld } from './world-assembler';
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
@@ -56,6 +58,7 @@ interface GameWidgets {
   readonly fpsDisplay: FpsDisplay;
   readonly status: StatusDisplay;
   readonly map: MapWidgets;
+  readonly signs: WorkerSigns;
 }
 
 /** How an online match catches up after falling behind its gate. */
@@ -238,6 +241,7 @@ export class Game {
         new OpeningPanel(overlayRoot, this.texts),
       ),
       map: new MapWidgets(overlayRoot, this.rig, this.texts),
+      signs: new WorkerSigns(overlayRoot, this.texts),
     };
   }
 
@@ -321,11 +325,19 @@ export class Game {
     this.input.admin?.update(this.world);
     this.widgets.status.update(this.world);
     this.widgets.map.update(this.world, this.sight, time);
+    this.updateSigns();
     this.widgets.fpsDisplay.addFrame(dt, time);
     this.pixelRenderer.render(this.worldView.scene, this.rig.camera, this.fog);
     if (this.marks.any || this.highlight.object.visible) this.pixelRenderer.renderOver(this.marks.scene, this.rig.camera);
     requestAnimationFrame(this.onFrame);
   };
+
+  /** Moves the signs over the buildings without a worker with the camera. Call after the camera moved. */
+  private updateSigns(): void {
+    const { camera, viewDistance: distance } = this.rig;
+    const { clientWidth: width, clientHeight: height } = this.pixelRenderer.webgl.domElement;
+    this.widgets.signs.update(workerSignPlaces(this.world, { camera, distance, width, height, pointed: this.input.tileHover.hovered }));
+  }
 
   /** Looks around for the player, sets the light to the hour and rolls the fog on by `dt` seconds; it lifts once the match is over for them. */
   private updateFog(dt: number): void {
