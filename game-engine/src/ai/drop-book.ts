@@ -5,7 +5,6 @@ import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
 import type { BuildRequest, Builder } from './builder';
 import type { OpeningStep } from './opening-advisor';
-import type { RealmSnapshot } from './realm-snapshot';
 import type { SiteFinder } from './site-finder';
 
 /** A drop waiting to be retried: what was given up and when. */
@@ -24,7 +23,7 @@ export class DropBook {
   private readonly kinds = new Set<ObjectKind>();
   /** Every drop not yet retried, in the order it was dropped. */
   private drops: Drop[] = [];
-  /** Kinds whose ground the finder never met: given up for good, every opening step of them included. */
+  /** Kinds whose ground lies nowhere the slot may build: given up for good, every opening step of them included. */
   private readonly impossible = new Set<ObjectKind>();
 
   /** The drops of a brain with opening list `opening`, placing through `builder` on the sites `finder` offers. */
@@ -61,8 +60,8 @@ export class DropBook {
    * False, and `kind` given up for good, when the finder says no site for it can ever exist: then it is dropped as an
    * economy or army kind and as every opening step asking for it, and never retried.
    */
-  public possible(world: World, kind: ObjectKind, snapshot: RealmSnapshot): boolean {
-    if (!this.finder.impossible(world, kind, snapshot)) return true;
+  public possible(world: World, kind: ObjectKind): boolean {
+    if (!this.finder.impossible(world, kind)) return true;
     this.impossible.add(kind);
     this.kinds.add(kind);
     this.opening.forEach((stepKind, index) => {

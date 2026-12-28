@@ -34,7 +34,7 @@ export interface LevelProfile {
   readonly attackMarginTenths: number;
   /** Ticks since the last attack started after which it attacks anyway. */
   readonly attackDeadlineTicks: number;
-  /** Soldiers kept at home when attacking. */
+  /** Soldiers kept back when attacking; they guard the quarries and iron mines outside the walls (`OutpostWatch`). */
   readonly homeGuard: number;
   /** An attack group retreats below this share (tenths) of its starting strength; 0 never. */
   readonly retreatBelowTenths: number;
@@ -148,6 +148,10 @@ export const AI_CONFIG: Readonly<{
   towersManned: number;
   /** One more Tower is manned for every so many soldiers. */
   soldiersPerTower: number;
+  /** Mines this near each other (tiles, max of |dx|, |dy|) share their guards. */
+  outpostSpread: number;
+  /** An enemy soldier this near a mine outside the walls (tiles, max of |dx|, |dy|) calls for help; far enough out for help from home to arrive. */
+  outpostAlarmRadius: number;
 }> = Object.freeze({
   levels: Object.freeze({
     easy: Object.freeze({
@@ -269,4 +273,6 @@ export const AI_CONFIG: Readonly<{
   towerArchers: 2,
   towersManned: 2,
   soldiersPerTower: 8,
+  outpostSpread: 14,
+  outpostAlarmRadius: 30,
 });

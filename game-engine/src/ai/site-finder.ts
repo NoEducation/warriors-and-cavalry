@@ -5,11 +5,12 @@ import type { World } from '../sim/world';
 import type { CastlePlan } from './castle-ground';
 import type { RealmSnapshot } from './realm-snapshot';
 import { HutTrees } from './hut-trees';
+import { MineSites } from './mine-sites';
 import { PlotOffers } from './plot-offers';
 import { SiteBudget } from './site-budget';
 import { touchesRing, worthTrying } from './site-checks';
 import type { Plot } from './town-plan';
-import { groundWithin, ringStart, ringTiles, searchCentre, searchRadius } from './site-rings';
+import { ringStart, ringTiles, searchCentre, searchRadius } from './site-rings';
 
 /**
  * Where the search for one kind stands: the ring being walked, the step in it, whether all rings are done, and, for
@@ -23,20 +24,21 @@ interface Search {
   sparseTrees: number;
 }
 
-/** Where the search for a kind starts and what ground it wants. */
+/** Offers one slot's building sites, kind by kind. */
 export class SiteFinder {
   private readonly searches = new Map<ObjectKind, Search>();
-  /** Per ground-needing kind, whether its search square holds none of its ground (see `impossible`). */
-  private readonly noGround = new Map<ObjectKind, boolean>();
   private readonly budget = new SiteBudget();
   private readonly trees = new HutTrees();
   /** The planned castle of this think, whose tiles and their neighbours no site may cover. */
   private ring: CastlePlan | null = null;
   private readonly plots: PlotOffers;
+  /** The sites of the kinds that need their own ground, which are looked for on the whole island. */
+  private readonly mines: MineSites;
 
   /** A finder for slot `slot`'s sites; `seed` (the map seed) picks where each ring's walk starts. */
   public constructor(private readonly slot: number, private readonly seed: number) {
     this.plots = new PlotOffers(slot);
+    this.mines = new MineSites(slot);
   }
 
   /**
@@ -46,7 +48,8 @@ export class SiteFinder {
    * shared by all kinds) or the current `share` of them ran out, or every ring up to the search radius was tried
    * (then `exhausted(kind)` is true). No other site touching the planned castle (see `newThink`) is offered. A
    * Woodcutter hut search that met no tile with `hutMinTrees` trees ends on the placeable tile with the most trees it
-   * passed, even zero if a forest stands farther away. The returned tile is consumed, so call
+   * passed, even zero if a forest stands farther away. A kind that needs its own ground is sited on the patches the
+   * scout found instead (`MineSites`). The returned tile is consumed, so call
    * this only when about to place, and call `reset(kind)` after a placement.
    */
   public find(world: World, kind: ObjectKind, snapshot: RealmSnapshot, inTown = false): TileCoord | null {
@@ -55,6 +58,7 @@ export class SiteFinder {
     const plot = this.ring === null ? null : this.plots.next(world, this.ring.town, kind);
     if (plot !== null) return plot === 'waiting' ? null : { tx: plot.ground.tx, ty: plot.ground.ty };
     if (inTown) return null;
+    if (OBJECT_KINDS[kind].ground !== null) return this.mines.next(world, kind, snapshot, this.ring, this.budget);
     const search = this.searchFor(kind);
     const centre = searchCentre(area, snapshot);
     const maxRing = searchRadius(kind, area);
@@ -69,7 +73,7 @@ export class SiteFinder {
           continue;
         }
         const trees = this.trees.count(world, kind, tile, centre, maxRing);
-        if (!worthTrying(world, kind, tile, trees)) {
+        if (!worthTrying(trees)) {
           this.spendScan(search);
           if (trees !== null && trees > search.sparseTrees) this.trySparse(world, kind, tile, trees, search);
           continue;
@@ -99,26 +103,18 @@ export class SiteFinder {
     return this.plots.offered;
   }
 
-  /** Whether every ring up to the search radius of `kind` was tried without finding a site. */
+  /** Whether every ring up to the search radius of `kind` (every patch of its ground) was tried without finding a site. */
   public exhausted(kind: ObjectKind): boolean {
+    if (OBJECT_KINDS[kind].ground !== null) return this.mines.exhausted(kind);
     return this.searchFor(kind).done;
   }
 
   /**
-   * True when `kind` needs a ground (quarry ground, iron ore) of which no tile lies anywhere its search would look:
-   * ground never changes, so no search can ever succeed. One look over the whole search square, outside the think's
-   * budgets, remembered for the world once the Keep stands (the search centre is then fixed).
+   * True when `kind` needs a ground (quarry ground, iron ore) that lies nowhere on the island but in other players' home
+   * areas: neither ever changes, so no search can ever succeed.
    */
-  public impossible(world: World, kind: ObjectKind, snapshot: RealmSnapshot): boolean {
-    const ground = OBJECT_KINDS[kind].ground;
-    if (ground === null) return false;
-    const known = this.noGround.get(kind);
-    if (known !== undefined) return known;
-    const area = world.homeAreas.find((a) => a.slot === this.slot);
-    if (area === undefined) return false;
-    const none = !groundWithin(world, ground, searchCentre(area, snapshot), searchRadius(kind, area));
-    if (snapshot.keep !== null) this.noGround.set(kind, none);
-    return none;
+  public impossible(world: World, kind: ObjectKind): boolean {
+    return OBJECT_KINDS[kind].ground !== null && this.mines.impossible(world, kind);
   }
 
   /**
@@ -144,6 +140,7 @@ export class SiteFinder {
   /** Forgets the search state for `kind` (after a placement, so the next search starts near the centre again). */
   public reset(kind: ObjectKind): void {
     this.searches.delete(kind);
+    this.mines.reset(kind);
   }
 
   /** The search state for `kind`, started at the centre when there is none. */

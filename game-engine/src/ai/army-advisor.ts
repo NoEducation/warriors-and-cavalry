@@ -57,7 +57,8 @@ export class ArmyAdvisor {
    * and arms for), at the Barracks with the shortest queue (lowest id on a tie), queues below
    * `COMBAT_CONFIG.queueLimit`; at most one per Barracks per think; none while that kind's wood or food is short. Never
    * below the wood kept for a hut (`woodReserve`) nor, once an attack group, the home guard and half the wanted army
-   * stand, below what `plan` saves up. The last `AI_CONFIG.answerRoom` places are not filled with Spearmen and Archers while `plan` is under way or
+   * stand, below what `plan` saves up; once the home guard stands, nor below `mineWood`, the wood for a mine of the
+   * opening. The last `AI_CONFIG.answerRoom` places are not filled with Spearmen and Archers while `plan` is under way or
    * a kind it would raise next waits for its arms. Reads the training queues of the slot's own Barracks only. Call once per think,
    * after the builder spent its share.
    */
@@ -67,6 +68,7 @@ export class ArmyAdvisor {
     economy: EconomyView,
     profile: LevelProfile,
     plan: AnswerPlan | null = null,
+    mineWood = 0,
   ): readonly WorldCommand[] {
     const queues: BarracksQueue[] = [];
     const counts = new Map<UnitKind, number>();
@@ -109,7 +111,7 @@ export class ArmyAdvisor {
       const kept = (r: ResourceKind): number => {
         const saved = size * 2 >= cap && size >= force ? savings[r] : 0;
         if (r !== wood) return saved;
-        return Math.max(hutReserve, saved, expanding && ready ? OBJECT_KINDS[ObjectKind.Barracks].cost[wood] : 0);
+        return Math.max(hutReserve, saved, size >= profile.homeGuard ? mineWood : 0, expanding && ready ? OBJECT_KINDS[ObjectKind.Barracks].cost[wood] : 0);
       };
       if (!RESOURCE_KINDS.every((r) => left(r) >= cost[r] + (cost[r] > 0 ? kept(r) : 0))) break;
       for (const r of RESOURCE_KINDS) spent[r]! += cost[r];
