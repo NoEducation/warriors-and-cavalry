@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { hash2 } from '../sim/rng';
+import type { CastleFalls } from './castle-fall/castle-falls';
 import { FigureShadows } from './figure-shadows';
 import { FigureView } from './figure-view';
+import { groundAt } from './ground-height-at';
 import { crewOf, SiegeCrew } from './siege-crew';
 import { SiegeLayer } from './siege-layer';
 import { isRanged, isSiege, UnitKind } from '../sim/unit-kind';
@@ -50,8 +52,8 @@ export class UnitLayer implements WorldLayer {
   private readonly fall = new THREE.Quaternion();
   private readonly upright = new THREE.Quaternion();
 
-  /** Draws the figures `view` sees; without one, all of them in full detail. */
-  public constructor(private readonly view = new FigureView()) {}
+  /** Draws the figures `view` sees; without one, all of them in full detail. Bodies come down with the castles of `falls`. */
+  public constructor(private readonly view = new FigureView(), private readonly falls: CastleFalls | null = null) {}
 
   /**
    * Places every unit of `world` (reading it only) one tick behind the simulation, `tickFraction` of the way between
@@ -78,7 +80,7 @@ export class UnitLayer implements WorldLayer {
     this.meshes.begin(this.view.detailed);
     this.shadows.begin(count);
     const time = (world.tickCount + tickFraction) / TICKS_PER_SECOND;
-    for (const body of this.corpses.bodies()) this.drawBody(body, world.tickCount + tickFraction);
+    for (const body of this.corpses.bodies()) this.drawBody(world, body, world.tickCount + tickFraction);
     for (const unit of world.units()) this.draw(world, unit, tickFraction, time);
     this.meshes.end();
     this.shadows.end();
@@ -158,13 +160,16 @@ export class UnitLayer implements WorldLayer {
   }
 
   /** Draws `body` lying on its back where it fell, sunk as far as it has at world time `time` (in ticks). */
-  private drawBody(body: Fallen, time: number): void {
+  private drawBody(world: World, body: Fallen, time: number): void {
     if (!this.view.sees(body.position)) return;
     peasantPose({ activity: 'idle', distance: 0, time: 0, phase: 0 }, this.pose);
     this.pose.leftYaw = this.pose.rightYaw = this.pose.grip = 0;
     this.pose.shot = 'ready';
     this.pose.string = 1;
     this.position.copy(body.position);
+    // Up on a tower or wall of a castle that burns down, it comes down with it.
+    const down = this.falls?.collapsedAt(Math.floor(this.position.x), Math.floor(this.position.z)) ?? 0;
+    if (down > 0) this.position.y += (groundAt(world.map, this.position.x, this.position.z) - this.position.y) * down;
     this.position.y += CORPSE_CONFIG.lift - this.corpses.sunk(body, time);
     this.upright.setFromAxisAngle(UP, body.heading);
     this.turn.copy(this.upright).multiply(this.fall.setFromAxisAngle(ACROSS, -Math.PI / 2));

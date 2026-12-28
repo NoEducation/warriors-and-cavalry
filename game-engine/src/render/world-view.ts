@@ -6,6 +6,8 @@ import type { World } from '../sim/world';
 import { ArrowFlights } from './arrow-flights';
 import { BuildingLayer } from './building-layer';
 import { BuildingMeshFactory } from './building-mesh-factory';
+import { CastleFalls } from './castle-fall/castle-falls';
+import { CastleFireLayer } from './castle-fall/castle-fire-layer';
 import { DepositRocks } from './deposit-rocks';
 import { disposeObject } from './dispose-object';
 import { FarmCrops } from './farm-crops';
@@ -31,6 +33,9 @@ import { UnitLayer } from './unit-layer';
 import { WaterLayer } from './water-layer';
 import type { WorldLayer } from './world-layer';
 
+/** Longest frame step the fires burn on by at the match's end, in seconds, so a stalled tab does not jump them. */
+const MAX_END_STEP = 0.1;
+
 export class WorldView {
   public readonly scene = new THREE.Scene();
   /** The light of the shown world's burning torches, for the pass that lights the picture (see `FogOfWarPass`). */
@@ -48,6 +53,10 @@ export class WorldView {
   private readonly eye = new THREE.Vector3();
   private readonly feet = new THREE.Vector3();
   private fadedAt = 0;
+  /** The castles that fell in the shown world and burn. */
+  private falls: CastleFalls | null = null;
+  /** The clock of the match's end, when no ticks move the fires on. */
+  private readonly endClock = new THREE.Clock(false);
 
   /** Creates the scene with background, fog and lights; no world is shown until `showWorld`. */
   public constructor() {
@@ -76,6 +85,7 @@ export class WorldView {
     this.scene.add(this.terrainChunks);
     this.grass = new GrassLayer(world);
     this.trees = new TreeLayer(world);
+    const falls = (this.falls = new CastleFalls(world));
     this.layers.push(
       this.grass,
       new WaterLayer(map),
@@ -84,8 +94,9 @@ export class WorldView {
       new StumpLayer(world),
       new DepositRocks(world),
       new HomeAreaLayer(world),
-      new BuildingLayer(world, this.buildingFactory, sight),
+      new BuildingLayer(world, this.buildingFactory, sight, falls),
       new TorchLayer(world, this.buildingFactory, this.torchLights, sight),
+      new CastleFireLayer(falls, this.torchLights, sight), // after the torches, which start the lights of each frame anew
       new ProductionLabels(world),
       new FarmCrops(world, sight),
       new MillSails(world, sight),
@@ -94,7 +105,7 @@ export class WorldView {
       new MountainMist(map),
       new BirdFlocks(world),
     );
-    this.unitLayer = new UnitLayer(this.figureView);
+    this.unitLayer = new UnitLayer(this.figureView, falls);
     this.layers.push(this.unitLayer, new ArrowFlights(sight), new HealthBars(this.unitLayer, sight));
     for (const layer of this.layers) this.scene.add(layer.object);
   }
@@ -115,14 +126,19 @@ export class WorldView {
    * to `showWorld`, `tickFraction` of a tick past the last simulation tick. Call once per frame, after ticking.
    */
   public update(world: World, tickFraction: number): void {
+    this.falls?.update(world, tickFraction);
     for (const layer of this.layers) layer.update(world, tickFraction);
     this.clearView(world, tickFraction);
   }
 
   /** Animate only the presentation. Gameplay, combat and production stay frozen. */
   public finale(world: World, seconds: number, keep?: { x: number; z: number }): void {
+    if (!this.endClock.running) this.endClock.start();
+    this.falls?.linger(Math.min(MAX_END_STEP, this.endClock.getDelta()));
+    this.falls?.update(world, 1);
     const won = world.outcome.winners.includes(world.homeSlot);
-    if (keep && !won && !(world.isWar && world.outcome.phase === 'ended' && world.outcome.winners.length === 0)) {
+    // A castle that fell in a war burns on its own, all of it.
+    if (keep && !won && !this.falls?.hasFallen(world.homeSlot) && !(world.isWar && world.outcome.phase === 'ended' && world.outcome.winners.length === 0)) {
       if (!this.effects.object.parent) this.scene.add(this.effects.object);
       this.effects.burn(world, keep.x, keep.z, seconds);
     }
@@ -175,6 +191,9 @@ export class WorldView {
       this.scene.remove(layer.object);
       layer.dispose();
     }
+    this.falls?.dispose();
+    this.falls = null;
+    this.endClock.stop();
     this.terrainChunks = null;
     this.layers.length = 0;
     this.unitLayer = null;
