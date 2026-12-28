@@ -25,6 +25,8 @@ export const failures: Messages['failures'] = {
     AlreadyResearched: 'już opracowano',
     ResearchBusy: 'trwają prace nad inną technologią',
     NeedsTechnology: 'najpierw potrzebna jest wcześniejsza technologia',
+    AlreadyQueued: 'jest już w kolejce',
+    NotQueued: 'nie ma jej już w kolejce',
     NotResearched: 'najpierw opracuj jego technologię',
     CannotUpgradeKeep: 'tej twierdzy nie da się już ulepszyć',
     NotBuildable: 'tu nie można budować',

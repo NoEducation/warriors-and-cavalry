@@ -27,16 +27,17 @@ export class TechnologyButton {
 
   /** Shows how `research` stands; null (no realm of the player's own) hides the button. Cheap; call every frame. */
   public update(research: ResearchView | null): void {
-    const news = research ? `${research.current} ${researchPercent(research)} ${awaitsKeep(research)}` : '';
+    const news = research ? `${research.current} ${researchPercent(research)} ${awaitsKeep(research)} ${research.queue[0]} ${research.open}` : '';
     if (news === this.shown) return;
     this.shown = news;
     this.button.element.hidden = research === null;
     if (!research) return;
-    const { current } = research;
+    const { current, open, queue: [next] } = research;
     const [percent, waiting] = [researchPercent(research), awaitsKeep(research)];
     this.button.setBadge((m) => current === null ? KEY : m.technology.percent(percent));
     this.button.setHint((m) => {
       if (current !== null) return m.technology.underwayWith(m.technology.names[current], percent);
+      if (next !== undefined) return open ? m.technology.waitsForResources(m.technology.names[next]) : m.technology.paused;
       return waiting ? m.technology.needsKeep : m.actions.technologyHint;
     });
   }

@@ -1,4 +1,4 @@
-// Research over all realms: the `research` command, and applying each finished technology to the world.
+// Research over all realms: the research commands, starting what is queued, and applying each finished technology to the world.
 import type { Army } from './army';
 import type { ObjectLifecycle } from './object-lifecycle';
 import type { Owner } from './owner';
@@ -26,11 +26,33 @@ export class Researches {
     return { ok: true, technology };
   }
 
-  /** One tick of every realm's research in slot order; a finished technology improves what stands at once. */
+  /** Lines `technology` up for `slot`; it is paid for when it starts. Call for a `queueResearch` command. */
+  public enqueue(technology: Technology, slot: Owner): ResearchSuccess | CommandFailure {
+    const realm = this.realms.of(slot);
+    if (!realm) return { ok: false, reason: 'UnknownCommand' };
+    const reason = realm.research.queueFailure(technology);
+    if (reason) return { ok: false, reason };
+    realm.research.enqueue(technology);
+    return { ok: true, technology };
+  }
+
+  /** Takes `technology`, and what needs it, out of `slot`'s queue. Call for an `unqueueResearch` command. */
+  public cancel(technology: Technology, slot: Owner): ResearchSuccess | CommandFailure {
+    const realm = this.realms.of(slot);
+    if (!realm) return { ok: false, reason: 'UnknownCommand' };
+    return realm.research.cancel(technology) ? { ok: true, technology } : { ok: false, reason: 'NotQueued' };
+  }
+
+  /**
+   * One tick of every realm's research in slot order; a finished technology improves what stands at once, and the next
+   * queued one starts in the same tick if the stores can pay for it. Otherwise it waits, and those behind it too.
+   */
   public tick(): void {
     for (const realm of this.realms.all()) {
       const done = realm.research.tick();
       if (done !== null) this.improve(realm, done);
+      const { next } = realm.research;
+      if (next !== null && realm.economy.spend(TECHNOLOGIES[next].cost)) realm.research.start(next);
     }
   }
 

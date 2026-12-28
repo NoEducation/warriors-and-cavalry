@@ -42,15 +42,15 @@ export class TechnologyNode {
     button.addEventListener('click', onSelect);
   }
 
-  /** Shows where the technology stands, `percent` done when it is the current one, and whether it is selected. */
-  public update(state: TechnologyState, percent: number, selected: boolean): void {
+  /** Shows where the technology stands, `percent` done when it is the current one, its `place` in the queue (0 for none), and whether it is selected. */
+  public update(state: TechnologyState, percent: number, place: number, selected: boolean): void {
     if (this.progress.value !== percent) this.progress.value = percent;
-    const shown = `${state} ${selected}`;
+    const shown = `${state} ${place} ${selected}`;
     if (shown === this.shown) return;
     this.shown = shown;
     this.button.className = `node ${state}`;
     this.button.setAttribute('aria-pressed', String(selected));
     this.progress.hidden = state !== 'current';
-    this.texts.bind(this.state, (m) => m.technology.states[state]);
+    this.texts.bind(this.state, (m) => (place > 0 ? m.technology.queue.place(place) : m.technology.states[state]));
   }
 }

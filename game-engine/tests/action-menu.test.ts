@@ -42,9 +42,11 @@ describe('ActionMenu', () => {
     world.apply({ type: 'upgradeKeep', objectId: world.objectAt(22, 22)!.id });
     menu.update(null, world.researchOf(0));
     expect(tree.attributes['aria-label']).toBe('Technology tree (U) · Research improvements for your realm');
-    menu.update(null, { open: true, current: Technology.SharpAxes, progress: 150, finished: [], canBuild: () => true } as unknown as ResearchView);
+    menu.update(null, { open: true, current: Technology.SharpAxes, progress: 150, finished: [], queue: [], canBuild: () => true } as unknown as ResearchView);
     expect(tree.attributes['aria-label']).toBe('Technology tree (U) · Sharp axes · 50%');
     expect(made.some((e) => e.className === 'badge' && e.textContent === '50%')).toBe(true);
+    menu.update(null, { open: true, current: null, progress: 0, finished: [], queue: [Technology.SharpAxes], canBuild: () => true } as unknown as ResearchView);
+    expect(tree.attributes['aria-label']).toBe('Technology tree (U) · Sharp axes waits for resources');
   });
 
   it('shows which of Demolish and the army summary is on, and locks Demolish once the game is lost', () => {

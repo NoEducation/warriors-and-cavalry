@@ -91,7 +91,7 @@ export const technology = {
   paths: { economy: 'Economy', war: 'War', army: 'Army', defence: 'Defence' },
   names,
   about,
-  states: { finished: 'Researched', current: 'Under way', available: 'Available', locked: 'Locked' },
+  states: { finished: 'Researched', current: 'Under way', available: 'Available', queued: 'In the queue', plannable: 'Can be queued', locked: 'Locked' },
   progress: 'Research progress',
   cost: 'Cost',
   time: (seconds: number): string => `Takes ${seconds} s`,
@@ -99,6 +99,18 @@ export const technology = {
   needs: (name: string): string => `Needs: ${name}`,
   effects: 'Effect',
   start: 'Research',
+  addToQueue: 'Add to the queue',
+  removeFromQueue: 'Remove from the queue',
+  /** The strip with the technologies lined up to start by themselves. */
+  queue: {
+    title: 'Research queue',
+    empty: 'Line up technologies: each starts by itself and is paid for when it starts.',
+    /** `why` says what is short: `not enough wood`. */
+    waits: (name: string, why: string): string => `${name} waits: ${why}`,
+    place: (place: number): string => `In the queue: ${place}`,
+    freePlace: 'Free place in the queue',
+    payLater: 'You pay for it when its turn comes',
+  },
   underway: (percent: number): string => `Under way: ${percent}%`,
   /** A line of the effect list: what changes, from `before` to `after`. */
   change: (what: string, before: string, after: string): string => `${what}: ${before} → ${after}`,
@@ -129,5 +141,8 @@ export const technology = {
   needsKeep: 'Upgrade your keep to start research',
   unlocked: 'The technology tree is open: choose it in the bottom-right corner or press U',
   finished: (name: string): string => `Research finished: ${name}`,
+  finishedNext: (name: string, next: string): string => `Research finished: ${name}. Next: ${next}`,
+  /** In the tooltip of the action menu's button: the next one cannot be paid for yet. */
+  waitsForResources: (name: string): string => `${name} waits for resources`,
   lockedUnit: (name: string): string => `Needs the technology: ${name}`,
 };
