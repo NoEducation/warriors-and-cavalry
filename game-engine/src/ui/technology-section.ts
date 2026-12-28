@@ -63,7 +63,7 @@ export class TechnologySection {
     for (const [technology, node] of this.nodes) {
       const state = technologyState(research, technology);
       if (state === 'finished') finished++;
-      node.update(state, state === 'current' ? researchPercent(research) : 0, technology === selected);
+      node.update(state, state === 'current' ? researchPercent(research) : 0, research.queue.indexOf(technology) + 1, technology === selected);
     }
     const count = `${finished}/${this.nodes.size}`;
     if (this.count.textContent !== count) this.count.textContent = count;

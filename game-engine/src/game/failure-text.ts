@@ -49,6 +49,8 @@ export function commandFailureText(world: World, command: WorldCommand, reason: 
       return cannotBuild(buildFailureText(world, command.kind, reason));
     case 'demolish':
       return cannotDemolish(demolishFailureText(reason));
+    case 'queueResearch':
+    case 'unqueueResearch':
     case 'research': {
       const missing = reason === 'NotEnoughResources' ? world.economy.missing(TECHNOLOGIES[command.technology].cost) : null;
       return (m) => m.failures.cannotResearch(missing === null ? m.failures.reasons[reason] : m.failures.notEnough[missing]);

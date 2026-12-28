@@ -1,10 +1,10 @@
-// The technology tree's wiring: opening it from the action menu or with U, starting research, and telling the player
+// The technology tree's wiring: opening it from the action menu or with U, starting and queueing research, and telling the player
 // when some is finished.
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 import type { ResearchView } from '../sim/research';
-import type { Technology } from '../sim/technology';
 import type { World } from '../sim/world';
+import type { ResearchCommand } from '../sim/world-command';
 import { TechnologyDialog } from '../ui/technology-dialog';
 import type { CommandSender } from './command-sender';
 import { commandFailureText } from './failure-text';
@@ -29,7 +29,7 @@ export class TechnologyInput {
     private readonly send: CommandSender,
     texts: TextScope,
   ) {
-    this.dialog = new TechnologyDialog(parent, texts, (technology) => this.start(technology));
+    this.dialog = new TechnologyDialog(parent, texts, (command) => this.act(command));
     keys.addEventListener('keydown', this.onKeyDown);
   }
 
@@ -56,18 +56,18 @@ export class TechnologyInput {
       this.finished = research.finished.length;
       this.wasOpen = research.open;
     }
-    if (research.open && !this.wasOpen && this.finished === 0 && research.current === null) this.onMessage((m) => m.technology.unlocked);
+    if (research.open && !this.wasOpen && this.finished === 0 && research.current === null && research.queue.length === 0) this.onMessage((m) => m.technology.unlocked);
     this.wasOpen = research.open;
     for (; this.finished < research.finished.length; this.finished++) {
       const done = research.finished[this.finished];
-      this.onMessage((m) => m.technology.finished(m.technology.names[done]));
+      const next = research.current ?? research.queue[0];
+      this.onMessage((m) => (next === undefined ? m.technology.finished(m.technology.names[done]) : m.technology.finishedNext(m.technology.names[done], m.technology.names[next])));
     }
     if (this.dialog.open) this.dialog.update(research, world.economy);
   }
 
-  private start(technology: Technology): void {
+  private act(command: ResearchCommand): void {
     const world = this.currentWorld();
-    const command = { type: 'research', technology } as const;
     const result = this.send(world, command);
     if (!result.ok) this.onMessage(commandFailureText(world, command, result.reason));
   }

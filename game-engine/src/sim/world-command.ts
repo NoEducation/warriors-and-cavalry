@@ -46,6 +46,9 @@ export type WorldCommand = typeof WorldCommandSchema.Type;
 /** Commands that add or remove a recruit at a Barracks. */
 export type TrainingCommand = Extract<WorldCommand, { type: 'trainUnit' | 'cancelTraining' }>;
 
+/** The commands that start a technology, line it up or take it out of the queue. */
+export type ResearchCommand = Extract<WorldCommand, { type: 'research' | 'queueResearch' | 'unqueueResearch' }>;
+
 /** The commands that give player soldiers an order. */
 export type OrderCommand = Extract<WorldCommand, { type: 'orderMove' | 'orderAttack' }>;
 
@@ -64,7 +67,7 @@ export interface OrderSuccess {
   readonly ordered: number;
 }
 
-/** A successful `research`: `technology` is paid for and under way. */
+/** A successful `research` (`technology` is paid for and under way), `queueResearch` (lined up) or `unqueueResearch` (taken out). */
 export interface ResearchSuccess {
   readonly ok: true;
   readonly technology: Technology;

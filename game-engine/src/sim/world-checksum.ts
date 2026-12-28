@@ -75,12 +75,13 @@ export function feedCaptures(hash: number, holds: Iterable<CaptureHold>): number
   return hash;
 }
 
-/** Feeds, for each slot with any research (so worlds without it hash as before), the slot, its finished technologies, the current one (0 for none) and its progress. */
+/** Feeds, for each slot with any research (so worlds without it hash as before), the slot, its finished technologies, the current one (0 for none) and its progress, then, if any are queued, their count and each of them. */
 export function feedResearch(hash: number, world: World): number {
   for (const slot of world.players) {
-    const { finished, current, progress } = world.researchOf(slot)!;
-    if (finished.length === 0 && current === null) continue;
+    const { finished, current, progress, queue } = world.researchOf(slot)!;
+    if (finished.length === 0 && current === null && queue.length === 0) continue;
     for (const value of [slot, finished.length, ...finished, current ?? 0, progress]) hash = feedInt32(hash, value);
+    if (queue.length > 0) for (const value of [queue.length, ...queue]) hash = feedInt32(hash, value);
   }
   return hash;
 }

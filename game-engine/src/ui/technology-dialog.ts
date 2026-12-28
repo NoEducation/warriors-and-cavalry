@@ -1,11 +1,13 @@
-// The technology tree in a modal dialog: a tab for each path with its technologies, and the details of the selected one. The game goes on behind it; the browser keeps the keyboard inside.
+// The technology tree in a modal dialog: a tab for each path with its technologies, the details of the selected one, and the research queue. The game goes on behind it; the browser keeps the keyboard inside.
 import type { TextScope } from '../i18n/text-scope';
 import type { EconomyView } from '../sim/economy';
 import type { ResearchView } from '../sim/research';
 import { RESOURCE_KINDS, type ResourceKind } from '../sim/resource-kind';
 import { TECHNOLOGIES, TECHNOLOGY_LIST, TECHNOLOGY_PATHS, type Technology } from '../sim/technology';
+import type { ResearchCommand } from '../sim/world-command';
 import { iconSvg, RESOURCE_ICONS } from './icons';
 import { TechnologyDetail } from './technology-detail';
+import { TechnologyQueue } from './technology-queue';
 import { TechnologySection } from './technology-section';
 import { awaitsKeep, technologyState } from './technology-text';
 
@@ -16,10 +18,11 @@ export class TechnologyDialog {
   private readonly stores = new Map<ResourceKind, HTMLSpanElement>();
   private readonly notice: HTMLParagraphElement;
   private readonly detail: TechnologyDetail;
+  private readonly queue: TechnologyQueue;
   private selected: Technology = TECHNOLOGY_LIST[0];
 
-  /** Builds the closed dialog inside `parent`, words bound in `texts`; `onStart` runs to research a technology. */
-  public constructor(parent: HTMLElement, texts: TextScope, onStart: (technology: Technology) => void) {
+  /** Builds the closed dialog inside `parent`, words bound in `texts`; `onAct` runs to research a technology, queue it or take it out of the queue. */
+  public constructor(parent: HTMLElement, texts: TextScope, onAct: (command: ResearchCommand) => void) {
     const dialog = (this.dialog = parent.appendChild(document.createElement('dialog')));
     dialog.className = 'panel technology-dialog';
     dialog.setAttribute('aria-labelledby', 'technology-title');
@@ -39,7 +42,8 @@ export class TechnologyDialog {
     this.sections = TECHNOLOGY_PATHS.map((path) => new TechnologySection(tabs, tree, texts, path, (technology) => (this.selected = technology)));
     for (const section of this.sections) section.tab.addEventListener('click', () => this.openSection(section));
     tabs.addEventListener('keydown', (event) => this.moveTab(event));
-    this.detail = new TechnologyDetail(body, texts, () => onStart(this.selected));
+    this.detail = new TechnologyDetail(body, texts, onAct);
+    this.queue = new TechnologyQueue(dialog, texts, (technology) => this.reveal(technology));
     if (!('closedBy' in (dialog as object))) dialog.addEventListener('click', (event) => this.closeOutside(event));
     // Keys stay in the dialog: they must not build, pan the camera or open the game menu behind it.
     dialog.addEventListener('keydown', (event) => {
@@ -60,8 +64,7 @@ export class TechnologyDialog {
     const next = TECHNOLOGY_LIST.find((id) => technologyState(research, id) === 'available');
     this.research = research;
     this.selected = research.current ?? next ?? this.selected;
-    const section = this.sections.find(({ path }) => path === TECHNOLOGIES[this.selected].path)!;
-    for (const each of this.sections) each.setOpen(each === section);
+    const section = this.reveal(this.selected);
     this.dialog.showModal();
     section.focus(this.selected);
   }
@@ -82,6 +85,7 @@ export class TechnologyDialog {
       if (store.textContent !== amount) store.textContent = amount;
     }
     this.detail.update(this.selected, research, economy);
+    this.queue.update(research, economy);
   }
 
   /** Closes on a click beside the dialog's box, for browsers without `closedby`. */
@@ -110,6 +114,14 @@ export class TechnologyDialog {
     close.textContent = '✕';
     texts.bindAttribute(close, 'aria-label', (m) => m.technology.close);
     close.addEventListener('click', () => this.close());
+  }
+
+  /** Selects `technology` and opens its path, which is returned. */
+  private reveal(technology: Technology): TechnologySection {
+    this.selected = technology;
+    const section = this.sections.find(({ path }) => path === TECHNOLOGIES[technology].path)!;
+    for (const each of this.sections) each.setOpen(each === section);
+    return section;
   }
 
   /** Shows `section` alone and the details of the technology it suggests. */

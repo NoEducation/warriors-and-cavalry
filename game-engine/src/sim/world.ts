@@ -496,6 +496,8 @@ export class World {
         return this.lifecycle.placeBuilding(command.kind, command.tx, command.ty, command.facing, slot);
       case 'upgradeKeep': return this.lifecycle.upgradeKeep(command.objectId, slot);
       case 'research': return this.researches.start(command.technology, slot);
+      case 'queueResearch': return this.researches.enqueue(command.technology, slot);
+      case 'unqueueResearch': return this.researches.cancel(command.technology, slot);
       case 'demolish': return this.lifecycle.demolish(command.objectId, slot);
       case 'repair': return this.repairs.repair(command.objectId, slot);
       case 'placeWallLine': return this.walls.build(command, slot);

@@ -16,16 +16,18 @@ import { POPULATION_CONFIG } from '../sim/population-config';
 import type { UnitKind, UnitKindInfo } from '../sim/unit-kind';
 import { unitStats } from '../sim/unit-levels';
 
-/** Where a technology stands: `available` means its needs are met, whether or not it can be paid now. */
-export type TechnologyState = 'finished' | 'current' | 'available' | 'locked';
+/** Where a technology stands: `available` means its needs are met, whether or not it can be paid now; `plannable` that they will be, once what is under way or queued is finished. */
+export type TechnologyState = 'finished' | 'current' | 'queued' | 'available' | 'plannable' | 'locked';
 
 /** Where `technology` stands in `research`. */
 export function technologyState(research: ResearchView, technology: Technology): TechnologyState {
   if (research.finished.includes(technology)) return 'finished';
   if (research.current === technology) return 'current';
+  if (research.queue.includes(technology)) return 'queued';
   if (awaitsKeep(research)) return 'locked';
   const { needs } = TECHNOLOGIES[technology];
-  return needs === null || research.finished.includes(needs) ? 'available' : 'locked';
+  if (needs === null || research.finished.includes(needs)) return 'available';
+  return needs === research.current || research.queue.includes(needs) ? 'plannable' : 'locked';
 }
 
 /** How far the current research is, 0 to 100; 0 without one. */
@@ -80,7 +82,7 @@ function percentLine(what: TextPick, before: number, after: number): TextPick {
 
 /** True when `research` waits for the first upgrade of a keep: the tree can only be read. */
 export function awaitsKeep(research: ResearchView): boolean {
-  return !research.open && research.current === null && research.finished.length === 0;
+  return !research.open && research.current === null && research.finished.length === 0 && research.queue.length === 0;
 }
 
 /** `Wall: 150 → 225`, a building's health up to `level`. */

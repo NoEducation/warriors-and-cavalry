@@ -92,6 +92,60 @@ describe('the technology tree dialog', () => {
     expect(node(Technology.Crossbows).className).toBe('node available');
   });
 
+  it('queues technologies behind the one under way, shows them in fixed places and says what comes next', () => {
+    upgradeKeep();
+    input.show();
+    input.update(world);
+    const places = withClass('place');
+    expect(places).toHaveLength(6);
+    expect(places.every((place) => place.disabled)).toBe(true);
+    click(node(Technology.BodkinArrows));
+    input.update(world);
+    click(start());
+    click(node(Technology.Longbows));
+    input.update(world);
+    expect(node(Technology.Longbows).className).toBe('node plannable');
+    expect(start()).toMatchObject({ disabled: false, textContent: EN.technology.addToQueue });
+    click(start());
+    input.update(world);
+    expect(world.researchOf(0)?.queue).toEqual([Technology.Longbows]);
+    expect(node(Technology.Longbows).className).toBe('node queued');
+    expect(start().textContent).toBe(EN.technology.removeFromQueue);
+    expect(places.map((place) => place.disabled)).toEqual([false, false, true, true, true, true]);
+    run(world, 300);
+    input.update(world);
+    expect(messages).toEqual(['Research finished: Bodkin arrows. Next: Longbows']);
+    expect(node(Technology.Longbows).className).toBe('node current');
+  });
+
+  it('takes a technology out of the queue, but not with the second click of a double click', () => {
+    upgradeKeep();
+    input.show();
+    input.update(world);
+    click(start());
+    click(node(Technology.CropRotation));
+    input.update(world);
+    click(start());
+    input.update(world);
+    start().dispatchEvent(Object.assign(new Event('click'), { detail: 2 }));
+    expect(world.researchOf(0)?.queue).toEqual([Technology.CropRotation]);
+    click(start());
+    expect(world.researchOf(0)?.queue).toEqual([]);
+  });
+
+  it('queues what cannot be paid yet and says what it waits for', () => {
+    upgradeKeep();
+    const economy = world.economy as Economy;
+    economy.spend({ ...TECHNOLOGIES[Technology.SharpAxes].cost, [RESOURCE_KINDS[0]]: economy.amount(RESOURCE_KINDS[0]) });
+    input.show();
+    input.update(world);
+    expect(start()).toMatchObject({ disabled: false, textContent: EN.technology.addToQueue });
+    click(start());
+    run(world, 5);
+    input.update(world);
+    expect(made.some((e) => e.textContent === 'Sharp axes waits: not enough wood')).toBe(true);
+  });
+
   it('gives every path its own section and opens one at a time', () => {
     upgradeKeep();
     input.show();

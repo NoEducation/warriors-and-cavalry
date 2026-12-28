@@ -30,6 +30,8 @@ export const failures = {
     AlreadyResearched: 'already researched',
     ResearchBusy: 'another technology is being researched',
     NeedsTechnology: 'an earlier technology is needed first',
+    AlreadyQueued: 'it is already in the queue',
+    NotQueued: 'it is no longer in the queue',
     NotResearched: 'research its technology first',
     CannotUpgradeKeep: 'this keep cannot be upgraded further',
     NotBuildable: 'not buildable',

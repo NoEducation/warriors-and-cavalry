@@ -24,6 +24,12 @@ const UpgradeKeep = Schema.Struct({ type: Schema.Literal('upgradeKeep'), objectI
 
 const Research = Schema.Struct({ type: Schema.Literal('research'), technology: Schema.Literals(TECHNOLOGY_LIST) });
 
+/** Lines a technology up to start by itself; it is paid for when it starts. */
+const QueueResearch = Schema.Struct({ type: Schema.Literal('queueResearch'), technology: Schema.Literals(TECHNOLOGY_LIST) });
+
+/** Takes a technology out of the queue, with the queued ones that need it. */
+const UnqueueResearch = Schema.Struct({ type: Schema.Literal('unqueueResearch'), technology: Schema.Literals(TECHNOLOGY_LIST) });
+
 const Demolish = Schema.Struct({ type: Schema.Literal('demolish'), objectId: Whole });
 
 const Repair = Schema.Struct({ type: Schema.Literal('repair'), objectId: Whole });
@@ -79,7 +85,7 @@ const SetStance = Schema.Struct({ type: Schema.Literal('setStance'), unitIds: Sc
 const Resign = Schema.Struct({ type: Schema.Literal('resign') });
 
 /** Every command that changes a World. */
-export const WorldCommandSchema = Schema.Union([PlaceBuilding, UpgradeKeep, Research, Demolish, Repair, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack, SetStance, Resign]);
+export const WorldCommandSchema = Schema.Union([PlaceBuilding, UpgradeKeep, Research, QueueResearch, UnqueueResearch, Demolish, Repair, PlaceWallLine, TrainUnit, CancelTraining, OrderMove, OrderAttack, SetStance, Resign]);
 
 /** A command and the player slot that issued it. */
 export const PlayerCommandSchema = Schema.Struct({ slot: Whole, command: WorldCommandSchema });
