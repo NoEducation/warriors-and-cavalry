@@ -15,6 +15,8 @@ export const KEEP_CONFIG = Object.freeze({
   gothicCost: resources(200, 250, 0, 60),
   /** Hit points the gothic keep has on top of what research gives every keep. */
   gothicHitPoints: 600,
+  /** Storage a keep gains with each level, that is with each keep technology. */
+  levelStorage: resources(150, 150, 200, 100, 20, 20),
   base: Object.freeze({
     soldiers: 100,
     buildings: BUILDING_LIMITS,

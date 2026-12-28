@@ -73,7 +73,7 @@ describe('OBJECT_KINDS', () => {
     const { Quarry: quarry, IronOre: ore } = TileType;
     expect(rows).toEqual([
       [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, false, 0, null],
-      [[50, 40, 0, 0, 0, 0], [150, 150, 200, 100, 20, 20], false, null, false, 4, null],
+      [[50, 40, 0, 0, 0, 0], [300, 300, 400, 200, 40, 40], false, null, false, 4, null],
       [[15, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, false, 4, null],
       [[20, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, null, false, 0, { resource: wood, cycleTicks: 100, yield: 2 }],
       [[30, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], false, quarry, false, 0, { resource: stone, cycleTicks: 150, yield: 4 }],
@@ -365,9 +365,9 @@ describe('World costs and storage', () => {
     const world = new World(flatMap());
     const placed = place(world, ObjectKind.Keep, 1, 1);
     if (!placed.ok) throw new Error('placement failed');
-    expect(capacities(world)).toEqual([250, 250, 300, 150, 30, 30]);
+    expect(capacities(world)).toEqual([500, 500, 600, 300, 60, 60]);
     world.apply({ type: 'demolish', objectId: placed.object.id });
-    expect(capacities(world)).toEqual([100, 100, 100, 50, 10, 10]);
+    expect(capacities(world)).toEqual([200, 200, 200, 100, 20, 20]);
   });
 
   it('loses the excess when a full Keep is demolished', () => {
@@ -375,10 +375,10 @@ describe('World costs and storage', () => {
     const world = new World(flatMap(), economy);
     const placed = place(world, ObjectKind.Keep, 1, 1);
     if (!placed.ok) throw new Error('placement failed');
-    economy.add(ResourceKind.Wood, 150);
-    expect(world.economy.amount(ResourceKind.Wood)).toBe(200);
+    economy.add(ResourceKind.Wood, 300);
+    expect(world.economy.amount(ResourceKind.Wood)).toBe(350);
     world.apply({ type: 'demolish', objectId: placed.object.id });
-    expect(world.economy.amount(ResourceKind.Wood)).toBe(100);
+    expect(world.economy.amount(ResourceKind.Wood)).toBe(200);
   });
 });
 

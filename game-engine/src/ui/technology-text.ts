@@ -1,5 +1,6 @@
 // Player-facing text for the technology tree: what a technology changes, in numbers, and where it stands. No DOM.
 import type { Messages, TextPick } from '../i18n/messages';
+import { moreStorage, type StorageForm } from '../sim/building-storage';
 import { COMBAT_CONFIG } from '../sim/combat-config';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { KEEP_CONFIG } from '../sim/keep-config';
@@ -9,6 +10,7 @@ import { ARMY_SKILL_PERCENT } from '../sim/army-skills';
 import { blowPercent, hitPointsAt } from '../sim/structure-levels';
 import { productionAt } from '../sim/production-levels';
 import type { ResearchView } from '../sim/research';
+import { RESOURCE_KINDS } from '../sim/resource-kind';
 import { TECHNOLOGIES, type Technology } from '../sim/technology';
 import { isTower, towerRoom } from '../sim/tower-kind';
 import { trainingPercent } from '../sim/training';
@@ -67,12 +69,20 @@ function matchupLines(kind: UnitKind): TextPick[] {
   return [(m) => m.technology.fact(m.panel.strongAgainst, strong(m)), (m) => m.technology.fact(m.panel.weakAgainst, weak(m))];
 }
 
-/** What a building of `kind` gains at `level`: its income, its training time, or its strength. */
+/** What a building of `kind` gains at `level`: its income, its training time, or its strength, and for a keep its storage. */
 function buildingChanges(kind: ObjectKind, level: number): TextPick[] {
   if (productionAt(kind)) return [incomeLine(kind, level)];
   if (kind === ObjectKind.Barracks) return [percentLine((m) => m.technology.trainingTime, trainingPercent(level - 1), trainingPercent(level))];
   const [before, after] = [blowPercent(kind, level - 1), blowPercent(kind, level)];
-  return before === after ? [strengthLine(kind, level)] : [percentLine((m) => m.technology.blow, before, after)];
+  const strength = before === after ? strengthLine(kind, level) : percentLine((m) => m.technology.blow, before, after);
+  return kind === ObjectKind.Keep ? [strength, storageLine({ kind, level: level - 1 }, { kind, level })] : [strength];
+}
+
+/** `More storage: +150 wood, +150 stone`: what a building gains from one form to the next. */
+function storageLine(before: StorageForm, after: StorageForm): TextPick {
+  const more = moreStorage(before, after);
+  const gains = RESOURCE_KINDS.filter((kind) => more[kind] > 0);
+  return (m) => m.technology.fact(m.technology.moreStorage, gains.map((kind) => `+${more[kind]} ${m.build.amounts[kind]}`).join(', '));
 }
 
 /** `Every soldier, health: 100% → 115%`. */
@@ -101,13 +111,14 @@ function buildingLines(kind: ObjectKind): TextPick[] {
   ];
 }
 
-/** What the gothic keep brings over an upgraded one: its health and its room for soldiers. */
+/** What the gothic keep brings over an upgraded one: its health, its room for soldiers and its storage. */
 function gothicLines(): TextPick[] {
   const { gothicHitPoints, upgraded, gothic } = KEEP_CONFIG;
   return [
     (m) => m.technology.newKeep,
     (m) => m.technology.fact(m.technology.healthOf(m.names.objects[ObjectKind.Keep]), `+${gothicHitPoints}`),
     (m) => m.technology.change(m.technology.soldierLimit, String(upgraded.soldiers), String(gothic.soldiers)),
+    storageLine({ kind: ObjectKind.Keep, upgraded: true }, { kind: ObjectKind.Keep, upgraded: true, gothic: true }),
   ];
 }
 

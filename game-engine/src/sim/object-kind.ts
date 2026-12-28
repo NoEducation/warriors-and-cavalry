@@ -51,7 +51,7 @@ export interface ObjectKindInfo {
   readonly buildable: boolean;
   /** Paid when placed; half (rounded down) comes back when demolished. */
   readonly cost: ResourceAmounts;
-  /** Added to the economy's capacity while the object stands. */
+  /** Added to the economy's capacity while the object stands; a Keep adds more as it is improved (`storageOf`). */
   readonly storage: ResourceAmounts;
   /** True when every footprint tile must be Grass (otherwise Grass or Sand). */
   readonly grassOnly: boolean;
@@ -99,7 +99,7 @@ export const OBJECT_KINDS: Record<ObjectKind, ObjectKindInfo> = deepFreeze({
   [ObjectKind.Keep]: {
     ...PLAIN,
     hitPoints: 600,
-    storage: resources(150, 150, 200, 100, 20, 20),
+    storage: resources(300, 300, 400, 200, 40, 40),
     width: 4,
     height: 4,
     buildable: true,

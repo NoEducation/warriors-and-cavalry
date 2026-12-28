@@ -1,6 +1,7 @@
 // Player-facing text for the building panel: health, what the building makes and who works there, housing, storage
 // and soldier room. No DOM.
 import type { TextPick } from '../i18n/messages';
+import { storageOf } from '../sim/building-storage';
 import type { SoldierSummary } from '../sim/army';
 import { TICKS_PER_SECOND } from '../sim/game-time';
 import { keepLimits } from '../sim/keep-config';
@@ -70,9 +71,10 @@ export function buildingInfoLines(view: BuildingInfoView): BuildingLine[] {
     text: (m) => m.panel.houses(info.housing, peasantCountText(population)),
     gauge: { type: 'capacity', value: population.count, max: population.housing },
   });
-  const stored = RESOURCE_KINDS.filter((k) => info.storage[k] > 0);
+  const storage = storageOf({ kind: view.kind, upgraded: (view.stage ?? 0) > 0, gothic: view.stage === 2, level: view.level });
+  const stored = RESOURCE_KINDS.filter((k) => storage[k] > 0);
   if (stored.length > 0) {
-    lines.push({ text: (m) => m.panel.stores(stored.map((k) => `${info.storage[k] * (1 + (view.stage ?? 0))} ${m.build.amounts[k]}`).join(', ')) });
+    lines.push({ text: (m) => m.panel.stores(stored.map((k) => `${storage[k]} ${m.build.amounts[k]}`).join(', ')) });
   }
   if (view.kind === ObjectKind.Keep) lines.push(...keepLines(view.stage ?? 0, view.gothicReady === true));
   return lines;

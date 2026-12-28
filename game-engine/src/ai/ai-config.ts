@@ -249,7 +249,7 @@ export const AI_CONFIG: Readonly<{
   hutMinTrees: 10,
   wallMargins: Object.freeze([2, 3, 4, 5, 6]),
   townMargins: Object.freeze([6, 7, 5, 4, 3, 2]),
-  townFillTenths: 6,
+  townFillTenths: 3,
   plotWaitTicks: 900,
   wallAttempts: 2,
   wallTreeTiles: 12,

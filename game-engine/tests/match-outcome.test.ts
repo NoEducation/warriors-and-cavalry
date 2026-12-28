@@ -99,9 +99,9 @@ describe('one keep each, and winning and losing', () => {
     b.apply({ type: 'demolish', objectId: keepOf(b) });
     a.apply({ type: 'demolish', objectId: keepOf(a, 92, 92) }, 1);
     expect(worldChecksum(a)).not.toBe(worldChecksum(b));
-    expect(worldChecksum(matchWorld(null))).toBe(1429622574);
+    expect(worldChecksum(matchWorld(null))).toBe(41126212);
     const raids = playingWorld();
     run(raids, 50);
-    expect(worldChecksum(raids)).toBe(1967014257);
+    expect(worldChecksum(raids)).toBe(356315339);
   });
 });

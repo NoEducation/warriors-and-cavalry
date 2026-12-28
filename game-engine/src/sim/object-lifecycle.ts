@@ -6,6 +6,7 @@ import { autoFacing, type Facing, isTurnable } from './facing';
 import { Footprint } from './footprint';
 import type { GameMap } from './game-map';
 import { blocksKeepDoor, keepDoorstep } from './keep-door';
+import { moreStorage, storageOf } from './building-storage';
 import { keepUpgradeCost } from './keep-config';
 import { keepStage } from './keep-stage';
 import type { Listeners } from './listeners';
@@ -99,7 +100,7 @@ export class ObjectLifecycle implements WallSite {
     const object: MapObject = Object.freeze(stage === 0 ? { ...keep, upgraded: true } : { ...keep, gothic: true });
     index.replace(object);
     structures.improved(object);
-    realm.economy.addCapacity(OBJECT_KINDS[keep.kind].storage);
+    realm.economy.addCapacity(moreStorage(keep, object));
     (stage === 0 ? realm.upgradedKeeps : realm.gothicKeeps).add(objectId);
     listeners.notify({ type: 'upgraded', object });
     return { ok: true, object };
@@ -142,6 +143,7 @@ export class ObjectLifecycle implements WallSite {
       const object: MapObject = Object.freeze({ ...old, level });
       index.replace(object);
       structures.improved(object);
+      realms.of(slot)?.economy.addCapacity(moreStorage(old, object));
       realms.of(slot)?.production.improved(object);
       army.buildingImproved(object);
       listeners.notify({ type: 'upgraded', object });
@@ -213,7 +215,7 @@ export class ObjectLifecycle implements WallSite {
     // `Realms.added`) -> army -> match (which may end the opening and let the raids start) -> stumps -> listeners
     // (who see the end state).
     index.insert(object);
-    realms.ownerOf(object)?.economy.addCapacity(OBJECT_KINDS[kind].storage);
+    realms.ownerOf(object)?.economy.addCapacity(storageOf(object));
     structures.added(object);
     realms.added(object);
     army.buildingAdded(object);
@@ -232,8 +234,7 @@ export class ObjectLifecycle implements WallSite {
     const info = OBJECT_KINDS[object.kind];
     const economy = realms.ownerOf(object)?.economy;
     index.remove(object);
-    economy?.removeCapacity(info.storage);
-    for (let stage = keepStage(object); stage > 0; stage--) economy?.removeCapacity(info.storage);
+    economy?.removeCapacity(storageOf(object));
     if (refund) economy?.refund(info.cost);
     structures.removed(object);
     realms.removed(object);

@@ -189,8 +189,8 @@ describe('the effect of a technology in words', () => {
   it('compares the whole army, the training time and the blows on the keep in percent', () => {
     expect(words(Technology.SteelShoulders)).toEqual(['Every soldier, health: 115% → 130%']);
     expect(words(Technology.DrillYard)).toEqual(['Training time at the Barracks: 100% → 75%']);
-    expect(words(Technology.KeepWalls)).toEqual(['Keep, health: 600 → 900']);
-    expect(words(Technology.IronboundKeep)).toEqual(['Damage the keep takes from a blow: 100% → 75%']);
+    expect(words(Technology.KeepWalls)).toEqual(['Keep, health: 600 → 900', 'More storage: +150 wood, +150 stone, +200 food, +100 iron, +20 swords, +20 armour']);
+    expect(words(Technology.IronboundKeep)).toEqual(['Damage the keep takes from a blow: 100% → 75%', 'More storage: +150 wood, +150 stone, +200 food, +100 iron, +20 swords, +20 armour']);
   });
 
   it('has something to say about every technology', () => {
