@@ -21,6 +21,7 @@ export const build: Messages['build'] = {
     gate: 'Brama',
     greatGate: 'Wielka brama',
     tower: 'Wieża',
+    roundTower: 'Okrągła wieża',
     stairs: 'Schody',
     siegeWorkshop: 'Warsztat oblężniczy',
     barracks: 'Koszary',

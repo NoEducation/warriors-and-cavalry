@@ -23,6 +23,7 @@ export const build = {
     gate: 'Gate',
     greatGate: 'Great gate',
     tower: 'Tower',
+    roundTower: 'Round tower',
     stairs: 'Stairs',
     siegeWorkshop: 'Siege Workshop',
     barracks: 'Barracks',

@@ -2,9 +2,10 @@
 import { ObjectKind } from '../sim/object-kind';
 import { WALK_WALLS } from '../sim/wall-kind';
 import type { World } from '../sim/world';
+import { isTower, TOWER_KINDS } from '../sim/tower-kind';
 
 /** The kinds a ring is built of. */
-const CASTLE_KINDS: readonly ObjectKind[] = [...WALK_WALLS, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower];
+const CASTLE_KINDS: readonly ObjectKind[] = [...WALK_WALLS, ObjectKind.Gate, ObjectKind.GreatGate, ...TOWER_KINDS];
 
 /** True when tile (tx, ty) holds a Wall, Gate or Tower of `slot`. */
 export function ownPiece(world: World, slot: number, tx: number, ty: number): boolean {
@@ -15,7 +16,7 @@ export function ownPiece(world: World, slot: number, tx: number, ty: number): bo
 /** True when a Tower of `slot` stands with its footprint corner at (tx, ty). */
 export function ownTowerAt(world: World, slot: number, tx: number, ty: number): boolean {
   const object = world.objectAt(tx, ty);
-  return object?.kind === ObjectKind.Tower && object.owner === slot && object.tx === tx && object.ty === ty;
+  return object !== undefined && isTower(object.kind) && object.owner === slot && object.tx === tx && object.ty === ty;
 }
 
 /** True when `slot` could place `kind` at (tx, ty) once no enemy is nearby: a passing soldier must not spoil a plan. */

@@ -10,6 +10,7 @@ const LEVELS: Partial<Record<ObjectKind, readonly number[]>> = Object.freeze({
   [ObjectKind.GreatWall]: Object.freeze([450, 600]),
   [ObjectKind.Gate]: Object.freeze([320]),
   [ObjectKind.Tower]: Object.freeze([550, 700]),
+  [ObjectKind.RoundTower]: Object.freeze([1100, 1400]),
   [ObjectKind.Keep]: Object.freeze([900, 1200, 1200]),
 });
 

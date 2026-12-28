@@ -8,6 +8,7 @@ import type { UnitView } from '../sim/unit-view';
 import type { WorldCommand } from '../sim/world-command';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
 import type { RealmSnapshot } from './realm-snapshot';
+import { isTower } from '../sim/tower-kind';
 
 /** Posts up to `AI_CONFIG.towerArchers` Archers on each manned Tower and replaces those lost; its state is plain data. */
 export class TowerWatch {
@@ -72,7 +73,7 @@ export class TowerWatch {
       const index = first.findIndex(({ tx, ty }) => tx === tower.tx && ty === tower.ty);
       return index < 0 ? first.length : index;
     };
-    const towers = snapshot.buildings.filter((b) => b.kind === ObjectKind.Tower);
+    const towers = snapshot.buildings.filter((b) => isTower(b.kind));
     const count = Math.max(AI_CONFIG.towersManned, Math.floor(snapshot.soldiers.length / AI_CONFIG.soldiersPerTower));
     return towers.sort((a, b) => rank(a) - rank(b) || a.id - b.id).slice(0, count);
   }

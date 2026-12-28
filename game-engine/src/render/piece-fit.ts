@@ -7,7 +7,9 @@ import { walkLift } from '../sim/stand-height';
 import { hasWallWalk, isWall } from '../sim/wall-kind';
 import type { World } from '../sim/world';
 import { FOOTPRINT_MARGIN } from './buildings/shape-parts';
+import { ROUND_TOWER_ARM_GAP } from './buildings/round-tower-shape';
 import { TOWER_WALL_GAP } from './buildings/tower-shape';
+import { isTower } from '../sim/tower-kind';
 
 /** One run of a thin wall from the middle of its tile: toward tile (`dx`, `dy`) beside it, and how far past the edge between them. */
 export interface WallArm {
@@ -72,11 +74,12 @@ function meets(kind: ObjectKind | undefined): boolean {
 
 /** True for walls, gates, towers and keeps. */
 function isMasonry(kind: ObjectKind | undefined): boolean {
-  return isWall(kind) || isGate(kind) || kind === ObjectKind.Tower || kind === ObjectKind.Keep;
+  return isWall(kind) || isGate(kind) || isTower(kind) || kind === ObjectKind.Keep;
 }
 
 /** How far past the tile's edge a thin wall goes to touch a building of `kind`, which may stand back from its own edge. */
 function reachTo(kind: ObjectKind): number {
   if (isWall(kind) || isGate(kind) || kind === ObjectKind.Stairs) return 0;
-  return kind === ObjectKind.Tower ? TOWER_WALL_GAP : FOOTPRINT_MARGIN + 0.05;
+  if (kind === ObjectKind.RoundTower) return ROUND_TOWER_ARM_GAP;
+  return isTower(kind) ? TOWER_WALL_GAP : FOOTPRINT_MARGIN + 0.05;
 }

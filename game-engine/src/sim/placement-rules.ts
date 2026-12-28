@@ -7,6 +7,7 @@ import { isCliff, SLOPE_CONFIG } from './terrain-slope';
 import { TileType } from './tiles';
 import { hasWallWalk } from './wall-kind';
 import type { PlacementCheck, PlacementFailure } from './world-command';
+import { isTower } from './tower-kind';
 
 /** How uneven the ground under a building may be. Frozen; tune by editing the values here. */
 export const PLACEMENT_CONFIG = Object.freeze({
@@ -56,9 +57,9 @@ function slopeAllows(map: GameMap, kind: ObjectKind, footprint: Footprint): bool
   const { tx, ty, width, height } = footprint;
   const c = PLACEMENT_CONFIG;
   let limit = Math.max(c.minSlopeLimit, c.slopePerTile * Math.max(width, height));
-  if (kind === ObjectKind.Tower || kind === ObjectKind.GreatGate) {
+  if (isTower(kind) || kind === ObjectKind.GreatGate) {
     for (const tile of footprint.tiles()) if (isCliff(map, tile.tx, tile.ty)) return false;
-    if (kind === ObjectKind.Tower) limit = c.towerRise;
+    if (isTower(kind)) limit = c.towerRise;
   } else if (OBJECT_KINDS[kind].rockAllowed && map.tileAt(tx, ty) === TileType.Rock) {
     return !isCliff(map, tx, ty);
   }
@@ -98,7 +99,7 @@ function allGround(map: GameMap, footprint: Footprint, ground: TileType): boolea
 function besideWall(footprint: Footprint, kindAt: (tx: number, ty: number) => ObjectKind | undefined): boolean {
   for (const tile of footprint.edgeNeighbours()) {
     const kind = kindAt(tile.tx, tile.ty);
-    if (hasWallWalk(kind) || kind === ObjectKind.Tower) return true;
+    if (hasWallWalk(kind) || isTower(kind)) return true;
   }
   return false;
 }

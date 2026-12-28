@@ -22,6 +22,7 @@ const names: Readonly<Record<Technology, string>> = {
   [Technology.DressedWalls]: 'Dressed stone',
   [Technology.SplayedTowers]: 'Tower buttresses',
   [Technology.IronboundTowers]: 'Ironbound towers',
+  [Technology.RoundTowers]: 'Round towers',
   [Technology.IronGates]: 'Iron gates',
   [Technology.GreatGatehouse]: 'Great gatehouse',
   [Technology.LightHorse]: 'Light horse',
@@ -63,6 +64,7 @@ const about: Readonly<Record<Technology, string>> = {
   [Technology.DressedWalls]: 'Bands of squared stone, held with iron, bind the rubble together.',
   [Technology.SplayedTowers]: 'Heavy buttresses brace every corner of the tower.',
   [Technology.IronboundTowers]: 'Iron bands grip the shaft, and spikes guard its battlements.',
+  [Technology.RoundTowers]: 'Lets you build round towers: no corner for a ram to break, and room on top for twice as many soldiers as on a square tower.',
   [Technology.IronGates]: 'Iron plates over the arch and a heavier portcullis.',
   [Technology.GreatGatehouse]: 'Lets you build a great gate: twice as wide and deep, with a turret at every corner.',
   [Technology.LightHorse]: 'Trains light cavalry: spearmen on swift horses, cheap to raise and far-sighted. Horses keep to the ground.',
@@ -115,6 +117,8 @@ export const technology = {
   /** What the gothic keep brings, once built from the keep's panel. */
   newKeep: 'New upgrade of the keep: Gothic keep',
   soldierLimit: 'Soldiers, at most',
+  /** A new tower: how many soldiers have a place on top, and how many on `other`, the square tower. */
+  soldiersOnTop: (room: number, other: string, otherRoom: number): string => `Soldiers on top: ${room} (${other}: ${otherRoom})`,
   /** What is compared for a stronger building: `Wall, health`. */
   healthOf: (building: string): string => `${building}, health`,
   /** What is compared for a technology of the whole army: `Every soldier, health`. */

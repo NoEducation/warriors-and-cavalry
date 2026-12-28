@@ -5,6 +5,8 @@ import { Footprint } from '../sim/footprint';
 import { isGate, OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import { WALK_WALLS } from '../sim/wall-kind';
 import type { World } from '../sim/world';
+import { isTower } from '../sim/tower-kind';
+import { ROUND_TOWER_WALL_GAP } from './buildings/round-tower-shape';
 import { TOWER_WALL_GAP } from './buildings/tower-shape';
 import type { WallJoins } from './buildings/castle-parts';
 
@@ -20,7 +22,7 @@ const SIDES: ReadonlyArray<readonly [Facing, number, number]> = [
 export const JOINING_KINDS: readonly ObjectKind[] = [...WALK_WALLS, ObjectKind.Gate, ObjectKind.GreatGate];
 
 /**
- * The joins of `object` in `world`: on every side whose neighbour is a Tower, the Tower's wall gap. A Gate joins only
+ * The joins of `object` in `world`: on every side whose neighbour is a tower, that tower's wall gap. A Gate joins only
  * on its pier sides, never across its opening (a north–south passage has its piers west and east). Empty for other
  * kinds. Call when a Wall or Gate mesh is made.
  */
@@ -31,7 +33,8 @@ export function wallJoins(world: World, object: MapObject): WallJoins {
   const own = [...Footprint.of(object.kind, object.tx, object.ty).tiles()];
   for (const [side, dx, dy] of SIDES) {
     if (isGate(object.kind) && !isPierSide(object.facing ?? 'east', side)) continue;
-    if (own.some((t) => world.objectAt(t.tx + dx * width, t.ty + dy * height)?.kind === ObjectKind.Tower)) joins[side] = TOWER_WALL_GAP;
+    const tower = own.map((t) => world.objectAt(t.tx + dx * width, t.ty + dy * height)?.kind).find(isTower);
+    if (tower !== undefined) joins[side] = tower === ObjectKind.RoundTower ? ROUND_TOWER_WALL_GAP : TOWER_WALL_GAP;
   }
   return joins;
 }

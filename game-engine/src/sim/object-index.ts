@@ -8,6 +8,7 @@ import { canCrossTerrain } from './terrain-slope';
 import type { TileCoord } from './tile-coord';
 import { hasWallWalk } from './wall-kind';
 import { isGroundLevel, WalkClass } from './walk-rules';
+import { isTower } from './tower-kind';
 
 export class ObjectIndex {
   /** Object id per tile (index ty*width+tx); 0 means free. */
@@ -79,7 +80,7 @@ export class ObjectIndex {
     const kind = object?.kind;
     if (kind === undefined || kind === ObjectKind.Tree || kind === ObjectKind.Stump) return WalkClass.Ground;
     if (kind === ObjectKind.Stairs || isGate(kind)) return WalkClass.Stairs;
-    if (kind === ObjectKind.Tower) return WalkClass.Lookout;
+    if (isTower(kind)) return WalkClass.Lookout;
     if (object?.kind === ObjectKind.Keep) return isKeepDoor(tx - object.tx, ty - object.ty) ? WalkClass.KeepDoor : WalkClass.KeepRoof;
     return hasWallWalk(kind) ? WalkClass.Top : WalkClass.Blocked;
   }

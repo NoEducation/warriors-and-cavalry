@@ -10,6 +10,7 @@ import type { WalkerView } from '../sim/walker';
 import { isLookoutClimb } from '../sim/walk-rules';
 import type { World } from '../sim/world';
 import { keepDoorAt, type KeepRoof, keepRoofAt } from './buildings/keep-shape';
+import { onRoundTower } from './round-tower-places';
 import { onRoof, walkHeight } from './walk-height';
 
 /** Parts of a climb step; frozen, tune by editing the source. */
@@ -22,7 +23,7 @@ export const CLIMB_LOOK = Object.freeze({
   doorSteps: 0.3,
 });
 
-/** The two ends of a step across a keep; reused, so a step allocates nothing. */
+/** The two ends of a step; reused, so a step allocates nothing. */
 const here = new THREE.Vector3();
 const there = new THREE.Vector3();
 
@@ -47,7 +48,10 @@ export function stepPosition(world: World, walker: WalkerView, out: THREE.Vector
   const from = walkHeight(world, tx, ty);
   const to = walkHeight(world, nextTx, nextTy);
   if (t > 0 && isLookoutClimb(world.walkClass(tx, ty), world.walkClass(nextTx, nextTy))) return climbPosition(tx, ty, nextTx, nextTy, t, from, to, out);
-  out.set(tx + 0.5 + (nextTx - tx) * t, from + (to - from) * t, ty + 0.5 + (nextTy - ty) * t);
+  // On a round tower it stands at a place of its own, elsewhere in the middle of its tile.
+  onRoundTower(world, walker.id, tx, ty, here.set(tx + 0.5, 0, ty + 0.5));
+  onRoundTower(world, walker.id, nextTx, nextTy, there.set(nextTx + 0.5, 0, nextTy + 0.5));
+  out.set(here.x + (there.x - here.x) * t, from + (to - from) * t, here.z + (there.z - here.z) * t);
   // Across a keep it walks between its places on the two tiles, inside the keep when they are on different roofs.
   if (fromKeep && object === next) {
     onRoof(world, tx, ty, here.set(tx + 0.5, 0, ty + 0.5));

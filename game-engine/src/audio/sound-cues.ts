@@ -11,9 +11,10 @@ import { AUDIO_CONFIG } from './audio-config';
 import { SoundCue } from './sound-cue';
 import type { GroundSpot, SoundEvent } from './sound-event';
 import { WorkerSounds } from './worker-sounds';
+import { TOWER_KINDS } from '../sim/tower-kind';
 
 /** Kinds that sound like stone and timber walls when they go up. */
-const STONEWORK: ReadonlySet<ObjectKind> = new Set<ObjectKind>([...WALL_KINDS, ObjectKind.Gate, ObjectKind.GreatGate, ObjectKind.Tower, ObjectKind.Stairs]);
+const STONEWORK: ReadonlySet<ObjectKind> = new Set<ObjectKind>([...WALL_KINDS, ObjectKind.Gate, ObjectKind.GreatGate, ...TOWER_KINDS, ObjectKind.Stairs]);
 
 interface ArrowSound {
   readonly tick: number;

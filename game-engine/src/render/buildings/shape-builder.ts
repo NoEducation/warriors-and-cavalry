@@ -39,11 +39,11 @@ export class ShapeBuilder {
     return this.add(boxGeometry(spec), color, base);
   }
 
-  /** Turns every part `draw` adds by `angle` about the upright line through the middle of tile (0, 0). Returns this builder. */
-  public turned(angle: number, draw: () => void): this {
+  /** Turns every part `draw` adds by `angle` about the upright line through (`middle`, `middle`), by default the middle of tile (0, 0). Returns this builder. */
+  public turned(angle: number, draw: () => void, middle = 0.5): this {
     const first = this.parts.length;
     draw();
-    for (const part of this.parts.slice(first)) part.translate(-0.5, 0, -0.5).rotateY(angle).translate(0.5, 0, 0.5);
+    for (const part of this.parts.slice(first)) part.translate(-middle, 0, -middle).rotateY(angle).translate(middle, 0, middle);
     return this;
   }
 

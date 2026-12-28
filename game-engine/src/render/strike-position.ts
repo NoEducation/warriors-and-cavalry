@@ -3,6 +3,7 @@ import type { StrikeAim } from '../sim/unit-view';
 import type { World } from '../sim/world';
 import { PEASANT_JOINTS } from './peasant-parts';
 import { BOW_YAW } from './shooting-pose';
+import { onRoundTower } from './round-tower-places';
 import { unitSpreadOffset } from './unit-render-config';
 import { onRoof, walkHeight } from './walk-height';
 
@@ -12,6 +13,7 @@ export function strikeTarget(world: World, aim: StrikeAim, out: THREE.Vector3): 
   out.set(tx + width / 2, walkHeight(world, tx, ty), ty + height / 2);
   if (unitId !== null) {
     onRoof(world, tx, ty, out);
+    onRoundTower(world, unitId, tx, ty, out);
     out.x += unitSpreadOffset(unitId, 0);
     out.z += unitSpreadOffset(unitId, 1);
   }
@@ -24,6 +26,7 @@ export function bowPosition(world: World, aim: StrikeAim, id: number, target: TH
   const j = PEASANT_JOINTS;
   const out = new THREE.Vector3(tx + 0.5, walkHeight(world, tx, ty) + j.shoulder, ty + 0.5);
   onRoof(world, tx, ty, out);
+  onRoundTower(world, id, tx, ty, out);
   out.x += unitSpreadOffset(id, 0);
   out.z += unitSpreadOffset(id, 1);
   const heading = Math.atan2(target.x - out.x, target.z - out.z);

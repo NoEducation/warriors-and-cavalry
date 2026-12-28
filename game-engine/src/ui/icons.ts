@@ -38,6 +38,7 @@ export type IconName =
   | 'gate'
   | 'greatGate'
   | 'tower'
+  | 'roundTower'
   | 'stairs'
   | 'barracks'
   | 'soldier'
