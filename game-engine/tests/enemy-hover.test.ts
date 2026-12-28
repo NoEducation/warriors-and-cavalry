@@ -111,7 +111,7 @@ describe('attack targets', () => {
     const sent = world.spawnUnit(0, UnitKind.Spearman, 2, 2).id;
     const guard = world.spawnUnit(0, UnitKind.Spearman, 25, 25).id;
     const far = world.spawnUnit(1, UnitKind.Knight, 16, 2).id;
-    const near = world.spawnUnit(1, UnitKind.Knight, 26, 25).id;
+    const near = world.spawnUnit(1, UnitKind.Spearman, 26, 25).id; // no Knight: it would fell the guard at once
     world.apply({ type: 'orderAttack', unitIds: [sent], targetUnitId: far });
     world.tick();
     const marked = (selected: number[]): (number | undefined)[] => attackedBy(world, selected, ALL_SEEN).map((t) => t.unit?.id);
