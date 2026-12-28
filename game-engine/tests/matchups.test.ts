@@ -5,7 +5,7 @@ import type { World } from '../src/sim/world';
 import { combatWorld, run } from './combat-world';
 import { warWorld } from './match-world';
 
-const { Spearman, Archer, Crossbowman, Knight, LightCavalry, MountedKnight, Catapult, BatteringRam } = UnitKind;
+const { Spearman, Archer, Crossbowman, Knight, LightCavalry, MountedKnight, Berserker, Catapult, BatteringRam } = UnitKind;
 
 /** `count` soldiers of `kind` for `owner` in ranks of 8 whose first stands on column `tx`. */
 function line(world: World, owner: number, kind: UnitKind, count: number, tx: number): readonly { readonly id: number; readonly hitPoints: number }[] {
@@ -50,6 +50,21 @@ describe('matchups', () => {
     }
   });
 
+  it('makes a knight on foot deadly to spearmen and berserkers, and strong against archers', () => {
+    expect([Spearman, Berserker].map((k) => matchupPercent(Knight, k))).toEqual([300, 300]);
+    expect(matchupPercent(Knight, Archer)).toBe(200);
+  });
+
+  it('lets a fresh knight fell a fresh spearman or archer with one blow', () => {
+    for (const kind of [Spearman, Archer]) {
+      const world = combatWorld();
+      world.spawnUnit(0, Knight, 5, 5);
+      const foe = world.spawnUnit(1, kind, 6, 5);
+      run(world, 1);
+      expect(foe.hitPoints).toBeLessThanOrEqual(0);
+    }
+  });
+
   it('leaves siege engines out', () => {
     for (const engine of [Catapult, BatteringRam]) {
       expect(strongAgainst(engine)).toEqual([]);
@@ -91,6 +106,14 @@ describe('matchups', () => {
     const [won, lost] = battle(winner, 8, loser, 8);
     expect(lost).toBe(0);
     expect(won).toBeGreaterThan(0);
+  });
+
+  it('lets knights beat five times as many spearmen or archers', () => {
+    for (const foe of [Spearman, Archer]) {
+      const [knights, foes] = battle(Knight, 8, foe, 40);
+      expect(foes).toBe(0);
+      expect(knights).toBeGreaterThan(0);
+    }
   });
 
   it('lets spearmen stop mounted knights for less than the knights cost', () => {

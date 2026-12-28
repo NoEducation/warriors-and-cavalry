@@ -43,7 +43,9 @@ describe('the answer to an army', () => {
     expect(most(raised(enemies(LightCavalry), 20))).toBe(Spearman);
     const knights = raised(enemies(Knight), 20);
     expect(knights.get(LightCavalry)! + knights.get(Crossbowman)!).toBeGreaterThan(10);
-    expect(most(raised(enemies(Archer), 20))).toBe(LightCavalry);
+    const archers = raised(enemies(Archer), 20);
+    expect(most(archers)).toBe(Knight);
+    expect(archers.get(LightCavalry)).toBeGreaterThan(archers.get(Spearman)!);
     expect(most(raised(enemies(Spearman), 20))).toBe(Knight);
     expect(knights.get(Spearman)).toBeGreaterThan(0);
   });

@@ -18,17 +18,21 @@ Not goals: new soldiers, prices, training times, hit points, or fighting against
 **The rule** (`game-engine/src/sim/matchups.ts`)
 
 A strike does 200% of the soldier's damage to a kind it is strong against and 50% to one it is weak against, rounded
-down, at least 1. It applies after research. Workers, buildings and siege engines take what they took before.
+down, at least 1. A knight on foot does 300% to the kinds it is deadly to. It applies after research. Workers, buildings and siege engines take what they took before.
 
 | Strikes ↓ | Double damage to | Half damage to |
 | --- | --- | --- |
 | Spearman | Light cavalry, Mounted knight | Knight |
 | Archer | Spearman, Crossbowman, Berserker | Knight, Mounted knight |
 | Crossbowman | Knight, Mounted knight | Spearman, Archer, Light cavalry, Berserker |
-| Knight | Spearman, Berserker | Light cavalry, Mounted knight |
+| Knight | Archer (and **triple** to Spearman, Berserker) | Light cavalry, Mounted knight |
 | Light cavalry | Archer, Crossbowman, Knight, Berserker | Spearman |
 | Mounted knight | Archer, Crossbowman, Knight, Berserker | Spearman |
 | Berserker (raiders only) | Archer, Crossbowman | – |
+
+The knight's row was raised on 2026-12-28 (it was double to spearmen and berserkers, plain to archers), because the owner
+found knights too weak against the soldiers they are meant to beat. One blow now fells a spearman or archer without
+improvements, and 8 knights beat 40 of either, where they used to lose. What beats a knight is unchanged.
 
 A crossbowman now strikes for 45 every 5 s (was 16 every 3.2 s): two bolts fell a knight, three a spearman.
 
