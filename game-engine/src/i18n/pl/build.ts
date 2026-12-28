@@ -40,7 +40,7 @@ export const build: Messages['build'] = {
   },
   free: 'za darmo',
   toolTip: (name, key) => `${name} (${key})`,
-  limit: (count: number): string => `Limit ${count}`,
+  limit: (left, limit) => `Można zbudować jeszcze ${left} (limit ${limit})`,
   buildTip: (name, key, cost) => `${name} (${key}): ${cost}`,
   wallLine: (wall, pieces) => `${wall}: ${pieces} ${plural('pl', pieces, { one: 'odcinek', few: 'odcinki', many: 'odcinków' })}`,
   wallRepairs: (count) => `${count} ${plural('pl', count, { one: 'naprawa', few: 'naprawy', many: 'napraw' })}`,

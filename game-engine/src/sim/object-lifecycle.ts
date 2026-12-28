@@ -50,10 +50,7 @@ export class ObjectLifecycle implements WallSite {
     if (matchFailure) return { ok: false, reason: matchFailure };
     const realm = this.parts.realms.of(slot);
     if (realm && !realm.research.canBuild(kind)) return { ok: false, reason: 'NotResearched' };
-    const limit = realm?.limits.buildings[kind];
-    if (limit !== undefined && (realm?.counts.get(kind) ?? 0) >= limit) {
-      return { ok: false, reason: 'BuildingLimit' };
-    }
+    if (realm?.buildingsLeft(kind) === 0) return { ok: false, reason: 'BuildingLimit' };
     const isFree = (footprint: Footprint): boolean => index.isFree(footprint);
     const kindAt = (x: number, y: number): ObjectKind | undefined => index.objectAt(x, y)?.kind;
     const check = checkPlacement(this.map, kind, tx, ty, isFree, kindAt, (info, footprint) => match.areaFailure(info, footprint, slot));

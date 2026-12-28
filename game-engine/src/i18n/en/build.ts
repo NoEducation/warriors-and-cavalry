@@ -42,7 +42,7 @@ export const build = {
   } as Record<ResourceKind, string>,
   free: 'free',
   toolTip: (name: string, key: string): string => `${name} (${key})`,
-  limit: (count: number): string => `Maximum ${count}`,
+  limit: (left: number, limit: number): string => `${left} more can be built (maximum ${limit})`,
   buildTip: (name: string, key: string, cost: string): string => `${name} (${key}): ${cost}`,
   wallLine: (wall: string, pieces: number): string => `${wall}: ${pieces} ${plural('en', pieces, { one: 'piece', many: 'pieces' })}`,
   wallRepairs: (count: number): string => `${count} ${plural('en', count, { one: 'repair', many: 'repairs' })}`,

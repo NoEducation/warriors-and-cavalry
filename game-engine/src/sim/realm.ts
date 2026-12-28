@@ -30,6 +30,13 @@ export class Realm {
   }
 
   public readonly counts = new Map<ObjectKind, number>();
+
+  /** How many more buildings of `kind` the realm may place; null when there is no limit. */
+  public buildingsLeft(kind: ObjectKind): number | null {
+    const limit = this.limits.buildings[kind];
+    return limit === undefined ? null : Math.max(0, limit - (this.counts.get(kind) ?? 0));
+  }
+
   public readonly production: Production;
   public readonly population: Population;
 

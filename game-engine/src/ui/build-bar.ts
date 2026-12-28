@@ -1,7 +1,7 @@
-import { BUILDING_LIMITS, type BuildingLimits } from '../sim/building-limits';
 // HTML build bar: category tabs above a tray with the open category's buttons; similar buildings share a group's popup.
 // Shows the active tool, opening its category, and dims what cannot be paid.
 import { BUILD_CATEGORIES, BUILD_TOOLS, type BuildCategory, type BuildTool, categoryOf, sameTool } from './build-tool';
+import type { BuildingRoom } from '../sim/building-limits';
 import type { EconomyView } from '../sim/economy';
 import { OBJECT_KINDS } from '../sim/object-kind';
 import { BuildButton } from './build-button';
@@ -14,7 +14,6 @@ import { toolAllowed } from './tool-allowed';
 import type { TextScope } from '../i18n/text-scope';
 
 export class BuildBar {
-  private limits = BUILDING_LIMITS;
   private readonly buttons: BuildButton[] = [];
   private readonly groups = new Map<BuildGroup, BuildGroupButton>();
   private readonly tabs = new Map<BuildCategory, HTMLButtonElement>();
@@ -86,11 +85,23 @@ export class BuildBar {
     for (const group of this.groups.values()) if (!group.contains(target)) group.close();
   }
 
-  /** Refresh tooltips on an upgrade, keep loss or a change of world. */
-  public setLimits(limits: BuildingLimits): void {
-    if (this.limits === limits) return;
-    this.limits = limits;
-    for (const button of this.buttons) button.setLimit(limits);
+  /**
+   * Shows how many more of each building `room` allows, and hides a building of which the only one stands (the Keep).
+   * Cheap to call every frame: the DOM changes only when a number does.
+   */
+  public setRoom(room: BuildingRoom): void {
+    for (const button of this.buttons) {
+      const { tool } = button.entry;
+      if (tool.type !== 'build') continue;
+      const { finished } = button;
+      button.setRoom(room.buildingLimits[tool.kind] ?? null, room.buildingsLeft(tool.kind));
+      if (button.finished !== finished) this.showButton(button);
+    }
+  }
+
+  /** True when `tool` is hidden because the only building of its kind stands; it should not be chosen then. */
+  public isFinished(tool: BuildTool): boolean {
+    return this.buttons.some((button) => button.finished && sameTool(button.entry.tool, tool));
   }
 
   /**
@@ -145,7 +156,13 @@ export class BuildBar {
       tab.classList.toggle('open', id === category);
       tab.setAttribute('aria-pressed', String(id === category));
     }
-    for (const { element, entry } of this.buttons) if (entry.group === undefined) element.hidden = entry.category !== category;
+    for (const button of this.buttons) this.showButton(button);
     for (const group of this.groups.values()) group.element.hidden = group.category !== category;
+  }
+
+  /** Shows `button` while its tab is open (in a popup: always), unless there is nothing left to build of it. */
+  private showButton(button: BuildButton): void {
+    const { category, group } = button.entry;
+    button.element.hidden = button.finished || (group === undefined && category !== this.open);
   }
 }
