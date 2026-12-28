@@ -184,6 +184,20 @@ describe('BuildInput wall drags', () => {
     expect(s.builder.tool).toBeNull();
   });
 
+  it('drops the Keep tool once the Keep stands, and its key then does nothing', () => {
+    const s = setup();
+    const key = (code: string): boolean => s.keys.dispatchEvent(Object.assign(new Event('keydown'), { code }));
+    key('Digit1');
+    s.input.showAffordable(s.world);
+    expect(s.builder.tool).toEqual({ type: 'build', kind: ObjectKind.Keep });
+    s.world.spawn(ObjectKind.Keep, 5, 5);
+    s.input.showAffordable(s.world);
+    expect(s.builder.tool).toBeNull();
+    key('Digit8');
+    key('Digit1');
+    expect(s.builder.tool).toEqual({ type: 'build', kind: ObjectKind.Wall });
+  });
+
   it('leaves demolition behind when loading a new map', () => {
     const s = setup();
     s.keys.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyX' }));

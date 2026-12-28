@@ -71,10 +71,11 @@ export class BuildInput {
     this.builder.cancelWallDrag();
   }
 
-  /** Refresh costs and building limits each frame. */
+  /** Refreshes costs and how many more may be built, and drops a tool with nothing left to build (the Keep once it stands). Call every frame. */
   public showAffordable(world: World): void {
     this.bar.setAffordable(world.economy);
-    this.bar.setLimits(world.buildingLimits);
+    this.bar.setRoom(world);
+    if (this.bar.isFinished(this.builder.tool)) this.select(null);
   }
 
   /**
@@ -131,7 +132,7 @@ export class BuildInput {
       if (!this.builder.cancelWallDrag()) this.select(null);
     }
     const entry = BUILD_TOOLS.find((t) => t.key === code);
-    if (entry) this.select(entry.tool);
+    if (entry && !this.bar.isFinished(entry.tool)) this.select(entry.tool);
   };
 
   /** A left press starts a wall drag with the Wall tool; a right press cancels one, or else deselects the tool. */

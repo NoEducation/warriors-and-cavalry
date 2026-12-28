@@ -1,5 +1,4 @@
-import { BUILDING_LIMITS, type BuildingLimits } from '../sim/building-limits';
-// One build bar button: the building's icon, name, key badge and its cost with resource icons.
+// One build bar button: the building's icon, name, key badge, how many more may be built, and its cost with resource icons.
 import { type BuildToolEntry, keyLabel } from './build-tool';
 import { OBJECT_KINDS } from '../sim/object-kind';
 import { technologyForBuilding } from '../sim/technology';
@@ -14,7 +13,10 @@ export class BuildButton {
   private allowed = true;
   private suggested = false;
   private researched = true;
-  private limits: BuildingLimits = BUILDING_LIMITS;
+  /** The corner number: how many more may be built; empty without a limit. */
+  private readonly leftBadge: HTMLSpanElement;
+  private limit: number | null = null;
+  private left: number | null = null;
 
   /**
    * Builds the button for `entry` inside `parent`, its words bound in `texts`; `onClick` runs on each click, after the
@@ -34,6 +36,8 @@ export class BuildButton {
     button.insertAdjacentHTML('beforeend', iconSvg(entry.icon));
     texts.bind(this.addSpan(button, 'name', ''), entry.label);
     this.addSpan(button, 'key', keyLabel(entry.key));
+    this.leftBadge = this.addSpan(button, 'left', '');
+    this.leftBadge.hidden = true;
     if (entry.tool.type === 'build') {
       const { kind } = entry.tool;
       const { cost } = OBJECT_KINDS[kind];
@@ -44,7 +48,7 @@ export class BuildButton {
         piece.insertAdjacentHTML('afterbegin', iconSvg(RESOURCE_ICONS[part.kind]));
       }
       if (costLine.childElementCount === 0) texts.bind(costLine, (m) => m.build.free);
-      this.setLimit(BUILDING_LIMITS);
+      this.bindTip();
     }
     button.addEventListener('click', () => {
       // Drop focus so Space/Enter or digit keys later do not press the button again.
@@ -53,18 +57,36 @@ export class BuildButton {
     });
   }
 
-  /** Refresh the localized maximum when the keep changes tier. */
-  public setLimit(limits: BuildingLimits): void {
-    this.limits = limits;
+  /**
+   * Shows in the corner that `left` more may be built of at most `limit` (both null: no limit, no number), and dims the
+   * button (class `full`) at 0. Touches the DOM only on a change.
+   */
+  public setRoom(limit: number | null, left: number | null): void {
+    if (limit === this.limit && left === this.left) return;
+    this.limit = limit;
+    this.left = left;
+    this.leftBadge.hidden = left === null;
+    this.leftBadge.textContent = left === null ? '' : String(left);
+    this.element.classList.toggle('full', left === 0);
+    this.bindTip();
+  }
+
+  /** True once the only one allowed stands (the Keep): there is nothing left to offer, so the bar hides the button. */
+  public get finished(): boolean {
+    return this.limit === 1 && this.left === 0;
+  }
+
+  /** Writes the tooltip: the cost, then the missing technology or how many more may be built. */
+  private bindTip(): void {
     const { tool, key } = this.entry;
     if (tool.type !== 'build') return;
     const { kind } = tool;
-    const limit = limits[kind];
+    const { limit, left } = this;
     const needed = this.researched ? null : technologyForBuilding(kind);
     this.texts.bindAttribute(this.element, 'title', (m) => {
       const tip = m.build.buildTip(m.names.objects[kind], keyLabel(key), costText(m, OBJECT_KINDS[kind].cost));
       if (needed !== null) return tip + ' · ' + m.technology.lockedUnit(m.technology.names[needed]);
-      return limit === undefined ? tip : tip + ' · ' + m.build.limit(limit);
+      return limit === null || left === null ? tip : tip + ' · ' + m.build.limit(left, limit);
     });
   }
 
@@ -72,12 +94,12 @@ export class BuildButton {
   public setResearched(researched: boolean): void {
     if (researched === this.researched) return;
     this.researched = researched;
-    this.setLimit(this.limits);
+    this.bindTip();
   }
 
-  /** True when the building may be built now and its cost can be paid. */
+  /** True when the building may be built now, its limit is not reached and its cost can be paid. */
   public get usable(): boolean {
-    return this.allowed && this.affordable;
+    return this.allowed && this.affordable && this.left !== 0;
   }
 
   /** Shows the button as the selected tool or not. Touches the DOM only when the state changes. */

@@ -29,6 +29,11 @@ class FakeElement extends EventTarget {
     return child;
   }
 
+  /** The child with class `className`. */
+  public child(className: string): FakeElement {
+    return this.children.find((c): c is FakeElement => c instanceof FakeElement && c.className === className)!;
+  }
+
   public contains(target: unknown): boolean {
     return target === this || this.children.some((child) => child instanceof FakeElement && child.contains(target));
   }
@@ -89,13 +94,47 @@ describe('BuildBar during the opening', () => {
     const world = warWorld();
     const translator = new Translator('en');
     const bar = new BuildBar(new FakeElement() as unknown as HTMLElement, translator.scope(), () => {});
-    const base = world.buildingLimits;
+    bar.setRoom(world);
+    expect(button("Woodcutter's hut").title).toMatch(/10 more can be built \(maximum 10\)$/);
     world.apply({ type: 'upgradeKeep', objectId: world.objectAt(22, 22)!.id });
-    bar.setLimits(world.buildingLimits);
+    bar.setRoom(world);
     translator.setLanguage('pl');
-    expect(button('Chata drwala').title).toMatch(/Limit 14$/);
-    bar.setLimits(base);
-    expect(button('Chata drwala').title).toMatch(/Limit 10$/);
+    expect(button('Chata drwala').title).toMatch(/jeszcze 14 \(limit 14\)$/);
+    bar.setRoom(warWorld());
+    expect(button('Chata drwala').title).toMatch(/jeszcze 10 \(limit 10\)$/);
+  });
+
+  it('shows in the corner how many more may be built, and nothing for buildings without a limit', () => {
+    const world = warWorld();
+    const bar = new BuildBar(new FakeElement() as unknown as HTMLElement, new Translator('en').scope(), () => {});
+    const badge = (name: string): FakeElement => button(name).child('left');
+    bar.setRoom(world);
+    expect(badge('Hovel').textContent).toBe('12');
+    expect(badge('Tower').hidden).toBe(true);
+    const hovel = world.spawn(ObjectKind.Hovel, 5, 50);
+    for (let i = 1; i < 12; i++) world.spawn(ObjectKind.Hovel, 5 + i * 4, 50);
+    bar.setRoom(world);
+    expect(badge('Hovel').textContent).toBe('0');
+    expect(button('Hovel').classes.has('full')).toBe(true);
+    world.apply({ type: 'demolish', objectId: hovel.id });
+    bar.setRoom(world);
+    expect(badge('Hovel').textContent).toBe('1');
+    expect(button('Hovel').classes.has('full')).toBe(false);
+  });
+
+  it('takes the Keep off the bar while one stands, also after changing tabs', () => {
+    const keep = { type: 'build', kind: ObjectKind.Keep } as const;
+    const bar = new BuildBar(new FakeElement() as unknown as HTMLElement, new Translator('en').scope(), () => {});
+    expect(button('Keep').hidden).toBe(false);
+    bar.setRoom(warWorld());
+    expect(button('Keep').hidden).toBe(true);
+    expect(bar.isFinished(keep)).toBe(true);
+    bar.setActive({ type: 'build', kind: ObjectKind.Quarry });
+    bar.setActive({ type: 'build', kind: ObjectKind.Wall });
+    expect(button('Keep').hidden).toBe(true);
+    bar.setRoom({ buildingLimits: { [ObjectKind.Keep]: 1 }, buildingsLeft: () => 1 });
+    expect(button('Keep').hidden).toBe(false);
+    expect(bar.isFinished(keep)).toBe(false);
   });
 
   it('leaves Demolish and the technology tree to the action menu', () => {
@@ -108,7 +147,7 @@ describe('BuildBar during the opening', () => {
     const translator = new Translator('en');
     new BuildBar(new FakeElement() as unknown as HTMLElement, translator.scope(), () => {});
     translator.setLanguage('pl');
-    expect(button('Twierdza').title).toBe('Twierdza (1): 50 drewna, 40 kamienia · Limit 1');
+    expect(button('Twierdza').title).toBe('Twierdza (1): 50 drewna, 40 kamienia');
     expect(button('Chata drwala').title).toMatch(/^Chata drwala \(3\): \d+ drewna/);
     expect(made.some((e) => e.textContent === 'Zamek')).toBe(true);
     expect(made.some((e) => e.dataFree === 'za darmo')).toBe(true);

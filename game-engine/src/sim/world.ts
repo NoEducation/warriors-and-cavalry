@@ -261,6 +261,9 @@ export class World {
   /** Current placement maxima for the home player's build menu. */
   public get buildingLimits(): BuildingLimits { return this.realms.of(this.homeSlot)!.limits.buildings; }
 
+  /** How many more buildings of `kind` the home player may place; null when there is no limit. */
+  public buildingsLeft(kind: ObjectKind): number | null { return this.realms.of(this.homeSlot)!.buildingsLeft(kind); }
+
   /** Home recruits across all queues. */
   public get queuedSoldiers(): number { return this.army.queuedOf(this.homeSlot); }
 
