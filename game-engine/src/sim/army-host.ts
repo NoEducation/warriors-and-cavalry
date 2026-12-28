@@ -30,8 +30,8 @@ export interface ArmyHost extends PopulationHost {
   peasantById(id: number): PeasantView | undefined;
   /** Takes `amount` hit points from peasant `id`; it dies at 0 (removed at the end of the army's tick). */
   damagePeasant(id: number, amount: number): void;
-  /** Takes `amount` hit points from building `id`; at 0 it is removed (no refund). True when it has just fallen. */
-  damageBuilding(id: number, amount: number): boolean;
+  /** Takes one hit point from building `id` per `hardness` of `amount`; at 0 it is removed (no refund). True when it has just fallen. */
+  damageBuilding(id: number, amount: number, hardness: number): boolean;
   /** True when `id` is a standing building that can be attacked. */
   isAttackable(id: number): boolean;
   /** Removes the peasants killed this tick. Call at the end of the army's tick. */

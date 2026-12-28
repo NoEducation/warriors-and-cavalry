@@ -326,6 +326,11 @@ export class World {
     return this.structures.hitPoints(objectId);
   }
 
+  /** Soldiers' blows on building `objectId` that have not yet taken a whole hit point (see `Structures.chipped`). */
+  public buildingChips(objectId: number): number {
+    return this.structures.chipped(objectId);
+  }
+
   /** Rounds of wood already taken from the standing tree `objectId`; 0 for an untouched tree or any other id. */
   public treeChopsTaken(objectId: number): number {
     return this.felling.chopsTaken(objectId);

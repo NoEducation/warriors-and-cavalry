@@ -5,7 +5,7 @@ import { STANCES } from './stance';
 import type { World } from './world';
 
 /**
- * Feeds, as int32s: the id and hit points of each damaged building in id order; each unit in id order (see
+ * Feeds, as int32s: the id and hit points of each damaged building, and the id and chips of each one struck towards its next hit point, in id order; each unit in id order (see
  * `feedUnit`); each Barracks' id, queue length, next id, queued ids and kinds and progress in id order; the raid wave, the ticks to
  * the next wave (-1 for none), whether the Keep has fallen (1/0); and the next unit id.
  */
@@ -13,6 +13,8 @@ export function feedArmy(hash: number, world: World): number {
   for (const object of world.objects()) {
     const hp = world.buildingHitPoints(object.id);
     if (hp && hp.current < hp.max) hash = feedInt32(feedInt32(hash, object.id), hp.current);
+    const chips = world.buildingChips(object.id);
+    if (chips > 0) hash = feedInt32(feedInt32(hash, object.id), chips);
   }
   for (const rock of world.rocks) {
     for (const value of [rock.launch, rock.targetId, rock.owner, rock.unitId]) hash = feedInt32(hash, value);

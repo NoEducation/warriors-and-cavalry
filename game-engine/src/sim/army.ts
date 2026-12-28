@@ -65,7 +65,7 @@ export class Army {
   public constructor(private readonly world: ArmyHost, raidStrength: RaidStrength = RAID_STRENGTHS.medium) {
     this.raids = new RaidSchedule(raidStrength);
     const walker = new StepWalker(world.map.width, world.map.height, (tx, ty) => world.walkClass(tx, ty));
-    const field = new Battlefield(world, this.byId, (id, amount) => this.wreck(id, amount));
+    const field = new Battlefield(world, this.byId, (id, amount, hardness) => this.wreck(id, amount, hardness));
     this.field = field;
     const walks = new UnitWalks(world, walker, field);
     this.orders = new ArmyOrders(world, this.byId);
@@ -275,10 +275,10 @@ export class Army {
   }
 
   /** A raider's strike on building `id`: a Keep it wrecks this way counts as fallen. */
-  private wreck(id: number, amount: number): void {
+  private wreck(id: number, amount: number, hardness: number): void {
     this.wrecking = true;
     try {
-      this.world.damageBuilding(id, amount);
+      this.world.damageBuilding(id, amount, hardness);
     } finally {
       this.wrecking = false;
     }

@@ -1,7 +1,9 @@
 // How much damage a building takes before it falls, at each level its realm has researched.
 import { KEEP_CONFIG } from './keep-config';
 import type { MapObject } from './map-object';
-import { OBJECT_KINDS, ObjectKind } from './object-kind';
+import { isGate, OBJECT_KINDS, ObjectKind } from './object-kind';
+import { isTower } from './tower-kind';
+import { isWall } from './wall-kind';
 
 /** Hit points at level 1, 2… of the kinds research strengthens; level 0 is `ObjectKindInfo.hitPoints`. */
 const LEVELS: Partial<Record<ObjectKind, readonly number[]>> = Object.freeze({
@@ -25,6 +27,11 @@ export function blowPercent(kind: ObjectKind, level = 0): number {
 /** The hit points a blow of `amount` takes from a building of `kind` at `level`: at least 1. */
 export function blowTaken(kind: ObjectKind, level: number | undefined, amount: number): number {
   return Math.max(1, Math.floor((amount * blowPercent(kind, level)) / 100));
+}
+
+/** True for the pieces that close a castle off (walls, gates, towers): a soldier's weapon hardly hurts them. */
+export function resistsSoldiers(kind: ObjectKind | undefined): boolean {
+  return isWall(kind) || isGate(kind) || isTower(kind);
 }
 
 /** The full hit points of the building `object` as it stands: its level's, and more for a gothic keep. */

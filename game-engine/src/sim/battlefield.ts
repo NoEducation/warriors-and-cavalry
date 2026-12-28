@@ -6,11 +6,11 @@ import { matchupDamage } from './matchups';
 import type { Owner } from './owner';
 import type { TileCoord } from './tile-coord';
 import type { Unit } from './unit';
-import { isWall } from './wall-kind';
 import { isRanged, isSiege, UnitKind, UNIT_KINDS } from './unit-kind';
 import { unitStats } from './unit-levels';
 import type { StrikeAim, UnitTarget } from './unit-view';
 import { standHeight } from './stand-height';
+import { resistsSoldiers } from './structure-levels';
 import { isTopLevel } from './walk-rules';
 import { clearShot, kindBlocksShot } from './line-of-fire';
 
@@ -68,7 +68,7 @@ export class Battlefield {
   public landRocks(): void {
     while (this.shots.length && this.shots[0].launch + COMBAT_CONFIG.rockFlightTicks <= this.tick) {
       const { targetId, owner } = this.shots.shift()!;
-      if (this.ownerOf(targetId) === owner) this.damageBuilding(targetId, UNIT_KINDS[UnitKind.Catapult].damage);
+      if (this.ownerOf(targetId) === owner) this.damageBuilding(targetId, UNIT_KINDS[UnitKind.Catapult].damage, 1);
     }
   }
 
@@ -77,7 +77,7 @@ export class Battlefield {
     private readonly world: ArmyHost,
     private readonly units: ReadonlyMap<number, Unit>,
     /** Takes hit points from a building; one at 0 falls (see `ArmyHost.damageBuilding`). */
-    private readonly damageBuilding: (objectId: number, amount: number) => void,
+    private readonly damageBuilding: (objectId: number, amount: number, hardness: number) => void,
   ) {}
 
   /** The tick being run. */
@@ -198,9 +198,8 @@ export class Battlefield {
     } else if (unit.kind === UnitKind.Catapult) {
       this.shots.push({ aim, targetId: target.id, owner: this.ownerOf(target.id)!, launch: this.tick, unitId: unit.id });
     } else {
-      const resisted = !isSiege(unit.kind) && isWall(this.world.objectById(target.id)?.kind);
-      const amount = resisted ? Math.max(1, Math.floor(damage / COMBAT_CONFIG.wallArmourDivisor)) : damage;
-      this.damageBuilding(target.id, amount);
+      const resisted = !isSiege(unit.kind) && resistsSoldiers(this.world.objectById(target.id)?.kind);
+      this.damageBuilding(target.id, damage, resisted ? COMBAT_CONFIG.castleHardness : 1);
     }
   }
 

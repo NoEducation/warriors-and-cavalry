@@ -48,6 +48,16 @@ describe('gates and breaching', () => {
     runUntil(world, () => (world.buildingHitPoints(keepId)?.current ?? 0) < 600 || world.population.count < 2, 3000);
   });
 
+  it('breaks a wall beside a fallen corner, which nobody can squeeze through', () => {
+    const world = combatWorld(32, () => false, 1);
+    const { keepId } = walledKeep(world);
+    world.apply({ type: 'demolish', objectId: world.objectAt(18, 18)!.id });
+    const beside = [world.objectAt(17, 18)!.id, world.objectAt(18, 17)!.id];
+    for (let i = 0; i < 5; i++) world.spawnUnit(RAIDERS, UnitKind.Knight, 24, 24);
+    runUntil(world, () => (world.buildingHitPoints(keepId)?.current ?? 0) < 600, 3000);
+    expect(beside.filter((id) => world.objectById(id) === undefined)).toHaveLength(1);
+  });
+
   it('searches the way to a walled Keep once for a wave standing on one tile', () => {
     const world = combatWorld(64, () => false, 1);
     const corners: [number, number, number, number][] = [[9, 9, 18, 9], [18, 9, 18, 18], [18, 18, 9, 18], [9, 18, 9, 9]];
