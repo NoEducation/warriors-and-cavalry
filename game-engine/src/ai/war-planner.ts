@@ -8,6 +8,7 @@ import { ObjectKind } from '../sim/object-kind';
 import type { CastlePlan } from './castle-ground';
 import { castleRally } from './castle-rally';
 import { AI_CONFIG, type LevelProfile } from './ai-config';
+import { FightBack } from './fight-back';
 import { FlankPlan } from './flank-plan';
 import { type HomeAlarm, HomeWatch } from './home-watch';
 import { nearPoint, needsRally } from './rally-point';
@@ -50,6 +51,8 @@ export class WarPlanner {
   private flank: FlankPlan | null = null;
   /** When the current attack last hurt an enemy building. */
   private readonly progress = new SiegeProgress();
+  /** Who of the group fights the enemies attacking it. */
+  private readonly fightBack = new FightBack();
 
   /** The planner of one slot; `posted` (the tower watch's live set) are never counted among its free soldiers. */
   public constructor(private readonly posted: ReadonlySet<number> = new Set()) {}
@@ -67,6 +70,7 @@ export class WarPlanner {
    * a staging group, or a flank busy with its own target) is sent at its target, re-targeted only when it fell or the
    * group shrank; it pulls back when losing or when no enemy building lost hit points for `attackDeadlineTicks` after
    * staging (the deadline clock restarts then), and is called home when an intruder hurts the Keep or nears it.
+   * Soldiers of the group whom enemies attack fight those first (`FightBack`).
    * Gathering holds still while the home is threatened, and for an idle intruder at most `gatherPauseThinks` thinks.
    * None once the slot is out or the match ended. Call once per think, after the army advisor's commands.
    */
@@ -77,7 +81,7 @@ export class WarPlanner {
     const group = this.livingGroup(snapshot);
     if (this.phase === 'attacking' && group.length === 0) this.endAttack();
     const rally = castleRally(world, snapshot, castle);
-    if (this.phase === 'attacking') return this.attack(world, snapshot, profile, group, rally, alarm);
+    if (this.phase === 'attacking') return this.underAttack(world, snapshot, group, this.attack(world, snapshot, profile, group, rally, alarm));
     return rally === null || alarm.hold ? [] : this.gather(world, snapshot, profile, rally);
   }
 
@@ -113,6 +117,14 @@ export class WarPlanner {
     this.flank = new FlankPlan(snapshot.tick, false);
     this.flank.split(gathered);
     return this.flank.commands(world, snapshot, snapshot.tick);
+  }
+
+  /** The attack's `orders`, but the soldiers who take on enemies attacking the group are sent at those; as given once the attack ended. */
+  private underAttack(world: World, snapshot: RealmSnapshot, group: readonly UnitView[], orders: readonly WorldCommand[]): readonly WorldCommand[] {
+    if (this.phase !== 'attacking') return orders;
+    const joined = this.fightBack.join(world, snapshot, group, orders);
+    this.flank?.release(this.fightBack.fighters);
+    return joined;
   }
 
   /** The attacking group's commands: called home, pulled back, or (re-)sent at its target. */
@@ -172,6 +184,7 @@ export class WarPlanner {
     this.members.clear();
     this.targetId = null;
     this.flank = null;
+    this.fightBack.reset();
     return [];
   }
 }

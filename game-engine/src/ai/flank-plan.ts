@@ -73,13 +73,18 @@ export class FlankPlan {
 
   /**
    * The members the planner must not re-send at its own target: all of them while staging; after the strike, the
-   * flank members that are not idle and empty-handed, while the building the flank struck at stands; else none.
+   * flank members that are not idle and empty-handed and not sent at an enemy unit, while the building the flank struck at stands; else none.
    */
   public holding(world: World, snapshot: RealmSnapshot): ReadonlySet<number> {
     if (!this.struck) return this.members;
     if (this.flankTarget === null || !targetStands(world, snapshot, this.flankTarget)) return new Set<number>();
-    const busy = this.living(snapshot, this.flankIds).filter((s) => s.order !== 'idle' || s.target !== null);
+    const busy = this.living(snapshot, this.flankIds).filter((s) => !fightsUnit(s) && (s.order !== 'idle' || s.target !== null));
     return new Set(busy.map((s) => s.id));
+  }
+
+  /** Lets `ids`, who were sent to fight somebody, be sent to their point again when they are done. */
+  public release(ids: ReadonlySet<number>): void {
+    for (const id of ids) this.sent.delete(id);
   }
 
   /** The main half's target, once, on the think it struck; null otherwise. The planner adopts it as its own. */
@@ -117,9 +122,9 @@ export class FlankPlan {
     return snapshot.soldiers.filter((s) => ids.has(s.id));
   }
 
-  /** A move of `half`'s members away from `point` and not yet sent there (marked sent); empty when none. */
+  /** A move of `half`'s members away from `point`, or after a fight, and not yet sent there (marked sent); empty when none. */
   private send(half: readonly UnitView[], point: TileCoord): WorldCommand[] {
-    const walkers = half.filter((s) => !nearPoint(s.tx, s.ty, point) && !this.sent.has(s.id)).map((s) => s.id);
+    const walkers = half.filter((s) => (fightsUnit(s) || !nearPoint(s.tx, s.ty, point)) && !this.sent.has(s.id)).map((s) => s.id);
     for (const id of walkers) this.sent.add(id);
     return walkers.length === 0 ? [] : [{ type: 'orderMove', unitIds: walkers, tx: point.tx, ty: point.ty }];
   }
@@ -149,4 +154,9 @@ export class FlankPlan {
 /** True when every one of `half` stands within `AI_CONFIG.rallyRadius` of `point` or is idle. */
 function settled(half: readonly UnitView[], point: TileCoord): boolean {
   return half.every((s) => s.order === 'idle' || nearPoint(s.tx, s.ty, point));
+}
+
+/** True when `soldier` was sent at an enemy unit (see `FightBack`). */
+function fightsUnit(soldier: UnitView): boolean {
+  return soldier.order === 'attack' && soldier.target?.type === 'unit';
 }
