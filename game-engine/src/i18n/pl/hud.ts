@@ -70,6 +70,16 @@ export const hud: Messages['hud'] = {
   keepFallen: 'Twoja twierdza upadła',
   opening: { title: 'Wznieś swój zamek', lost: 'Twój zamek nie powstał na czas' },
   outcome: { victory: 'Zwycięstwo! Nie stoi już żadna wroga Twierdza', draw: 'Remis: nie stoi żaden zamek', defeat: 'Porażka' },
+  workerSign: {
+    coming: 'Następny chłop za',
+    onTheWay: 'Chłop dotrze za',
+    noHousing: 'Brak miejsc w chatach',
+    noKeep: 'Brak twierdzy',
+    unsafe: 'Wróg przy twierdzy',
+    cutOff: 'Droga zablokowana',
+    dangerous: 'Chłop zginął, następny za',
+  },
+  seconds: (seconds) => `${seconds} s`,
   production: {
     working: 'pracuje',
     noTrees: 'brak wolnych drzew',

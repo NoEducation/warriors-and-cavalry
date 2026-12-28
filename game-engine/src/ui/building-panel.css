@@ -13,6 +13,8 @@
 .building-panel .title .close { color: var(--parchment-dim); padding: 5px; }
 .building-panel .title .close:hover { color: var(--gold); }
 .building-panel .info { gap: 5px; text-align: center; line-height: 1.3; }
+/* Room for the longest explanation, so nothing moves when a worker comes or goes. */
+.building-panel .info .explains { min-height: 2.6em; color: var(--gold); }
 .gauge {
   --tone: var(--gold);
   --light: var(--parchment);

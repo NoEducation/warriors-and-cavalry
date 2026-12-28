@@ -1,5 +1,6 @@
 // The building panel and its training section, in English.
 import type { Stance } from '../../sim/stance';
+import type { WorkerWaitReason } from '../../sim/worker-forecast';
 import { plural } from '../plural';
 
 export const panel = {
@@ -7,9 +8,16 @@ export const panel = {
   /** `amount` already carries its resource: `4 wood`. */
   makes: (amount: string, seconds: number): string => `Makes ${amount} every ${seconds} s`,
   worker: (status: string, progress: number | null): string => `Worker: ${status}${progress === null ? '' : ` · ${progress}%`}`,
-  noWorker: 'Needs a peasant: build more housing',
-  workerCannotReach: 'No peasant can reach it from the Keep',
-  workplaceDangerous: 'Its worker was killed: the next one waits a while',
+  /** Why nobody works in a building yet; `seconds` is 0 when no time is known. */
+  workerWait: {
+    coming: (seconds: number): string => `The next peasant leaves the Keep for it in ${seconds} s`,
+    onTheWay: (seconds: number): string => `Its peasant arrives in ${seconds} s`,
+    noHousing: (): string => 'Every home is full: build a Hovel to get a peasant',
+    noKeep: (): string => 'Peasants come from a Keep: build one first',
+    unsafe: (): string => 'An enemy is near the Keep: no peasant dares to leave',
+    cutOff: (seconds: number): string => `No peasant can get through: clear the way. Next try in ${seconds} s`,
+    dangerous: (seconds: number): string => `Its peasant was killed. The next one leaves the Keep in ${seconds} s`,
+  } satisfies Record<WorkerWaitReason, (seconds: number) => string> as Record<WorkerWaitReason, (seconds: number) => string>,
   houses: (housing: number, peasants: string): string => `Houses ${housing} · Peasants ${peasants}`,
   stores: (list: string): string => `Stores ${list}`,
   upgrade: (wood: number, stone: number): string => `Upgrade keep · ${wood} wood, ${stone} stone`,

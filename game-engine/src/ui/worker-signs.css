@@ -1,0 +1,37 @@
+/* The signs over buildings with nobody at work. Clicks pass through to the map. */
+.worker-signs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.worker-sign {
+  --tone: var(--gold);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px 2px 4px;
+  /* The foot of the sign, not its corner, stands on the place given by `translate`. */
+  transform: translate(-50%, calc(-100% - 6px));
+  color: var(--parchment);
+  background: var(--oak-veil);
+  border: 1px solid var(--tone);
+  border-radius: 4px;
+  font: bold 13px var(--serif);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.worker-sign::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: var(--tone);
+}
+.worker-sign > [hidden] { display: none; }
+.worker-sign .symbol { display: flex; }
+.worker-sign .icon { width: 16px; height: 16px; }
+.worker-sign .time { color: var(--tone); }
+.worker-sign.onTheWay { --tone: var(--jade); }
+.worker-sign:is(.unsafe, .cutOff, .dangerous) { --tone: var(--danger); }
+body.in-menu .worker-signs { display: none; }

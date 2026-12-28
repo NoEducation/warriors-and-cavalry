@@ -8,6 +8,7 @@ import './ui/build-popup.css';
 import './ui/resource-bar.css';
 import './ui/minimap.css';
 import './ui/building-panel.css';
+import './ui/worker-signs.css';
 import './ui/training.css';
 import './ui/technology.css';
 import './ui/action-menu.css';

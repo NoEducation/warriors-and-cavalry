@@ -8,7 +8,7 @@ import type { ProductionStatus } from './production';
 
 export class Jobs {
   /** Producing buildings by id (ascending), each with its worker or null when vacant. */
-  private readonly workers = new Map<number, Peasant | null>();
+  private readonly byBuilding = new Map<number, Peasant | null>();
   /** Ticks each skipped building stays skipped, by building id. */
   private readonly skipped = new Map<number, number>();
   /** The buildings whose worker was killed lately. */
@@ -21,9 +21,14 @@ export class Jobs {
     return this.filled;
   }
 
+  /** Every producing building's id (ascending) with its worker, or null while vacant. */
+  public get workers(): ReadonlyMap<number, Peasant | null> {
+    return this.byBuilding;
+  }
+
   /** Call for every object added to the world: a producing building gets a vacant job. */
   public buildingAdded(object: MapObject): void {
-    if (OBJECT_KINDS[object.kind].production) this.workers.set(object.id, null);
+    if (OBJECT_KINDS[object.kind].production) this.byBuilding.set(object.id, null);
   }
 
   /**
@@ -31,8 +36,8 @@ export class Jobs {
    * caller to remove.
    */
   public buildingRemoved(object: MapObject): Peasant | null {
-    const worker = this.workers.get(object.id) ?? null;
-    this.workers.delete(object.id);
+    const worker = this.byBuilding.get(object.id) ?? null;
+    this.byBuilding.delete(object.id);
     this.skipped.delete(object.id);
     this.danger.forget(object.id);
     if (worker) this.filled--;
@@ -54,13 +59,13 @@ export class Jobs {
    */
   public vacancies(): number[] {
     const ids: number[] = [];
-    for (const [id, worker] of this.workers) if (worker === null && !this.skipped.has(id)) ids.push(id);
+    for (const [id, worker] of this.byBuilding) if (worker === null && !this.skipped.has(id)) ids.push(id);
     return this.danger.order(ids);
   }
 
   /** Gives the vacant job at its workplace to the new worker `peasant`. */
   public take(peasant: Peasant): void {
-    this.workers.set(peasant.workplaceId, peasant);
+    this.byBuilding.set(peasant.workplaceId, peasant);
     this.filled++;
   }
 
@@ -72,14 +77,14 @@ export class Jobs {
   /** Frees the job of the worker `peasant`, if its workplace still stands. Call when it is removed. */
   public release(peasant: Peasant): void {
     const id = peasant.workplaceId;
-    if (this.workers.get(id) !== peasant) return;
-    this.workers.set(id, null);
+    if (this.byBuilding.get(id) !== peasant) return;
+    this.byBuilding.set(id, null);
     this.filled--;
   }
 
   /** The peasant working at `buildingId`, or null. */
   public worker(buildingId: number): Peasant | null {
-    return this.workers.get(buildingId) ?? null;
+    return this.byBuilding.get(buildingId) ?? null;
   }
 
   /** Ticks `buildingId` stays skipped by worker spawning; 0 when it is not skipped. */

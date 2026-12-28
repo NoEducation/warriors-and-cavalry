@@ -111,11 +111,12 @@ export class BuildingPanel {
       last.remove();
     }
     while (this.lines.children.length < lines.length) this.lines.appendChild(document.createElement('div'));
-    lines.forEach(({ text, gauge, unlocks }, i) => {
+    lines.forEach(({ text, gauge, unlocks, explains }, i) => {
       const row = this.lines.children[i] as HTMLElement;
       this.texts.bind(row, text);
       showGauge(row, gauge);
       row.classList.toggle('unlocks', unlocks === true);
+      row.classList.toggle('explains', explains === true);
     });
     this.showUpgrade(view.upgrade);
     this.showRepair(view.repair);

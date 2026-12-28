@@ -12,7 +12,8 @@ import type { ProductionState } from '../sim/production';
 import { RESOURCE_KINDS } from '../sim/resource-kind';
 import type { HitPoints } from '../sim/structures';
 import { Technology } from '../sim/technology';
-import { peasantCountText, productionStatusText } from './status-text';
+import type { WorkerWait } from '../sim/worker-forecast';
+import { peasantCountText, productionStatusText, waitSeconds } from './status-text';
 
 /** What the building panel shows of one building. */
 export interface BuildingInfoView {
@@ -25,6 +26,8 @@ export interface BuildingInfoView {
   readonly level?: number;
   readonly hitPoints: HitPoints | null;
   readonly production: ProductionState | null;
+  /** Why nobody works there yet; left out or null when its worker is there. */
+  readonly workerWait?: WorkerWait | null;
   readonly population: PopulationSummary;
   readonly soldiers: SoldierSummary;
   /** True for another slot's building: the panel shows only its health. */
@@ -36,6 +39,8 @@ export interface BuildingLine {
   readonly text: TextPick;
   /** True for the line that must stand out: what an upgrade unlocks. */
   readonly unlocks?: boolean;
+  /** True for the line that explains the worker's absence: it keeps its room while empty, so the panel keeps its size. */
+  readonly explains?: boolean;
   readonly gauge?: BuildingGauge;
 }
 
@@ -60,7 +65,7 @@ export function buildingInfoLines(view: BuildingInfoView): BuildingLine[] {
     const { resource, yield: amount, cycleTicks } = income;
     lines.push({ text: (m) => m.panel.makes(`${amount} ${m.build.amounts[resource]}`, cycleTicks / TICKS_PER_SECOND) });
   }
-  if (production) lines.push(...productionLines(production));
+  if (production) lines.push(...productionLines(production, view.workerWait ?? null));
   if (info.housing > 0) lines.push({
     text: (m) => m.panel.houses(info.housing, peasantCountText(population)),
     gauge: { type: 'capacity', value: population.count, max: population.housing },
@@ -90,16 +95,15 @@ function keepLines(stage: KeepStage, gothicReady: boolean): BuildingLine[] {
   return lines;
 }
 
-/** `Worker: working · 40%`, plus a hint while the building has no worker. */
-function productionLines(state: ProductionState): BuildingLine[] {
+/** `Worker: working · 40%`, then why the building has no worker yet, empty when it has one. */
+function productionLines(state: ProductionState, wait: WorkerWait | null): BuildingLine[] {
   const progress = state.status === 'working' ? Math.floor((100 * state.progress) / state.cycleTicks) : null;
   const status = productionStatusText(state.status);
-  const lines: BuildingLine[] = [{
+  return [{
     text: (m) => m.panel.worker(status(m), progress),
     gauge: progress === null ? undefined : { type: 'work', value: state.progress, max: state.cycleTicks },
+  }, {
+    text: (m) => wait ? m.panel.workerWait[wait.reason](waitSeconds(wait) ?? 0) : '',
+    explains: true,
   }];
-  if (state.status === 'noWorker') lines.push({ text: (m) => m.panel.noWorker });
-  if (state.status === 'workerCannotReach') lines.push({ text: (m) => m.panel.workerCannotReach });
-  if (state.status === 'workplaceDangerous') lines.push({ text: (m) => m.panel.workplaceDangerous });
-  return lines;
 }
