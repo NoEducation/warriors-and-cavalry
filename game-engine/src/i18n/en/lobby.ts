@@ -44,6 +44,10 @@ export const lobby = {
   openSlot: 'Waiting for a player…',
   /** On a line of the list when the map has a castle site for everyone already there and no more. */
   noSiteLeft: 'No castle site left on this map',
+  /** What a press on the map does now, for the selected player: only sites nobody holds can be chosen. */
+  tip: (name: string, you: boolean): string =>
+    you ? 'Click a free castle site on the map to start there.' : `Click a free castle site on the map to put ${name} there.`,
+  noFreeSite: 'Every castle site is taken, so nobody can move.',
   mapNotDrawn: 'The map could not be drawn. The host can try another seed.',
   hostMark: 'host',
   youMark: 'you',
@@ -57,7 +61,7 @@ export const lobby = {
     OneTeamOnly: 'Everyone is on the same team. Move someone to another team.',
     MapTooSmall: 'That map has too few castle sites. Try another seed.',
     NotYourSeat: 'That is another player’s choice.',
-    SiteTaken: 'Another player starts there. Choose another castle site.',
+    SiteTaken: 'That castle site is taken. Choose a free one.',
     AlreadyInLobby: 'You are already in a lobby.',
     AlreadyInMatch: 'You are already playing a match.',
     ServerError: 'The server failed; reconnect to keep playing.',

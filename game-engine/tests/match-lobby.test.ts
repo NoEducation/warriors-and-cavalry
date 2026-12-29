@@ -70,6 +70,22 @@ describe('MatchLobby', () => {
     expect(open.started).toEqual([{ seed: 7, level: 'medium', seats: [{ ...YOU, slot: 1 }, { ...RIVAL, slot: 0 }] }]);
   });
 
+  it('swaps you with a computer at one press, also while another player is selected', () => {
+    const open = new OpenLobby();
+    open.chart(chartOf(4));
+    click(row(2, 'add'));
+    click(row(2, 'swap'));
+    expect(row(0, 'name').attributes['aria-pressed']).toBe('true');
+    click(button(EN.menu.setup.start));
+    expect(open.started[0].seats?.map((seat) => seat.slot)).toEqual([2, 1, 0]);
+  });
+
+  it('offers the swap on computers only', () => {
+    new OpenLobby();
+    expect([0, 1, 2].map((index) => row(index, 'swap').hidden)).toEqual([true, false, true]);
+    expect(row(1, 'swap').attributes.title).toBe('Swap places with Computer 1');
+  });
+
   it('places the computer that was just added, or whose name was pressed', () => {
     const open = new OpenLobby();
     open.chart(chartOf(4));

@@ -59,6 +59,9 @@
   clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
 }
 .site[data-taken='false'] b { background: var(--shadow-60); }
+/* A site the selected player can go to answers the cursor; one held by somebody they cannot swap with does not. */
+.site:enabled:is(:hover, :focus-visible) small { outline: 2px solid var(--gold); }
+.match-lobby .site[data-taken='true']:disabled { opacity: 1; }
 .site small {
   padding: 1px 7px;
   font-size: 12px;
@@ -82,6 +85,7 @@
   gap: 8px;
 }
 .seat-head { padding: 0 8px; margin-bottom: -8px; font-size: 13px; color: var(--parchment-dim); }
+.match-lobby[data-swaps='true'] :is(.seat-head, .seat-row) { grid-template-columns: minmax(0, 1fr) 204px 130px 30px 30px; }
 .match-lobby ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .seat-row {
   box-sizing: border-box;
@@ -117,7 +121,8 @@
 .setup-panel .seat-row .levels { grid-column: 2; gap: 4px; }
 .setup-panel .seat-row .levels button::before { display: none; }
 .seat-row .teams { grid-column: 3; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.setup-panel .seat-row .remove { grid-column: 4; }
+.setup-panel .seat-row .swap { grid-column: 4; font-size: 17px; }
+.setup-panel .seat-row .remove { grid-column: -2; }
 .setup-panel .seat-row .add { grid-column: 1 / -1; color: var(--parchment-dim); }
 .setup-panel .seat-row button[aria-checked='true'] {
   outline: none;
@@ -144,8 +149,10 @@
 @media (max-width: 520px) {
   .seat-head { display: none; }
   .seat-row { grid-template-columns: minmax(0, 1fr) 112px 30px; height: 84px; }
-  .setup-panel .seat-row .levels { grid-area: 2 / 1 / 3 / 4; }
+  .match-lobby[data-swaps='true'] .seat-row { grid-template-columns: minmax(0, 1fr) 112px 30px 30px; }
+  .setup-panel .seat-row .levels { grid-area: 2 / 1 / 3 / -1; }
   .seat-row .teams { grid-area: 1 / 2; }
-  .setup-panel .seat-row .remove { grid-area: 1 / 3; }
+  .setup-panel .seat-row .swap { grid-area: 1 / 3; }
+  .setup-panel .seat-row .remove { grid-area: 1 / -2; }
   .setup-panel .seat-row .add { grid-row: 1 / 3; }
 }

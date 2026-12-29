@@ -1,5 +1,5 @@
-// One player's row in the lobby: the colour of their castle, their name, a computer's level, their team, and the button
-// that takes a computer away; or, while it is empty, the button that adds one. Both states take the same space. What the
+// One player's row in the lobby: the colour of their castle, their name, a computer's level, their team, and the buttons
+// that swap castle sites with a computer and take it away; or, while it is empty, the button that adds one. Both states take the same space. What the
 // person looking may not change is shown and shut.
 import type { TextScope } from '../i18n/text-scope';
 import { type Level, LEVELS } from '../sim/level';
@@ -13,6 +13,7 @@ import type { SeatLine } from './seat-line';
 export interface SeatRowActions {
   readonly onSelect: () => void;
   readonly onAdd: () => void;
+  readonly onSwap: () => void;
   readonly onRemove: () => void;
   readonly onLevel: (level: Level) => void;
   readonly onTeam: (team: number) => void;
@@ -26,6 +27,7 @@ export class SeatRow {
   private readonly label: HTMLElement;
   private readonly levels: ChoiceStrip<Level>;
   private readonly teams: ChoiceStrip<number>;
+  private readonly swap: HTMLButtonElement;
   private readonly remove: HTMLButtonElement;
   private readonly add: HTMLButtonElement;
 
@@ -54,6 +56,8 @@ export class SeatRow {
       initial: 1,
       onChoose: actions.onTeam,
     });
+    this.swap = this.button('swap', actions.onSwap);
+    this.swap.textContent = '⇄';
     this.remove = this.button('remove', actions.onRemove);
     this.remove.textContent = '✕';
     texts.bindAttribute(this.remove, 'aria-label', (m) => m.menu.lobby.remove(row));
@@ -70,6 +74,7 @@ export class SeatRow {
     this.name.disabled = !canEdit;
     this.teams.root.hidden = seat === null;
     this.levels.root.hidden = !seat?.computer;
+    this.swap.hidden = !line.canSwap;
     this.remove.hidden = !line.canRemove;
     this.add.hidden = seat !== null;
     this.add.disabled = !line.canAdd;
@@ -77,6 +82,8 @@ export class SeatRow {
     this.texts.bind(seat ? this.label : this.add, line.name);
     if (!seat) return;
     this.texts.bindAttribute(this.name, 'title', line.name);
+    this.texts.bindAttribute(this.swap, 'title', (m) => m.menu.lobby.swap(line.name(m)));
+    this.texts.bindAttribute(this.swap, 'aria-label', (m) => m.menu.lobby.swap(line.name(m)));
     this.root.style.setProperty('--slot', MINIMAP_MARKS.slots[seat.slot]);
     this.teams.show(seat.team);
     this.teams.setEnabled(canEdit);

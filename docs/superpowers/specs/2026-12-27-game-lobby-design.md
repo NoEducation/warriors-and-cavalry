@@ -10,6 +10,7 @@ It comes in two pull requests: the rules and the lobby against the computer firs
 - A map of the chosen seed with a shield on each castle site (nearly every map has four, the most there can be).
 - A row for each of up to four players. The first is the player; the others are computers, each Easy, Medium or Hard.
 - Choosing a row and then a site moves that player there. If somebody holds the site, the two swap.
+  A computer's swap button (⇄) trades sites with the player at one press. Online, only free sites can be chosen.
 - A team from 1 to 4 for everyone. All different is a free-for-all; two and two, or three against one, work as well.
 - Start is off while there is one player or one team, and the lobby says why.
 - In a match of three or more, a list under the minimap names the players, marks allies and strikes out the fallen.

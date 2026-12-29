@@ -68,7 +68,7 @@ The server never trusts a slot or player id from a client: it takes them from th
 | `CreateLobby` | `CreateLobbyRequest { name, seed }` → `LobbyView` | Opens a lobby; the caller is its host: row 0, site 0, team 1. A blank `name` becomes "<host>'s game"; at most 40 characters are kept. `seed` is an unsigned 32-bit number. Leaves the browser group | 4 |
 | `JoinLobby` | `JoinLobbyRequest { lobbyId }` → `LobbyView` | Joins; the caller takes the first free row, castle site and team. Leaves the browser group | 4 |
 | `LeaveLobby` | → nothing | Leaves the caller's lobby; the host leaving closes it. Nothing when not in one | 4 |
-| `MoveSeat` | `MoveSeatRequest { row, slot }` → nothing | Moves the caller's own row, or for the host a computer's, to castle site `slot`. A computer there takes the site left behind; a site another person holds is refused | 7 |
+| `MoveSeat` | `MoveSeatRequest { row, slot }` → nothing | Moves the caller's own row, or for the host a computer's, to castle site `slot`; a site another player, person or computer, holds is refused | 7 |
 | `SetTeam` | `SetTeamRequest { row, team }` → nothing | Puts the caller's own row, or for the host a computer's, in team 1 to 4 | 7 |
 | `SetComputer` | `SetComputerRequest { row, level: "easy" \| "medium" \| "hard" \| null }` → nothing | Host only: adds a computer in an empty row, changes the one there, or with `null` removes it | 7 |
 | `SetLobbyMap` | `SetLobbyMapRequest { seed, capacity }` → nothing | Host only: another map, with the number of castle sites the host's game found on it (2 to 4; the server makes no maps). The last computers go when the map is too small for everyone, and whoever is on a site it lacks moves to a free one; refused with `MapTooSmall` when it is too small for the people | 7 |
@@ -148,7 +148,7 @@ Two exceptions:
 | `OneTeamOnly` | `StartMatch` with everyone in one team | 7 |
 | `MapTooSmall` | Choosing a map with fewer castle sites than the lobby has people, or than two | 7 |
 | `NotYourSeat` | Changing a row that is not the caller's to change, or does not exist | 7 |
-| `SiteTaken` | Moving to a site another person holds, or that the map lacks | 7 |
+| `SiteTaken` | Moving to a site another player (person or computer) holds, or that the map lacks | 7 |
 | `BuildMismatch` | Joining a lobby whose host runs another build | 4 |
 | `ServerError` | The server failed handling the call; it then closes the connection | 6 |
 | `ServerDraining` | `CreateLobby`, `JoinLobby` or `StartMatch` while the server drains before an update | P6 |

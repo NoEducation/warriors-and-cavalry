@@ -31,10 +31,11 @@ export const menu: Messages['menu'] = {
     computer: (number: number): string => `Komputer ${number}`,
     add: '+ Dodaj komputer',
     remove: (number: number): string => `Usuń komputer ${number}`,
+    swap: (name: string): string => `Zamień się miejscami: ${name}`,
     free: 'Wolne',
     siteOf: (site: number, who: string): string => `Miejsce na zamek ${site}: ${who}`,
     tip: (name: string, you: boolean): string =>
-      you ? 'Kliknij miejsce na zamek na mapie, aby tam zacząć.' : `Kliknij miejsce na zamek na mapie, aby umieścić tam gracza ${name}.`,
+      you ? 'Kliknij miejsce na zamek na mapie, aby tam zacząć. Jeśli zajmuje je komputer, zamienicie się miejscami.' : `Kliknij miejsce na zamek na mapie, aby umieścić tam gracza ${name}. Kto je zajmuje, zamieni się miejscem.`,
     tooFewPlayers: 'Dodaj komputer, z którym zagrasz.',
     oneTeam: 'Wszyscy są w jednej drużynie. Przenieś kogoś do innej.',
   },
