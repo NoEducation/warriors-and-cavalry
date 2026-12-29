@@ -6,6 +6,7 @@ export const menu: Messages['menu'] = {
   titleLead: 'Wojownicy',
   titleTail: 'i Kawaleria',
   entries: { computer: 'Graj z komputerem', raiders: 'Odpieraj najeźdźców', peaceful: 'Buduj w spokoju', online: 'Graj online' },
+  preparing: 'Otwieranie bram',
   rollSeed: 'Wylosuj nowe ziarno',
   guest: 'Gość · zapisano w tej przeglądarce',
   chronicle: { title: 'Kronika', version: 'Wersja 0.1', latest: 'Nowy ekran startowy nad żywą mapą' },

@@ -5,13 +5,14 @@ film frame at a time, so slow motion is real and every run films the same battle
 
 What the film adds to what a player sees: free cameras, a sunset sky with warmer light and grading, and no markers or
 panels. The battles are staged (`shots.ts` places the soldiers and castles, and picks when some of them strike or fall).
-Music and sounds are the game's CC0 files, plus a synthesised boom and rush of air.
+The sounds are the game's CC0 files, the music is [Medieval: Battle](https://opengameart.org/content/medieval-battle)
+by RandomMind (CC0, the game's battle music until December 2026), plus a synthesised boom and rush of air.
 
 | File | Holds |
 | --- | --- |
 | `shots.ts` | The shot list on the music's beats: staging, camera and speed of each shot |
 | `titles.ts` | The words and the end card |
-| `sound.ts` | The soundtrack |
+| `sound.ts`, `battle.mp3` | The soundtrack, and its music |
 | `look.ts`, `post.ts` | Sky and light; shutter and grading |
 | `shaders/` | Their GLSL, one `.glsl` file per shader |
 | `castle.ts`, `stage.ts`, `film.ts` | Building castles; the stage and its clock; filming and encoding |

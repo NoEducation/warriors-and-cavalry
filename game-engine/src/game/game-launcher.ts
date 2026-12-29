@@ -68,8 +68,8 @@ export class GameLauncher {
   }
 
   /**
-   * Shows the start menu, its seed and game type taken from the URL, and checks whether the game server is there;
-   * Online can be chosen only once it is. Dev builds opened as `?selftest` run the determinism self-test instead.
+   * Shows the loader until the showcase map is drawn (or for `menuWaitSeconds`), then the start menu, the map and the
+   * music together. Dev builds opened as `?selftest` run the determinism self-test instead.
    * Call once.
    */
   public start(): void {
@@ -78,8 +78,18 @@ export class GameLauncher {
       Effect.runFork(selfTestPage(this.overlay));
       return;
     }
-    this.backdrop.start(this.loader);
-    this.elements.audio.menu();
+    this.overlay.show((m) => m.menu.preparing);
+    const drawn = Effect.callback<void>((resume) => this.backdrop.start(this.loader, () => resume(Effect.void)));
+    const ready = Effect.raceFirst(drawn, Effect.sleep(Duration.seconds(GAME_CONFIG.menuWaitSeconds)));
+    Effect.runFork(Effect.andThen(ready, Effect.sync(() => this.showMenu())));
+  }
+
+  /**
+   * Replaces the loader with the start menu, its seed and game type taken from the URL, starts the music, and checks
+   * whether the game server is there; Online can be chosen only once it is.
+   */
+  private showMenu(): void {
+    this.overlay.hide();
     const onlineSeed = new URLSearchParams(location.search).has('seed') ? parseSeed(location.search) : randomSeed();
     const online = import.meta.env.MODE !== 'opengame';
     const focused = parseGameType(location.search);
@@ -101,6 +111,7 @@ export class GameLauncher {
       playerName: (m) => loadPlayerName(m.lobby.defaultPlayer),
       sound: this.elements.audio.sound,
     });
+    this.elements.audio.menu();
     if (!online) return;
     menu.setServerStatus((m) => m.menu.server.checking, 'checking');
     menu.setChoiceEnabled('online', false);

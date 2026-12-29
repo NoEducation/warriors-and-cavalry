@@ -1,4 +1,4 @@
-// The soundtrack: the game's battle music, and the game's own sounds placed where the simulation makes them.
+// The soundtrack: the battle music the shots are cut to, and the game's own sounds placed where the simulation makes them.
 import { BEAT } from './shots';
 const RATE = 48000;
 export interface Cue { readonly t: number; readonly kind: string; readonly near: number }
@@ -16,7 +16,7 @@ export async function mix(cues: readonly Cue[], length: number): Promise<{ wav: 
   const load = async (path: string): Promise<AudioBuffer> => c.decodeAudioData(await (await fetch(`/audio/${path}`)).arrayBuffer());
   const bank: Record<string, AudioBuffer[]> = {};
   for (const [k, list] of Object.entries(files)) bank[k] = await Promise.all(list.map((f) => load(`sfx/${f}`)));
-  const [music, air] = [await load('music/battle.mp3'), await load('ambience/outdoors.mp3')];
+  const [music, air] = [await c.decodeAudioData(await (await fetch(new URL('battle.mp3', import.meta.url))).arrayBuffer()), await load('ambience/outdoors.mp3')];
   const play = (b: AudioBuffer, t: number, gain: number, o: { from?: number; end?: number; rate?: number; pan?: number; fade?: number } = {}): void => {
     const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = o.rate ?? 1;
     const g = c.createGain(); g.gain.setValueAtTime(gain, Math.max(0, t));

@@ -1,7 +1,8 @@
-// The soundtrack: streams the tracks of the current mood into the music bus, one after another (the peace playlist
+// The soundtrack: streams the tracks of the current mood into the music bus, one after another (each playlist
 // shuffled, a single track looped), and crossfades when the mood changes.
 import { AUDIO_CONFIG } from './audio-config';
 import type { MusicMood } from './music-mood';
+import { nextRound } from './playlist';
 import { MUSIC_FILES } from './sound-files';
 
 /** A track playing through its own fade gain. */
@@ -14,8 +15,10 @@ interface Track {
 export class MusicPlayer {
   private mood: MusicMood | null = null;
   private current: Track | null = null;
-  /** Peace tracks not played yet in this round. */
+  /** The mood's tracks not played yet in this round. */
   private queue: string[] = [];
+  /** The track played last, so a new round does not open with it. */
+  private last: string | null = null;
 
   /** A silent player streaming into `bus` on `context`. */
   public constructor(
@@ -42,9 +45,10 @@ export class MusicPlayer {
   private playNext(): void {
     if (this.mood === null) return;
     const tracks = MUSIC_FILES[this.mood];
-    if (this.queue.length === 0) this.queue = shuffled(tracks);
+    if (this.queue.length === 0) this.queue = nextRound(tracks, this.last, Math.random);
     const url = this.queue.shift();
     if (url === undefined) return;
+    this.last = url;
     const element = new Audio(url);
     element.loop = tracks.length === 1;
     const source = this.context.createMediaElementSource(element);
@@ -79,14 +83,4 @@ export class MusicPlayer {
     track.source.disconnect();
     track.fade.disconnect();
   }
-}
-
-/** `items` in random order. */
-function shuffled(items: readonly string[]): string[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
 }

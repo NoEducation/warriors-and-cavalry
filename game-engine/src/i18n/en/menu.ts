@@ -5,6 +5,7 @@ export const menu = {
   titleLead: 'Warriors',
   titleTail: 'and Cavalry',
   entries: { computer: 'Play vs computer', raiders: 'Hold off raiders', peaceful: 'Build in peace', online: 'Play online' },
+  preparing: 'Opening the gates',
   rollSeed: 'Roll a new seed',
   guest: 'Guest · saved in this browser',
   chronicle: { title: 'Chronicle', version: 'Version 0.1', latest: 'A new start screen over a living map' },
