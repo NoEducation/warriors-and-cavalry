@@ -99,6 +99,18 @@ the player top right, news and status bottom right, all over a living picture of
 - **Readability.** A dark gradient from the left edge to about 45 % of the width, and a soft dark one in the bottom
   right corner, both in `index.html`/`ui.css`, over the canvas and under the panels; the existing `#vignette` stays.
 
+## Added on 2026-12-29: a castle, by day and by night
+
+The owner asked for a castle on this screen, shown at night when it is night by the browser's clock.
+
+- **The castle** stands on the same showcase map, on the plain between the sea and the mountains
+  (`GAME_CONFIG.menuCastle`): a gothic keep behind great walls, a garrison, farms outside. `raiseShowcaseCastle` builds it
+  with the game's own commands before the world is first drawn, so it changes with the game's art. The world is still not
+  ticked. Letting the computer player build it was rejected: it would need thousands of ticks before the menu shows.
+- **The camera** circles the castle, which stands right of the middle, beside the menu.
+- **The hour** is the browser's local time, read every frame, and lit as in the game: full night from 21:00 to 4:00, dusk
+  and dawn in the two hours before and after. The seasons are left out.
+
 ## Constraints
 
 - `game-engine/AGENTS.md` rules: kebab-case file names, the project's gate before any merge or PR, small commits.

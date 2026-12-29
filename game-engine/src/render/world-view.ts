@@ -25,6 +25,7 @@ import { BirdFlocks } from './bird-flocks';
 import { PeasantLayer } from './peasant-layer';
 import { SCENE_LOOK_CONFIG } from './scene-look';
 import { ProductionLabels } from './production-labels';
+import { SkyClock } from './sky-clock';
 import { type TerrainChunkData, TerrainMeshBuilder } from './terrain-mesh-builder';
 import { StumpLayer } from './stump-layer';
 import { TreeLayer } from './tree-layer';
@@ -40,6 +41,8 @@ export class WorldView {
   public readonly scene = new THREE.Scene();
   /** The light of the shown world's burning torches, for the pass that lights the picture (see `FogOfWarPass`). */
   public readonly torchLights = new TorchLights();
+  /** The hour the shown world is lit at: its own, unless one is held. */
+  public readonly sky = new SkyClock();
   private readonly terrainBuilder = new TerrainMeshBuilder();
   private readonly buildingFactory = new BuildingMeshFactory();
   private terrainChunks: THREE.Group | null = null;
@@ -95,7 +98,7 @@ export class WorldView {
       new DepositRocks(world),
       new HomeAreaLayer(world, sight),
       new BuildingLayer(world, this.buildingFactory, sight, falls),
-      new TorchLayer(world, this.buildingFactory, this.torchLights, sight),
+      new TorchLayer(world, this.buildingFactory, this.torchLights, sight, this.sky),
       new CastleFireLayer(falls, this.torchLights, sight), // after the torches, which start the lights of each frame anew
       new ProductionLabels(world),
       new FarmCrops(world, sight),
@@ -103,7 +106,7 @@ export class WorldView {
       new PeasantLayer(this.figureView),
       new AnimalLayer(this.figureView),
       new MountainMist(map),
-      new BirdFlocks(world),
+      new BirdFlocks(world, this.sky),
     );
     this.unitLayer = new UnitLayer(this.figureView, falls);
     this.layers.push(this.unitLayer, new ArrowFlights(sight), new HealthBars(this.unitLayer, sight));

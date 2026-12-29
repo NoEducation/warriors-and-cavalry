@@ -38,8 +38,11 @@ export class FogOfWarPass {
   private readonly toWorld = new THREE.Matrix4();
   private readonly eye = new THREE.Vector3();
 
-  /** The fog over `map`, lit by `torches` at night. Create once per world; `dispose` frees it, but not `torches`. */
-  public constructor(map: GameMap, private readonly torches: TorchLights) {
+  /**
+   * The fog over `map`, lit by `torches` at night; with `foggy` false only the night, as if the fog had lifted. Create once
+   * per world; `dispose` frees it, but not `torches`.
+   */
+  public constructor(map: GameMap, private readonly torches: TorchLights, foggy = true) {
     const c = FOG_PASS_CONFIG;
     this.fog = new FogTexture(map.width, map.height);
     this.chart = chartTexture(sketchChart(map));
@@ -62,7 +65,7 @@ export class FogOfWarPass {
         hazeColor: { value: new THREE.Color(SCENE_LOOK_CONFIG.fogColor).convertLinearToSRGB() },
         hazeRange: { value: new THREE.Vector2(c.hazeNear, c.hazeFar) },
         dimTint: { value: new THREE.Vector3(...c.dimTint) },
-        strength: { value: 1 },
+        strength: { value: foggy ? 1 : 0 },
         torchLight: { value: torches.target.texture },
         hourLight: { value: new THREE.Vector3(1, 1, 1) },
         darkness: { value: 0 },

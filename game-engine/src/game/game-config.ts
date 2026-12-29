@@ -34,9 +34,13 @@ export const GAME_CONFIG = Object.freeze({
   menuWaitSeconds: 5,
   /** Seconds the start screen's camera takes to circle the showcase map once. */
   menuOrbitSeconds: 120,
-  /** The point the start screen's camera circles (null: the map's centre) and its distance from it. */
-  menuFocus: null as { readonly x: number; readonly z: number } | null,
-  menuCameraDistance: 110,
+  /** The middle tile of the start screen's castle, which the camera circles: a plain between the sea and the mountains. */
+  menuCastle: Object.freeze({ tx: 61, ty: 30 }),
+  menuCameraDistance: 46,
+  /** Where the start screen's camera starts, in radians: over the sea, looking at the castle's gate. */
+  menuStartYaw: 2.6,
+  /** How far right of the picture's middle the castle stands, as a share of its width: the menu covers the left. */
+  menuFocusShift: 0.13,
   /** Seed of the map shown when the URL names none (or an invalid one). */
   defaultSeed: 1,
   /** Speed multipliers the player can step through, slowest first. */

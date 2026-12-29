@@ -1,6 +1,5 @@
 // The torches on every building: they stand there all day, catch one after another at dusk and go out at dawn.
 import * as THREE from 'three';
-import { darknessAt } from '../../sim/daylight';
 import { Footprint } from '../../sim/footprint';
 import { keepStage } from '../../sim/keep-stage';
 import type { MapObject } from '../../sim/map-object';
@@ -12,6 +11,7 @@ import type { World } from '../../sim/world';
 import type { BuildingMeshFactory } from '../building-mesh-factory';
 import { disposeObject } from '../dispose-object';
 import { floorHeight } from '../floor-height';
+import { SkyClock } from '../sky-clock';
 import { WALK_KINDS, wallParapets } from '../wall-parapets';
 import { WorldChangeQueue } from '../world-change-queue';
 import type { WorldLayer } from '../world-layer';
@@ -56,12 +56,13 @@ export class TorchLayer implements WorldLayer {
   private seconds = 0;
   private propsStale = true;
 
-  /** Puts torches on the buildings of `world` that `sight` knows, modelled by `factory`; the burning ones shine in `lights`. */
+  /** Puts torches on the buildings of `world` that `sight` knows, modelled by `factory`; the burning ones shine in `lights`, lit by the hour of `sky`. */
   public constructor(
     world: World,
     private readonly factory: BuildingMeshFactory,
     private readonly lights: TorchLights,
     private readonly sight: Sight = ALL_SEEN,
+    private readonly sky: SkyClock = new SkyClock(),
   ) {
     this.object.add(this.props.object);
     this.changes = new WorldChangeQueue(world, sight);
@@ -85,7 +86,7 @@ export class TorchLayer implements WorldLayer {
     if (this.propsStale) this.props.stand(this.torches(), (torch) => this.heightOf(torch));
     this.propsStale = false;
     this.seconds += Math.min(TORCH_LAYER_CONFIG.maxStep, this.clock.getDelta());
-    this.burn(darknessAt(world.tickCount + tickFraction));
+    this.burn(this.sky.darkness(world, tickFraction));
   }
 
   /** Stops following the world and frees the models; the lights belong to the caller. Call once. */
