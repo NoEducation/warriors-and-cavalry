@@ -154,7 +154,8 @@
 }
 @media (max-width: 700px) {
   #buildbar .tray { gap: 3px; }
-  #buildbar .tool { flex-basis: 65px; font-size: 12px; }
+  /* From nothing: the buttons share the tray evenly, so a phone shows them all. */
+  #buildbar .tool { flex-basis: 0; font-size: 12px; }
   #buildbar .cost, #buildbar .cost span { gap: 1px; }
   #buildbar .tool .key { left: 2px; top: 2px; min-width: 13px; font-size: 11px; }
   #buildbar .tool .left { right: 2px; top: 2px; min-width: 16px; font-size: 11px; }
