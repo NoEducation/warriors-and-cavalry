@@ -93,7 +93,7 @@ export class WorldView {
       this.trees,
       new StumpLayer(world),
       new DepositRocks(world),
-      new HomeAreaLayer(world),
+      new HomeAreaLayer(world, sight),
       new BuildingLayer(world, this.buildingFactory, sight, falls),
       new TorchLayer(world, this.buildingFactory, this.torchLights, sight),
       new CastleFireLayer(falls, this.torchLights, sight), // after the torches, which start the lights of each frame anew

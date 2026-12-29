@@ -2,7 +2,7 @@
 
 /** Frozen so maps stay reproducible; tune by editing these values here. */
 export const HOME_AREA_CONFIG = Object.freeze({
-  /** Radius of a home area in tiles. */
+  /** Radius of a home area in tiles before its Keep is upgraded (see `KeepLimits.areaGrowth`). */
   radius: 48,
   /** Radius of the core kept clear of trees and animals, where the opening buildings go. */
   coreRadius: 8,

@@ -1,7 +1,7 @@
 // Scouts the whole island for quarry ground and iron ore: which patches the computer may mine, the best first, and
 // whether its workers can walk to them.
 import { firstAccessTile } from '../sim/access-order';
-import { tileInArea } from '../sim/home-area';
+import { type HomeArea, tileInArea } from '../sim/home-area';
 import { ownerWalkClass } from '../sim/owner-walk-class';
 import { PathFinder } from '../sim/path-finder';
 import type { TileCoord } from '../sim/tile-coord';
@@ -26,6 +26,8 @@ export class DepositScout {
   private readonly allowed = new Map<TileType, readonly Deposit[]>();
   /** The same as `best` offers them, for the search centre they were sorted for. */
   private readonly sorted = new Map<TileType, { readonly centre: TileCoord; readonly deposits: readonly Deposit[] }>();
+  /** The home areas `allowed` and `sorted` were made for; a Keep's upgrade changes them. */
+  private areas: readonly HomeArea[] = [];
   private readonly routes = new Map<Deposit, Route>();
   /** Made at the first look, then kept: it holds arrays as big as the map. */
   private pathFinder: PathFinder | null = null;
@@ -33,7 +35,7 @@ export class DepositScout {
   /** The scout of slot `slot`. */
   public constructor(private readonly slot: number) {}
 
-  /** True when the island has no `ground` outside the other players' home areas: no mine can ever stand on it. */
+  /** True when the island has no `ground` outside the other players' home areas: no mine can stand on it now. */
   public nowhere(world: World, ground: TileType): boolean {
     return this.mineable(world, ground).length === 0;
   }
@@ -45,6 +47,7 @@ export class DepositScout {
   public best(world: World, ground: TileType, snapshot: RealmSnapshot): readonly Deposit[] {
     const area = world.homeAreas.find((a) => a.slot === this.slot);
     if (area === undefined) return [];
+    this.renew(world);
     const centre = searchCentre(area, snapshot);
     const known = this.sorted.get(ground);
     if (known !== undefined && known.centre.tx === centre.tx && known.centre.ty === centre.ty) return known.deposits;
@@ -78,8 +81,18 @@ export class DepositScout {
     return open;
   }
 
-  /** The patches of `ground` with a tile outside every other slot's home area; home areas and ground never change. */
+  /** Forgets the patches once a home area has changed size. */
+  private renew(world: World): void {
+    if (this.areas === world.homeAreas) return;
+    this.areas = world.homeAreas;
+    this.allowed.clear();
+    this.sorted.clear();
+    this.routes.clear();
+  }
+
+  /** The patches of `ground` with a tile outside every other slot's home area. */
   private mineable(world: World, ground: TileType): readonly Deposit[] {
+    this.renew(world);
     let deposits = this.allowed.get(ground);
     if (deposits === undefined) {
       const others = world.homeAreas.filter(({ slot }) => slot !== this.slot);

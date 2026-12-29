@@ -128,6 +128,7 @@ export const technology = {
   newBuilding: (building: string): string => `New building: ${building}`,
   /** What the gothic keep brings, once built from the keep's panel. */
   newKeep: 'New upgrade of the keep: Gothic keep',
+  buildingArea: 'Building area, radius in tiles',
   soldierLimit: 'Soldiers, at most',
   /** What an improved keep adds to the stores: `More storage: +150 wood, +150 stone`. */
   moreStorage: 'More storage',

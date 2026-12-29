@@ -118,6 +118,7 @@ export const technology: Messages['technology'] = {
   seconds: (value) => `${String(value).replace('.', ',')} s`,
   newBuilding: (building) => `Nowa budowla: ${building}`,
   newKeep: 'Nowe ulepszenie twierdzy: gotycka twierdza',
+  buildingArea: 'Obszar budowy, promień w polach',
   soldierLimit: 'Żołnierze, najwyżej',
   moreStorage: 'Większy magazyn',
   soldiersOnTop: (room, other, otherRoom) => `Żołnierze na szczycie: ${room} (${other}: ${otherRoom})`,

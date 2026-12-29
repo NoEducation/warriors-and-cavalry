@@ -3,6 +3,7 @@
 // The own ring pulses brightly during the opening and fades to a faint line afterwards.
 import * as THREE from 'three';
 import type { HomeArea } from '../sim/home-area';
+import { ALL_SEEN, type Sight } from '../sim/sight';
 import type { World } from '../sim/world';
 import { disposeObject } from './dispose-object';
 import { MountainRelief } from './mountain-relief';
@@ -32,12 +33,18 @@ export class HomeAreaLayer implements WorldLayer {
   /** Add this to the scene; holds one ring mesh per home area, in slot order. */
   public readonly object = new THREE.Group();
   private readonly own: THREE.MeshBasicMaterial | null = null;
+  private readonly relief: MountainRelief;
+  /** The radius each ring is drawn at, in slot order. */
+  private readonly radii: number[] = [];
   private readonly clock = new THREE.Clock();
 
-  /** Builds the rings of `world`'s home areas on its ground. Call once per world; `dispose` frees them. */
-  public constructor(world: World) {
+  /**
+   * Builds the rings of `world`'s home areas on its ground. An enemy's ring changes size only while `sight` sees its
+   * middle, so it does not tell of a Keep upgraded out of sight. Call once per world; `dispose` frees them.
+   */
+  public constructor(world: World, private readonly sight: Sight = ALL_SEEN) {
     const c = HOME_RING_CONFIG;
-    const relief = new MountainRelief(world.map);
+    this.relief = new MountainRelief(world.map);
     for (const area of world.homeAreas) {
       const isOwn = area.slot === world.homeSlot;
       const color = world.isWar ? playerPalette(area.slot).banner : isOwn ? c.ownColor : c.otherColor;
@@ -48,15 +55,17 @@ export class HomeAreaLayer implements WorldLayer {
         depthWrite: false,
         side: THREE.DoubleSide,
       });
-      const mesh = new THREE.Mesh(this.ringGeometry(relief, area), material);
+      const mesh = new THREE.Mesh(this.ringGeometry(area), material);
       mesh.renderOrder = 1;
       this.object.add(mesh);
+      this.radii.push(area.radius);
       if (isOwn) this.own = material;
     }
   }
 
-  /** Pulses the own ring while the opening lasts and settles it afterwards. Call once per frame. */
+  /** Fits the rings to the areas' sizes, pulses the own one while the opening lasts and settles it afterwards. Call once per frame. */
   public update(world: World): void {
+    this.fit(world);
     if (!this.own) return;
     const c = HOME_RING_CONFIG;
     if (world.opening?.phase !== 'opening') {
@@ -72,8 +81,19 @@ export class HomeAreaLayer implements WorldLayer {
     disposeObject(this.object);
   }
 
+  /** Redraws the ring of every area that has changed size since it was drawn. */
+  private fit(world: World): void {
+    world.homeAreas.forEach((area, i) => {
+      if (area.radius === this.radii[i] || !this.sight.seesFigure(area.slot, area.cx, area.cy)) return;
+      const mesh = this.object.children[i] as THREE.Mesh;
+      mesh.geometry.dispose();
+      mesh.geometry = this.ringGeometry(area);
+      this.radii[i] = area.radius;
+    });
+  }
+
   /** A flat band around `area` whose every point sits `lift` above the ground under it. */
-  private ringGeometry(relief: MountainRelief, area: HomeArea): THREE.BufferGeometry {
+  private ringGeometry(area: HomeArea): THREE.BufferGeometry {
     const { segments, width, lift } = HOME_RING_CONFIG;
     const cx = area.cx + 0.5;
     const cz = area.cy + 0.5;
@@ -85,7 +105,7 @@ export class HomeAreaLayer implements WorldLayer {
       for (const r of [mid - width / 2, mid + width / 2]) {
         const x = cx + Math.cos(angle) * r;
         const z = cz + Math.sin(angle) * r;
-        positions.push(x, relief.heightAt(x, z) + lift, z);
+        positions.push(x, this.relief.heightAt(x, z) + lift, z);
       }
       if (i < segments) {
         const a = i * 2;

@@ -53,7 +53,7 @@ export class MineSites {
     return this.searchFor(kind).done;
   }
 
-  /** True when no site for `kind` can ever exist (see `DepositScout.nowhere`). */
+  /** True when no site for `kind` can exist now (see `DepositScout.nowhere`). */
   public impossible(world: World, kind: ObjectKind): boolean {
     return this.scout.nowhere(world, OBJECT_KINDS[kind].ground!);
   }

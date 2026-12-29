@@ -45,6 +45,8 @@ export const panel = {
   nobodyTraining: 'Nobody in training',
   training: (unit: string, percent: number): string => `Training ${unit} ${percent}%`,
   waiting: (count: number): string => ` · ${count} waiting`,
+  /** `reach` is how many tiles from its middle the player may build: `48 → 60`. */
+  buildingArea: (reach: string): string => `Building area, radius in tiles: ${reach}`,
   soldiers: (count: string): string => `Soldiers ${count}`,
   /** The heading of the selection panel. */
   selected: (count: number): string => `Selected: ${count} ${plural('en', count, { one: 'soldier', many: 'soldiers' })}`,

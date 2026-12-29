@@ -3,7 +3,7 @@ import type { Messages, TextPick } from '../i18n/messages';
 import { moreStorage, type StorageForm } from '../sim/building-storage';
 import { COMBAT_CONFIG } from '../sim/combat-config';
 import { TICKS_PER_SECOND } from '../sim/game-time';
-import { KEEP_CONFIG } from '../sim/keep-config';
+import { areaReach, KEEP_CONFIG } from '../sim/keep-config';
 import { strongAgainst, weakAgainst } from '../sim/matchups';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import { ARMY_SKILL_PERCENT } from '../sim/army-skills';
@@ -111,12 +111,13 @@ function buildingLines(kind: ObjectKind): TextPick[] {
   ];
 }
 
-/** What the gothic keep brings over an upgraded one: its health, its room for soldiers and its storage. */
+/** What the gothic keep brings over an upgraded one: its health, its building area, its room for soldiers and its storage. */
 function gothicLines(): TextPick[] {
   const { gothicHitPoints, upgraded, gothic } = KEEP_CONFIG;
   return [
     (m) => m.technology.newKeep,
     (m) => m.technology.fact(m.technology.healthOf(m.names.objects[ObjectKind.Keep]), `+${gothicHitPoints}`),
+    (m) => m.technology.change(m.technology.buildingArea, String(areaReach(upgraded)), String(areaReach(gothic))),
     (m) => m.technology.change(m.technology.soldierLimit, String(upgraded.soldiers), String(gothic.soldiers)),
     storageLine({ kind: ObjectKind.Keep, upgraded: true }, { kind: ObjectKind.Keep, upgraded: true, gothic: true }),
   ];
