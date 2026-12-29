@@ -39,6 +39,7 @@ export const panel: Messages['panel'] = {
   nobodyTraining: 'Nikt się nie szkoli',
   training: (unit, percent) => `Szkolenie: ${unit} ${percent}%`,
   waiting: (count) => ` · ${count} w kolejce`,
+  buildingArea: (reach) => `Obszar budowy, promień w polach: ${reach}`,
   soldiers: (count) => `Żołnierze ${count}`,
   selected: (count) => `Wybrano żołnierzy: ${count}`,
   selectedKind: (unit, count) => `${unit} ×${count}`,

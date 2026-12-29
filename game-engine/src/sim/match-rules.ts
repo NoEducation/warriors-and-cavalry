@@ -3,7 +3,8 @@
 // buildings. Without a match setup, only slot 0 plays and nothing is restricted.
 import { checkMatchSetup } from './check-match-setup';
 import type { Footprint } from './footprint';
-import { footprintInside, footprintTouches, type HomeArea } from './home-area';
+import type { HomeArea } from './home-area';
+import { HomeAreas } from './home-areas';
 import type { MapObject } from './map-object';
 import type { MatchSetup } from './match-setup';
 import { OBJECT_KINDS, type ObjectKind, type ObjectKindInfo } from './object-kind';
@@ -18,6 +19,8 @@ import type { CommandFailure, CommandResult, OutcomeView, PlacementFailure, Worl
 /** The outcome outside a war match: always playing. */
 const NO_OUTCOME: OutcomeView = Object.freeze({ phase: 'playing', winners: Object.freeze([]), out: Object.freeze([]), beaten: Object.freeze([]) });
 
+const NO_AREAS: readonly HomeArea[] = Object.freeze([]);
+
 /** Commands the opening refuses: everything but building and demolishing. */
 const NOT_IN_OPENING: readonly WorldCommand['type'][] = ['upgradeKeep', 'research', 'queueResearch', 'unqueueResearch', 'trainUnit', 'cancelTraining', 'orderMove', 'orderAttack', 'setStance'];
 
@@ -25,6 +28,8 @@ export class MatchRules {
   private readonly openings: SlotOpenings | null;
   /** The war rules; null outside a war match. */
   private readonly war: WarRules | null;
+  /** Where each slot may build; null without a match. */
+  private readonly areas: HomeAreas | null;
   /** Who fights together. */
   public readonly teams: Teams;
 
@@ -35,6 +40,7 @@ export class MatchRules {
   public constructor(private readonly setup: MatchSetup | null) {
     if (setup) checkMatchSetup(setup);
     this.teams = new Teams(this.players, setup?.teams);
+    this.areas = setup ? new HomeAreas(setup.homeAreas) : null;
     this.openings = setup ? new SlotOpenings(setup.players, setup.openingTicks) : null;
     this.war = setup && !setup.raids && setup.players.length >= 2 ? new WarRules(setup.players, this.teams) : null;
   }
@@ -77,9 +83,14 @@ export class MatchRules {
     return this.war?.demolishFailure(object, this.ownerStage(object)?.phase) ?? null;
   }
 
-  /** Every slot's home area in slot order; [] without a match. */
+  /** Every slot's home area as large as it is now, in slot order; [] without a match. See `HomeAreas.all`. */
   public get homeAreas(): readonly HomeArea[] {
-    return this.setup?.homeAreas ?? [];
+    return this.areas?.all ?? NO_AREAS;
+  }
+
+  /** Makes the home area of `slot` reach `growth` tiles past its starting radius. Call when its best Keep changes. */
+  public growArea(slot: number, growth: number): void {
+    this.areas?.fit(slot, growth);
   }
 
   /** The slot this world's player holds. */
@@ -158,20 +169,9 @@ export class MatchRules {
     this.war?.removed(object);
   }
 
-  /**
-   * Why `slot` may not cover `footprint` with a building of kind `info` because of the home areas: a home building
-   * not wholly in the slot's own area (`OutsideHomeArea`), a gathering building touching another slot's area
-   * (`InOtherHomeArea`); else null.
-   */
+  /** Why `slot` may not cover `footprint` with a building of kind `info` because of the home areas (see `HomeAreas.failure`); else null. */
   public areaFailure(info: ObjectKindInfo, footprint: Footprint, slot: number): PlacementFailure | null {
-    if (!this.setup) return null;
-    const { homeAreas } = this.setup;
-    if (!info.gathering) {
-      const own = homeAreas.find((area) => area.slot === slot);
-      return own && footprintInside(own, footprint) ? null : 'OutsideHomeArea';
-    }
-    const other = homeAreas.some((area) => area.slot !== slot && footprintTouches(area, footprint));
-    return other ? 'InOtherHomeArea' : null;
+    return this.areas?.failure(info, footprint, slot) ?? null;
   }
 
   /** Slot `slot`'s opening, or null. */

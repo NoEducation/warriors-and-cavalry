@@ -141,7 +141,7 @@ export class World {
     return this.realms.of(slot)?.research ?? null;
   }
 
-  /** Every player slot's home area in slot order; [] for a world without a match. */
+  /** Every player slot's home area in slot order, as large as its Keep makes it (the same array until one changes); [] for a world without a match. */
   public get homeAreas(): readonly HomeArea[] {
     return this.match.homeAreas;
   }

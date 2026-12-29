@@ -61,6 +61,7 @@ describe('buildingInfoLines', () => {
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Keep, stage: 1, level: 1 })[1]).toBe('Stores 750 wood, 750 stone, 1000 food, 500 iron, 100 swords, 100 armour');
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Barracks })).toEqual([]);
     expect(buildingInfoLines({ ...base, kind: ObjectKind.Keep })).toContain('Soldiers 100 → 150');
+    expect(buildingInfoLines({ ...base, kind: ObjectKind.Keep })).toContain('Building area, radius in tiles: 48 → 60');
   });
 
   it('says it all in Polish too', () => {

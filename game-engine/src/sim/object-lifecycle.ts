@@ -84,7 +84,7 @@ export class ObjectLifecycle implements WallSite {
 
   /**
    * Raises the Keep to its next stage in place, without restarting the opening, raids or housing: first the corner tower,
-   * then, once researched, the gothic keep. Call for an `upgradeKeep` command.
+   * then, once researched, the gothic keep. The home area grows with it. Call for an `upgradeKeep` command.
    */
   public upgradeKeep(objectId: number, slot: Owner): ObjectCommandResult {
     const { index, realms, structures, listeners } = this.parts;
@@ -102,6 +102,7 @@ export class ObjectLifecycle implements WallSite {
     structures.improved(object);
     realm.economy.addCapacity(moreStorage(keep, object));
     (stage === 0 ? realm.upgradedKeeps : realm.gothicKeeps).add(objectId);
+    this.fitArea(slot);
     listeners.notify({ type: 'upgraded', object });
     return { ok: true, object };
   }
@@ -240,8 +241,15 @@ export class ObjectLifecycle implements WallSite {
     realms.removed(object);
     army.buildingRemoved(object);
     match.removed(object);
+    if (object.kind === ObjectKind.Keep && object.owner !== undefined) this.fitArea(object.owner);
     stumps.removed(object);
     listeners.notify({ type: 'removed', object });
+  }
+
+  /** Brings the home area of `slot` in line with its best standing Keep. */
+  private fitArea(slot: Owner): void {
+    const { realms, match } = this.parts;
+    match.growArea(slot, realms.of(slot)?.limits.areaGrowth ?? 0);
   }
 
   /** The plain data of a new object; `facing` only on turnable kinds, `owner` only on buildable ones, `level` only above 0. */

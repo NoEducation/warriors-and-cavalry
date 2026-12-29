@@ -111,7 +111,7 @@ export class SiteFinder {
 
   /**
    * True when `kind` needs a ground (quarry ground, iron ore) that lies nowhere on the island but in other players' home
-   * areas: neither ever changes, so no search can ever succeed.
+   * areas, so no search can succeed while those keep their size.
    */
   public impossible(world: World, kind: ObjectKind): boolean {
     return OBJECT_KINDS[kind].ground !== null && this.mines.impossible(world, kind);

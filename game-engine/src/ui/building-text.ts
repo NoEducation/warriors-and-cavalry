@@ -4,7 +4,7 @@ import type { TextPick } from '../i18n/messages';
 import { storageOf } from '../sim/building-storage';
 import type { SoldierSummary } from '../sim/army';
 import { TICKS_PER_SECOND } from '../sim/game-time';
-import { keepLimits } from '../sim/keep-config';
+import { areaReach, keepLimits } from '../sim/keep-config';
 import type { KeepStage } from '../sim/keep-stage';
 import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import type { PopulationSummary } from '../sim/population';
@@ -90,6 +90,7 @@ function keepLines(stage: KeepStage, gothicReady: boolean): BuildingLine[] {
   const next = upgradable ? keepLimits(stage === 0 ? 1 : 2) : null;
   const step = (before: number, after: number | undefined): string => after === undefined ? String(before) : `${before} → ${after}`;
   lines.push({ text: (m) => upgradable ? m.panel.upgradeBenefits : stage === 1 ? m.panel.upgraded : m.panel.gothic });
+  lines.push({ text: (m) => m.panel.buildingArea(step(areaReach(now), next ? areaReach(next) : undefined)) });
   lines.push({ text: (m) => m.panel.soldiers(step(now.soldiers, next?.soldiers)) });
   for (const kind of [ObjectKind.WoodcutterHut, ObjectKind.Quarry, ObjectKind.IronMine] as const) {
     lines.push({ text: (m) => m.names.objects[kind] + ' · ' + step(now.buildings[kind]!, next?.buildings[kind]) });

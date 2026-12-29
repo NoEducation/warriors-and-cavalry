@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { groundAt } from '../src/render/ground-height-at';
 import { HOME_RING_CONFIG, HomeAreaLayer } from '../src/render/home-area-layer';
 import { GameMap } from '../src/sim/game-map';
+import { ALL_SEEN } from '../src/sim/sight';
 import { TileType } from '../src/sim/tiles';
 import { World } from '../src/sim/world';
 import { PLAYER_COLORS } from '../src/render/player-colors';
@@ -64,6 +65,26 @@ describe('HomeAreaLayer', () => {
     layer.update(world);
     expect(own.opacity).toBeLessThan(during);
     expect(own.opacity).toBeCloseTo(HOME_RING_CONFIG.settledOpacity, 5);
+  });
+
+  it("follows an area that grows, but an enemy's only once its middle is in sight", () => {
+    const world = warWorld();
+    let spied = false;
+    const layer = new HomeAreaLayer(world, { ...ALL_SEEN, seesFigure: (owner) => owner === 0 || spied });
+    const reach = (i: number): number => {
+      const position = rings(layer)[i].geometry.getAttribute('position');
+      const { cx, cy } = world.homeAreas[i];
+      return Math.hypot(position.getX(0) - cx - 0.5, position.getZ(0) - cy - 0.5) + HOME_RING_CONFIG.width / 2 - 0.5;
+    };
+    for (const [slot, at] of [[0, 22], [1, 92]] as const) {
+      expect(world.apply({ type: 'upgradeKeep', objectId: world.objectAt(at, at)!.id }, slot)).toMatchObject({ ok: true });
+    }
+    layer.update(world);
+    expect(reach(0)).toBeCloseTo(36, 3);
+    expect(reach(1)).toBeCloseTo(24, 3);
+    spied = true;
+    layer.update(world);
+    expect(reach(1)).toBeCloseTo(36, 3);
   });
 
   it('frees its geometries and materials on dispose', () => {

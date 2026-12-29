@@ -15,6 +15,8 @@ export class PlayerSight implements Sight {
   /** Whether an owner is the home player or an ally, who share what they see. */
   private readonly ours: (owner: Owner | undefined) => boolean;
   private readonly remembered = new Map<number, MapObject>();
+  /** How far each of our home areas has been explored, by slot, so the land an upgraded Keep adds is explored too. */
+  private readonly charted = new Map<number, number>();
   private revealed: boolean;
   private lookTick = -1;
   private changes = 0;
@@ -25,7 +27,6 @@ export class PlayerSight implements Sight {
     this.ours = (owner) => world.allied(owner, world.homeSlot);
     const areas = world.homeAreas.filter((each) => this.ours(each.slot));
     this.revealed = areas.length === 0;
-    for (const area of areas) this.tiles.look(area.cx, area.cy, area.radius + SIGHT_CONFIG.homeMargin, world.tickCount);
     this.refresh(world);
   }
 
@@ -89,7 +90,11 @@ export class PlayerSight implements Sight {
     const share = 1 - (1 - c.nightShare) * darknessAt(now);
     const reach = (radius: number): number => Math.floor(radius * share + 0.5);
     for (const area of world.homeAreas) {
-      if (this.ours(area.slot) && world.openingOf(area.slot)?.phase === 'opening') this.tiles.look(area.cx, area.cy, area.radius + SIGHT_CONFIG.homeMargin, now);
+      if (!this.ours(area.slot)) continue;
+      const grown = area.radius > (this.charted.get(area.slot) ?? 0);
+      if (!grown && world.openingOf(area.slot)?.phase !== 'opening') continue;
+      this.tiles.look(area.cx, area.cy, area.radius + c.homeMargin, now);
+      if (grown) this.charted.set(area.slot, area.radius);
     }
     for (const unit of world.units()) {
       if (this.ours(unit.owner)) this.tiles.look(unit.tx, unit.ty, reach(c.units[unit.kind] ?? c.unit), now);

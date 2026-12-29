@@ -1,4 +1,5 @@
 import { BUILDING_LIMITS, type BuildingLimits } from './building-limits';
+import { HOME_AREA_CONFIG } from './home-area-config';
 import type { KeepStage } from './keep-stage';
 import { ObjectKind } from './object-kind';
 import { type ResourceAmounts, resources } from './resource-kind';
@@ -6,6 +7,8 @@ import { type ResourceAmounts, resources } from './resource-kind';
 export interface KeepLimits {
   readonly soldiers: number;
   readonly buildings: BuildingLimits;
+  /** Tiles the home area reaches past its starting radius (`HOME_AREA_CONFIG.radius`). Two neighbours' largest areas must not meet. */
+  readonly areaGrowth: number;
 }
 
 export const KEEP_CONFIG = Object.freeze({
@@ -20,6 +23,7 @@ export const KEEP_CONFIG = Object.freeze({
   base: Object.freeze({
     soldiers: 100,
     buildings: BUILDING_LIMITS,
+    areaGrowth: 0,
   }),
   upgraded: Object.freeze({
     soldiers: 150,
@@ -29,6 +33,7 @@ export const KEEP_CONFIG = Object.freeze({
       [ObjectKind.Quarry]: 7,
       [ObjectKind.IronMine]: 5,
     }),
+    areaGrowth: 12,
   }),
   gothic: Object.freeze({
     soldiers: 200,
@@ -38,14 +43,20 @@ export const KEEP_CONFIG = Object.freeze({
       [ObjectKind.Quarry]: 9,
       [ObjectKind.IronMine]: 7,
     }),
+    areaGrowth: 24,
   }),
 });
 
 const LIMITS: readonly KeepLimits[] = [KEEP_CONFIG.base, KEEP_CONFIG.upgraded, KEEP_CONFIG.gothic];
 
-/** How many soldiers and gathering buildings a realm may have while its best keep is at `stage`. */
+/** How many soldiers and gathering buildings a realm may have, and how far its home area grows, while its best keep is at `stage`. */
 export function keepLimits(stage: KeepStage): KeepLimits {
   return LIMITS[stage];
+}
+
+/** How many tiles from its middle a home area on a generated map reaches under `limits`. */
+export function areaReach(limits: KeepLimits): number {
+  return HOME_AREA_CONFIG.radius + limits.areaGrowth;
 }
 
 /** The price of raising a keep from `stage` to the next; null when there is no next. */
