@@ -32,19 +32,19 @@
   bottom: calc(100% + 8px);
   left: 50%;
   translate: -50% 0;
-  display: flex;
+  /* Columns, not flex items: Firefox leaves a flex-basis out of max-content, so the popup came out too narrow and scrolled. */
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: 100%;
+  grid-auto-columns: minmax(max-content, clamp(78px, 9vw, 124px));
   gap: 5px;
   box-sizing: border-box;
   width: max-content;
   max-width: 100%;
   height: calc(var(--tray-height) - 22px);
   padding: 10px 12px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--bronze) var(--oak-darkest);
 }
 #buildbar .build-popup[hidden] { display: none; }
-#buildbar .build-popup .tool { flex: 1 0 clamp(78px, 9vw, 124px); }
 /* Centred over its group's button, kept within the bar's width; without anchor positioning, over the bar's middle. */
 @supports (anchor-name: --a) and (justify-self: anchor-center) {
   #buildbar .build-popup {
@@ -55,8 +55,7 @@
   }
 }
 @media (max-width: 700px) {
-  #buildbar .build-popup { gap: 3px; padding-inline: 8px; }
-  #buildbar .build-popup .tool { flex-basis: 65px; }
+  #buildbar .build-popup { grid-auto-columns: minmax(max-content, 65px); gap: 3px; padding-inline: 8px; }
 }
 /* The raid warning stays readable above the open popup. */
 body:has(.build-popup:not([hidden])) .raid-warning { bottom: calc(2 * var(--tray-height) + 8px); }

@@ -124,3 +124,18 @@
   font-size: 18px;
 }
 .recruits .icon { position: relative; width: 28px; height: 28px; }
+/* In a short window everything is a little lower, so the panel shows the soldiers and the queue without scrolling. */
+@media (max-height: 710px), (max-width: 1279px) and (max-height: 780px) {
+  .building-panel:has(.training:not([hidden])) { padding-block: 8px; }
+  .building-panel .training { gap: 4px; padding-top: 5px; }
+  .soldier-cards { gap: 4px; }
+  .soldier-cards .train { height: 90px; padding-block: 2px 5px; font-size: 12px; }
+  .soldier-cards .portrait .icon { width: 28px; height: 28px; }
+  .training-cost { column-gap: 3px; }
+  .training-cost span { font-size: 11px; line-height: 13px; }
+  .training-cost .icon { width: 12px; height: 12px; }
+  .matchup-box { height: 54px; }
+  .matchup-box .line { height: 22px; }
+  .matchup-box .icon { width: 21px; height: 21px; }
+  .panel .recruits button { height: 34px; }
+}
