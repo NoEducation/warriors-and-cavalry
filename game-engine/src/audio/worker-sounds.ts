@@ -1,5 +1,5 @@
-// The tool sounds of peasants at work: the axe of a chopping woodcutter, the pick at a quarry or mine, the hoe on a
-// farm, each when the drawn tool comes down.
+// The tool sounds of peasants at work: the axe of a chopping woodcutter, the pick at a quarry or mine, the hammer
+// of a smith on the anvil, the hoe on a farm, each when the drawn tool comes down.
 import { workPhase, workStrikesBetween } from '../render/peasant-pose';
 import { ObjectKind } from '../sim/object-kind';
 import type { PeasantView } from '../sim/peasant-view';
@@ -11,8 +11,8 @@ import type { SoundEvent } from './sound-event';
 const TOOL_CUES: ReadonlyMap<ObjectKind, SoundCue> = new Map<ObjectKind, SoundCue>([
   [ObjectKind.Quarry, SoundCue.Pick],
   [ObjectKind.IronMine, SoundCue.Pick],
-  [ObjectKind.Blacksmith, SoundCue.Pick],
-  [ObjectKind.Armourer, SoundCue.Pick],
+  [ObjectKind.Blacksmith, SoundCue.Hammer],
+  [ObjectKind.Armourer, SoundCue.Hammer],
   [ObjectKind.WheatFarm, SoundCue.Hoe],
 ]);
 

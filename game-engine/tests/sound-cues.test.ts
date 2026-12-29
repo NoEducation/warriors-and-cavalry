@@ -3,6 +3,7 @@ import { AUDIO_CONFIG } from '../src/audio/audio-config';
 import { SoundCue } from '../src/audio/sound-cue';
 import { SoundCues } from '../src/audio/sound-cues';
 import type { SoundEvent } from '../src/audio/sound-event';
+import { WorkerSounds } from '../src/audio/worker-sounds';
 import { ArrowFlights } from '../src/render/arrow-flights';
 import { ObjectKind } from '../src/sim/object-kind';
 import { RAIDERS } from '../src/sim/owner';
@@ -95,6 +96,19 @@ describe('SoundCues', () => {
     expect(axes.length).toBeGreaterThanOrEqual(2);
     expect(axes.length).toBeLessThanOrEqual(4);
     for (let i = 1; i < axes.length; i++) expect(axes[i] - axes[i - 1]).toBeGreaterThan(5);
+  });
+
+  it('gives a smith the hammer and a quarryman the pick', () => {
+    const cuesAt = (kind: ObjectKind): Set<string> => {
+      const worker = { id: 1, tx: 5, ty: 5, state: 'working', waitTicks: 0, load: null, workplaceId: 7 };
+      const world = { peasants: () => [worker], objectById: () => ({ kind }) } as unknown as World;
+      const out: SoundEvent[] = [];
+      new WorkerSounds().collect(world, 0, 3, out);
+      return new Set(out.map((event) => event.cue));
+    };
+    expect(cuesAt(ObjectKind.Blacksmith)).toEqual(new Set([SoundCue.Hammer]));
+    expect(cuesAt(ObjectKind.Armourer)).toEqual(new Set([SoundCue.Hammer]));
+    expect(cuesAt(ObjectKind.Quarry)).toEqual(new Set([SoundCue.Pick]));
   });
 
   it('reports treeFall when a tree is felled', () => {

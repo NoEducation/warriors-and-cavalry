@@ -6,12 +6,19 @@ export const AUDIO_CONFIG = Object.freeze({
   staleTicks: 20,
   /** Sounds are heard up to the camera's distance from its focus times this, in tiles. */
   hearRadiusFactor: 1.2,
-  /** Plays of one cue at once. */
-  perCueCap: 4,
   /** Sounds at once, all cues together. */
   totalCap: 16,
-  /** Each play's speed is 1 ± up to this, so repeats do not sound mechanical. */
-  pitchJitter: 0.06,
+  /** The camera's distance up to which sounds play full, in tiles; from further away the whole map grows quieter. */
+  fullDistance: 40,
+  /** How far to one side a sound at the edge of hearing is panned (1 would leave the other ear empty). */
+  maxPan: 0.7,
+  /** The highest tones left of a sound close by and of one at the edge of hearing, in hertz: air swallows them. */
+  nearHz: 18000,
+  farHz: 1400,
+  /** Seconds a sound cut short for a louder one takes to fade, so it does not click. */
+  cutSeconds: 0.06,
+  /** Each voice's speed is 1 ± up to this. */
+  voicePitchJitter: 0.04,
   /** Seconds after a voice before the next one. */
   voiceCooldownSeconds: 1.5,
   /** Seconds the battle music holds after the player's soldiers last struck. */

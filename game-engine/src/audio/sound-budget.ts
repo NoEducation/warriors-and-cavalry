@@ -1,6 +1,7 @@
-// How many sounds play at once: at most `perCueCap` of one cue and `totalCap` in all; when full, a louder sound
+// How many sounds play at once: at most its character's `atOnce` of one cue and `totalCap` in all; when full, a louder sound
 // takes the place of the quietest.
 import { AUDIO_CONFIG } from './audio-config';
+import { SOUND_CHARACTER } from './sound-character';
 import type { SoundCue } from './sound-cue';
 
 /** The budget's answer: whether to play, which playing sound to stop first (or null), and the new sound's id. */
@@ -27,7 +28,7 @@ export class SoundBudget {
   public admit(cue: SoundCue, gain: number): Admission {
     const id = this.nextId++;
     const sameCue = [...this.playing].filter(([, p]) => p.cue === cue);
-    const full = sameCue.length >= AUDIO_CONFIG.perCueCap ? sameCue : this.playing.size >= AUDIO_CONFIG.totalCap ? [...this.playing] : null;
+    const full = sameCue.length >= SOUND_CHARACTER[cue].atOnce ? sameCue : this.playing.size >= AUDIO_CONFIG.totalCap ? [...this.playing] : null;
     let evict: number | null = null;
     if (full) {
       const [quietId, quiet] = full.reduce((a, b) => (b[1].gain < a[1].gain ? b : a));
