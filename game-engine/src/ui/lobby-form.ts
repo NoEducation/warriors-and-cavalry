@@ -19,6 +19,8 @@ export interface LobbyFormActions {
   readonly onSite: (slot: number) => void;
   readonly onSelect: (row: number) => void;
   readonly onAdd: (row: number) => void;
+  /** The swap button of a line; a lobby whose lines never show one leaves it out. */
+  readonly onSwap?: (row: number) => void;
   readonly onRemove: (row: number) => void;
   readonly onLevel: (row: number, level: Level) => void;
   readonly onTeam: (row: number, team: number) => void;
@@ -35,6 +37,8 @@ export interface LobbyFormOptions {
   readonly seedText: string;
   /** True when somebody else chooses the map and starts the game. */
   readonly locked?: boolean;
+  /** True when a player can only move to a castle site nobody holds: the others are shut on the map. */
+  readonly freeSitesOnly?: boolean;
   readonly randomSeed: () => number;
   readonly charts: ChartSource;
   readonly back: TextPick;
@@ -73,6 +77,7 @@ export class LobbyForm {
     const { texts } = options;
     this.root = parent.appendChild(document.createElement('form'));
     this.root.className = 'setup-panel match-lobby plaque';
+    this.root.dataset.swaps = String(actions.onSwap !== undefined);
     texts.bindAttribute(this.root, 'aria-label', options.title);
     this.root.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -81,7 +86,7 @@ export class LobbyForm {
     const heading = this.root.appendChild(document.createElement('header'));
     heading.innerHTML = iconSvg(options.icon);
     texts.bind(heading.appendChild(document.createElement('h2')), options.title);
-    this.map = new SeatMap(this.root, texts, actions.onSite);
+    this.map = new SeatMap(this.root, texts, actions.onSite, options.freeSitesOnly);
     const side = this.root.appendChild(document.createElement('div'));
     side.className = 'seats';
     this.rows = this.seatList(side);
@@ -148,7 +153,7 @@ export class LobbyForm {
 
   private seatList(parent: HTMLElement): readonly SeatRow[] {
     const { texts } = this.options;
-    const { onSelect, onAdd, onRemove, onLevel, onTeam } = this.actions;
+    const { onSelect, onAdd, onSwap, onRemove, onLevel, onTeam } = this.actions;
     const head = parent.appendChild(document.createElement('div'));
     head.className = 'seat-head';
     for (const pick of [(m) => m.menu.lobby.players, (m) => m.menu.lobby.level, (m) => m.menu.lobby.team] as TextPick[]) {
@@ -158,6 +163,7 @@ export class LobbyForm {
     return Array.from({ length: SEAT_ROWS }, (_, row) => new SeatRow(list, texts, row, {
       onSelect: () => onSelect(row),
       onAdd: () => onAdd(row),
+      onSwap: () => onSwap?.(row),
       onRemove: () => onRemove(row),
       onLevel: (level) => onLevel(row, level),
       onTeam: (team) => onTeam(row, team),

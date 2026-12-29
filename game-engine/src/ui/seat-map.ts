@@ -29,11 +29,15 @@ export class SeatMap {
   private readonly note: HTMLDivElement;
   private marks: SiteMark[] = [];
 
-  /** Builds the map in `parent`, empty until `show`; pressing a castle site calls `onSite` with its slot. */
+  /**
+   * Builds the map in `parent`, empty until `show`; pressing a castle site calls `onSite` with its slot. With
+   * `freeOnly`, the sites of players other than the selected one are shut.
+   */
   public constructor(
     parent: HTMLElement,
     private readonly texts: TextScope,
     private readonly onSite: (slot: number) => void,
+    private readonly freeOnly = false,
   ) {
     this.root = parent.appendChild(document.createElement('div'));
     this.root.className = 'seat-map';
@@ -71,6 +75,7 @@ export class SeatMap {
       const line = lines[row];
       const seat = line?.seat;
       button.dataset.taken = String(row >= 0);
+      button.disabled = this.root.dataset.state === 'waiting' || (this.freeOnly && row >= 0 && row !== selected);
       button.setAttribute('aria-pressed', String(row === selected));
       if (!seat) {
         this.texts.bind(who, () => '');

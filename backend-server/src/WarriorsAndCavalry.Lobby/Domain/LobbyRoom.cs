@@ -63,16 +63,15 @@ internal sealed class LobbyRoom
     }
 
     /// <summary>
-    /// Moves the player of <paramref name="row"/> to site <paramref name="slot"/>. A computer there takes the site
-    /// left behind; another person keeps theirs.
+    /// Moves the player of <paramref name="row"/> to site <paramref name="slot"/>, which nobody else, person or
+    /// computer, may hold.
     /// </summary>
     public OperationError? Move(PlayerId by, int row, int slot)
     {
         if (!MayChange(by, row)) return OperationErrors.NotYourSeat;
         if (slot < 0 || slot >= capacity) return OperationErrors.SiteTaken;
-        var other = Array.FindIndex(rows, seat => seat?.Slot == slot);
-        if (other >= 0 && rows[other]!.Player is { } holder && holder.Id != by) return OperationErrors.SiteTaken;
-        if (other >= 0) rows[other] = rows[other]! with { Slot = rows[row]!.Slot };
+        var holder = Array.FindIndex(rows, seat => seat?.Slot == slot);
+        if (holder >= 0 && holder != row) return OperationErrors.SiteTaken;
         rows[row] = rows[row]! with { Slot = slot };
         return Changed();
     }

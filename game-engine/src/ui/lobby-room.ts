@@ -1,5 +1,5 @@
 // An online lobby from the inside: the same map and lines as against the computer, filled with what the server says.
-// Everyone chooses their own castle site and team; the host also adds computers, chooses the map and starts the match.
+// Everyone chooses their own team and a castle site nobody holds; the host also adds computers, chooses the map and starts the match.
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 import type { Level } from '../sim/level';
@@ -73,6 +73,7 @@ export class LobbyRoom {
       icon: 'globe',
       seedText: String(view.seed),
       locked: !this.isHost,
+      freeSitesOnly: true,
       randomSeed: options.randomSeed,
       charts: options.charts,
       back: (m) => m.lobby.leave,
@@ -175,7 +176,8 @@ export class LobbyRoom {
     const { message, selectedRow } = this;
     const problem = seatsProblem(this.seats);
     const lines = Array.from({ length: SEAT_ROWS }, (_, row) => this.line(row));
-    const tip: TextPick = (m) => m.menu.lobby.tip(lines[selectedRow].name(m), selectedRow === this.ownRow);
+    const isFull = this.seats.length >= this.view.capacity;
+    const tip: TextPick = (m) => (isFull ? m.lobby.noFreeSite : m.lobby.tip(lines[selectedRow].name(m), selectedRow === this.ownRow));
     const status: TextPick = !this.isHost
       ? (m) => `${m.lobby.waitingForHost} ${tip(m)}`
       : problem ? (m) => (problem === 'tooFewPlayers' ? m.lobby.waitingForSecond : m.menu.lobby.oneTeam) : tip;
@@ -211,16 +213,17 @@ export class LobbyRoom {
         isYou,
         canEdit: isYou,
         canRemove: false,
+        canSwap: false,
         canAdd: false,
       };
     }
     const computer = computers.find((each) => each.row === row);
     if (computer) {
       const seat = { slot: computer.slot, team: computer.team, computer: computer.level };
-      return { seat, name: computerName(row), mark: String(row), isYou: false, canEdit: this.isHost, canRemove: this.isHost, canAdd: false };
+      return { seat, name: computerName(row), mark: String(row), isYou: false, canEdit: this.isHost, canRemove: this.isHost, canSwap: false, canAdd: false };
     }
     const hasRoom = members.length + computers.length < capacity;
     const name: TextPick = (m) => (!hasRoom ? m.lobby.noSiteLeft : this.isHost ? m.menu.lobby.add : m.lobby.openSlot);
-    return { seat: null, name, mark: '', isYou: false, canEdit: false, canRemove: false, canAdd: this.isHost && hasRoom };
+    return { seat: null, name, mark: '', isYou: false, canEdit: false, canRemove: false, canSwap: false, canAdd: this.isHost && hasRoom };
   }
 }

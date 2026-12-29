@@ -15,6 +15,8 @@ export interface SeatLine {
   readonly canEdit: boolean;
   /** True when the person looking may take this player away. */
   readonly canRemove: boolean;
+  /** True when the person looking may swap castle sites with this player at one press. */
+  readonly canSwap: boolean;
   /** True when pressing the empty line adds a computer. */
   readonly canAdd: boolean;
 }

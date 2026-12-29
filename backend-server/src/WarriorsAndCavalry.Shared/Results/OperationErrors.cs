@@ -42,7 +42,7 @@ public static class OperationErrors
     /// <summary>Changing a lobby seat that is not the caller's to change, or that does not exist.</summary>
     public static OperationError NotYourSeat { get; } = new("NotYourSeat");
 
-    /// <summary>Moving to a castle site another person holds, or that the map does not have.</summary>
+    /// <summary>Moving to a castle site another player, person or computer, holds, or that the map does not have.</summary>
     public static OperationError SiteTaken { get; } = new("SiteTaken");
 
     /// <summary>Choosing a map with fewer castle sites than the lobby has people, or than two.</summary>

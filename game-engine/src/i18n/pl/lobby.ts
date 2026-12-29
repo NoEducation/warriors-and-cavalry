@@ -25,6 +25,9 @@ export const lobby: Messages['lobby'] = {
   waitingForHost: 'Czekamy, aż gospodarz rozpocznie.',
   openSlot: 'Czekamy na gracza…',
   noSiteLeft: 'Na tej mapie nie ma więcej miejsc na zamek',
+  tip: (name, you) =>
+    you ? 'Kliknij wolne miejsce na zamek na mapie, aby tam zacząć.' : `Kliknij wolne miejsce na zamek na mapie, aby umieścić tam gracza ${name}.`,
+  noFreeSite: 'Wszystkie miejsca na zamki są zajęte, więc nikt nie może się przenieść.',
   mapNotDrawn: 'Nie udało się narysować mapy. Gospodarz może wybrać inne ziarno.',
   hostMark: 'gospodarz',
   youMark: 'ty',
@@ -38,7 +41,7 @@ export const lobby: Messages['lobby'] = {
     OneTeamOnly: 'Wszyscy są w jednej drużynie. Przenieś kogoś do innej.',
     MapTooSmall: 'Ta mapa ma za mało miejsc na zamki. Spróbuj innego ziarna.',
     NotYourSeat: 'O tym decyduje inny gracz.',
-    SiteTaken: 'Tam zaczyna inny gracz. Wybierz inne miejsce na zamek.',
+    SiteTaken: 'To miejsce na zamek jest zajęte. Wybierz wolne.',
     AlreadyInLobby: 'Jesteś już w lobby.',
     AlreadyInMatch: 'Grasz już mecz.',
     ServerError: 'Serwer zawiódł; połącz się ponownie, aby grać dalej.',

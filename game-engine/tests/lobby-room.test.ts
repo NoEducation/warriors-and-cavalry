@@ -88,6 +88,21 @@ describe('LobbyRoom', () => {
     expect([row(2, 'remove').hidden, row(3, 'add').disabled, start().hidden]).toEqual([true, true, true]);
   });
 
+  it('opens only the free castle sites to a move, and your own', () => {
+    const open = new OpenRoom('bob');
+    open.chart(4);
+    expect(sites().map((site) => site.disabled)).toEqual([true, false, true, false]);
+    expect([0, 1, 2, 3].every((index) => row(index, 'swap').hidden)).toBe(true);
+    open.room.show({ ...VIEW, revision: 6, computers: [] });
+    expect(sites().map((site) => site.disabled)).toEqual([true, false, false, false]);
+  });
+
+  it('says that nobody can move while every castle site is taken', () => {
+    const open = new OpenRoom('ann', { ...VIEW, capacity: 3 });
+    open.chart(3);
+    expect(status()).toBe(EN.lobby.noFreeSite);
+  });
+
   it('lets the host place, change, add and remove computers', () => {
     const open = new OpenRoom('ann');
     open.chart(4);

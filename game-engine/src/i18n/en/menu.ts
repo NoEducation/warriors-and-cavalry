@@ -30,11 +30,13 @@ export const menu = {
     computer: (number: number): string => `Computer ${number}`,
     add: '+ Add computer',
     remove: (number: number): string => `Remove computer ${number}`,
+    /** The button that trades castle sites with another player. */
+    swap: (name: string): string => `Swap places with ${name}`,
     free: 'Free',
     siteOf: (site: number, who: string): string => `Castle site ${site}: ${who}`,
     /** What a press on the map does now, for the selected player. */
     tip: (name: string, you: boolean): string =>
-      you ? 'Click a castle site on the map to start there.' : `Click a castle site on the map to put ${name} there.`,
+      you ? 'Click a castle site on the map to start there. If a computer holds it, you swap places.' : `Click a castle site on the map to put ${name} there. Whoever holds it swaps places.`,
     tooFewPlayers: 'Add a computer to play against.',
     oneTeam: 'Everyone is on the same team. Move someone to another team.',
   },

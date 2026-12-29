@@ -50,13 +50,15 @@ public sealed class LobbySeatsTests
     }
 
     [Fact]
-    public void MovingOntoAComputer_SwapsTheTwo()
+    public void OnlyFreeSites_CanBeMovedTo_AlsoNextToComputers()
     {
         Computer(ann, 2, ComputerLevel.Hard);
 
-        var view = Move(bob, 1, 2).Value!;
-
-        Assert.Equal((2, 1), (view.Members[1].Slot, Assert.Single(view.Computers).Slot));
+        Assert.Equal(OperationErrors.SiteTaken, Move(bob, 1, 2).Error);
+        Assert.Equal(OperationErrors.SiteTaken, Move(ann, 0, 2).Error);
+        Assert.Equal(OperationErrors.SiteTaken, Move(ann, 2, 0).Error);
+        Assert.Equal(3, Assert.Single(Move(ann, 2, 3).Value!.Computers).Slot);
+        Assert.Equal(2, Move(bob, 1, 2).Value!.Members[1].Slot);
     }
 
     [Fact]

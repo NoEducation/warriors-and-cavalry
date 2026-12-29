@@ -1,5 +1,5 @@
 // The lobby before a game against the computer: its players are kept here, in a plan the person changes freely. Choosing
-// a player and then a castle site moves the player there.
+// a player and then a castle site moves the player there; a computer's swap button trades sites with the person at once.
 import type { TextPick } from '../i18n/messages';
 import type { TextScope } from '../i18n/text-scope';
 import type { Level } from '../sim/level';
@@ -45,6 +45,7 @@ export class MatchLobby {
       onSite: (slot) => this.change(() => this.plan.move(this.selected, slot)),
       onSelect: (row) => this.select(row),
       onAdd: (row) => this.addComputer(row),
+      onSwap: (row) => this.swapWith(row),
       onRemove: (row) => this.removeComputer(row),
       onLevel: (row, level) => this.change(() => this.plan.setLevel(row, level)),
       onTeam: (row, team) => this.change(() => this.plan.setTeam(row, team)),
@@ -89,6 +90,13 @@ export class MatchLobby {
     this.form.focusRow(row);
   }
 
+  /** Trades castle sites between the person playing and the computer in `row`, and selects the person. */
+  private swapWith(row: number): void {
+    const seat = this.plan.at(row);
+    if (seat) this.plan.move(0, seat.slot);
+    this.select(0);
+  }
+
   private removeComputer(row: number): void {
     this.plan.remove(row);
     if (this.selected === row) this.selected = 0;
@@ -129,7 +137,7 @@ export class MatchLobby {
 
   private line(row: number): SeatLine {
     const seat = this.plan.at(row);
-    if (!seat) return { seat, name: (m) => m.menu.lobby.add, mark: '', isYou: false, canEdit: false, canRemove: false, canAdd: this.plan.hasRoom };
+    if (!seat) return { seat, name: (m) => m.menu.lobby.add, mark: '', isYou: false, canEdit: false, canRemove: false, canSwap: false, canAdd: this.plan.hasRoom };
     const you = row === 0;
     return {
       seat,
@@ -138,6 +146,7 @@ export class MatchLobby {
       isYou: you,
       canEdit: true,
       canRemove: !you,
+      canSwap: !you,
       canAdd: false,
     };
   }
