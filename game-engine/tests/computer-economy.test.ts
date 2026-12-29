@@ -129,6 +129,20 @@ describe('the computer economy without quarry ground', () => {
   }, 120_000);
 });
 
+describe('the computer economy with quarry ground far away', () => {
+  it.each(['easy', 'medium', 'hard'] as const)('on %s builds a Barracks, then a Quarry there, and gets stone from it', (level) => {
+    const world = aiWorld({ farQuarry: true });
+    const player = new ComputerPlayer(1, { ...AI_CONFIG.levels[level], firstAttackTick: 1_000_000, attackDeadlineTicks: 1_000_000 }, 7);
+    const inbox = new LocalInbox();
+    runWithComputers(world, inbox, [player], 6000);
+    const quarry = [...world.objects()].find((o) => o.owner === 1 && o.kind === ObjectKind.Quarry);
+    const barracks = [...world.objects()].find((o) => o.owner === 1 && o.kind === ObjectKind.Barracks);
+    expect(quarry?.ty).toBeLessThan(46);
+    expect(barracks!.id).toBeLessThan(quarry!.id);
+    expect(world.productionState(quarry!.id)?.status).toMatch(/working|storageFull/);
+  }, 60_000);
+});
+
 describe('the computer economy after a drop', () => {
   it('tries a dropped Wheat farm again once its ground is free, within dropRetryTicks', () => {
     const world = aiWorld({ farmPatchOnly: true });

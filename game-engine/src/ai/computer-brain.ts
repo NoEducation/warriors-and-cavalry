@@ -1,6 +1,7 @@
 // The computer player's mind: one think reads the realm, gathers the advisors' wishes and turns them into commands.
 import type { EconomyView } from '../sim/economy';
-import { ObjectKind } from '../sim/object-kind';
+import { tileInArea } from '../sim/home-area';
+import { OBJECT_KINDS, ObjectKind } from '../sim/object-kind';
 import type { PopulationSummary } from '../sim/population';
 import { NO_RESOURCES, ResourceKind } from '../sim/resource-kind';
 import type { World } from '../sim/world';
@@ -14,6 +15,7 @@ import { DropBook } from './drop-book';
 import { EconomyAdvisor } from './economy-advisor';
 import { LossMemory } from './loss-memory';
 import { OpeningAdvisor, type OpeningStep } from './opening-advisor';
+import { OutpostWatch } from './outpost-watch';
 import { clearPlots } from './plot-clearing';
 import { type RealmSnapshot, readRealm } from './realm-snapshot';
 import { SiteFinder } from './site-finder';
@@ -32,7 +34,8 @@ export class ComputerBrain {
   private readonly army = new ArmyAdvisor();
   private readonly answers = new AnswerAdvisor();
   private readonly towers = new TowerWatch();
-  private readonly war = new WarPlanner(this.towers.posted);
+  private readonly outposts = new OutpostWatch();
+  private readonly war = new WarPlanner(this.towers.posted, this.outposts);
   private readonly drops: DropBook;
   private readonly losses = new LossMemory();
   private readonly castle = new CastleAdvisor();
@@ -53,14 +56,14 @@ export class ComputerBrain {
    * One think: the commands to submit now, in order. Asks for the opening's next step (while the list has steps
    * left), then, once the opening phase is over, the army advisor's Barracks and the economy advisor's building;
    * places what the builder can pay for, and sets aside steps and kinds the builder gave up on until
-   * `AI_CONFIG.dropRetryTicks` have passed; kinds whose ground lies nowhere in reach are given up for good. A kind
+   * `AI_CONFIG.dropRetryTicks` have passed; kinds whose ground lies nowhere on the island are given up for good. A kind
    * whose count fell below the most it had is not asked for until `profile.rebuildDelayTicks` passed. The castle
    * advisor plans its castle first (the finder keeps sites off it), asks for a Woodcutter hut to clear trees off it
    * when none can, and names its next piece after the placements.
    * The answer advisor's step (`AnswerAdvisor`) goes first among the later buildings; while it saves up, the castle
    * waits when it needs stone, and training leaves its savings.
    * Then come the army's `trainUnit` commands (only on a think that paid for nothing else, so training
-   * never spends what a building was paid with), the tower watch's posting of Archers on own Towers, the home defence
+   * never spends what a building was paid with), the tower watch's posting of Archers on own Towers, the outpost watch's guards at the mines, the home defence
    * (sparing the attack group and the posted Archers) and, last, the war planner's commands.
    */
   public think(world: World): readonly WorldCommand[] {
@@ -79,6 +82,11 @@ export class ComputerBrain {
       requests.push(...this.laterRequests(world, snapshot, economy, population, plan));
       if (step === null && plan === null) requests.push(...this.townRequests(world, snapshot, economy));
     }
+    const mine = step !== null && OBJECT_KINDS[step.kind].ground !== null;
+    // A mine costs almost as much wood as a Barracks: without soldiers first, it would stand there undefended.
+    if (mine && !snapshot.counts.has(ObjectKind.Barracks)) {
+      requests.sort((a, b) => Number(b.kind === ObjectKind.Barracks) - Number(a.kind === ObjectKind.Barracks));
+    }
     // Last, so an unaffordable clearing hut never holds back the economy's and army's requests.
     const clearing = this.castle.clearingRequest(world, snapshot);
     if (clearing !== null) requests.push(clearing);
@@ -88,16 +96,16 @@ export class ComputerBrain {
     const castle = step !== null || (plan !== null && plan.savings[ResourceKind.Stone] > 0) ? [] : this.castle.commands(world, snapshot, economy, this.profile, world.tickCount);
     const study = commands.length === 0 && castle.length === 0 && plan?.command ? [plan.command] : [];
     const placed = commands.length + castle.length + study.length > 0;
-    const army = this.armyCommands(world, snapshot, economy, placed, plan);
+    const army = this.armyCommands(world, snapshot, economy, placed, plan, mine ? OBJECT_KINDS[step.kind].cost[ResourceKind.Wood] : 0);
     return [...commands, ...castle, ...study, ...army, ...this.war.plan(world, snapshot, this.profile, this.castle.reserved())];
   }
 
-  /** The next step toward soldiers that answer the enemy's army; null without one, or when its ground is nowhere near. */
+  /** The next step toward soldiers that answer the enemy's army; null without one, or when its ground lies nowhere. */
   private answerPlan(world: World, snapshot: RealmSnapshot, economy: EconomyView, population: PopulationSummary): AnswerPlan | null {
     const research = world.researchOf(this.slot);
     if (research === null) return null;
     const plan = this.answers.plan(snapshot, research, economy, this.profile, this.drops.droppedKinds, this.economy.needsHousing(snapshot, population));
-    return plan?.build && !this.drops.possible(world, plan.build, snapshot) ? null : plan;
+    return plan?.build && !this.drops.possible(world, plan.build) ? null : plan;
   }
 
   /**
@@ -109,7 +117,7 @@ export class ComputerBrain {
     for (;;) {
       const step = this.opening.next(snapshot, skipped);
       if (step === null) return null;
-      if (!this.drops.possible(world, step.kind, snapshot)) {
+      if (!this.drops.possible(world, step.kind)) {
         for (const index of this.drops.droppedSteps) skipped.add(index);
       } else if (this.held(step.kind, snapshot)) {
         this.profile.opening.forEach((kind, index) => {
@@ -139,7 +147,7 @@ export class ComputerBrain {
       (request) =>
         !this.drops.droppedKinds.has(request.kind) &&
         !this.held(request.kind, snapshot) &&
-        this.drops.possible(world, request.kind, snapshot),
+        this.drops.possible(world, request.kind),
     );
     if (!saving) out.push(...barracks);
     const skipped = new Set(this.drops.droppedKinds);
@@ -147,7 +155,7 @@ export class ComputerBrain {
       const wanted = this.economy.wants(snapshot, economy, population, this.profile, skipped);
       if (wanted === null) return out;
       if (this.held(wanted, snapshot) || wanted === plan?.build || (saving && !NEEDED.includes(wanted))) skipped.add(wanted);
-      else if (this.drops.possible(world, wanted, snapshot)) return [...out, { kind: wanted, reason: 'economy' }];
+      else if (this.drops.possible(world, wanted)) return [...out, { kind: wanted, reason: 'economy' }];
       else skipped.add(wanted);
     }
   }
@@ -166,16 +174,25 @@ export class ComputerBrain {
     return this.losses.held(kind, snapshot.tick, this.profile.rebuildDelayTicks);
   }
 
-  /** The army's `trainUnit` commands (none when `placed`), the tower watch's posts and the home area's defence. */
-  private armyCommands(world: World, snapshot: RealmSnapshot, economy: EconomyView, placed: boolean, plan: AnswerPlan | null): WorldCommand[] {
+  /** The army's `trainUnit` commands (none when `placed`, sparing `mineWood`), the tower watch's posts, the outposts' guards and the home area's defence. */
+  private armyCommands(
+    world: World,
+    snapshot: RealmSnapshot,
+    economy: EconomyView,
+    placed: boolean,
+    plan: AnswerPlan | null,
+    mineWood: number,
+  ): WorldCommand[] {
     const profile = this.war.armyProfile(this.profile, snapshot.keep?.upgraded);
-    const out: WorldCommand[] = placed ? [] : [...this.army.train(world, snapshot, economy, profile, plan)];
+    const out: WorldCommand[] = placed ? [] : [...this.army.train(world, snapshot, economy, profile, plan, mineWood)];
     const area = world.homeAreas.find((home) => home.slot === this.slot);
     const castle = this.castle.reserved();
-    out.push(...this.towers.commands(snapshot, this.profile, this.war.group, this.castle.watchTowers()));
+    out.push(...this.towers.commands(snapshot, this.profile, new Set([...this.war.group, ...this.outposts.guards]), this.castle.watchTowers()));
     const posted = this.towers.posted;
     const busy = posted.size === 0 ? this.war.group : new Set([...this.war.group, ...posted]);
     if (castle !== null) out.push(...clearPlots(snapshot, castle, this.finder.offeredPlots, busy));
+    const intruded = area !== undefined && snapshot.enemyUnits.some(({ tx, ty }) => tileInArea(area, tx, ty));
+    out.push(...this.outposts.commands(world, snapshot, this.profile, castle, this.war.group, posted, intruded));
     if (area !== undefined) out.push(...this.army.defend(snapshot, area, busy));
     return out;
   }

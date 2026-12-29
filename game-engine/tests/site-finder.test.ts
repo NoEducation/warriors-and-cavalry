@@ -97,17 +97,16 @@ describe('SiteFinder', () => {
     expect(finder.exhausted(ObjectKind.Keep)).toBe(false);
   });
 
-  it('reports a kind impossible when no tile of its ground lies in its search square', () => {
-    const snapshotOf = (world: World): ReturnType<typeof readRealm> => readRealm(world, 1);
+  it('reports a kind impossible when none of its ground lies on the island', () => {
     const bare = matchWorld(warSetup());
     const finder = new SiteFinder(1, 7);
-    expect(finder.impossible(bare, ObjectKind.Quarry, snapshotOf(bare))).toBe(true);
-    expect(finder.impossible(bare, ObjectKind.IronMine, snapshotOf(bare))).toBe(true);
-    expect(finder.impossible(bare, ObjectKind.WoodcutterHut, snapshotOf(bare))).toBe(false); // trees may grow back
+    expect(finder.impossible(bare, ObjectKind.Quarry)).toBe(true);
+    expect(finder.impossible(bare, ObjectKind.IronMine)).toBe(true);
+    expect(finder.impossible(bare, ObjectKind.WoodcutterHut)).toBe(false); // trees may grow back
     const world = aiWorld();
     const other = new SiteFinder(1, 7);
-    expect(other.impossible(world, ObjectKind.Quarry, snapshotOf(world))).toBe(false);
-    expect(other.impossible(world, ObjectKind.IronMine, snapshotOf(world))).toBe(false);
+    expect(other.impossible(world, ObjectKind.Quarry)).toBe(false);
+    expect(other.impossible(world, ObjectKind.IronMine)).toBe(false);
   });
 
   it('puts a Woodcutter hut by the most trees there are when no site has enough', () => {
@@ -136,16 +135,16 @@ describe('SiteFinder', () => {
 
   it('stops a search at its share of the think\'s budget and leaves the rest to later searches', () => {
     const world = matchWorld(warSetup());
-    const tileAt = vi.spyOn(world.map, 'tileAt');
+    const canPlace = vi.spyOn(world, 'canPlace').mockReturnValue({ ok: false, reason: 'Occupied' });
     const finder = new SiteFinder(1, 7);
     const snapshot = readRealm(world, 1);
     finder.newThink();
+    finder.share(4);
+    expect(finder.find(world, ObjectKind.Keep, snapshot)).toBeNull();
+    expect(canPlace.mock.calls.length).toBe(AI_CONFIG.siteTriesPerThink / 4);
     finder.share(3);
-    expect(finder.find(world, ObjectKind.IronMine, snapshot)).toBeNull();
-    expect(tileAt.mock.calls.length).toBe(AI_CONFIG.siteScansPerThink / 3);
-    finder.share(2);
-    expect(finder.find(world, ObjectKind.Quarry, snapshot)).toBeNull();
-    expect(tileAt.mock.calls.length).toBe(AI_CONFIG.siteScansPerThink * 2 / 3);
+    expect(finder.find(world, ObjectKind.Hovel, snapshot)).toBeNull();
+    expect(canPlace.mock.calls.length).toBe(AI_CONFIG.siteTriesPerThink / 2);
   });
 
   it('gives the same sites for the same seed, and may start rings elsewhere for another', () => {
@@ -175,20 +174,12 @@ describe('SiteFinder', () => {
     expect(thinks).toBeGreaterThan(3);
   });
 
-  it('examines at most the scan cap per think when no ore exists', () => {
-    const world = matchWorld(warSetup());
-    const tileAt = vi.spyOn(world.map, 'tileAt');
+  it('sites a Quarry on ground far outside the home area at once', () => {
+    const world = aiWorld({ farQuarry: true });
     const finder = new SiteFinder(1, 7);
-    const snapshot = readRealm(world, 1);
-    let thinks = 0;
-    while (!finder.exhausted(ObjectKind.IronMine)) {
-      tileAt.mockClear();
-      expect(finder.find(world, ObjectKind.IronMine, snapshot)).toBeNull();
-      expect(tileAt.mock.calls.length).toBeLessThanOrEqual(1500);
-      thinks++;
-      finder.newThink();
-      expect(thinks).toBeLessThan(100);
-    }
-    expect(thinks).toBeGreaterThan(3);
+    placeKeep(world, finder);
+    const quarry = finder.find(world, ObjectKind.Quarry, readRealm(world, 1))!;
+    expect(quarry.tx).toBeGreaterThanOrEqual(110);
+    expect(quarry.ty).toBeLessThanOrEqual(43);
   });
 });

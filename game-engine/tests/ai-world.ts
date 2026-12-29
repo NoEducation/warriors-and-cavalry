@@ -13,6 +13,8 @@ export interface AiWorldOptions {
   readonly quarryGround?: boolean;
   readonly farmPatchOnly?: boolean;
   readonly forest?: boolean;
+  /** The quarry ground lies at tx 110..115, ty 40..45 instead: 60 tiles from slot 1's home. */
+  readonly farQuarry?: boolean;
 }
 
 /**
@@ -22,13 +24,14 @@ export interface AiWorldOptions {
  * makes the ground Sand except a 6 × 6 Grass patch at tx 112..117, ty 112..117, the only place a Wheat farm fits.
  */
 export function aiWorld(options: AiWorldOptions = {}): World {
-  const { quarryGround = true, farmPatchOnly = false, forest = false } = options;
+  const { quarryGround = true, farmPatchOnly = false, forest = false, farQuarry = false } = options;
   const tiles = new Uint8Array(MATCH_SIZE * MATCH_SIZE).fill(farmPatchOnly ? TileType.Sand : TileType.Grass);
   const paint = (x0: number, x1: number, y0: number, y1: number, type: TileType): void => {
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) tiles[ty * MATCH_SIZE + tx] = type;
   };
   if (farmPatchOnly) paint(112, 117, 112, 117, TileType.Grass);
-  if (quarryGround) paint(112, 117, 84, 89, TileType.Quarry);
+  if (farQuarry) paint(110, 115, 40, 45, TileType.Quarry);
+  else if (quarryGround) paint(112, 117, 84, 89, TileType.Quarry);
   paint(80, 83, 80, 83, TileType.IronOre);
   const heights = new Float32Array((MATCH_SIZE + 1) * (MATCH_SIZE + 1));
   const map = new GameMap(MATCH_SIZE, MATCH_SIZE, 1, heights, tiles);

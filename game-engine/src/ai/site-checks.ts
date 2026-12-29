@@ -1,14 +1,11 @@
 // The cheap checks the site finder makes before spending a canPlace try on a tile.
 import { OBJECT_KINDS, type ObjectKind } from '../sim/object-kind';
 import type { TileCoord } from '../sim/tile-coord';
-import type { World } from '../sim/world';
 import { AI_CONFIG } from './ai-config';
 import type { CastleGround } from './castle-ground';
 
-/** False for a tile of the wrong ground, or for a Woodcutter hut with fewer than `hutMinTrees` trees (`trees`). */
-export function worthTrying(world: World, kind: ObjectKind, tile: TileCoord, trees: number | null): boolean {
-  const ground = OBJECT_KINDS[kind].ground;
-  if (ground !== null) return world.map.tileAt(tile.tx, tile.ty) === ground;
+/** False for a Woodcutter hut with fewer than `hutMinTrees` trees in reach (`trees`; null for every other kind). */
+export function worthTrying(trees: number | null): boolean {
   return trees === null || trees >= AI_CONFIG.hutMinTrees;
 }
 

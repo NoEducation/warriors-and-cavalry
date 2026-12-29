@@ -11,6 +11,7 @@ import { AI_CONFIG, type LevelProfile } from './ai-config';
 import { FightBack } from './fight-back';
 import { FlankPlan } from './flank-plan';
 import { type HomeAlarm, HomeWatch } from './home-watch';
+import type { OutpostWatch } from './outpost-watch';
 import { nearPoint, needsRally } from './rally-point';
 import type { RealmSnapshot } from './realm-snapshot';
 import { SiegeProgress } from './siege-progress';
@@ -54,8 +55,14 @@ export class WarPlanner {
   /** Who of the group fights the enemies attacking it. */
   private readonly fightBack = new FightBack();
 
-  /** The planner of one slot; `posted` (the tower watch's live set) are never counted among its free soldiers. */
-  public constructor(private readonly posted: ReadonlySet<number> = new Set()) {}
+  /**
+   * The planner of one slot. Neither `posted` (the tower watch's live set) nor the live sets of `outposts` (`OutpostWatch`)
+   * are counted among its free soldiers; the outposts' guards are part of the home guard.
+   */
+  public constructor(
+    private readonly posted: ReadonlySet<number> = new Set(),
+    private readonly outposts: Pick<OutpostWatch, 'guards' | 'helpers'> = { guards: new Set(), helpers: new Set() },
+  ) {}
 
   /** The ids of soldiers in the current attack group (empty between attacks). */
   public get group(): ReadonlySet<number> {
@@ -63,8 +70,8 @@ export class WarPlanner {
   }
 
   /**
-   * The war's commands for this think. Gathering: soldiers beyond `homeGuard` (the guard is the lowest ids; posted
-   * tower archers left out) walk to the rally point (`castleRally`), and an attack starts when the gathered are many and strong
+   * The war's commands for this think. Gathering: soldiers beyond `homeGuard` (the guard is those at the outposts, then
+   * the lowest ids; posted tower archers and helpers of an outpost left out) walk to the rally point (`castleRally`), and an attack starts when the gathered are many and strong
    * enough, or the deadline passed; with `flanks`, a group of `attackMinSoldiers` or more splits in two and stages
    * before striking (`FlankPlan`; enemies near either half count against the whole group). Attacking: the group (but
    * a staging group, or a flank busy with its own target) is sent at its target, re-targeted only when it fell or the
@@ -87,15 +94,17 @@ export class WarPlanner {
 
   /** Moves the free soldiers (beyond the guard, none posted) to `rally` and starts an attack when it is time. */
   private gather(world: World, snapshot: RealmSnapshot, profile: LevelProfile, rally: TileCoord): WorldCommand[] {
-    const own = snapshot.soldiers.filter((s) => !this.posted.has(s.id));
-    const free = own.slice(Math.min(profile.homeGuard, own.length));
+    const { guards, helpers } = this.outposts;
+    const own = snapshot.soldiers.filter((s) => !this.posted.has(s.id) && !guards.has(s.id));
+    const atHome = guards.size + this.posted.size;
+    const free = own.slice(Math.max(0, profile.homeGuard - atHome)).filter((s) => !helpers.has(s.id));
     const gathered = free.filter((s) => s.order === 'idle' && nearPoint(s.tx, s.ty, rally));
     const commands: WorldCommand[] = [];
     const walkers = free.filter((s) => needsRally(s, rally)).map((s) => s.id);
     if (walkers.length > 0) commands.push({ type: 'orderMove', unitIds: walkers, tx: rally.tx, ty: rally.ty });
     const since = snapshot.tick - (this.lastAttackTick ?? profile.firstAttackTick);
     const strong = strengthOf(gathered, snapshot.rivalUnits) * 10 >= strengthOf(snapshot.rivalUnits, gathered) * profile.attackMarginTenths;
-    const capacity = this.armyProfile(profile, snapshot.keep?.upgraded).wantedArmy - profile.homeGuard - this.posted.size;
+    const capacity = this.armyProfile(profile, snapshot.keep?.upgraded).wantedArmy - Math.max(profile.homeGuard, atHome);
     const desired = Math.max(profile.attackMinSoldiers + this.growth, this.lastSize + AI_CONFIG.waveGrowth);
     const goal = Math.max(profile.attackMinSoldiers, Math.min(capacity, desired));
     const ready = snapshot.tick >= profile.firstAttackTick && gathered.length >= goal && strong;
