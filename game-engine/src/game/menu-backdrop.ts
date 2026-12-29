@@ -1,15 +1,19 @@
-// The showcase map behind the start screen: a small world drawn with the game's renderer, the camera slowly circling
-// it. Nothing is simulated. It lives as long as the Effect `play` returns: interrupting it stops drawing and frees it.
+// The showcase map behind the start screen: a small world with a castle, drawn with the game's renderer at the hour of the browser's
+// clock, the camera slowly circling the castle. Nothing is simulated. It lives as long as the Effect `play` returns: interrupting it stops drawing and frees it.
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import { CameraRig } from '../render/camera-rig';
 import { orbitYawStep } from '../render/camera-math';
+import { FogOfWarPass } from '../render/fog/fog-of-war-pass';
 import { groundHeightAt } from '../render/ground-height-at';
 import type { PixelRenderer } from '../render/pixel-renderer';
 import { WorldView } from '../render/world-view';
+import { ALL_SEEN } from '../sim/sight';
+import { clockTick } from './clock-tick';
 import { GAME_CONFIG } from './game-config';
 import { listen } from './listen';
 import type { PageRenderer } from './page-renderer';
+import { raiseShowcaseCastle } from './showcase-castle';
 import type { LoadedWorld } from './world-assembler';
 import type { WorldLoaderShape } from './world-loader';
 
@@ -68,6 +72,7 @@ export class MenuBackdrop {
         return Effect.void;
       }
       const view = new WorldView();
+      const night = new FogOfWarPass(loaded.world.map, view.torchLights, false);
       const rig = new CameraRig(loaded.world.map.width, loaded.world.map.height);
       const onResize = (): void => {
         const size = renderer.resize();
@@ -75,25 +80,28 @@ export class MenuBackdrop {
       };
       const shown = Effect.acquireRelease(
         Effect.sync(() => this.show(loaded, view, rig)),
-        () => Effect.sync(() => this.remove(view)),
+        () => Effect.sync(() => this.remove(view, night)),
       );
-      const drawing = Effect.andThen(Effect.sync(onResize), this.frames(loaded, view, rig, renderer, onDrawn));
+      const drawing = Effect.andThen(Effect.sync(onResize), this.frames(loaded, view, night, rig, renderer, onDrawn));
       return Effect.scoped(Effect.andThen(Effect.andThen(shown, listen(window, 'resize', onResize)), drawing));
     });
   }
 
   private show(loaded: LoadedWorld, view: WorldView, rig: CameraRig): void {
-    const { map } = loaded.world;
+    const { menuCastle, menuCameraDistance, menuStartYaw, menuFocusShift } = GAME_CONFIG;
+    raiseShowcaseCastle(loaded.world, menuCastle);
     view.showWorld(loaded.world, loaded.terrain);
-    const focus = GAME_CONFIG.menuFocus ?? { x: map.width / 2, z: map.height / 2 };
-    rig.focusOn(focus.x, focus.z, GAME_CONFIG.menuCameraDistance);
+    rig.focusOn(menuCastle.tx + 0.5, menuCastle.ty + 0.5, menuCameraDistance);
+    rig.rotateBy(menuStartYaw);
+    rig.shiftFocus(menuFocusShift);
     this.shown = true;
     document.body.classList.add(READY_CLASS);
   }
 
-  private remove(view: WorldView): void {
+  private remove(view: WorldView, night: FogOfWarPass): void {
     this.shown = false;
     document.body.classList.remove(READY_CLASS);
+    night.dispose();
     view.dispose();
   }
 
@@ -101,7 +109,7 @@ export class MenuBackdrop {
    * Draws a frame on every animation frame, never ending; interrupting it cancels the next frame. Calls `onDrawn` as the
    * second one starts: the first builds the shaders and holds up the page, and is over by then.
    */
-  private frames(loaded: LoadedWorld, view: WorldView, rig: CameraRig, renderer: PixelRenderer, onDrawn: () => void): Effect.Effect<never> {
+  private frames(loaded: LoadedWorld, view: WorldView, night: FogOfWarPass, rig: CameraRig, renderer: PixelRenderer, onDrawn: () => void): Effect.Effect<never> {
     const { world } = loaded;
     return Effect.callback<never>(() => {
       let last: number | null = null;
@@ -114,8 +122,12 @@ export class MenuBackdrop {
         rig.rotateBy(this.reducedMotion ? 0 : orbitYawStep(dt, GAME_CONFIG.menuOrbitSeconds));
         rig.followGround((x, z) => groundHeightAt(world.map, x, z), dt);
         view.look(rig.camera, rig.focusPoint, rig.viewDistance);
+        // Read every frame, so dusk falls while the start screen stays open.
+        const tick = clockTick(new Date());
+        view.sky.hold(tick);
         view.update(world, 0);
-        renderer.render(view.scene, rig.camera);
+        night.update(ALL_SEEN, dt, false, tick);
+        renderer.render(view.scene, rig.camera, night);
         frame = requestAnimationFrame(draw);
       };
       frame = requestAnimationFrame(draw);

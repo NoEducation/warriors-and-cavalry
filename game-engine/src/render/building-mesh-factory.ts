@@ -70,7 +70,8 @@ export class BuildingMeshFactory {
    * the improvements research has given the building (see `ImprovableShape.build`), and `fit` shapes walls and Stairs to their neighbours (see `pieceFit`). Throws for kinds that are not buildings (trees).
    */
   public create(kind: ObjectKind, facing?: Facing, joins: WallJoins = {}, parapets?: readonly Facing[], stage: KeepStage = 0, level = 0, fit: PieceFit = {}): THREE.Mesh {
-    const variant = JSON.stringify([kind, facing, joins, parapets, stage, level, fit]);
+    // Only walls have parapets: a caller that leaves them out for another kind means the same model.
+    const variant = JSON.stringify([kind, facing, joins, hasWallWalk(kind) ? parapets : null, stage, level, fit]);
     const known = this.made.get(variant);
     if (known) return new THREE.Mesh(known.clone(), buildingMaterial());
     const mesh = this.shape(kind, facing, joins, parapets, stage, level, fit);

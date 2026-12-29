@@ -115,6 +115,14 @@ export class CameraRig {
     this.place();
   }
 
+  /**
+   * Shows the focus `share` of the picture's width right of its middle, e.g. beside a menu on the left. Call before
+   * `setAspect`.
+   */
+  public shiftFocus(share: number): void {
+    this.camera.setViewOffset(1, 1, -share, 0, 1, 1);
+  }
+
   /** Sets the camera's width/height ratio. Call whenever the render size changes. */
   public setAspect(aspect: number): void {
     this.camera.aspect = aspect;

@@ -1,9 +1,9 @@
 // Flocks of birds that circle over the forests by day and now and then settle in the treetops; at night they roost. Drawn only; the simulation
 // never knows about them.
 import * as THREE from 'three';
-import { darknessAt } from '../sim/daylight';
 import type { World } from '../sim/world';
 import { BIRD_CONFIG, birdPosition, planFlocks, type FlockPlan } from './bird-flight';
+import { SkyClock } from './sky-clock';
 import type { WorldLayer } from './world-layer';
 
 /** Longest frame step the flight advances by, so a stalled tab does not make the birds jump. */
@@ -27,8 +27,8 @@ export class BirdFlocks implements WorldLayer {
   private readonly dummy = new THREE.Object3D();
   private elapsed = 0;
 
-  /** Plans and builds the flocks of `world`. Call once per world; `dispose` frees them. */
-  public constructor(world: World) {
+  /** Plans and builds the flocks of `world`, which roost when `sky` is dark. Call once per world; `dispose` frees them. */
+  public constructor(world: World, private readonly sky: SkyClock = new SkyClock()) {
     this.plans = planFlocks(world);
     const total = this.plans.reduce((n, p) => n + p.birds, 0);
     this.bodies = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.06, 0.18), this.material, total);
@@ -49,7 +49,7 @@ export class BirdFlocks implements WorldLayer {
 
   /** Moves the birds on by the wall-clock time since the last frame, or hides them in the dark. Call once per frame. */
   public update(world: World): void {
-    this.object.visible = darknessAt(world.tickCount) < ROOSTING;
+    this.object.visible = this.sky.darkness(world) < ROOSTING;
     this.advance(this.clock.getDelta());
   }
 

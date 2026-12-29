@@ -18,6 +18,12 @@ export function hourAt(tick: number): number {
   return hours - 24 * Math.floor(hours / 24);
 }
 
+/** A tick at which the clock shows `hour` (0 up to 24, may be fractional); negative before the hour a game starts at. */
+export function tickAtHour(hour: number): number {
+  const { ticksPerDay, startHour } = GAME_TIME_CONFIG;
+  return ((hour - startHour) * ticksPerDay) / 24;
+}
+
 /** How dark it is at `tick`: 0 by day, 1 at night, and smoothly in between at dusk and dawn. */
 export function darknessAt(tick: number): number {
   const c = DAYLIGHT_CONFIG;
