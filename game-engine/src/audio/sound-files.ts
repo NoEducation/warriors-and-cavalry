@@ -45,9 +45,9 @@ export const VOICE_FILES: Readonly<Record<VoicedKind, Readonly<Record<VoiceCue, 
 
 /** The tracks of each music mood, streamed. */
 export const MUSIC_FILES: Readonly<Record<'menu' | 'peace' | 'battle', readonly string[]>> = Object.freeze({
-  menu: ['/audio/music/old-tower-inn.mp3'],
-  peace: ['/audio/music/bards-tale.mp3', '/audio/music/old-tower-inn.mp3'],
-  battle: ['/audio/music/battle.mp3'],
+  menu: ['/audio/music/banners-at-dawn.mp3'],
+  peace: ['/audio/music/market-morning.mp3', '/audio/music/the-long-road.mp3', '/audio/music/evening-by-the-river.mp3'],
+  battle: ['/audio/music/hold-the-walls.mp3', '/audio/music/ride-of-the-cavalry.mp3'],
 });
 
 /** The outdoor bed under everything while a world is shown. */

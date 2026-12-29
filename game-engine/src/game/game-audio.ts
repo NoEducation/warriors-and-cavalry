@@ -1,5 +1,6 @@
-// The game's sound: waits for the player's first click or key (browsers allow sound only after one), then builds the
-// audio graph and loads the files, and from then on plays what the world does, the soldiers' voices and the music.
+// The game's sound: the music starts when the menu is on screen, never before it, or at the player's first click or key
+// after that where the browser allows sound only after one. From then on it plays what the world does, the soldiers'
+// voices and the music.
 import * as Effect from 'effect/Effect';
 import type * as Scope from 'effect/Scope';
 import { AUDIO_CONFIG } from '../audio/audio-config';
@@ -23,7 +24,7 @@ import type { World } from '../sim/world';
 import type { SoundChoice } from '../ui/sound-control';
 import { listen } from './listen';
 
-/** The parts that exist once sound is unlocked. */
+/** The parts that exist once the menu shows or the player clicked. */
 interface Playing {
   readonly context: AudioContext;
   readonly mixer: Mixer;
@@ -43,9 +44,10 @@ export class GameAudio {
   private settings: AudioSettingsValue;
   private playing: Playing | null = null;
   private readonly cues = new SoundCues();
-  private inMatch = false;
+  /** What is on screen; null while the menu is still loading, when no music may play yet. */
+  private scene: 'menu' | 'match' | null = null;
 
-  /** Silent until unlocked; reads and keeps its settings in `storage`, and speaks in `language()`. */
+  /** Silent until the menu shows; reads and keeps its settings in `storage`, and speaks in `language()`. */
   public constructor(
     private readonly storage: Storage | null,
     private readonly language: () => Language,
@@ -85,21 +87,26 @@ export class GameAudio {
     };
   }
 
-  /** Waits for the first click or key to unlock sound, and pauses it while the tab is hidden. Run once at start-up. */
+  /**
+   * Unlocks sound at a click or key, where the browser asks for one, and pauses it while the tab is hidden. Run once at
+   * start-up. A touch counts only when it ends, hence `pointerup`.
+   */
   public start(): Effect.Effect<void, never, Scope.Scope> {
     return Effect.all([
       listen(window, 'pointerdown', this.unlock),
+      listen(window, 'pointerup', this.unlock),
       listen(window, 'keydown', this.unlock),
       listen(document, 'visibilitychange', this.onVisibility),
     ]).pipe(Effect.asVoid);
   }
 
-  /** Back on the menu: menu music, no ambience, forget the last world. */
+  /** The menu is on screen: menu music, no ambience, forget the last world. Call when the menu shows, not before. */
   public menu(): void {
-    this.inMatch = false;
+    this.scene = 'menu';
     this.cues.dispose();
-    this.playing?.ambience.stop();
-    this.playing?.music.setMood('menu');
+    const { ambience, context } = this.open();
+    ambience.stop();
+    if (context.state === 'running') this.startMusic();
   }
 
   /**
@@ -107,7 +114,7 @@ export class GameAudio {
    * heard. Call once per frame of a match.
    */
   public update(world: World, listener: Listener, sight: Sight = ALL_SEEN): void {
-    this.inMatch = true;
+    this.scene = 'match';
     const playing = this.playing;
     if (!playing) return;
     for (const event of this.cues.update(world)) {
@@ -125,20 +132,38 @@ export class GameAudio {
     this.playing?.voices.speak(kind, cue, this.language());
   };
 
-  private readonly unlock = (): void => {
-    if (this.playing) {
-      if (this.playing.context.state === 'suspended' && !document.hidden) void this.playing.context.resume();
-      return;
-    }
+  /** Builds the audio graph and loads the files, once. Until the browser allows sound, its context stays suspended. */
+  private open(): Playing {
+    if (this.playing) return this.playing;
     const context = new AudioContext();
     const bank = new SoundBank(context);
     const mixer = new Mixer(context, bank);
     mixer.setVolumes(this.settings);
     const music = new MusicPlayer(context, mixer.music);
     const voices = new Voices((urls) => mixer.playVoice(urls), () => context.currentTime);
+    // A browser that allows sound without a click starts a new context by itself, a moment later.
+    context.addEventListener('statechange', () => {
+      if (context.state === 'running') this.startMusic();
+    });
+    if (document.hidden) void context.suspend();
     this.playing = { context, mixer, music, ambience: new Ambience(context, bank, mixer.ambience), voices };
-    music.setMood(this.inMatch ? 'peace' : 'menu');
     Effect.runFork(bank.load(DECODED_FILES));
+    return this.playing;
+  }
+
+  /** Starts the music of what is on screen, if anything is; a match then picks its mood every frame. */
+  private startMusic(): void {
+    if (this.scene) this.playing?.music.setMood(this.scene === 'match' ? 'peace' : 'menu');
+  }
+
+  private readonly unlock = (): void => {
+    const { context } = this.open();
+    if (context.state !== 'suspended' || document.hidden) return;
+    // Not every press lets a page play sound (a finger still down does not): wait for one that does.
+    if (navigator.userActivation?.hasBeenActive === false) return;
+    void context.resume();
+    // At once, not when the context reports running: Safari lets a track start only inside the click itself.
+    this.startMusic();
   };
 
   private readonly onVisibility = (): void => {

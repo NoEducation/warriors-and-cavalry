@@ -30,6 +30,8 @@ export const GAME_CONFIG = Object.freeze({
   /** The showcase map behind the start screen: its seed and size in tiles (smaller than a game map, quick to make). */
   menuSeed: 8,
   menuMapSize: 128,
+  /** Most seconds the start menu waits for its showcase map; a slower computer gets the menu first and the map later. */
+  menuWaitSeconds: 5,
   /** Seconds the start screen's camera takes to circle the showcase map once. */
   menuOrbitSeconds: 120,
   /** The point the start screen's camera circles (null: the map's centre) and its distance from it. */

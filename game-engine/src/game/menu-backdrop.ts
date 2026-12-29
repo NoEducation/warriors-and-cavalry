@@ -33,14 +33,17 @@ export class MenuBackdrop {
   }
 
   /**
-   * Makes the showcase map with `loader` and draws it until `stop`; a failure leaves the sky (and is logged). Call
-   * once, when the start screen opens.
+   * Makes the showcase map with `loader` and draws it until `stop`; a failure leaves the sky (and is logged). Calls
+   * `onReady` once: when the first picture is drawn, the slowest step, or when there will be none. Call once, when the
+   * start screen opens.
    */
-  public start(loader: WorldLoaderShape): void {
+  public start(loader: WorldLoaderShape, onReady: () => void = () => {}): void {
     const size = GAME_CONFIG.menuMapSize;
     const showcase = loader.load({ seed: GAME_CONFIG.menuSeed, width: size, height: size }, () => {}, 'raiders').pipe(
-      Effect.flatMap((loaded) => this.play(loaded)),
+      Effect.flatMap((loaded) => this.play(loaded, onReady)),
       Effect.catch((error) => Effect.sync(() => console.info('Showcase map unavailable:', error))),
+      // `play` ends by itself only when it shows nothing (no WebGL), and a failure ends here too.
+      Effect.tap(() => Effect.sync(onReady)),
     );
     this.fiber = Effect.runFork(showcase);
   }
@@ -54,9 +57,9 @@ export class MenuBackdrop {
 
   /**
    * Shows `loaded` and draws it every frame, following window resizes, until interrupted; then removes it and frees
-   * its meshes. Ends at once, showing nothing, without WebGL. Run in the background while the start screen is up.
+   * its meshes. Calls `onDrawn` once the first picture is drawn. Ends at once, showing nothing, without WebGL. Run in the background while the start screen is up.
    */
-  public play(loaded: LoadedWorld): Effect.Effect<void> {
+  public play(loaded: LoadedWorld, onDrawn: () => void = () => {}): Effect.Effect<void> {
     return Effect.suspend(() => {
       let renderer: PixelRenderer;
       try {
@@ -74,7 +77,7 @@ export class MenuBackdrop {
         Effect.sync(() => this.show(loaded, view, rig)),
         () => Effect.sync(() => this.remove(view)),
       );
-      const drawing = Effect.andThen(Effect.sync(onResize), this.frames(loaded, view, rig, renderer));
+      const drawing = Effect.andThen(Effect.sync(onResize), this.frames(loaded, view, rig, renderer, onDrawn));
       return Effect.scoped(Effect.andThen(Effect.andThen(shown, listen(window, 'resize', onResize)), drawing));
     });
   }
@@ -94,13 +97,18 @@ export class MenuBackdrop {
     view.dispose();
   }
 
-  /** Draws a frame on every animation frame, never ending; interrupting it cancels the next frame. */
-  private frames(loaded: LoadedWorld, view: WorldView, rig: CameraRig, renderer: PixelRenderer): Effect.Effect<never> {
+  /**
+   * Draws a frame on every animation frame, never ending; interrupting it cancels the next frame. Calls `onDrawn` as the
+   * second one starts: the first builds the shaders and holds up the page, and is over by then.
+   */
+  private frames(loaded: LoadedWorld, view: WorldView, rig: CameraRig, renderer: PixelRenderer, onDrawn: () => void): Effect.Effect<never> {
     const { world } = loaded;
     return Effect.callback<never>(() => {
       let last: number | null = null;
       let frame = 0;
+      let drawn = 0;
       const draw = (time: number): void => {
+        if (drawn++ === 1) onDrawn();
         const dt = last === null ? 0 : (time - last) / 1000;
         last = time;
         rig.rotateBy(this.reducedMotion ? 0 : orbitYawStep(dt, GAME_CONFIG.menuOrbitSeconds));

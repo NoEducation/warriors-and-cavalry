@@ -119,7 +119,10 @@ each frame, and tells it about selections and orders. The volume popover is a wi
 
 ### Lifecycle
 
-- The `AudioContext` is created on the first click (start menu), and effect files load then, in the background.
+- The start screen shows a loader until its showcase map is drawn (at most `GAME_CONFIG.menuWaitSeconds`); then the
+  menu, the map and the music appear together. No music plays before that, whatever the player clicks.
+- The `AudioContext` is created when the menu shows or at the first click, whichever comes first, and effect files load
+  then, in the background. Where the browser allows sound only after a click, the music starts at the first one.
   Nothing waits for them: a cue whose file is not decoded yet is skipped.
 - Pause (Space): no new world moments, so no effects. Music and ambience go on.
 - Faster game speed: moments come faster; the caps keep it bearable.
@@ -135,13 +138,17 @@ game-engine/public/audio/
   LICENSES.md            one row per file: file, source URL, author, licence (CC0)
   sfx/   axe-1.ogg, axe-2.wav … death-1.wav … horn-1.ogg …
   voices/wordless/  spearman-select-1.flac … archer-attack-4.flac
-  music/ old-tower-inn.mp3 (menu and peace), bards-tale.mp3 (peace), battle.mp3
+  music/ banners-at-dawn.mp3 (menu); market-morning.mp3, the-long-road.mp3, evening-by-the-river.mp3 (peace);
+         hold-the-walls.mp3, ride-of-the-cavalry.mp3 (battle)
   ambience/ outdoors.mp3
 ```
 
 Files ship in the format their source came in (OGG, FLAC, MP3), or as 16-bit mono WAV where the source was WAV or
 AIFF; every current browser decodes all four. A manifest in code (`sound-files.ts`) maps each cue to its files, so a missing cue is a type error, not silence.
 Budget: about 15 MB in all, most of it music; effects short and mono.
+
+The music (since December 2026) is composed for the game and rendered from the recorded instruments of VSCO 2 Community
+Edition (CC0).
 
 Sources: CC0 packs from Kenney, OpenGameArt and Freesound (CC0 filter). Each download is listed for the owner (file,
 source, size) and approved before it is fetched.

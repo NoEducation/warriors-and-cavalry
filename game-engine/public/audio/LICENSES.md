@@ -2,16 +2,20 @@
 
 Every audio file the game ships, where it came from and its licence. Only CC0 (public domain) files are allowed.
 WAV files were converted from the source's WAV or AIFF to 16-bit mono 22.05 kHz and trimmed (the death cries are cut
-from one longer recording); OGG, FLAC and MP3 files are the source files unchanged,
+from one longer recording); OGG and FLAC files and the ambience are the source files unchanged,
 renamed, except the freesound.org ones: those are single blows, falls and spells of hammering cut from longer recordings
-(from Freesound's high-quality previews), faded at the ends and saved as 44.1 kHz mono OGG.
+(from Freesound's high-quality previews), faded at the ends and saved as 44.1 kHz mono OGG. The music was composed for
+the game and rendered from the recorded instruments of VSCO 2 Community Edition.
 
 | File | Source | Author | Licence |
 | --- | --- | --- | --- |
 | ambience/outdoors.mp3 | https://opengameart.org/content/forest-ambience | TinyWorlds | CC0 |
-| music/bards-tale.mp3 | https://opengameart.org/content/medieval-the-bards-tale | RandomMind | CC0 |
-| music/battle.mp3 | https://opengameart.org/content/medieval-battle | RandomMind | CC0 |
-| music/old-tower-inn.mp3 | https://opengameart.org/content/medieval-the-old-tower-inn | RandomMind | CC0 |
+| music/banners-at-dawn.mp3 | composed for this game, played with https://github.com/sgossner/VSCO-2-CE | Warriors and Cavalry; instruments recorded by Versilian Studios | CC0 |
+| music/evening-by-the-river.mp3 | composed for this game, played with https://github.com/sgossner/VSCO-2-CE | Warriors and Cavalry; instruments recorded by Versilian Studios | CC0 |
+| music/hold-the-walls.mp3 | composed for this game, played with https://github.com/sgossner/VSCO-2-CE | Warriors and Cavalry; instruments recorded by Versilian Studios | CC0 |
+| music/market-morning.mp3 | composed for this game, played with https://github.com/sgossner/VSCO-2-CE | Warriors and Cavalry; instruments recorded by Versilian Studios | CC0 |
+| music/ride-of-the-cavalry.mp3 | composed for this game, played with https://github.com/sgossner/VSCO-2-CE | Warriors and Cavalry; instruments recorded by Versilian Studios | CC0 |
+| music/the-long-road.mp3 | composed for this game, played with https://github.com/sgossner/VSCO-2-CE | Warriors and Cavalry; instruments recorded by Versilian Studios | CC0 |
 | sfx/arrow-hit-1.ogg | https://opengameart.org/content/50-rpg-sound-effects | Kenney | CC0 |
 | sfx/arrow-hit-2.ogg | https://opengameart.org/content/50-rpg-sound-effects | Kenney | CC0 |
 | sfx/arrow-hit-3.wav | https://opengameart.org/content/wood-and-metal-sound-effects-volume-2 | Ogrebane | CC0 |
