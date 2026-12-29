@@ -1,5 +1,5 @@
-// The decoded sound files, by URL: loaded in the background once sound is unlocked, and picked from at random so
-// repeats vary. A file that fails to load or decode is logged and left out; its cue plays its other variants.
+// The decoded sound files, by URL: loaded in the background once sound is unlocked. A file that fails to
+// load or decode is logged and left out; its cue plays its other variants (`VariantPicker`).
 import * as Effect from 'effect/Effect';
 
 /** What decoding needs of an `AudioContext`. */
@@ -33,12 +33,6 @@ export class SoundBank {
   /** The decoded `url`; null until it is decoded, or when it failed. */
   public buffer(url: string): AudioBuffer | null {
     return this.buffers.get(url) ?? null;
-  }
-
-  /** One of the decoded among `urls`, chosen by `random` (0..1); null when none is decoded. */
-  public pick(urls: readonly string[], random: () => number): AudioBuffer | null {
-    const ready = urls.flatMap((url) => this.buffers.get(url) ?? []);
-    return ready.length === 0 ? null : ready[Math.min(ready.length - 1, Math.floor(random() * ready.length))];
   }
 
   private loadOne(url: string): Effect.Effect<void> {

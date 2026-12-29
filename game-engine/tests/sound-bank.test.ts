@@ -14,19 +14,17 @@ const bytes: BytesSource = (url) => {
 };
 
 describe('SoundBank', () => {
-  it('picks nothing while no file is decoded', () => {
-    const bank = new SoundBank(decoder, bytes);
-    expect(bank.pick(['/ok-1.ogg'], () => 0)).toBeNull();
+  it('holds nothing while no file is decoded', () => {
+    expect(new SoundBank(decoder, bytes).buffer('/ok-1.ogg')).toBeNull();
   });
 
-  it.effect('skips a file that fails to load and picks among the decoded ones, never failing itself', () =>
+  it.effect('skips a file that fails to load and keeps the others, never failing itself', () =>
     Effect.gen(function* () {
       const bank = new SoundBank(decoder, bytes);
       yield* bank.load(['/ok-3.ogg', '/missing.ogg', '/ok-5.ogg']);
       expect(bank.buffer('/missing.ogg')).toBeNull();
-      expect(bank.pick(['/missing.ogg'], () => 0)).toBeNull();
-      expect(bank.pick(['/ok-3.ogg', '/missing.ogg', '/ok-5.ogg'], () => 0)?.duration).toBe(3);
-      expect(bank.pick(['/ok-3.ogg', '/missing.ogg', '/ok-5.ogg'], () => 0.99)?.duration).toBe(5);
+      expect(bank.buffer('/ok-3.ogg')?.duration).toBe(3);
+      expect(bank.buffer('/ok-5.ogg')?.duration).toBe(5);
     }),
   );
 });

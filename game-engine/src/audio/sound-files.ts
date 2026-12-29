@@ -7,17 +7,18 @@ function variants(folder: string, name: string, extensions: readonly string[]): 
   return extensions.map((ext, i) => `/audio/${folder}/${name}-${i + 1}.${ext}`);
 }
 
-/** One to four variants of every map and match sound. */
+/** One to five variants of every map and match sound. */
 export const SFX_FILES: Readonly<Record<SoundCue, readonly string[]>> = Object.freeze({
-  axe: variants('sfx', 'axe', ['ogg', 'wav', 'wav']),
-  pick: variants('sfx', 'pick', ['wav', 'wav', 'wav']),
-  hoe: variants('sfx', 'hoe', ['ogg', 'ogg']),
+  axe: variants('sfx', 'axe', ['ogg', 'ogg', 'ogg', 'ogg', 'ogg']),
+  pick: variants('sfx', 'pick', ['ogg', 'ogg', 'ogg', 'ogg']),
+  hammer: variants('sfx', 'hammer', ['ogg', 'ogg', 'ogg', 'ogg']),
+  hoe: variants('sfx', 'hoe', ['ogg', 'ogg', 'ogg', 'ogg']),
   treeFall: variants('sfx', 'tree-fall', ['ogg', 'ogg']),
   bowLoose: variants('sfx', 'bow', ['wav', 'wav', 'wav']),
   arrowHit: variants('sfx', 'arrow-hit', ['ogg', 'ogg', 'wav']),
   spearHit: variants('sfx', 'spear-hit', ['wav', 'wav', 'wav']),
   death: variants('sfx', 'death', ['wav', 'wav', 'wav', 'wav']),
-  buildingPlaced: variants('sfx', 'build', ['wav', 'wav']),
+  buildingPlaced: variants('sfx', 'build', ['ogg', 'ogg']),
   wallPlaced: variants('sfx', 'wall', ['ogg', 'ogg']),
   buildingDestroyed: variants('sfx', 'collapse', ['ogg', 'ogg']),
   raidHorn: variants('sfx', 'horn', ['ogg']),

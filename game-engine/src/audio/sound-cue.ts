@@ -4,6 +4,7 @@
 export const SoundCue = {
   Axe: 'axe',
   Pick: 'pick',
+  Hammer: 'hammer',
   Hoe: 'hoe',
   TreeFall: 'treeFall',
   BowLoose: 'bowLoose',

@@ -312,7 +312,7 @@ export class Game {
     const focus = this.rig.focusPoint;
     this.worldView.look(this.rig.camera, focus, this.rig.viewDistance);
     this.worldView.update(this.world, this.drawFraction);
-    this.audio.update(this.world, { ...focus, radius: hearingRadius(this.rig.viewDistance), heading: this.rig.heading }, this.sight);
+    this.audio.update(this.world, { ...focus, radius: hearingRadius(this.rig.viewDistance), distance: this.rig.viewDistance, heading: this.rig.heading }, this.sight);
     this.input.showSelection(this.world);
     this.input.enemyHover.update(this.rig.camera, this.world);
     this.input.moveHover.update(this.world);

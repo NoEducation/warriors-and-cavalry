@@ -101,6 +101,9 @@ each frame, and tells it about selections and orders. The volume popover is a wi
     reaches): full volume near the centre, fading to silence at `radius`, panned by the side of the screen;
   - **caps**: at most N plays of one cue at once and M sounds overall; the quietest are dropped first.
   Cues heard everywhere (horn, stingers, voices) skip distance.
+  *(2026-12-29)* Every file is brought to its cue's loudness (`sound-character.ts`), measured when it is first played,
+  so work stays a quiet background and danger stands out. Sounds also lose their high tones with distance, grow
+  quieter as the camera zooms out, and never repeat the recording just played. How many play at once is per cue.
   `Math.random` is fine here: this layer is not the simulation.
 - **`Voices`**: `selected(kind)`, `ordered(kind, 'move' | 'attack')`, with a per-action cooldown. It looks up a line
   by `(language, unitKind, cue)` and falls back to the wordless set. Today only the wordless set exists.
